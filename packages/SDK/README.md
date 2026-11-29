@@ -11,7 +11,7 @@ Typed API client packages built over `@nizar-repo/server-sdk`:
 
 ## Capabilities & Exports
 
-- Transport core exports: reusable `ApiSDK` transport/client setup with token lifecycle and retry behavior.
+- Transport core: reusable `ApiSDK` transport/client setup with bearer and refresh token handling.
 - Domain client exports: typed service clients that encapsulate auth, patients, and medical-history endpoint calls.
 - Contract-safe interaction: SDK methods are aligned with internal API-type packages to reduce request/response drift.
 

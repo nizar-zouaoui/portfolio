@@ -2,13 +2,13 @@
 
 ## Title & Description
 
-Core HTTP transport SDK used by all domain SDKs. It encapsulates Axios initialization, bearer token handling, refresh-token interceptor behavior, and environment-aware HTTPS/base URL defaults.
+Core HTTP transport (`ApiSDK`) shared by the domain SDKs: Axios setup, bearer token handling, refresh-token call and environment-aware base URL / HTTPS defaults.
 
 ## Capabilities & Exports
 
-- Exports base `ApiSDK` transport abstractions used by all domain SDK packages.
-- Exports request/response interceptor behavior for token refresh and automatic retry on expired-auth scenarios.
-- Exports bearer-token management helpers and environment-aware base URL defaults for browser/server contexts.
+- `index.ts`: default export `ApiSDK`, plus `isApiError` and the `ServerError` type.
+- `sdk.ts`: abstract `ServerSDK` base class the domain SDKs extend (imported as `@nizar-repo/server-sdk/sdk`).
+- `StatusCodes.ts`: HTTP status code enum.
 
 ## Tech Stack
 
@@ -37,8 +37,7 @@ No internal monorepo runtime dependencies.
 | Script        | Command                                                              | What it does              |
 | ------------- | -------------------------------------------------------------------- | ------------------------- |
 | `clean`       | `rimraf build`                                                       | clears build output       |
-| `lint`        | `tsc --noEmit && eslint . --fix`                                     | type-check + lint autofix |
-| `test`        | `jest --coverage --passWithNoTests`                                  | runs tests with coverage  |
+| `lint`        | `tsc --noEmit`                                                       | type-check                |
 | `build`       | `yarn clean && yarn build:esm && yarn build:cjs && yarn build:types` | full build                |
 | `build:esm`   | `tsc -p tsconfig.prod.json --module ES2022 --outDir build/esm`       | ESM build                 |
 | `build:cjs`   | `tsc -p tsconfig.prod.json --module commonjs --outDir build/cjs`     | CJS build                 |
@@ -48,4 +47,4 @@ No internal monorepo runtime dependencies.
 
 - No Dockerfile/Nginx config.
 - Default browser base URL: `/api`; default server base URL: `https://localhost:3000/api`.
-- Built-in response interceptor retries failed requests after refresh-token flow when receiving forbidden token-expired responses.
+- Registers a response interceptor intended to refresh the token and retry on a forbidden token-expired response.

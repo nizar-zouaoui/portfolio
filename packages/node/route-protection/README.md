@@ -2,13 +2,12 @@
 
 ## Title & Description
 
-JWT authorization and role-based access control middleware package used by backend APIs. It validates bearer token structure, verifies JWT claims, enforces resource privilege checks, and provides secure token creation helpers.
+JWT authentication and role-based access control middleware for the clinic APIs.
 
 ## Capabilities & Exports
 
-- Exports `protectRoute(accessPrivilege, resource)` middleware to enforce RBAC checks at route level.
-- Exports secure token helper utilities used by auth flows (`createSecureToken`) and controlled fake-token generation for non-production scenarios.
-- Exports JWT verification/claim validation behavior shared across backend APIs for consistent authorization outcomes.
+- `index.ts` exports `protectRoute(accessPrivilege, resource)` (verifies the bearer token, then checks the role's access to the resource) and `createFakeToken()` (blocked when `NODE_ENV` is `production`).
+- `secureJWT.ts` provides `createSecureToken` and `validateTokenSecure`; APIs import it by deep path (`@nizar-repo/route-protection/secureJWT`).
 
 ## Tech Stack
 

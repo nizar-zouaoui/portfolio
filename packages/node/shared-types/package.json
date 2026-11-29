@@ -1,10 +1,11 @@
 {
   "name": "@nizar-repo/shared-types",
-  "description": "this is a temp project to test exports after build",
+  "description": "Shared TypeScript types and validation helpers (pagination, sorting) used by the clinic APIs, SDKs and dashboard",
   "version": "1.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nizar-zouaoui/npm-publish"
+    "url": "https://github.com/nizar-zouaoui/portfolio",
+    "directory": "packages/node/shared-types"
   },
   "scripts": {
     "clean": "rimraf build",

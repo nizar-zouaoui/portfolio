@@ -28,7 +28,7 @@ const TableBody = <T,>({
           </td>
         </tr>
       ) : items.length > 0 ? (
-        items.map((item, index) => (
+        items.map((item) => (
           <tr
             key={keyExtractor(item)}
             className="transition-colors duration-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 bg-white dark:bg-neutral-800"

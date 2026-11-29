@@ -2,23 +2,21 @@
 
 ## Title & Description
 
-Reusable toast notification system for React applications, including a toast context provider, toast rendering components, secure ID generation, and Vite-based package build output.
+Toast notification components and context for the clinic frontends, with a Vite library build.
 
 ## Capabilities & Exports
 
-- Exports `ToastProvider` and toast context hooks to trigger feedback messages from any mounted feature area.
-- Exports toast rendering components for success/info/warning/error style notifications with consistent UX behavior.
-- Exports utility logic for toast lifecycle handling (queueing, dismissal, identity generation) used by host apps.
+- The package index (`index.tsx`) exports the `Toast` component (default), `Toasts`, `useToast` and the `IToast` type.
+- `ToastProvider` and `useToastContext` are not exported from the index; apps import them by deep path: `@nizar-repo/toast/Context/ToastContext` and `@nizar-repo/toast/Context/useToastContext`.
+- `utils/secureUtils.ts` provides `generateSecureId` for toast ids.
 
 ## Tech Stack
 
 - React + TypeScript
 - Vite library mode + `vite-plugin-dts`
-- Internal UI primitives from `@nizar-repo/ui`
 
 ## Internal Dependencies
 
-- `@nizar-repo/ui` -> [../ui/README.md](../ui/README.md)
 - `@nizar-repo/eslint-config` -> [../../configs/eslint-config/README.md](../../configs/eslint-config/README.md)
 - `@nizar-repo/typescript-config` -> [../../configs/typescript-config/README.md](../../configs/typescript-config/README.md)
 
@@ -40,11 +38,10 @@ No specific variable key is required by package source.
 | Script               | Command                      | What it does                                                        |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------- |
 | `lint`               | `eslint . --max-warnings 0`  | lints package source                                                |
-| `generate:component` | `turbo gen react-component`  | scaffolds a new React component                                     |
 | `build`              | `rimraf build && vite build` | builds CJS/ES outputs and generated declaration files into `build/` |
 
 ## Infrastructure & Deployment
 
 - No Dockerfile/Nginx config.
 - Library output configured in `vite.config.ts` with `preserveModules` and `build/@types` declaration output.
-- Intended for internal workspace consumption.
+- Internal workspace package; `tsconfig.tsbuildinfo` is git-ignored.
