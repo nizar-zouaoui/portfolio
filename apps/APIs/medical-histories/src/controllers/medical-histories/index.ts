@@ -1,5 +1,6 @@
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
+import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { Request, Response } from "express";
 import * as medicalHistoryServices from "services/medical-histories";
 
@@ -12,12 +13,12 @@ export const getMedicalHistoryDataById = async (
   >,
   res: Response<
     MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"],
-    { token: TokenPayloadType }
+    { token: TokenPayloadType; pagination: ValidPaginationQuery }
   >
 ) => {
   const appointments = await medicalHistoryServices.getMedicalHistoryDataById(
     req.params.id,
-    req.query
+    res.locals.pagination
   );
   res.status(200).send(appointments);
 };

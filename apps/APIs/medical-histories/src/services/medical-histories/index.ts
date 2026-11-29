@@ -3,31 +3,35 @@ import {
   IMedicalHistory,
   MedicalHistoryRouteTypes,
 } from "@nizar-repo/medical-histories-types";
-import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
+import { emptyPage } from "@nizar-repo/shared-types/pagination";
+import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import createHttpError from "http-errors";
 import MedicalHistories from "models/medical-histories";
 
 import getAppointmentsPaginationPipeline from "helpers/findPaginatedAppointments";
 
+type MedicalHistoryPage =
+  MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"];
+
+/** One page of the appointments of a medical history (404 if it does not exist). */
 export const getMedicalHistoryDataById = async (
   id: string,
-  query: PaginationQuery
-) => {
-  const pipeline = getAppointmentsPaginationPipeline(id, query);
-  const medicalHistoryData =
-    await MedicalHistories.aggregate<
-      MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"]
-    >(pipeline);
-
-  if (!medicalHistoryData || !medicalHistoryData.length) {
+  query: ValidPaginationQuery
+): Promise<MedicalHistoryPage> => {
+  if (!(await MedicalHistories.exists({ _id: id })))
     throw createHttpError(404, "MedicalHistory not found");
-  }
-  return medicalHistoryData[0];
+
+  const [page] = await MedicalHistories.aggregate<MedicalHistoryPage>(
+    getAppointmentsPaginationPipeline(id, query)
+  );
+  return page ?? emptyPage(query.page);
 };
 
 export const addMedicalHistoryData = async (data: IMedicalHistory) => {
   try {
-    const medicalHistory = await MedicalHistories.create({ ...data });
+    const medicalHistory = await MedicalHistories.create({
+      appointmentIds: data.appointmentIds,
+    });
     return medicalHistory._id.toString();
   } catch (error) {
     throw handleDuplicateFieldsError(error);

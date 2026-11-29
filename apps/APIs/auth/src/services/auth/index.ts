@@ -1,202 +1,137 @@
-import {
-  AuthMethods,
-  AuthRouteTypes,
-  LeanAuthDocument,
-  LeanUserDocument,
-} from "@nizar-repo/auth-types";
+import { AuthMethods, AuthRouteTypes } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
-import { handleDuplicateFieldsError } from "@nizar-repo/custom-router/errors";
+import {
+  getDuplicateFieldsError,
+  handleDuplicateFieldsError,
+} from "@nizar-repo/custom-router/errors";
 import { createSecureToken } from "@nizar-repo/route-protection/secureJWT";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
-import createHtpError from "http-errors";
+import createHttpError from "http-errors";
 import Auth from "models/auth";
 import User from "models/users";
 import * as rolesServices from "services/roles";
 import * as usersServices from "services/users";
+import { UserWithRole } from "services/users";
 
-import getAuthWithUserAggregation from "helpers/getAuthWithUserAggregation";
+import {
+  burnPasswordCheck,
+  hashPassword,
+  verifyPassword,
+} from "helpers/password";
+
+type TokenResponse = AuthRouteTypes["/auth/classic/login/"]["POST"]["response"];
+
+/** Same status and message whether the email is unknown or the password wrong. */
+export const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
+const invalidCredentials = () =>
+  createHttpError(401, INVALID_CREDENTIALS_MESSAGE);
+
+/**
+ * Issues an access token from the user and role as they are in the database
+ * now, so a role change takes effect at the next login or refresh. Payload:
+ * `{ userId, email, role: { _id, name, accessResources[] } }`.
+ */
+const issueToken = (user: UserWithRole): TokenResponse => {
+  const payload: TokenPayloadType = {
+    userId: user._id.toString(),
+    email: user.email,
+    role: user.role,
+  };
+  return {
+    accessToken: createSecureToken(payload),
+    email: user.email,
+    username: user.username,
+  };
+};
 
 export const classicSignIn = async ({
   email,
   password,
-}: AuthRouteTypes["/auth/classic/login/"]["POST"]["body"]): Promise<
-  AuthRouteTypes["/auth/classic/login/"]["POST"]["response"]
-> => {
-  if (!process.env.JWT_SECRET_KEY)
-    throw createHtpError(500, "JWT_SECRET_KEY env is not provided!");
-  const authExists = await verifyAuth({
-    email,
-    authMethod: AuthMethods.CLASSIC,
-  });
-  if (!authExists)
-    throw createHtpError(403, "No account with these credentials!");
-
-  if (authExists.password !== password) {
-    throw createHtpError(403, "Wrong credentials!");
+}: AuthRouteTypes["/auth/classic/login/"]["POST"]["body"]): Promise<TokenResponse> => {
+  const auth = await Auth.findOne({ email, authMethod: AuthMethods.CLASSIC });
+  if (!auth) {
+    // Same work as a wrong password, so timing does not tell the email exists.
+    await burnPasswordCheck(password);
+    throw invalidCredentials();
   }
-  const user = await usersServices.getUserWithRole(authExists.user._id);
-  const payload: TokenPayloadType = {
-    userId: user._id,
-    email: user.email,
-    role: user.role,
-  };
 
-  const accessToken = createSecureToken(payload);
-  return {
-    accessToken,
-    email: user.email,
-    username: user.username,
-  };
+  const { valid, needsRehash } = await verifyPassword(password, auth.password);
+  if (!valid) throw invalidCredentials();
+
+  const user = await usersServices.findUserWithRole(auth.userId);
+  if (!user) throw invalidCredentials();
+
+  if (needsRehash) {
+    // Legacy digest (or old scrypt parameters): replace it now that the
+    // password is known. The filter keeps a concurrent change intact.
+    await Auth.updateOne(
+      { _id: auth._id, password: auth.password },
+      { $set: { password: await hashPassword(password) } }
+    );
+  }
+
+  return issueToken(user);
 };
 
+/**
+ * Creates a new account, always with the USER role. An email that already
+ * belongs to any user (with or without an auth, e.g. one an admin created
+ * through POST /users) is refused like a duplicate: sign-up never attaches
+ * to, or takes over, an existing user.
+ */
 export const classicSignUp = async ({
   email,
   password,
   username,
-}: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"]): Promise<
-  AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["response"]
-> => {
-  if (!process.env.JWT_SECRET_KEY)
-    throw createHtpError(500, "JWT_SECRET_KEY env is not provided!");
-  const authExists = await verifyAuth({
-    email,
-    authMethod: AuthMethods.CLASSIC,
-  });
-  if (authExists)
-    throw createHtpError(
-      403,
-      "An account with these credentials already exists!"
-    );
-  const newAuth = await createAuth({
-    username,
-    email,
-    password,
-    authMethod: AuthMethods.CLASSIC,
-  });
+}: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"]): Promise<TokenResponse> => {
+  const emailTaken = () =>
+    getDuplicateFieldsError(["email"], { keyValue: { email } });
+
+  if ((await Auth.exists({ email })) || (await User.exists({ email })))
+    throw emailTaken();
+
+  const passwordHash = await hashPassword(password);
   const userRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.USER);
-  const payload: TokenPayloadType = {
-    userId: newAuth.user._id,
-    email: newAuth.user.email,
-    role: userRole,
-  };
-  const accessToken = createSecureToken(payload);
-  return {
-    accessToken,
-    email: newAuth.user.email,
-    username: newAuth.user.username,
-  };
-};
 
-export const refreshAccessToken = async (
-  userId: string
-): Promise<
-  AuthRouteTypes["/auth/refresh-access-token/"]["GET"]["response"]
-> => {
-  if (!process.env.JWT_SECRET_KEY)
-    throw createHtpError(500, "JWT_SECRET_KEY env is not provided!");
-  const user = await usersServices.getUserWithRole(userId);
-  const payload: TokenPayloadType = {
-    userId: user._id,
-    email: user.email,
-    role: user.role,
-  };
-
-  const accessToken = createSecureToken(payload);
-  return {
-    accessToken,
-    email: user.email,
-    username: user.username,
-  };
-};
-
-const createAuth = async (
-  authData: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"] & {
-    authMethod: AuthMethods;
-  }
-): Promise<{ auth: LeanAuthDocument; user: LeanUserDocument }> => {
-  const userExist = await usersServices.verifyUser(authData.email);
-
-  if (userExist) {
-    const savedAuth: LeanAuthDocument = await updateUserWithAuth(
-      authData,
-      userExist
-    );
-    return {
-      auth: savedAuth,
-      user: userExist,
-    };
-  }
-
-  const savedAuth = await createUserWithAuth(authData);
-
-  return savedAuth;
-};
-const verifyAuth = async ({
-  email,
-  authMethod,
-}: {
-  email: string;
-  authMethod: AuthMethods;
-}): Promise<
-  LeanAuthDocument & {
-    user: LeanUserDocument;
-  }
-> => {
-  const auth: (LeanAuthDocument & { user: LeanUserDocument })[] =
-    await Auth.aggregate(getAuthWithUserAggregation({ email, authMethod }));
-
-  return auth[0];
-};
-
-const createUserWithAuth = async (
-  authData: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"]
-) => {
-  const userRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.USER);
-  let newUser;
+  let userId: string;
   try {
-    newUser = await User.create({
-      email: authData.email,
-      username: authData.username,
+    // A concurrent sign-up or POST /users with the same email loses here on
+    // the unique index and gets the same 400 naming email.
+    const user = await User.create({
+      email,
+      username,
       roleId: userRole._id.toString(),
     });
+    userId = user._id.toString();
   } catch (error) {
     throw handleDuplicateFieldsError(error);
   }
 
-  const savedAuth = await createNewAuth(authData, newUser._id.toString());
-
-  newUser.auths.push(savedAuth._id);
-  await newUser.save();
-
-  return { auth: savedAuth, user: { ...newUser, _id: newUser._id.toString() } };
-};
-const updateUserWithAuth = async (
-  authData: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"],
-  user: LeanUserDocument
-) => {
-  const savedAuth: LeanAuthDocument = await createNewAuth(authData, user._id);
-  user.auths.push(savedAuth._id);
-  await User.updateOne(
-    {
-      _id: user._id,
-    },
-    { auths: user.auths }
-  );
-  return savedAuth;
-};
-
-const createNewAuth = async (
-  authData: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"],
-  userId: string
-) => {
+  let authId: string;
   try {
     const auth = await Auth.create({
       userId,
-      email: authData.email,
-      password: authData.password,
+      email,
+      password: passwordHash,
+      authMethod: AuthMethods.CLASSIC,
     });
-    return { ...auth, _id: auth._id.toString() };
+    authId = auth._id.toString();
   } catch (error) {
+    await User.deleteOne({ _id: userId });
     throw handleDuplicateFieldsError(error);
   }
+  await User.updateOne({ _id: userId }, { $push: { auths: authId } });
+
+  const userWithRole = await usersServices.findUserWithRole(userId);
+  if (!userWithRole) throw createHttpError(500, "Account was not created");
+  return issueToken(userWithRole);
+};
+
+/** A fresh token for the caller, with the role re-read from the database. */
+export const refreshAccessToken = async (
+  userId: string
+): Promise<TokenResponse> => {
+  const user = await usersServices.findUserWithRole(userId);
+  if (!user) throw createHttpError(401, "Account not found");
+  return issueToken(user);
 };

@@ -1,62 +1,35 @@
 import {
-  PaginationQuery,
-  SortDirection,
-} from "@nizar-repo/shared-types/PaginationTypes";
+  paginationStages,
+  sortStage,
+} from "@nizar-repo/shared-types/pagination";
+import {
+  escapeRegex,
+  ValidPaginationQuery,
+} from "@nizar-repo/shared-types/validation";
 import { PipelineStage } from "mongoose";
 
-const getPaginationPipeline = (query: PaginationQuery): PipelineStage[] => {
-  const {
-    keyword = "",
-    "sort-direction": sortDirection,
-    "sort-field": sortField = "createdAt",
-  } = query;
+/** The text fields `keyword` is searched in (case-insensitive substring). */
+export const PATIENT_SEARCH_FIELDS = ["fullName", "phoneNumber", "email"];
 
-  const page = isNaN(Number(query.page)) ? 1 : Number(query.page);
-  const limit = isNaN(Number(query.limit)) ? 10 : Number(query.limit);
+const getPaginationPipeline = (
+  query: ValidPaginationQuery
+): PipelineStage[] => {
+  const { page, limit, keyword } = query;
+  const pattern = keyword && escapeRegex(keyword);
 
-  const pipeline: PipelineStage[] = [
+  return [
     {
-      $match: {
-        ...(keyword && {
-          $or: [
-            { fullName: { $regex: keyword, $options: "i" } },
-            { phoneNumber: { $regex: keyword, $options: "i" } },
-            { birthDate: { $regex: keyword, $options: "i" } },
-            { email: { $regex: keyword, $options: "i" } },
-          ],
-        }),
-      },
+      $match: pattern
+        ? {
+            $or: PATIENT_SEARCH_FIELDS.map((field) => ({
+              [field]: { $regex: pattern, $options: "i" },
+            })),
+          }
+        : {},
     },
-    {
-      $sort: {
-        [sortField]: sortDirection === SortDirection.asc ? 1 : -1,
-      },
-    },
-    {
-      $facet: {
-        items: [{ $skip: (page - 1) * limit }, { $limit: limit }],
-        totalCount: [{ $count: "count" }],
-      },
-    },
-    {
-      $project: {
-        items: 1,
-        totalCount: { $arrayElemAt: ["$totalCount.count", 0] },
-        totalPages: {
-          $ceil: {
-            $divide: [{ $arrayElemAt: ["$totalCount.count", 0] }, limit],
-          },
-        },
-        currentPage: { $literal: page },
-        hasNextPage: {
-          $gt: [{ $arrayElemAt: ["$totalCount.count", 0] }, page * limit],
-        },
-        hasPreviousPage: { $gt: [page, 1] },
-      },
-    },
-  ];
-
-  return pipeline;
+    sortStage(query["sort-field"] ?? "createdAt", query["sort-direction"]),
+    ...paginationStages(page, limit),
+  ] as PipelineStage[];
 };
 
 export default getPaginationPipeline;

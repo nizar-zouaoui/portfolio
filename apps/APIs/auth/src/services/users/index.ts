@@ -1,119 +1,131 @@
-import {
-  FullUserType,
-  LeanAuthDocument,
-  LeanRoleDocument,
-  LeanUserDocument,
-  UserRouteTypes,
-} from "@nizar-repo/auth-types";
+import { FullUserType, UserRouteTypes } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
-import { handleDuplicateFieldsError } from "@nizar-repo/custom-router/errors";
+import {
+  getDuplicateFieldsError,
+  handleDuplicateFieldsError,
+} from "@nizar-repo/custom-router/errors";
+import { pick } from "@nizar-repo/custom-router/pick";
 import createHttpError from "http-errors";
+import Auth from "models/auth";
+import Role from "models/roles";
 import User from "models/users";
-import { QueryFilter } from "mongoose";
+import { isValidObjectId, QueryFilter } from "mongoose";
 import * as rolesServices from "services/roles";
+import { Caller } from "services/roles";
 
 import getFullUserAggregation from "helpers/getFullUserAggregation";
 import getUserWithRoleAggregation from "helpers/getUserWithRoleAggregation";
 
-export const getUsers = async () => {
-  const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-  const users = await User.find({
-    roleId: { $ne: godRole._id.toString() },
-  }).lean();
-  return users;
-};
+/** The fields a profile update may write. */
+export const UPDATABLE_USER_FIELDS = ["username", "email"] as const;
 
+const isGod = (roleName: string) => roleName === DEFAULT_ROLES_NAMES.GOD;
+
+const godRoleId = async () =>
+  (await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD))._id.toString();
+
+/** Every account except GOD accounts. */
+export const getUsers = async () =>
+  User.find({ roleId: { $ne: await godRoleId() } }).lean();
+
+/**
+ * A user with its role and auths (no password). GOD accounts are found only
+ * when `includeGod` is set (the caller is GOD or is that account).
+ */
 export const getFullUserById = async (
   userId: string,
-  roleName?: string
-): Promise<
-  Omit<LeanUserDocument, "roleId" | "auths"> & {
-    auths: LeanAuthDocument[];
-    role: LeanRoleDocument;
-  }
-> => {
-  const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-  const user = await User.aggregate<
-    Omit<LeanUserDocument, "roleId" | "auths"> & {
-      auths: LeanAuthDocument[];
-      role: LeanRoleDocument;
-    }
-  >(
-    getFullUserAggregation(
-      userId,
-      roleName === DEFAULT_ROLES_NAMES.GOD ? undefined : godRole._id.toString()
-    )
+  { includeGod = false }: { includeGod?: boolean } = {}
+): Promise<FullUserType> => {
+  if (!isValidObjectId(userId)) throw createHttpError(404, "User not found!");
+  const excludedRoleId = includeGod ? undefined : await godRoleId();
+  const [user] = await User.aggregate<FullUserType>(
+    getFullUserAggregation(userId, excludedRoleId)
   );
-  if (!user || !user.length) throw createHttpError(404, "User not found!");
-  return user[0];
-};
-
-export const getUserById = async (userId: string) => {
-  const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-  const user = await User.findOne({
-    _id: userId,
-    roleId: { $ne: godRole._id.toString() },
-  });
   if (!user) throw createHttpError(404, "User not found!");
   return user;
 };
 
-export const getUserWithRole = async (userId: string) => {
-  const user: Omit<FullUserType, "auths"> | undefined = (
-    await User.aggregate(getUserWithRoleAggregation(userId))
-  )[0];
+export type UserWithRole = Omit<FullUserType, "auths">;
 
-  if (!user) throw createHttpError(404, "User Not Found!");
+/** The user and role a token is issued from, or undefined. */
+export const findUserWithRole = async (
+  userId: string
+): Promise<UserWithRole | undefined> => {
+  if (!isValidObjectId(userId)) return undefined;
+  const [user] = await User.aggregate<UserWithRole>(
+    getUserWithRoleAggregation(userId)
+  );
   return user;
 };
 
-export const verifyUser = async (
-  email: string
-): Promise<LeanUserDocument | undefined> => {
-  const user = await User.findOne({
-    where: { email },
-  }).lean();
-  if (!user) return;
-  return { ...user, _id: user._id.toString() };
-};
-
 export const createUser = async (
-  userData: UserRouteTypes["/users/"]["POST"]["body"]
+  userData: UserRouteTypes["/users/"]["POST"]["body"],
+  caller: Caller
 ) => {
+  const role = userData.roleId
+    ? await Role.findById(userData.roleId).lean()
+    : await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.USER);
+  if (!role) throw createHttpError(404, "Role Not Found!");
+  if (role.name === DEFAULT_ROLES_NAMES.GOD && !isGod(caller.roleName))
+    throw createHttpError(403, "Only GOD can assign the GOD role");
+
   try {
-    await User.create(userData);
+    await User.create({
+      ...pick(userData, UPDATABLE_USER_FIELDS),
+      roleId: role._id.toString(),
+    });
   } catch (error) {
     throw handleDuplicateFieldsError(error);
   }
 };
 
+/**
+ * Updates username and/or email; nothing else in `userData` is written. A
+ * new email also becomes the login email of the user's auths. GOD accounts
+ * can only be changed by GOD (or by themselves through /users/me).
+ */
 export const updateUser = async (
   id: string,
   userData: UserRouteTypes["/users/:id"]["PATCH"]["body"],
-  roleName: string
+  { includeGod }: { includeGod: boolean }
 ) => {
-  let user;
+  const update = pick(userData, UPDATABLE_USER_FIELDS);
+  const match: QueryFilter<{ _id: string; roleId: string }> = { _id: id };
+  if (!includeGod) match.roleId = { $ne: await godRoleId() };
+
+  const user = await User.findOne(match);
+  if (!user) throw createHttpError(404, "User Not Found!");
+
+  if (update.email !== undefined && update.email !== user.email) {
+    if (await Auth.exists({ email: update.email, userId: { $ne: id } }))
+      throw getDuplicateFieldsError(["email"], {
+        keyValue: { email: update.email },
+      });
+  }
+
   try {
-    const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-    const match: QueryFilter<LeanUserDocument> = {
-      _id: id,
-    };
-    if (roleName !== DEFAULT_ROLES_NAMES.GOD) {
-      match.roleId = { $ne: godRole._id.toString() };
-    }
-    user = await User.updateOne(match, { ...userData });
+    await User.updateOne({ _id: id }, { $set: update }, { runValidators: true });
   } catch (error) {
     throw handleDuplicateFieldsError(error);
   }
-  if (!user.acknowledged) throw createHttpError(404, "User Not Found!");
+  if (update.email !== undefined)
+    await Auth.updateMany({ userId: id }, { $set: { email: update.email } });
 };
 
-export const deleteUser = async (id: string) => {
-  const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-  const user = await User.deleteOne({
-    _id: id,
-    roleId: { $ne: godRole._id.toString() },
-  });
+export const updateUserAsAdmin = async (
+  id: string,
+  userData: UserRouteTypes["/users/:id"]["PATCH"]["body"],
+  caller: Caller
+) => updateUser(id, userData, { includeGod: isGod(caller.roleName) });
 
-  if (!user.acknowledged) throw createHttpError(404, "User Not Found!");
+/** Deletes a user and its auths. Nobody deletes their own account here. */
+export const deleteUser = async (id: string, caller: Caller) => {
+  if (id === caller.userId)
+    throw createHttpError(409, "You cannot delete your own account");
+  const match: QueryFilter<{ _id: string; roleId: string }> = { _id: id };
+  if (!isGod(caller.roleName)) match.roleId = { $ne: await godRoleId() };
+
+  const { deletedCount } = await User.deleteOne(match);
+  if (!deletedCount) throw createHttpError(404, "User Not Found!");
+  await Auth.deleteMany({ userId: id });
 };

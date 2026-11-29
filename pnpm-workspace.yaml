@@ -6,6 +6,7 @@ packages:
   - packages/node/*
   - packages/node/api-types/*
   - packages/SDK/*
+  - e2e
 
 # Supply-chain settings. See the "Dependency safety" section of README.md.
 

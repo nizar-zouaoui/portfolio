@@ -20,11 +20,7 @@ export interface JWTConfig {
   audience?: string;
 }
 
-export interface TokenValidationResult {
-  isValid: boolean;
-  payload?: TokenPayloadType;
-  error?: string;
-}
+export const MIN_SECRET_LENGTH = 32;
 
 /**
  * Securely validates JWT configuration
@@ -37,8 +33,11 @@ export const validateJWTConfig = (): JWTConfig => {
   }
 
   // Validate secret strength
-  if (secret.length < 32) {
-    throw createError(500, "JWT secret must be at least 32 characters long");
+  if (secret.length < MIN_SECRET_LENGTH) {
+    throw createError(
+      500,
+      `JWT secret must be at least ${MIN_SECRET_LENGTH} characters long`
+    );
   }
 
   return {
@@ -72,6 +71,22 @@ export const validateAuthHeader = (authHeader: string | undefined): string => {
   return bearerMatch[1];
 };
 
+/** True when `payload` has the claims every API relies on. */
+export const isTokenPayload = (payload: unknown): payload is TokenPayloadType => {
+  if (!payload || typeof payload !== "object") return false;
+  const { userId, email, role } = payload as Partial<TokenPayloadType>;
+  return (
+    typeof userId === "string" &&
+    userId.length > 0 &&
+    typeof email === "string" &&
+    email.length > 0 &&
+    !!role &&
+    typeof role === "object" &&
+    typeof role.name === "string" &&
+    Array.isArray(role.accessResources)
+  );
+};
+
 /**
  * Securely validates and decodes JWT token
  */
@@ -81,41 +96,48 @@ export const validateTokenSecure = (
   const config = validateJWTConfig();
   const token = validateAuthHeader(authHeader);
 
+  let decoded: unknown;
   try {
-    const decoded = verify(token, config.secret, {
+    decoded = verify(token, config.secret, {
       issuer: config.issuer,
       audience: config.audience,
       algorithms: ["HS256"], // Explicitly specify allowed algorithms
-    }) as TokenPayloadType;
-
-    if (!decoded || !decoded.userId || !decoded.email || !decoded.role) {
-      throw createError(401, "Invalid token payload");
-    }
-
-    return decoded;
+    });
   } catch (error) {
     if (error instanceof TokenExpiredError) {
       throw createError(401, "Token has expired");
     } else if (error instanceof JsonWebTokenError) {
       throw createError(401, "Invalid token");
-    } else {
-      throw error;
     }
+    throw error;
   }
+
+  if (!isTokenPayload(decoded)) {
+    throw createError(401, "Invalid token payload");
+  }
+
+  return decoded;
 };
+
+export interface CreateTokenOptions {
+  /** Overrides JWT_EXPIRES_IN, e.g. "60s" or a number of seconds. */
+  expiresIn?: string | number;
+}
 
 /**
  * Creates a secure JWT token with proper configuration
  */
 export const createSecureToken = (
-  payload: Omit<TokenPayloadType, "iat" | "exp">
+  payload: Omit<TokenPayloadType, "iat" | "exp">,
+  options: CreateTokenOptions = {}
 ): string => {
   const config = validateJWTConfig();
 
   return sign(payload, config.secret, {
     // @types/jsonwebtoken 9.0.10 types expiresIn as a number or an ms-style
     // literal; the runtime value is still a string such as "24h".
-    expiresIn: config.expiresIn as SignOptions["expiresIn"],
+    expiresIn: (options.expiresIn ??
+      config.expiresIn) as SignOptions["expiresIn"],
     issuer: config.issuer,
     audience: config.audience,
     algorithm: "HS256",

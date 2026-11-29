@@ -19,16 +19,10 @@ const useEditPatient = () => {
   const { toast } = useToastContext();
   const { mutate: addPatient, isPending: isLoading } = useMutation({
     mutationFn: async (data: EditPatientType) => {
-      // eslint-disable-next-line no-useless-assignment -- known bug, left for the bug package: the converted body below is overwritten by `body = data`, so birthDate is sent unconverted.
-      let body = {};
-      if (data.birthDate) {
-        // eslint-disable-next-line no-useless-assignment -- see above.
-        body = {
-          ...data,
-          birthDate: new Date(data.birthDate),
-        };
-      }
-      body = data;
+      // birthDate is a "YYYY-MM-DD" string in the form; the API wants a date.
+      const body = data.birthDate
+        ? { ...data, birthDate: new Date(data.birthDate) }
+        : { ...data, birthDate: undefined };
       await Api.patientsSDK.updatePatientData({
         params: { id: patient._id.toString() },
         body,

@@ -1,0 +1,21 @@
+{
+  "name": "@nizar-repo/e2e",
+  "description": "End-to-end tests: Playwright in a real browser against the full stack on a disposable test database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@nizar-repo/eslint-config": "workspace:*",
+    "@nizar-repo/typescript-config": "workspace:*",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "mongoose": "9.12.3",
+    "typescript": "6.0.3"
+  }
+}

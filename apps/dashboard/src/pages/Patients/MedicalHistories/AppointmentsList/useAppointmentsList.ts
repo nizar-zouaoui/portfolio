@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLoaderData, useNavigate, useSearchParams } from "react-router";
+import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
 import { LeanPatientDocument } from "@nizar-repo/patients-types";
@@ -8,9 +8,10 @@ import {
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import Api from "sdks";
 
+import confirmDelete from "helpers/confirmDelete";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 
@@ -27,7 +28,7 @@ const useAppointmentsList = () => {
         page: (query.page || 1).toString(),
         limit: (query.limit || 10).toString(),
         keyword: query.keyword || "",
-        ["sort-direction"]: query["sort-direction"] || SortDirection.asc,
+        ["sort-direction"]: query["sort-direction"] || SortDirection.desc,
         ["sort-field"]: query["sort-field"] || "createdAt",
       },
       {
@@ -41,12 +42,12 @@ const useAppointmentsList = () => {
     patient: LeanPatientDocument;
   };
 
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  // The list comes from the route loader: revalidating runs it again.
+  const revalidator = useRevalidator();
   const { toast } = useToastContext();
 
-  const { mutate: deleteAppointment, isPending: isDeleteLoading } = useMutation(
-    {
+  const { mutate: deleteAppointmentMutation, isPending: isDeleteLoading } =
+    useMutation({
       mutationFn: async (id: string) => {
         await Api.medicalHistoriesSDK.deleteAppointmentData({
           params: {
@@ -55,8 +56,7 @@ const useAppointmentsList = () => {
         });
       },
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["appointments"] });
-        navigate(-1);
+        revalidator.revalidate();
         toast({
           type: "success",
           message: "Successfully deleted the appointment",
@@ -70,8 +70,12 @@ const useAppointmentsList = () => {
           timer: 2000,
         });
       },
-    }
-  );
+  });
+
+  /** Deletes the appointment once the user has confirmed. */
+  const deleteAppointment = (id: string, label: string) => {
+    if (confirmDelete(`appointment of ${label}`)) deleteAppointmentMutation(id);
+  };
 
   return {
     medicalHistory,

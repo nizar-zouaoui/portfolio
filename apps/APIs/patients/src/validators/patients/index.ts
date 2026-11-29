@@ -1,186 +1,100 @@
-import { PatientRouteTypes } from "@nizar-repo/patients-types";
-import { SortDirection } from "@nizar-repo/shared-types/PaginationTypes";
+import { validatePaginationQuery } from "@nizar-repo/shared-types/validation";
 import { NextFunction, Request, Response } from "express";
-import {
-  body,
-  check,
-  Result,
-  ValidationError,
-  validationResult,
-} from "express-validator";
+import { body, param, ValidationChain } from "express-validator";
 import createHttpError from "http-errors";
 
 import { isValidNumber } from "libphonenumber-js";
 
-const formatErrors = (errors: Result<ValidationError>) => ({
-  fields: errors.array(),
-});
+/** Fields a patient list can be sorted on. */
+export const PATIENT_SORT_FIELDS = [
+  "fullName",
+  "birthDate",
+  "phoneNumber",
+  "email",
+  "createdAt",
+  "updatedAt",
+] as const;
 
-export const getPatientDataValidation = (
-  req: Request<any, any, any, PatientRouteTypes["/patients/"]["GET"]["query"]>,
-  _: Response<PatientRouteTypes["/patients/"]["GET"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
-};
+export const MAX_BULK_PATIENTS = 100;
 
-export const getPatientDataValidator = [
-  check("limit").optional().isInt(),
-  check("page").optional().isInt(),
-  check("sort-direction").optional().isIn(Object.keys(SortDirection)),
-  check("sort-field").optional().isString(),
-  check("keyword").optional().isString(),
-];
+/**
+ * Letters of any script (with their combining marks), spaces, apostrophes
+ * and hyphens, with at least one letter.
+ */
+export const FULL_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{M}\s'’-]+$/u;
 
-export const addPatientDataValidation = (
-  req: Request<any, any, PatientRouteTypes["/patients/"]["POST"]["body"], any>,
-  _: Response<PatientRouteTypes["/patients/"]["POST"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
-};
+/**
+ * Tunisian numbers only (a product decision): the number is checked as
+ * "+216-<value>".
+ */
+export const isTunisianPhoneNumber = (value: unknown) =>
+  typeof value === "string" && isValidNumber(`+216-${value}`);
 
-export const addPatientDataValidator = [
-  body("email", "Invalid Email").optional().isEmail(),
-  body("fullName", "Invalid Full Name")
-    .matches(/^[a-zA-Z\s'-]+$/)
-    .withMessage(
-      "Full Name can only contain letters, spaces, hyphens, and apostrophes."
+const isDate = (value: unknown) =>
+  (typeof value === "string" || typeof value === "number") &&
+  !isNaN(new Date(value).getTime());
+
+/** The rules of one patient's fields; `prefix` is "" or "*." for bulk. */
+const patientFields = (prefix: string, { optional }: { optional: boolean }) => {
+  const chains: ValidationChain[] = [
+    body(`${prefix}fullName`, "Invalid Full Name")
+      .isString()
+      .bail()
+      .trim()
+      .matches(FULL_NAME_PATTERN)
+      .withMessage(
+        "Full Name can only contain letters, spaces, hyphens, and apostrophes."
+      ),
+    body(`${prefix}phoneNumber`, "Invalid Phone Number").custom(
+      isTunisianPhoneNumber
     ),
-  body("phoneNumber")
-    .custom((value) => isValidNumber(`+216-${value}`))
-    .withMessage("Invalid Phone Number"),
-  body("birthDate")
-    .custom((value) => {
-      if (value) {
-        return !isNaN(Date.parse(value));
-      }
-      return true;
-    })
-    .withMessage("Invalid Birth Date"),
-];
-
-export const getPatientDataByIdValidation = (
-  req: Request<
-    PatientRouteTypes["/patients/:id"]["GET"]["params"],
-    any,
-    any,
-    any
-  >,
-  _: Response<PatientRouteTypes["/patients/:id"]["GET"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
+    body(`${prefix}birthDate`, "Invalid Birth Date").custom(isDate),
+  ];
+  const email = body(`${prefix}email`, "Invalid Email")
+    // An empty email means "no email" (the form sends "" when left blank).
+    .optional({ values: "falsy" })
+    .isString()
+    .bail()
+    .trim()
+    .isEmail();
+  return [...(optional ? chains.map((chain) => chain.optional()) : chains), email];
 };
 
-export const getPatientDataByIdValidator = [check("id").isMongoId()];
+const id = () => param("id", "Invalid Object ID").isMongoId();
 
-export const updatePatientDataValidation = (
-  req: Request<
-    PatientRouteTypes["/patients/:id"]["PATCH"]["params"],
-    any,
-    PatientRouteTypes["/patients/:id"]["PATCH"]["body"],
-    any
-  >,
-  _: Response<PatientRouteTypes["/patients/:id"]["PATCH"]["response"]>,
+/**
+ * Validates page, limit, sort-field, sort-direction and keyword; the result
+ * goes to `res.locals.pagination`.
+ */
+export const getPatientDataValidator = (
+  req: Request,
+  res: Response,
   next: NextFunction
 ) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
+  const result = validatePaginationQuery(req.query, {
+    allowedSortFields: PATIENT_SORT_FIELDS,
+  });
+  if (!result.isValid) throw createHttpError(422, { fields: result.errors });
+  res.locals.pagination = result.data;
+  next();
 };
+
+export const addPatientDataValidator = patientFields("", { optional: false });
+
+export const getPatientDataByIdValidator = [id()];
 
 export const updatePatientDataValidator = [
-  check("id").isMongoId(),
-  body("email", "Invalid Email").optional().isEmail(),
-  body("fullName", "Invalid Full Name")
-    .optional()
-    .matches(/^[a-zA-Z\s'-]+$/)
-    .withMessage(
-      "Full Name can only contain letters, spaces, hyphens, and apostrophes."
-    ),
-  body("phoneNumber")
-    .optional()
-    .custom((value) => isValidNumber(`+216-${value}`))
-    .withMessage("Invalid Phone Number"),
-  body("birthDate")
-    .optional()
-    .custom((value) => {
-      if (value) {
-        return !isNaN(Date.parse(value));
-      }
-      return true;
-    })
-    .withMessage("Invalid Birth Date"),
+  id(),
+  ...patientFields("", { optional: true }),
 ];
 
-export const deletePatientDataValidation = (
-  req: Request<
-    PatientRouteTypes["/patients/:id"]["DELETE"]["params"],
-    any,
-    any,
-    any
-  >,
-  _: Response<PatientRouteTypes["/patients/:id"]["DELETE"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
-};
+export const deletePatientDataValidator = [id()];
 
-export const deletePatientDataValidator = [check("id").isMongoId()];
-
-export const addPatientDataBulkValidation = (
-  req: Request<
-    any,
-    any,
-    PatientRouteTypes["/patients/bulk"]["POST"]["body"],
-    any
-  >,
-  _: Response<PatientRouteTypes["/patients/bulk"]["POST"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
-};
+/** The body is an array of patients (as the SDK sends it). */
 export const addPatientDataBulkValidator = [
-  body("data").isArray(),
-  body("data.*.email", "Invalid Email").isEmail(),
-  body("data.*.fullName", "Invalid Full Name")
-    .matches(/^[a-zA-Z\s'-]+$/)
-    .withMessage(
-      "Full Name can only contain letters, spaces, hyphens, and apostrophes."
-    ),
-  body("data.*.phoneNumber")
-    .custom((value) => isValidNumber(`+216-${value}`))
-    .withMessage("Invalid Phone Number"),
-  body("data.*.birthDate")
-    .optional()
-    .custom((value) => {
-      if (value) {
-        return !isNaN(Date.parse(value));
-      }
-      return true;
-    })
-    .withMessage("Invalid Birth Date"),
+  body()
+    .isArray({ min: 1, max: MAX_BULK_PATIENTS })
+    .withMessage(`Expected an array of 1 to ${MAX_BULK_PATIENTS} patients`),
+  body("*", "Invalid patient").isObject(),
+  ...patientFields("*.", { optional: false }),
 ];

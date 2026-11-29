@@ -6,13 +6,21 @@
   "license": "MIT",
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:int": "vitest run --project int",
+    "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@nizar-repo/typescript-config": "workspace:*",
     "@types/node": "24.19.2",
     "typescript": "6.0.3",
     "@nizar-repo/eslint-config": "workspace:*",
-    "eslint": "10.15.0"
+    "eslint": "10.15.0",
+    "vitest": "5.1.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "@nizar-repo/vitest-config": "workspace:*",
+    "vite": "8.3.8"
   }
 }

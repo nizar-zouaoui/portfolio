@@ -48,16 +48,11 @@ const ActForm: React.FC<IActFormProps> = ({
         {/* Form Fields */}
         <div className="space-y-6">
           {/* Act Name Field */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Icons.Clipboard className="w-4 h-4 text-gray-500" />
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Procedure Name
-              </label>
-            </div>
+          <div>
             <Input
               control={formMethods.control}
               name="name"
+              label="Procedure Name"
               defaultValue=""
               displayName="Name"
               placeholder="Enter procedure name (e.g., Root Canal Treatment)"
@@ -84,16 +79,11 @@ const ActForm: React.FC<IActFormProps> = ({
           </div>
 
           {/* Description Field */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Icons.Document className="w-4 h-4 text-gray-500" />
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Procedure Description
-              </label>
-            </div>
+          <div>
             <Input
               control={formMethods.control}
               name="description"
+              label="Procedure Description"
               defaultValue=""
               displayName="Description"
               placeholder="Detailed description of the procedure, its purpose, and what it involves..."
@@ -116,16 +106,11 @@ const ActForm: React.FC<IActFormProps> = ({
           </div>
 
           {/* Price Field */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Icons.CheckCircle className="w-4 h-4 text-gray-500" />
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Procedure Cost
-              </label>
-            </div>
+          <div>
             <Input
               control={formMethods.control}
               name="price"
+              label="Procedure Cost"
               defaultValue=""
               displayName="Price"
               placeholder="0.00"

@@ -1,136 +1,50 @@
-import { AppointmentRouteTypes } from "@nizar-repo/medical-histories-types";
 import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
-import { NextFunction, Request, Response } from "express";
-import {
-  body,
-  check,
-  Result,
-  ValidationError,
-  validationResult,
-} from "express-validator";
-import createHttpError from "http-errors";
+import { body, param } from "express-validator";
 
-const formatErrors = (errors: Result<ValidationError>) => ({
-  fields: errors.array(),
-});
+import { isDate, isNonNegativeNumber } from "helpers/validation";
 
-const paymentStatuses = Object.values(PAYMENT_STATUS).map((status) => status);
+const paymentStatuses = Object.values(PAYMENT_STATUS);
 
-export const addAppointmentDataValidation = (
-  req: Request<
-    AppointmentRouteTypes["/appointments/:medicalHistoryId"]["POST"]["params"],
-    any,
-    AppointmentRouteTypes["/appointments/:medicalHistoryId"]["POST"]["body"],
-    any
-  >,
-  _: Response<
-    AppointmentRouteTypes["/appointments/:medicalHistoryId"]["POST"]["response"]
-  >,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
+/**
+ * The rules of an appointment body. Each `acts[n].id` must be one id string
+ * (the dashboard used to send an array, which passed isMongoId element by
+ * element and then failed in Mongoose with a 500).
+ */
+const appointmentFields = ({ optional }: { optional: boolean }) => {
+  const chains = [
+    body("date", "Invalid Date").custom(isDate),
+    body("paymentStatus", "Invalid Payment Status")
+      .isString()
+      .bail()
+      .isIn(paymentStatuses),
+    body("acts", "Invalid Acts").isArray({ min: 1 }),
+    body("confirmedPrice", "Invalid Confirmed Price")
+      .custom(isNonNegativeNumber)
+      .toFloat(),
+  ];
+  return [
+    ...(optional ? chains.map((chain) => chain.optional()) : chains),
+    body("notes", "Invalid Notes").optional().isString(),
+    body("acts.*", "Invalid Act").isObject(),
+    body("acts.*.id", "Invalid Act ID").isString().bail().isMongoId(),
+    body("acts.*.teeth", "Invalid Act Teeth").optional().isString(),
+  ];
 };
 
 export const addAppointmentDataValidator = [
-  body("date")
-    .custom((value) => {
-      if (value) {
-        return !isNaN(Date.parse(value));
-      }
-      return true;
-    })
-    .withMessage("Invalid Birth Date"),
-  body("notes", "Invalid Notes").isString().optional(),
-  body("paymentStatus", "Invalid Payment Status")
-    .isString()
-    .isIn(paymentStatuses)
-    .notEmpty(),
-  body("acts", "Invalid Acts").isArray().notEmpty(),
-  body("acts.*.id", "Invalid Act ID").isMongoId(),
-  body("acts.*.teeth", "Invalid Act Teeth").isString().optional(),
-  body("confirmedPrice", "Invalid Confirmed Price").isNumeric().notEmpty(),
-  check("medicalHistoryId", "Invalid Medical History ID")
-    .isMongoId()
-    .notEmpty(),
+  param("medicalHistoryId", "Invalid Medical History ID").isMongoId(),
+  ...appointmentFields({ optional: false }),
 ];
 
-export const getAppointmentDataByIdValidation = (
-  req: Request<
-    AppointmentRouteTypes["/appointments/:id"]["GET"]["params"],
-    any,
-    any,
-    any
-  >,
-  _: Response<AppointmentRouteTypes["/appointments/:id"]["GET"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
-};
-
-export const getAppointmentDataByIdValidator = [check("id").isMongoId()];
-
-export const updateAppointmentDataValidation = (
-  req: Request<
-    AppointmentRouteTypes["/appointments/:id"]["PATCH"]["params"],
-    any,
-    AppointmentRouteTypes["/appointments/:id"]["PATCH"]["body"],
-    any
-  >,
-  _: Response<AppointmentRouteTypes["/appointments/:id"]["PATCH"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
-};
+export const getAppointmentDataByIdValidator = [
+  param("id", "Invalid Object ID").isMongoId(),
+];
 
 export const updateAppointmentDataValidator = [
-  check("id").isMongoId(),
-  body("date")
-    .custom((value) => {
-      if (value) {
-        return !isNaN(Date.parse(value));
-      }
-      return true;
-    })
-    .withMessage("Invalid Birth Date")
-    .optional(),
-  body("notes", "Invalid Notes").isString().optional(),
-  body("paymentStatus", "Invalid Payment Status")
-    .isString()
-    .isIn(paymentStatuses)
-    .optional(),
-  body("acts", "Invalid Acts").isArray().optional(),
-  body("acts.*.id", "Invalid Act ID").isMongoId().optional(),
-  body("acts.*.teeth", "Invalid Act Teeth").isString().optional(),
-  body("confirmedPrice", "Invalid Confirmed Price").isNumeric().optional(),
+  param("id", "Invalid Object ID").isMongoId(),
+  ...appointmentFields({ optional: true }),
 ];
 
-export const deleteAppointmentDataValidation = (
-  req: Request<
-    AppointmentRouteTypes["/appointments/:id"]["DELETE"]["params"],
-    any,
-    any,
-    any
-  >,
-  _: Response<AppointmentRouteTypes["/appointments/:id"]["DELETE"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatErrors(errors));
-};
-
-export const deleteAppointmentDataValidator = [check("id").isMongoId()];
+export const deleteAppointmentDataValidator = [
+  param("id", "Invalid Object ID").isMongoId(),
+];

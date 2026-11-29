@@ -2,24 +2,17 @@
 import axios, { AxiosError, AxiosInstance } from "axios";
 import https from "https";
 
-import StatusCodes from "./StatusCodes";
-
 const isClientRequest = typeof window !== "undefined";
 
-const DEFAULT_BASE_URL = {
+const DEFAULT_BASE_URL: TBaseUrl = {
   hostname: isClientRequest ? "/api" : "https://localhost:3000/api",
-  force: false,
+  force: process.env.NODE_ENV !== "production",
 };
 
-if (process.env.NODE_ENV !== "production") DEFAULT_BASE_URL.force = true;
-
-// if !prod ; url = https://localhost:3000/api
-// default DEFAULT_IBaseUrl force true;
-
-type ResetTokenCallback = (
-  setBearerToken: (token: string | null) => ApiSDK,
-  refreshToken?: string
-) => void;
+// Outside production the domain SDKs call `${hostname}/v1/...` (the gateway on
+// https://localhost:3000, or "/api" in the browser). In production, with
+// `force: false`, each domain SDK picks its own address: the service name on
+// the internal network on the server, "/api" in the browser.
 type TBaseUrl =
   | {
       hostname: string;
@@ -29,22 +22,13 @@ type TBaseUrl =
       hostname?: string;
       force: false;
     };
+
 export default class ApiSDK {
-  public refreshToken: string | null = null;
-
   public api: AxiosInstance;
-
-  public resetTokensCallbacks: ResetTokenCallback[] = [];
-
-  private onAccessTokenChange?: (token: string | null) => void;
 
   public baseURL: TBaseUrl;
 
-  constructor(
-    baseURL: TBaseUrl = DEFAULT_BASE_URL,
-    accessToken?: string,
-    refreshToken?: string
-  ) {
+  constructor(baseURL: TBaseUrl = DEFAULT_BASE_URL, accessToken?: string) {
     this.baseURL = baseURL;
 
     this.api = axios.create({
@@ -54,60 +38,20 @@ export default class ApiSDK {
           rejectUnauthorized: process.env.NODE_ENV === "production",
         }),
     });
-    this.initOrReInit(accessToken, refreshToken);
-  }
-
-  setOnAccessTokenChange(cb: (token: string | null) => void) {
-    this.onAccessTokenChange = cb;
-  }
-
-  initOrReInit(accessToken?: string, refreshToken?: string) {
     if (accessToken) this.setBearerToken(accessToken);
-    if (refreshToken) this.refreshToken = refreshToken;
-    this.resetTokensCallbacks.forEach((cb) =>
-      cb(this.setBearerToken, refreshToken)
-    );
-    this.api.interceptors.response.use(
-      (response) => response,
-      async (error) => {
-        const request = error.config;
-
-        if (
-          !request.url.includes("/z/refresh-token") &&
-          error.response?.status === StatusCodes.Forbidden &&
-          error.response.data.message === "Token invalid or expired" &&
-          !request._retry
-        ) {
-          request._retry = true;
-          await this.refreshUserToken();
-          request.headers.Authorization =
-            this.api.defaults.headers.common.Authorization;
-
-          return this.api(request);
-        }
-
-        return Promise.reject(error);
-      }
-    );
   }
 
-  async refreshUserToken() {
-    if (!this.refreshToken) throw new Error("No refresh token");
-    const { data } = await this.api.get<string>("/v1/auth/z/refresh-token", {
-      headers: { Authorization: `Bearer ${this.refreshToken}` },
-    });
-
-    this.onAccessTokenChange?.(data);
-    this.setBearerToken(data);
-  }
-
-  public setBearerToken(token: string | null) {
+  /**
+   * Sets (or, with null, removes) the bearer token on the axios instance that
+   * every domain SDK built from this ApiSDK shares.
+   */
+  public setBearerToken = (token: string | null) => {
     if (token)
       this.api.defaults.headers.common.Authorization = `Bearer ${token}`;
     else delete this.api.defaults.headers.common.Authorization;
 
     return this;
-  }
+  };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -122,3 +66,7 @@ export const isApiError = <T = unknown, D = any>(
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type ServerError<T = unknown, D = any> = AxiosError<T, D>;
+
+// Re-exported so the domain SDKs' tests can stub the transport (an axios
+// adapter) without declaring axios themselves.
+export type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";

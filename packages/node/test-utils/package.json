@@ -1,0 +1,21 @@
+{
+  "name": "@nizar-repo/test-utils",
+  "description": "Test helpers shared by the API integration tests: isolated per-file database on the disposable test MongoDB",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@nizar-repo/eslint-config": "workspace:*",
+    "@nizar-repo/typescript-config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3"
+  }
+}

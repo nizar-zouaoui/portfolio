@@ -1,7 +1,17 @@
 import { UserRouteTypes } from "@nizar-repo/auth-types";
+import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import { Request, Response } from "express";
 import * as usersServices from "services/users";
+
+type Locals = { token: TokenPayloadType };
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const callerOf = (res: Response<any, Locals>) => ({
+  userId: res.locals.token.userId,
+  roleName: res.locals.token.role.name,
+});
+
 export const getUsers = async (
   _: Request<unknown, unknown, unknown, unknown>,
   res: Response<UserRouteTypes["/users/"]["GET"]["response"]>
@@ -9,6 +19,7 @@ export const getUsers = async (
   const users = await usersServices.getUsers();
   res.status(200).send(users);
 };
+
 export const createUser = async (
   req: Request<
     unknown,
@@ -16,22 +27,20 @@ export const createUser = async (
     UserRouteTypes["/users/"]["POST"]["body"],
     unknown
   >,
-  res: Response<UserRouteTypes["/users/"]["POST"]["response"]>
+  res: Response<UserRouteTypes["/users/"]["POST"]["response"], Locals>
 ) => {
-  await usersServices.createUser(req.body);
+  await usersServices.createUser(req.body, callerOf(res));
   res.status(201).send("OK");
 };
 
 export const getMe = async (
   _: Request<unknown, unknown, unknown, unknown>,
-  res: Response<
-    UserRouteTypes["/users/me"]["GET"]["response"],
-    { token: TokenPayloadType }
-  >
+  res: Response<UserRouteTypes["/users/me"]["GET"]["response"], Locals>
 ) => {
-  const { userId } = res.locals.token;
-
-  const user = await usersServices.getFullUserById(userId);
+  // Every account may read itself, GOD included.
+  const user = await usersServices.getFullUserById(res.locals.token.userId, {
+    includeGod: true,
+  });
   res.status(200).send(user);
 };
 
@@ -42,13 +51,11 @@ export const updateMe = async (
     UserRouteTypes["/users/me"]["PATCH"]["body"],
     unknown
   >,
-  res: Response<
-    UserRouteTypes["/users/me"]["PATCH"]["response"],
-    { token: TokenPayloadType }
-  >
+  res: Response<UserRouteTypes["/users/me"]["PATCH"]["response"], Locals>
 ) => {
-  const { userId, role } = res.locals.token;
-  await usersServices.updateUser(userId, req.body, role.name);
+  await usersServices.updateUser(res.locals.token.userId, req.body, {
+    includeGod: true,
+  });
   res.status(200).send("OK");
 };
 
@@ -59,9 +66,11 @@ export const getUserById = async (
     unknown,
     unknown
   >,
-  res: Response<UserRouteTypes["/users/:id"]["GET"]["response"]>
+  res: Response<UserRouteTypes["/users/:id"]["GET"]["response"], Locals>
 ) => {
-  const user = await usersServices.getFullUserById(req.params.id);
+  const user = await usersServices.getFullUserById(req.params.id, {
+    includeGod: res.locals.token.role.name === DEFAULT_ROLES_NAMES.GOD,
+  });
   res.status(200).send(user);
 };
 
@@ -72,13 +81,9 @@ export const updateUser = async (
     UserRouteTypes["/users/:id"]["PATCH"]["body"],
     unknown
   >,
-  res: Response<
-    UserRouteTypes["/users/:id"]["PATCH"]["response"],
-    { token: TokenPayloadType }
-  >
+  res: Response<UserRouteTypes["/users/:id"]["PATCH"]["response"], Locals>
 ) => {
-  const { role } = res.locals.token;
-  await usersServices.updateUser(req.params.id, req.body, role.name);
+  await usersServices.updateUserAsAdmin(req.params.id, req.body, callerOf(res));
   res.status(200).send("OK");
 };
 
@@ -89,8 +94,8 @@ export const deleteUser = async (
     unknown,
     unknown
   >,
-  res: Response<UserRouteTypes["/users/:id"]["DELETE"]["response"]>
+  res: Response<UserRouteTypes["/users/:id"]["DELETE"]["response"], Locals>
 ) => {
-  await usersServices.deleteUser(req.params.id);
+  await usersServices.deleteUser(req.params.id, callerOf(res));
   res.status(200).send("OK");
 };

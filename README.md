@@ -51,6 +51,8 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 - Tailwind config: [packages/configs/config/README.md](packages/configs/config/README.md)
 - ESLint config: [packages/configs/eslint-config/README.md](packages/configs/eslint-config/README.md)
 - TypeScript config: [packages/configs/typescript-config/README.md](packages/configs/typescript-config/README.md)
+- Vitest config: [packages/configs/vitest-config/README.md](packages/configs/vitest-config/README.md)
+- Test utils: [packages/node/test-utils/README.md](packages/node/test-utils/README.md)
 
 ### Infrastructure
 
@@ -107,6 +109,7 @@ Each API connects to its own MongoDB database through Mongoose (database names c
 - `tasks.typecheck`:
   - depends on `^typecheck`
   - runs `tsc --noEmit` in every TypeScript workspace
+- `tasks.test`, `tasks.test:int`, `tasks.test:coverage`: `cache: false`, no dependencies (packages are consumed as source, nothing has to be built first); `tasks.test:unit` is cacheable
 - `tasks.start`:
   - inputs `$TURBO_DEFAULT$`, `.env`
   - env passthrough includes auth, database and base-url values
@@ -118,6 +121,9 @@ Root scripts:
 - `pnpm start` -> `node --env-file-if-exists=.env node_modules/turbo/bin/turbo run start` (Node loads the root `.env`, then Turbo starts every persistent `start` task)
 - `pnpm lint` -> `turbo lint`
 - `pnpm typecheck` -> `turbo typecheck`
+- `pnpm test` -> `turbo test` (unit and integration tests, see [Testing](#testing)); `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
+- `pnpm test:db:up` / `pnpm test:db:down` -> start / delete the disposable test database
+- `pnpm test:e2e` -> end-to-end tests (`playwright test` in `e2e/`, not run through Turbo; see [End-to-end tests](#end-to-end-tests))
 - `pnpm format` -> `prettier --write "**/*.{ts,tsx,md}"`
 - `pnpm run init:env` -> `node ./scripts/init_env.js` (creates missing `.env` files from the `.env.example` files)
 
@@ -155,7 +161,9 @@ packages/
   eslint-config/        # shared ESLint 10 flat-config presets
   typescript-config/    # shared tsconfig presets
 
-dev-env/                  # docker-compose for nginx + mongo
+e2e/                      # Playwright end-to-end tests on the full stack
+.github/workflows/ci.yml  # CI: checks, unit/integration and end-to-end tests
+dev-env/                  # docker-compose for nginx + mongo; docker-compose.test.yml: test database and gateway
 dockerfiles/              # proxy container Dockerfile
 nginx/                    # reverse proxy, TLS, and h5bp includes
 scripts/                  # init_env.js: creates missing .env files
@@ -257,9 +265,50 @@ pnpm is configured to make it hard for a malicious npm package to reach this rep
 4. If the install stops with a trust downgrade, check who published that version and why provenance is missing before adding the exact version to `trustPolicyExclude`.
 5. Review the changes to `package.json` and `pnpm-lock.yaml` before committing. A new entry under `allowBuilds`, `minimumReleaseAgeExclude` or `trustPolicyExclude` needs a second reviewer.
 
+## Testing
+
+Vitest 5 is the only test runner. Every workspace with code has `"test": "vitest run"` and a tiny `vitest.config.mts` that uses a preset from `@nizar-repo/vitest-config` ([README](packages/configs/vitest-config/README.md)): `node` (APIs, node packages, SDKs) or `browser` (jsdom, React Testing Library, jest-dom matchers, automatic cleanup; browser packages and both apps).
+
+Tests live next to the code:
+
+| File name         | Kind        | Needs the test database |
+| ----------------- | ----------- | ----------------------- |
+| `*.test.ts(x)`    | unit        | no                      |
+| `*.int.test.ts`   | integration | yes                     |
+
+Only the integration tests of the APIs need the database. Everything else, including the `supertest` HTTP tests of `custom-router` and `route-protection`, runs without it.
+
+### Run everything from scratch
+
+```bash
+pnpm install --frozen-lockfile
+pnpm test:db:up   # starts a disposable MongoDB on 127.0.0.1:27018 and waits until it is ready
+pnpm test         # unit and integration tests of every workspace
+```
+
+Other commands: `pnpm test:unit` (no database needed), `pnpm test:int`, `pnpm test:coverage` (text report in the terminal, `coverage/lcov.info` and `coverage/lcov-report/` in each workspace; git and ESLint ignore `coverage`), `pnpm test:db:down` when you are done. Inside a workspace, `pnpm test` runs just that workspace and `pnpm exec vitest` starts watch mode.
+
+### The test database
+
+`dev-env/docker-compose.test.yml` defines one MongoDB 7 container (`dental-clinic-test-database`, compose project `dental-clinic-test`) on port **27018**, with its data on `tmpfs`: nothing is written to disk, and `pnpm test:db:down` deletes it. It is disposable and fully separate from the development database (container `dev-env-database-1`, port 27017), which the tests never touch. Its root user and password are test-only values committed in the compose file. Never run `make compose-dev` or any compose command on `dev-env/docker-compose.yml` for tests: that file recreates the development database and wipes its data.
+
+Each integration test file gets its own uniquely named database on that server (`connectTestDatabase`), so files run in parallel, and drops it afterwards (`dropTestDatabase`). When the server is down the test fails within two seconds with `test database not reachable on 127.0.0.1:27018; run pnpm test:db:up`. See [packages/node/test-utils/README.md](packages/node/test-utils/README.md).
+
+### End-to-end tests
+
+```bash
+pnpm test:e2e
+```
+
+Playwright drives a real browser (the installed Microsoft Edge on Windows, Playwright's Chromium in CI) through the Nginx gateway against the whole stack. The command needs only Docker: it starts the test database and a test gateway when they are missing, starts the five apps on their usual ports with a test-only configuration and their own databases (`e2e_<runId>_*` on port 27018), proves that the apps use them before any test runs, and afterwards stops everything it started and drops those databases. It refuses to run while your own `pnpm start` holds the ports, and it never touches the development containers or the database on 27017. Details, options and the list of tests: [e2e/README.md](e2e/README.md).
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`: one job type-checks, lints, builds, runs `pnpm test` on the test database and runs `pnpm audit --audit-level high`; a second job starts the test database and gateway, installs Playwright's Chromium and runs `pnpm test:e2e`, uploading the report, traces and logs when it fails.
+
 ## Known limitations
 
-- There are no automated tests yet.
+- Only a proof test of each kind exists so far (shared-types, the medical-histories Acts model, the UI Button, and one helper in each app); the feature tests are still to be written.
 - The dev TLS certificate and its private keys in `nginx/cert` are committed for local development only and must never be used outside it.
 - The APIs run from TypeScript source with tsx (watch mode) and have no production build.
 

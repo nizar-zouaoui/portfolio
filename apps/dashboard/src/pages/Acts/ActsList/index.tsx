@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { ActRouteTypes } from "@nizar-repo/medical-histories-types";
@@ -8,6 +9,35 @@ import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import SEOHelmet from "components/SEO";
 
 import useActsList from "./useActList";
+
+const DESCRIPTION_PREVIEW_LENGTH = 100;
+
+/** A description cut to a preview, with a button that shows all of it. */
+const Description = ({ text }: { text: string }) => {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = text.length > DESCRIPTION_PREVIEW_LENGTH;
+
+  return (
+    <div className="max-w-md">
+      <p className="text-gray-900 dark:text-white">
+        {!isLong || expanded
+          ? text
+          : `${text.slice(0, DESCRIPTION_PREVIEW_LENGTH)}...`}
+      </p>
+      {isLong && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="text-primary-600 text-sm hover:text-primary-700 mt-1"
+        >
+          {expanded ? "Show less" : "Read more"}
+        </button>
+      )}
+    </div>
+  );
+};
+
 const ActsList = () => {
   usePageHeaderInit({
     title: "Acts",
@@ -47,7 +77,7 @@ const ActsList = () => {
               Medical Acts
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              {data?.items?.length || 0} medical acts in your catalog
+              {data?.totalCount ?? 0} medical acts in your catalog
             </p>
           </div>
         </div>
@@ -81,20 +111,7 @@ const ActsList = () => {
             },
             {
               title: "Description",
-              cell: (row) => (
-                <div className="max-w-md">
-                  <p className="text-gray-900 dark:text-white">
-                    {row.description.length <= 100
-                      ? row.description
-                      : `${row.description.slice(0, 100)}...`}
-                  </p>
-                  {row.description.length > 100 && (
-                    <button className="text-primary-600 text-sm hover:text-primary-700 mt-1">
-                      Read more
-                    </button>
-                  )}
-                </div>
-              ),
+              cell: (row) => <Description text={row.description} />,
               selector: "description",
               sortable: true,
             },
@@ -130,7 +147,7 @@ const ActsList = () => {
                     disabled={isDeleteLoading}
                     variant="error"
                     size="sm"
-                    onClick={() => deleteAct(row._id.toString())}
+                    onClick={() => deleteAct(row._id.toString(), row.name)}
                     className="flex items-center gap-1"
                   >
                     {isDeleteLoading ? (
@@ -160,7 +177,7 @@ const ActsList = () => {
             <Icons.Heart className="w-6 h-6 text-secondary-600" />
           </div>
           <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {data?.items?.length || 0}
+            {data?.totalCount ?? 0}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
             Total Acts
@@ -177,7 +194,7 @@ const ActsList = () => {
               "0.00"}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            Total Value
+            Total Value (on this page)
           </div>
         </div>
 
@@ -195,7 +212,7 @@ const ActsList = () => {
               : "0.00"}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            Average Price
+            Average Price (on this page)
           </div>
         </div>
       </div>

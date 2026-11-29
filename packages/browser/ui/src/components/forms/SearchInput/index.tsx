@@ -21,10 +21,9 @@ const SearchInput: React.FC<ISearchInputProps> = ({
 }) => {
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value;
-      // Basic sanitization - remove potentially dangerous characters
-      const sanitizedValue = value.replace(/[<>"'&]/g, "");
-      setSearchTerm(sanitizedValue);
+      // No stripping: names such as O'Brien or A&B must be searchable, and
+      // React escapes whatever is rendered. maxLength limits the length.
+      setSearchTerm(e.target.value);
     },
     [setSearchTerm]
   );

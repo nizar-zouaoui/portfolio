@@ -1,7 +1,9 @@
 import {
   Control,
   Controller,
+  FieldError,
   FieldValues,
+  get,
   Path,
   RegisterOptions,
   useFormContext,
@@ -40,7 +42,8 @@ const Select = <TFieldValues extends FieldValues>({
 
   const selectId = `${name}-select`;
   const required = rules?.required;
-  const hasError = !!errors[name];
+  const error: FieldError | undefined = get(errors, name);
+  const hasError = !!error;
 
   // Enhanced size styles to match Input component
   const sizeStyles = {
@@ -77,7 +80,13 @@ const Select = <TFieldValues extends FieldValues>({
         <label htmlFor={selectId} className={labelStyles}>
           {label}
           {required ? (
-            <span className="text-error-600 dark:text-error-400"> *</span>
+            <span
+              aria-hidden="true"
+              className="text-error-600 dark:text-error-400"
+            >
+              {" "}
+              *
+            </span>
           ) : null}
         </label>
       )}
@@ -92,8 +101,11 @@ const Select = <TFieldValues extends FieldValues>({
               id={selectId}
               className={selectStyles}
               {...field}
-              aria-describedby={errors[name] ? `${selectId}-error` : undefined}
-              aria-invalid={errors[name] ? true : false}
+              // always controlled: no uncontrolled-to-controlled warning
+              value={field.value ?? ""}
+              aria-describedby={hasError ? `${selectId}-error` : undefined}
+              aria-invalid={hasError}
+              aria-required={required ? true : undefined}
             >
               {placeholder && (
                 <option value="" disabled>
@@ -113,14 +125,14 @@ const Select = <TFieldValues extends FieldValues>({
           )}
         />
       </div>
-      {errors[name] && (
+      {hasError && (
         <span
           id={`${selectId}-error`}
           className="text-error-600 dark:text-error-400 text-sm mt-1 block"
           role="alert"
           aria-live="polite"
         >
-          {errors[name]?.message as string}
+          {error?.message as string}
         </span>
       )}
     </>

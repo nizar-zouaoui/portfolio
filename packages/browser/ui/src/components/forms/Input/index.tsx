@@ -2,7 +2,9 @@ import React, { HTMLInputTypeAttribute, useState } from "react";
 import {
   Control,
   Controller,
+  FieldError,
   FieldValues,
+  get,
   Path,
   RegisterOptions,
   useFormContext,
@@ -58,7 +60,8 @@ const Input = <TFieldValues extends FieldValues>({
   const inputType = type === "password" && viewPassword ? "text" : type;
   const inputId = `${name}-input`;
   const required = rules?.required;
-  const hasError = !!errors[name];
+  const error: FieldError | undefined = get(errors, name);
+  const hasError = !!error;
 
   // Enhanced size styles
   const sizeStyles = {
@@ -172,7 +175,12 @@ const Input = <TFieldValues extends FieldValues>({
         <label htmlFor={inputId} className={labelStyles}>
           {label}
           {required && (
-            <span className="text-error-500 dark:text-error-400 ml-1">*</span>
+            <span
+              aria-hidden="true"
+              className="text-error-500 dark:text-error-400 ml-1"
+            >
+              *
+            </span>
           )}
         </label>
       )}
@@ -203,6 +211,8 @@ const Input = <TFieldValues extends FieldValues>({
               type={inputType}
               placeholder={placeholder || ""}
               {...field}
+              // always controlled: no uncontrolled-to-controlled warning
+              value={field.value ?? ""}
               onChange={(e) => {
                 field.onChange(e);
                 onChange?.(e.target.value as any);
@@ -217,13 +227,14 @@ const Input = <TFieldValues extends FieldValues>({
               disabled={disabled}
               aria-describedby={
                 [
-                  errors[name] ? `${inputId}-error` : null,
+                  hasError ? `${inputId}-error` : null,
                   helpText ? `${inputId}-help` : null,
                 ]
                   .filter(Boolean)
                   .join(" ") || undefined
               }
               aria-invalid={hasError}
+              aria-required={required ? true : undefined}
             />
           )}
         />
@@ -238,7 +249,7 @@ const Input = <TFieldValues extends FieldValues>({
                 : "text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
             } ${isFocused && !hasError ? "text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300" : ""}`}
             aria-label={viewPassword ? "Hide password" : "Show password"}
-            tabIndex={-1}
+            aria-pressed={viewPassword}
           >
             {viewPassword ? <EyeSlashIcon /> : <EyeIcon />}
           </button>
@@ -284,7 +295,7 @@ const Input = <TFieldValues extends FieldValues>({
               clipRule="evenodd"
             />
           </svg>
-          {errors[name]?.message as string}
+          {error?.message as string}
         </p>
       )}
     </div>

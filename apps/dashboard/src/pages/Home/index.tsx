@@ -8,7 +8,7 @@ import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import SEOHelmet from "components/SEO";
 
 const Home = () => {
-  const { isAuthenticated } = useAuth();
+  const { hasClinicAccess } = useAuth();
   usePageHeaderInit({
     title: "Home",
     description: APP_DESCRIPTION,
@@ -24,7 +24,7 @@ const Home = () => {
           acts and each patient&apos;s appointments.
         </p>
         <p>
-          {isAuthenticated ? (
+          {hasClinicAccess ? (
             <>
               <Link to="/patients">Patients</Link> |{" "}
               <Link to="/acts">Acts</Link>

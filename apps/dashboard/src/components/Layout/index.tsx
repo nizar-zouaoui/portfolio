@@ -13,16 +13,16 @@ import useLayout from "./useLayout";
 export type PageName = (typeof links)[number]["pageName"];
 
 const Layout: React.FC = () => {
-  const { isAuthenticated, toasts } = useLayout();
+  const { hasClinicAccess, toasts } = useLayout();
 
   return (
     <div className="flex flex-col h-screen">
       <Toasts toasts={toasts} />
       <Navbar />
       <div className="flex grow">
-        {isAuthenticated && <SideBar links={sideBarLinks} />}
+        {hasClinicAccess && <SideBar links={sideBarLinks} />}
         <div className="flex grow flex-col">
-          {isAuthenticated && <PageHeader />}
+          {hasClinicAccess && <PageHeader />}
           <div className="grow mt-12">
             <Outlet />
           </div>

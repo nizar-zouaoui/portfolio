@@ -6,8 +6,13 @@ JWT authentication and role-based access control middleware for the clinic APIs.
 
 ## Capabilities & Exports
 
-- `index.ts` exports `protectRoute(accessPrivilege, resource)` (verifies the bearer token, then checks the role's access to the resource) and `createFakeToken()` (blocked when `NODE_ENV` is `production`).
-- `secureJWT.ts` provides `createSecureToken` and `validateTokenSecure`; APIs import it by deep path (`@nizar-repo/route-protection/secureJWT`).
+- `index.ts` exports:
+  - `protectRoute(accessPrivilege, resource)`: requires a valid bearer token (401 otherwise) whose role grants exactly that privilege on that resource (403 otherwise); puts the payload on `res.locals.token`.
+  - `authenticate()`: requires a valid bearer token and nothing else; for self-service routes (my profile, refresh my token).
+  - `hasAccess(role, { accessPrivilege, resource })`: the rule both use. Privileges are literal (`READ_ALL` does not imply `READ`); the role named `GOD` has everything; wildcard (`*`) entries are honoured only for `GOD`.
+  - `createServiceToken(serviceName, accessResources)`: a token for one API calling another, valid 60 seconds, subject `service:<name>`, role `SERVICE` with only the given grants. Mint it per call. Same shared-secret trust model as user tokens; works in production. (It replaces `createFakeToken`, which minted a 24-hour GOD token once at import and threw when `NODE_ENV` was `production`.)
+- `secureJWT.ts` provides `createSecureToken(payload, { expiresIn? })`, `validateTokenSecure(header)` (401 for a missing or malformed header, a bad signature, another issuer or audience, an expired token, or a payload without `userId`, `email` and `role { name, accessResources[] }`) and `validateJWTConfig` (500 when `JWT_SECRET_KEY` is missing or shorter than 32 characters); APIs import it by deep path (`@nizar-repo/route-protection/secureJWT`).
+- `testing.ts` (tests only): `useTestJwtSecret()`, `tokenForRole(role)`, `expiredToken`, `tokenWithWrongSignature`, `invalidAuthorizationHeaders` and `fakeObjectId`, all signing through the real `createSecureToken`.
 
 ## Tech Stack
 
@@ -33,7 +38,6 @@ JWT authentication and role-based access control middleware for the clinic APIs.
 | `JWT_EXPIRES_IN` | optional | token expiration override                  | `24h`                        |
 | `JWT_ISSUER`     | optional | issuer claim constraint                    | `medical-app`                |
 | `JWT_AUDIENCE`   | optional | audience claim constraint                  | `medical-app-users`          |
-| `NODE_ENV`       | optional | blocks fake token generation in production | `development` / `production` |
 
 ## Available Scripts
 
@@ -47,6 +51,7 @@ JWT authentication and role-based access control middleware for the clinic APIs.
 | `ci`          | `pnpm run typecheck && pnpm run lint && pnpm run build`                                                    | CI validate + build     |
 | `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/node` |
 | `typecheck` | `tsc --noEmit` | type-checks without emitting |
+| `test` | `vitest run` | unit tests (no database) |
 
 ## Infrastructure & Deployment
 

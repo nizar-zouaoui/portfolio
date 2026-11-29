@@ -1,0 +1,183 @@
+/**
+ * The APIs, called through the gateway exactly as the browser calls them.
+ * Used for set-up that is not the subject of a test (an administrator
+ * granting a role, data a list needs) and for checking server-side effects.
+ */
+import { APIRequestContext, expect, request } from "@playwright/test";
+import { createHash } from "node:crypto";
+
+import { Account } from "./data";
+import { apiUrl } from "../../src/config";
+
+/** The browser sends the SHA-256 hex digest of the typed password (D11). */
+export const passwordDigest = (password: string) =>
+  createHash("sha256").update(password).digest("hex");
+
+export type TokenPayload = {
+  userId: string;
+  email: string;
+  role: { name: string; accessResources: { resource: string; accessPrivilege: string }[] };
+};
+
+export const decodeToken = (token: string): TokenPayload =>
+  JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")) as TokenPayload;
+
+export type Patient = {
+  _id: string;
+  fullName: string;
+  phoneNumber: string;
+  birthDate: string;
+  email?: string;
+  medicalHistoryId: string;
+};
+export type Act = { _id: string; name: string; description: string; price: number };
+export type Appointment = {
+  _id: string;
+  date: string;
+  notes?: string;
+  paymentStatus: "PENDING" | "PAID" | "FREE";
+  confirmedPrice: number;
+  acts: { id: string; teeth?: string }[];
+};
+type Page<T> = { items: T[]; totalCount: number };
+
+export class Api {
+  private constructor(private readonly context: APIRequestContext) {}
+
+  static async create(token?: string) {
+    const context = await request.newContext({
+      ignoreHTTPSErrors: true,
+      extraHTTPHeaders: token ? { authorization: `Bearer ${token}` } : {},
+    });
+    return new Api(context);
+  }
+
+  dispose() {
+    return this.context.dispose();
+  }
+
+  get(path: string, params?: Record<string, string | number>) {
+    return this.context.get(`${apiUrl()}${path}`, { params });
+  }
+
+  post(path: string, data?: unknown) {
+    return this.context.post(`${apiUrl()}${path}`, { data });
+  }
+
+  patch(path: string, data?: unknown) {
+    return this.context.patch(`${apiUrl()}${path}`, { data });
+  }
+
+  delete(path: string) {
+    return this.context.delete(`${apiUrl()}${path}`);
+  }
+
+  private async ok<T>(responsePromise: ReturnType<APIRequestContext["get"]>): Promise<T> {
+    const response = await responsePromise;
+    expect(response.ok(), `${response.url()} answered ${response.status()}: ${await response.text()}`).toBe(true);
+    const text = await response.text();
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      return text as T;
+    }
+  }
+
+  // ------------------------------------------------------------ accounts ---
+
+  async signUp(account: Account) {
+    const { accessToken } = await this.ok<{ accessToken: string }>(
+      this.post("/auth/auth/classic/sign-up", {
+        email: account.email,
+        username: account.username,
+        password: passwordDigest(account.password),
+      })
+    );
+    return { token: accessToken, userId: decodeToken(accessToken).userId };
+  }
+
+  async login(email: string, password: string) {
+    const { accessToken } = await this.ok<{ accessToken: string }>(
+      this.post("/auth/auth/classic/login", { email, password: passwordDigest(password) })
+    );
+    return accessToken;
+  }
+
+  /** As an administrator: gives a user one of the seeded roles. */
+  async assignRole(userId: string, roleName: "DOCTOR" | "USER") {
+    const roles = await this.ok<{ _id: string; name: string }[] | Page<{ _id: string; name: string }>>(
+      this.get("/auth/roles")
+    );
+    const list = Array.isArray(roles) ? roles : roles.items;
+    const role = list.find((r) => r.name === roleName);
+    expect(role, `role ${roleName} exists`).toBeTruthy();
+    await this.ok(this.post("/auth/roles/assign-role", { userId, roleId: role!._id }));
+  }
+
+  // ------------------------------------------------------------ patients ---
+
+  async createPatient(patient: {
+    fullName: string;
+    phoneNumber: string;
+    birthDate: string;
+    email?: string;
+  }): Promise<Patient> {
+    await this.ok(this.post("/patients/patients", patient));
+    return this.findPatient(patient.fullName);
+  }
+
+  async createPatients(patients: { fullName: string; phoneNumber: string; birthDate: string }[]) {
+    await this.ok(this.post("/patients/patients/bulk", patients));
+  }
+
+  async findPatients(keyword: string) {
+    return this.ok<Page<Patient>>(this.get("/patients/patients", { keyword, limit: 100 }));
+  }
+
+  async findPatient(fullName: string): Promise<Patient> {
+    const { items } = await this.findPatients(fullName);
+    const patient = items.find((p) => p.fullName === fullName);
+    expect(patient, `patient ${fullName} exists`).toBeTruthy();
+    return patient!;
+  }
+
+  // ---------------------------------------------------------------- acts ---
+
+  async createAct(act: { name: string; description: string; price: number }): Promise<Act> {
+    await this.ok(this.post("/medical-histories/acts", act));
+    return this.findAct(act.name);
+  }
+
+  async findActs(keyword: string) {
+    return this.ok<Page<Act>>(this.get("/medical-histories/acts", { keyword, limit: 100 }));
+  }
+
+  async findAct(name: string): Promise<Act> {
+    const { items } = await this.findActs(name);
+    const act = items.find((a) => a.name === name);
+    expect(act, `act ${name} exists`).toBeTruthy();
+    return act!;
+  }
+
+  // -------------------------------------------------------- appointments ---
+
+  async createAppointment(
+    medicalHistoryId: string,
+    appointment: Omit<Appointment, "_id">
+  ): Promise<Appointment> {
+    await this.ok(this.post(`/medical-histories/appointments/${medicalHistoryId}`, appointment));
+    const { items } = await this.appointments(medicalHistoryId);
+    expect(items.length).toBeGreaterThan(0);
+    return items[0];
+  }
+
+  appointments(medicalHistoryId: string) {
+    return this.ok<Page<Appointment>>(
+      this.get(`/medical-histories/medical-histories/${medicalHistoryId}`, { limit: 100 })
+    );
+  }
+
+  appointment(id: string) {
+    return this.ok<Appointment>(this.get(`/medical-histories/appointments/${id}`));
+  }
+}

@@ -1,0 +1,63 @@
+# Disposable MongoDB for the integration tests. Completely separate from the
+# development database in docker-compose.yml: other port (27018), other
+# container name, no volume (data lives in memory and disappears on `down`).
+#
+#   pnpm test:db:up     start it and wait until it accepts connections
+#   pnpm test:db:down   stop it and delete its data
+#
+# Always run it with the project name `dental-clinic-test` (the root scripts
+# do), never together with the development compose file. The credentials are
+# test-only values and must match packages/node/test-utils/index.ts.
+name: dental-clinic-test
+
+services:
+  database:
+    image: mongo:7.0.5-jammy
+    container_name: dental-clinic-test-database
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=test-root
+      - MONGO_INITDB_ROOT_PASSWORD=test-only-password
+    ports:
+      - "127.0.0.1:27018:27017"
+    tmpfs:
+      - /data/db
+      - /data/configdb
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--quiet",
+          "-u",
+          "test-root",
+          "-p",
+          "test-only-password",
+          "--authenticationDatabase",
+          "admin",
+          "--eval",
+          "db.adminCommand('ping').ok",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  # Gateway for the end-to-end tests, the same Nginx image and config as the
+  # development gateway (dev-env-web-1), under this project and its own
+  # container and image names. It sits behind the "gateway" profile, so
+  # `pnpm test:db:up` does not start it; the e2e set-up starts it, on port
+  # 3000 when that is free (CI), else on E2E_GATEWAY_PORT (see e2e/README.md).
+  gateway:
+    profiles: ["gateway"]
+    build:
+      context: ..
+      dockerfile: ./dockerfiles/dockerfile.proxy-balancer
+    # Not "nginx": the development compose file tags its build with that name.
+    image: dental-clinic-test-gateway:local
+    container_name: dental-clinic-test-gateway
+    ports:
+      - "127.0.0.1:${E2E_GATEWAY_PORT:-3000}:443"
+    # Docker Desktop resolves host.docker.internal by itself; on Linux this
+    # maps it to the host, where the apps under test listen.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

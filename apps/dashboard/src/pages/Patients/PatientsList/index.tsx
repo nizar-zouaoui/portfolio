@@ -48,7 +48,7 @@ const PatientsList = () => {
               Patient Directory
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              {data?.items?.length || 0} patients registered
+              {data?.totalCount ?? 0} patients registered
             </p>
           </div>
         </div>
@@ -161,7 +161,7 @@ const PatientsList = () => {
                     disabled={isDeleteLoading}
                     variant="error"
                     size="sm"
-                    onClick={() => deletePatient(row._id.toString())}
+                    onClick={() => deletePatient(row._id.toString(), row.fullName)}
                     className="flex items-center gap-1"
                   >
                     {isDeleteLoading ? (
@@ -191,7 +191,7 @@ const PatientsList = () => {
             <Icons.Users className="w-6 h-6 text-primary-600" />
           </div>
           <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {data?.items?.length || 0}
+            {data?.totalCount ?? 0}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
             Total Patients
@@ -210,7 +210,7 @@ const PatientsList = () => {
             }).length || 0}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            Birthdays This Month
+            Birthdays This Month (on this page)
           </div>
         </div>
 
@@ -222,7 +222,7 @@ const PatientsList = () => {
             {data?.items?.filter((p) => p.email).length || 0}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            With Email Contacts
+            With Email Contacts (on this page)
           </div>
         </div>
       </div>

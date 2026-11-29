@@ -102,8 +102,9 @@ const Toast: React.FC<IToast> = ({
         ${variantStyles[type]}
         ${isExiting ? "toast-exit" : "toast-enter"}
       `}
-      role="alert"
-      aria-live="polite"
+      // Errors and warnings interrupt (role alert is assertive); the rest wait
+      // for a pause (role status is polite). No aria-live: the role sets it.
+      role={type === "error" || type === "warning" ? "alert" : "status"}
     >
       <div className="flex items-start gap-3">
         {/* Icon */}

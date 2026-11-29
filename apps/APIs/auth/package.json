@@ -6,7 +6,11 @@
   "scripts": {
     "start": "tsx watch --env-file-if-exists=.env src/index.ts",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:int": "vitest run --project int",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@nizar-repo/custom-router": "workspace:*",
@@ -28,6 +32,13 @@
     "@types/http-errors": "2.0.5",
     "tsx": "4.23.15",
     "@nizar-repo/eslint-config": "workspace:*",
-    "eslint": "10.15.0"
+    "eslint": "10.15.0",
+    "vitest": "5.1.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "@nizar-repo/vitest-config": "workspace:*",
+    "supertest": "7.3.2",
+    "@types/supertest": "7.2.1",
+    "@nizar-repo/test-utils": "workspace:*",
+    "vite": "8.3.8"
   }
 }

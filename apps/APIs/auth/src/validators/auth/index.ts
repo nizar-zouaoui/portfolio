@@ -1,51 +1,25 @@
-import { AuthRouteTypes } from "@nizar-repo/auth-types";
-import { NextFunction, Request, Response } from "express";
-import { body, validationResult } from "express-validator";
-import createHttpError from "http-errors";
+import { body } from "express-validator";
 
-import { formatValidationErrors } from "helpers/formatValidationErrors";
+/** Longest password value accepted (bounds the hashing work per request). */
+export const MAX_PASSWORD_LENGTH = 1024;
+export const MAX_USERNAME_LENGTH = 64;
 
-export const classicSignInValidation = (
-  req: Request<
-    any,
-    any,
-    AuthRouteTypes["/auth/classic/login/"]["POST"]["body"],
-    any
-  >,
-  _: Response<AuthRouteTypes["/auth/classic/login/"]["POST"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
+const email = () =>
+  body("email", "Invalid email").isString().bail().trim().isEmail();
 
-export const classicSignInValidator = [
-  body("email", "Invalid email").isString().isEmail(),
-  body("password", "Invalid password").isString(),
-];
+const password = () =>
+  body("password", "Invalid password")
+    .isString()
+    .bail()
+    .isLength({ min: 1, max: MAX_PASSWORD_LENGTH });
 
-export const classicSignUpValidation = (
-  req: Request<
-    any,
-    any,
-    AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"],
-    any
-  >,
-  _: Response<AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
+export const username = () =>
+  body("username", "Invalid username")
+    .isString()
+    .bail()
+    .trim()
+    .isLength({ min: 1, max: MAX_USERNAME_LENGTH });
 
-export const classicSignUpValidator = [
-  body("email", "Invalid email").isString().isEmail(),
-  body("password", "Invalid password").isString(),
-  body("username", "Invalid username").isString(),
-];
+export const classicSignInValidator = [email(), password()];
+
+export const classicSignUpValidator = [email(), password(), username()];

@@ -1,16 +1,9 @@
-import { useEffect, useState } from "react";
 import { FormProvider, useFieldArray } from "react-hook-form";
 
 import { LeanActDocument } from "@nizar-repo/medical-histories-types";
 import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
-import {
-  Button,
-  IBasicForm,
-  Input,
-  MultiSelect,
-  RadioInput,
-} from "@nizar-repo/ui";
+import { Button, IBasicForm, Input, RadioInput, Select } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import useAppointmentForm, { AddAppointmentType } from "./useAppointmentForm";
@@ -30,67 +23,35 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
   loading,
   acts,
 }) => {
-  const { formMethods, handleSubmit } = useAppointmentForm({
-    defaultValues,
-    onSubmit,
-  });
+  const { formMethods, handleSubmit, isEdit, initialDate, isFree } =
+    useAppointmentForm({
+      defaultValues,
+      onSubmit,
+      acts,
+    });
 
   const actsOptions = acts.items.map((act) => ({
     label: `${act.name} - $${act.price}`,
     value: act._id.toString(),
   }));
 
-  const [isManualConfirmedPrice, setIsManualConfirmedPrice] = useState(false);
-  const isFreePaymentStatus =
-    formMethods.watch("paymentStatus") === PAYMENT_STATUS.FREE;
-
-  const isEdit = !!defaultValues;
-
-  useEffect(() => {
-    if (formMethods.control._formState.dirtyFields.acts) {
-      return;
-    }
-
-    if (isFreePaymentStatus) {
-      formMethods.setValue("confirmedPrice", 0);
-    } else {
-      const selectedActIds = formMethods.watch("acts") || [];
-      const selectedActs = actsOptions.filter((act) =>
-        selectedActIds.some((selectedAct) => selectedAct.id === act.value)
-      );
-      const totalPrice = selectedActs.reduce(
-        (sum, act) => sum + parseFloat(act.label.split(" - $")[1]),
-        0
-      );
-      formMethods.setValue("confirmedPrice", totalPrice);
-    }
-  }, [actsOptions, formMethods, isManualConfirmedPrice, isFreePaymentStatus]);
-
-  useEffect(() => {
-    const subscription = formMethods.watch((value, { name }) => {
-      if (
-        (name === "paymentStatus" &&
-          value.paymentStatus !== PAYMENT_STATUS.FREE) ||
-        name === "acts"
-      ) {
-        setIsManualConfirmedPrice(false);
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, [formMethods]);
-
   const { fields, append, remove } = useFieldArray({
     control: formMethods.control,
     name: "acts",
+    rules: {
+      required: "Add at least one medical procedure",
+    },
   });
+  const actsError = formMethods.formState.errors.acts?.root?.message;
 
-  // Get today's date in YYYY-MM-DD format for min date
+  // Today's date in YYYY-MM-DD format
   const today = new Date().toISOString().split("T")[0];
 
   return (
     <FormProvider {...formMethods}>
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="unified-form-container max-w-4xl mx-auto"
       >
         {/* Form Header */}
@@ -112,53 +73,37 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Left Column - Basic Info */}
           <div className="space-y-6">
-            {/* Date Field */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Icons.Clock className="w-4 h-4 text-gray-500" />
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Appointment Date
-                </label>
-              </div>
-              <Input
-                control={formMethods.control}
-                name="date"
-                displayName="Date"
-                placeholder="Select appointment date"
-                autoComplete="off"
-                type="date"
-                size="lg"
-                rules={{
-                  required: "Appointment date is required",
-                  validate: (value) => {
-                    if (typeof value === "string") {
-                      const selectedDate = new Date(value);
-                      const todayDate = new Date(today);
-                      return (
-                        selectedDate >= todayDate ||
-                        "Appointment date cannot be in the past"
-                      );
-                    }
-                    return true;
-                  },
-                }}
-                helpText="Select the date for this appointment"
-              />
-            </div>
+            <Input
+              control={formMethods.control}
+              name="date"
+              label="Appointment Date"
+              displayName="Date"
+              placeholder="Select appointment date"
+              autoComplete="off"
+              type="date"
+              size="lg"
+              leftIcon={<Icons.Clock className="w-4 h-4" />}
+              rules={{
+                required: "Appointment date is required",
+                validate: (value) => {
+                  if (typeof value !== "string") return true;
+                  // An existing appointment keeps its date, even a past one.
+                  if (isEdit && value === initialDate) return true;
+                  return (
+                    new Date(value) >= new Date(today) ||
+                    "Appointment date cannot be in the past"
+                  );
+                },
+              }}
+              helpText="Select the date for this appointment"
+            />
 
-            {/* Payment Status */}
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Icons.CheckCircle className="w-4 h-4 text-neutral-500" />
-                <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  Payment Status
-                </label>
-              </div>
               <div className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800">
                 <RadioInput
                   control={formMethods.control}
                   name="paymentStatus"
-                  label=""
+                  label="Payment Status"
                   options={paymentStatusOptions}
                   rules={{
                     required: "Payment status is required",
@@ -170,87 +115,69 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
               </p>
             </div>
 
-            {/* Confirmed Price */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Icons.XCircle className="w-4 h-4 text-neutral-500" />
-                <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  Total Cost
-                </label>
-              </div>
-              <Input
-                control={formMethods.control}
-                name="confirmedPrice"
-                displayName="Confirmed Price"
-                placeholder="0.00"
-                autoComplete="off"
-                type="number"
-                size="lg"
-                rules={{
-                  required: "Total cost is required",
-                  min: {
-                    value: 0,
-                    message: "Cost cannot be negative",
-                  },
-                  max: {
-                    value: 99999.99,
-                    message: "Cost is too high",
-                  },
-                }}
-                disabled={isFreePaymentStatus && !isManualConfirmedPrice}
-                onChange={() => {
-                  setIsManualConfirmedPrice(true);
-                }}
-                helpText={
-                  isFreePaymentStatus
-                    ? "Automatically set to $0.00 for free appointments"
-                    : "Total cost will be calculated automatically based on selected acts"
-                }
-              />
-            </div>
+            <Input
+              control={formMethods.control}
+              name="confirmedPrice"
+              label="Total Cost"
+              displayName="Confirmed Price"
+              placeholder="0.00"
+              autoComplete="off"
+              type="number"
+              size="lg"
+              rules={{
+                required: "Total cost is required",
+                min: {
+                  value: 0,
+                  message: "Cost cannot be negative",
+                },
+                max: {
+                  value: 99999.99,
+                  message: "Cost is too high",
+                },
+              }}
+              helpText={
+                isFree
+                  ? "Set to $0.00 for a free appointment; you can still change it"
+                  : "Calculated from the selected acts; you can still change it"
+              }
+            />
           </div>
 
           {/* Right Column - Notes and Acts */}
           <div className="space-y-6">
-            {/* Notes Field */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Icons.Document className="w-4 h-4 text-gray-500" />
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Appointment Notes
-                </label>
-              </div>
-              <Input
-                control={formMethods.control}
-                name="notes"
-                displayName="Notes"
-                placeholder="Enter any relevant notes or observations..."
-                autoComplete="off"
-                type="textarea"
-                size="lg"
-                rules={{
-                  required: "Appointment notes are required",
-                  minLength: {
-                    value: 10,
-                    message: "Notes must be at least 10 characters",
-                  },
-                  maxLength: {
-                    value: 1000,
-                    message: "Notes must not exceed 1000 characters",
-                  },
-                }}
-                helpText="Describe the patient's condition, symptoms, or treatment plan"
-              />
-            </div>
+            <Input
+              control={formMethods.control}
+              name="notes"
+              label="Appointment Notes"
+              displayName="Notes"
+              placeholder="Enter any relevant notes or observations..."
+              autoComplete="off"
+              type="textarea"
+              size="lg"
+              leftIcon={<Icons.Document className="w-4 h-4" />}
+              rules={{
+                required: "Appointment notes are required",
+                minLength: {
+                  value: 10,
+                  message: "Notes must be at least 10 characters",
+                },
+                maxLength: {
+                  value: 1000,
+                  message: "Notes must not exceed 1000 characters",
+                },
+              }}
+              helpText="Describe the patient's condition, symptoms, or treatment plan"
+            />
 
             {/* Medical Acts Section */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
+            <section className="space-y-4" aria-labelledby="procedures-heading">
+              <h3
+                id="procedures-heading"
+                className="flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-300"
+              >
                 <Icons.Heart className="w-4 h-4 text-neutral-500" />
-                <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  Medical Procedures
-                </label>
-              </div>
+                Medical Procedures
+              </h3>
 
               <div className="space-y-4">
                 {fields.map((field, index) => (
@@ -267,6 +194,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                         variant="error"
                         size="sm"
                         onClick={() => remove(index)}
+                        aria-label={`Remove procedure ${index + 1}`}
                         className="flex items-center gap-1"
                       >
                         <Icons.Delete className="w-3 h-3" />
@@ -275,42 +203,34 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2">
-                          Medical Act
-                        </label>
-                        <MultiSelect
-                          control={formMethods.control}
-                          name={`acts.${index}.id`}
-                          options={actsOptions}
-                          label=""
-                          placeholder="Select medical act"
-                          rules={{ required: "Medical act is required" }}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-2">
-                          Affected Teeth
-                        </label>
-                        <Input
-                          control={formMethods.control}
-                          name={`acts.${index}.teeth`}
-                          displayName="Teeth"
-                          placeholder="e.g., 24, 25-26"
-                          size="lg"
-                          rules={{
-                            pattern: {
-                              value: /^[\d\s\-,]+$/,
-                              message:
-                                "Use only numbers, spaces, hyphens, and commas",
-                            },
-                            maxLength: {
-                              value: 50,
-                              message: "Teeth notation too long",
-                            },
-                          }}
-                        />
-                      </div>
+                      {/* One act per procedure: the value is the act id */}
+                      <Select
+                        control={formMethods.control}
+                        name={`acts.${index}.id`}
+                        label={`Medical Act ${index + 1}`}
+                        options={actsOptions}
+                        placeholder="Select medical act"
+                        rules={{ required: "Medical act is required" }}
+                      />
+                      <Input
+                        control={formMethods.control}
+                        name={`acts.${index}.teeth`}
+                        label={`Affected Teeth ${index + 1}`}
+                        displayName="Teeth"
+                        placeholder="e.g., 24, 25-26"
+                        size="lg"
+                        rules={{
+                          pattern: {
+                            value: /^[\d\s\-,]+$/,
+                            message:
+                              "Use only numbers, spaces, hyphens, and commas",
+                          },
+                          maxLength: {
+                            value: 50,
+                            message: "Teeth notation too long",
+                          },
+                        }}
+                      />
                     </div>
                   </div>
                 ))}
@@ -327,11 +247,20 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                 </Button>
               </div>
 
+              {actsError && (
+                <p
+                  role="alert"
+                  className="text-sm text-error-600 dark:text-error-400"
+                >
+                  {actsError}
+                </p>
+              )}
+
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 Add all medical procedures that will be performed during this
                 appointment
               </p>
-            </div>
+            </section>
           </div>
         </div>
 
@@ -378,7 +307,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             <ul className="list-disc list-inside space-y-1">
               <li>Select a future date for new appointments</li>
               <li>
-                Provide detailed notes about the patient's condition or
+                Provide detailed notes about the patient&apos;s condition or
                 treatment plan
               </li>
               <li>Add all medical procedures that will be performed</li>
@@ -387,8 +316,8 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                 25-26)
               </li>
               <li>
-                The total cost will be calculated automatically based on
-                selected procedures
+                The total cost is calculated from the selected procedures, and
+                you can change it
               </li>
             </ul>
           </div>

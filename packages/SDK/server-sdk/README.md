@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Core HTTP transport (`ApiSDK`) shared by the domain SDKs: Axios setup, bearer token handling, refresh-token call and environment-aware base URL / HTTPS defaults.
+Core HTTP transport (`ApiSDK`) shared by the domain SDKs: Axios setup, bearer token handling (shared by the domain SDKs through one Axios instance) and environment-aware base URL / HTTPS defaults. It has no token refresh: the apps refresh the session themselves.
 
 ## Capabilities & Exports
 
@@ -48,4 +48,4 @@ No internal monorepo runtime dependencies.
 
 - No Dockerfile/Nginx config.
 - Default browser base URL: `/api`; default server base URL: `https://localhost:3000/api`.
-- Registers a response interceptor intended to refresh the token and retry on a forbidden token-expired response.
+- Registers no response interceptor: a 403 reaches the caller as an error (`isApiError`).

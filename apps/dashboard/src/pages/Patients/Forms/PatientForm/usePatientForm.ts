@@ -31,8 +31,12 @@ const usePatientForm = ({ defaultValues, onSubmit }: FormProps) => {
         : new Date().toISOString().split("T")[0],
     },
   });
+  // Editing sends only what changed; creating sends every field (a birth date
+  // left at its default is not "dirty" but is still required).
   const handleSubmit = formMethods.handleSubmit(
-    omitUnchangedFormFields(formMethods.formState.dirtyFields, onSubmit)
+    defaultValues
+      ? omitUnchangedFormFields(formMethods.formState.dirtyFields, onSubmit)
+      : onSubmit
   );
 
   return {

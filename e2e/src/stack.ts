@@ -1,0 +1,554 @@
+/**
+ * Starts and stops the stack under test: the test database and gateway when
+ * they are missing, and the five apps on their usual ports, configured only
+ * through environment variables (test database, test secret, test admin).
+ *
+ * Global set-up calls `startStack`, global teardown `stopStack`. Playwright's
+ * `webServer` is not used: Playwright stops web servers only after global
+ * teardown, and on Windows with a forced kill, so the teardown could neither
+ * verify that every port is free nor drop the databases after the apps have
+ * stopped writing to them.
+ */
+import { ChildProcess, execFileSync, spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+import {
+  APP_GATEWAY_PORT,
+  APPS,
+  databaseName,
+  FALLBACK_GATEWAY_PORT,
+  gatewayOrigin,
+  REPO_ROOT,
+  runDatabasePrefix,
+  STACK_DIR,
+  STATE_FILE,
+  TEST_ADMIN,
+  TEST_COMPOSE,
+  TEST_DATABASE,
+  TEST_JWT_SECRET,
+} from "./config";
+import { dropDatabasesWithPrefix, listDatabaseNames, withTestServer } from "./db";
+import { httpRequest, isPortInUse, waitFor } from "./http";
+
+const isWindows = process.platform === "win32";
+const log = (message: string) => console.log(`[e2e stack] ${message}`);
+
+export type RunState = {
+  runId: string;
+  /** The Playwright process that owns the run. */
+  ownerPid: number;
+  startedAt: string;
+  /** Root process of each app (pnpm), killed with its whole tree. */
+  pids: number[];
+  /** Processes that listened on the app ports once the stack was up. */
+  listenerPids: number[];
+  startedDatabase: boolean;
+  startedGateway: boolean;
+};
+
+export const readState = (): RunState | undefined => {
+  try {
+    return JSON.parse(fs.readFileSync(STATE_FILE, "utf8")) as RunState;
+  } catch {
+    return undefined;
+  }
+};
+
+const writeState = (state: RunState) => {
+  fs.mkdirSync(STACK_DIR, { recursive: true });
+  fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+};
+
+// ---------------------------------------------------------------- docker ---
+
+const docker = (args: string[], options: { quiet?: boolean } = {}) =>
+  execFileSync("docker", args, {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    stdio: options.quiet ? ["ignore", "pipe", "pipe"] : ["ignore", "pipe", "inherit"],
+  }).trim();
+
+const compose = (args: string[], env: Record<string, string> = {}) =>
+  execFileSync("docker", ["compose", "-p", TEST_COMPOSE.project, "-f", TEST_COMPOSE.file, ...args], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    env: { ...process.env, ...env },
+    stdio: ["ignore", "pipe", "inherit"],
+  }).trim();
+
+const isContainerRunning = (name: string) => {
+  try {
+    return docker(["inspect", "-f", "{{.State.Running}}", name], { quiet: true }) === "true";
+  } catch {
+    return false;
+  }
+};
+
+const assertDockerRunning = () => {
+  try {
+    docker(["version", "--format", "{{.Server.Version}}"], { quiet: true });
+  } catch {
+    throw new Error(
+      "Docker is not running. Start Docker (Docker Desktop on Windows and macOS); " +
+        "the end-to-end tests need it for the test database."
+    );
+  }
+};
+
+// ---------------------------------------------------------------- ports ----
+
+/** PID and name of the process listening on a port (Windows only, best effort). */
+const describeListener = (port: number): string => {
+  if (!isWindows) return "";
+  const pids = listeningPids([port]);
+  if (pids.length === 0) return "";
+  try {
+    const name = execFileSync("tasklist", ["/FI", `PID eq ${pids[0]}`, "/FO", "CSV", "/NH"], {
+      encoding: "utf8",
+    })
+      .split(",")[0]
+      ?.replace(/"/g, "");
+    return ` by PID ${pids[0]} (${name})`;
+  } catch {
+    return ` by PID ${pids[0]}`;
+  }
+};
+
+/** PIDs listening on the given ports, from `netstat -ano` (Windows). */
+const listeningPids = (ports: number[]): number[] => {
+  if (!isWindows) return [];
+  const output = execFileSync("netstat", ["-ano", "-p", "TCP"], { encoding: "utf8" });
+  const ipv6 = execFileSync("netstat", ["-ano", "-p", "TCPv6"], { encoding: "utf8" });
+  const pids = new Set<number>();
+  for (const line of `${output}\n${ipv6}`.split(/\r?\n/)) {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length < 5 || parts[3] !== "LISTENING") continue;
+    const port = Number(parts[1].slice(parts[1].lastIndexOf(":") + 1));
+    if (ports.includes(port)) pids.add(Number(parts[4]));
+  }
+  return [...pids].filter((pid) => pid > 0);
+};
+
+const busyPorts = async () => {
+  const busy: string[] = [];
+  for (const app of APPS) {
+    if (await isPortInUse(app.port))
+      busy.push(`  - ${app.port} (${app.name}) is in use${describeListener(app.port)}`);
+  }
+  return busy;
+};
+
+export const assertPortsFree = async () => {
+  const busy = await busyPorts();
+  if (busy.length > 0)
+    throw new Error(
+      [
+        "The end-to-end tests start their own stack on the development ports, but some are taken:",
+        ...busy,
+        "Stop your development stack (`pnpm start`) or whatever holds these ports, then run",
+        "`pnpm test:e2e` again. The tests never run against a stack they did not start.",
+      ].join("\n")
+    );
+};
+
+// ------------------------------------------------------- database, gateway ---
+
+const ensureTestDatabase = (): boolean => {
+  if (isContainerRunning(TEST_COMPOSE.databaseContainer)) {
+    log(`test database ${TEST_COMPOSE.databaseContainer} is already running`);
+    return false;
+  }
+  log("starting the test database (compose project dental-clinic-test)");
+  compose(["up", "-d", "--wait", "database"]);
+  return true;
+};
+
+/**
+ * Chooses the gateway and sets E2E_GATEWAY_ORIGIN. Returns whether this run
+ * started the test gateway.
+ *
+ * By default the run starts the test project's gateway, built from the
+ * repo's current Nginx config, so the config under test is the one in the
+ * tree rather than whatever image the developer last built:
+ * - on port 3000 when it is free (CI, or no development gateway running);
+ * - otherwise on E2E_GATEWAY_PORT (3443). The browser and the tests then use
+ *   it, while the apps' own server-to-server calls still go to port 3000,
+ *   which must then be an Nginx gateway (locally the developer's
+ *   dev-env-web-1, used read-only; it holds no data).
+ * E2E_GATEWAY=existing uses the gateway on port 3000 as it is, read-only.
+ */
+const ensureGateway = async (): Promise<boolean> => {
+  const appPortBusy = await isPortInUse(APP_GATEWAY_PORT);
+  if (appPortBusy && !(await probeGateway(appOrigin())))
+    throw new Error(
+      `Port ${APP_GATEWAY_PORT} is taken by something that is not the Nginx gateway. The apps ` +
+        "call each other through it, so free it before running the end-to-end tests."
+    );
+
+  if (process.env.E2E_GATEWAY !== "existing" && isContainerRunning(TEST_COMPOSE.gatewayContainer)) {
+    // Started by someone else, for example the CI workflow: use it as it is.
+    const published = docker(["port", TEST_COMPOSE.gatewayContainer, "443/tcp"], { quiet: true });
+    const port = Number(published.split(/\r?\n/)[0].split(":").pop());
+    const origin = `https://localhost:${port}`;
+    await waitFor("the running test gateway", () => probeGateway(origin), { timeoutMs: 30_000 });
+    process.env.E2E_GATEWAY_ORIGIN = origin;
+    log(`using the test gateway that is already running on port ${port}`);
+    return false;
+  }
+
+  if (process.env.E2E_GATEWAY === "existing") {
+    if (!appPortBusy)
+      throw new Error(`E2E_GATEWAY=existing, but no gateway listens on port ${APP_GATEWAY_PORT}.`);
+    process.env.E2E_GATEWAY_ORIGIN = appOrigin();
+    log(`using the gateway already on port ${APP_GATEWAY_PORT} as it is (read-only)`);
+    return false;
+  }
+
+  const port = appPortBusy ? FALLBACK_GATEWAY_PORT : APP_GATEWAY_PORT;
+  if (appPortBusy && (await isPortInUse(port)) && !isContainerRunning(TEST_COMPOSE.gatewayContainer))
+    throw new Error(`Port ${port} (E2E_GATEWAY_PORT) is taken; choose another free port.`);
+  log(
+    `starting the test gateway (${TEST_COMPOSE.gatewayContainer}) on port ${port}` +
+      (appPortBusy
+        ? `; port ${APP_GATEWAY_PORT} is taken by another gateway, which the apps' own calls use`
+        : "")
+  );
+  compose(["--profile", "gateway", "up", "-d", "--wait", "--build", "gateway"], {
+    E2E_GATEWAY_PORT: String(port),
+  });
+  const origin = `https://localhost:${port}`;
+  await waitFor("the test gateway", () => probeGateway(origin), { timeoutMs: 30_000 });
+  process.env.E2E_GATEWAY_ORIGIN = origin;
+  return true;
+};
+
+const appOrigin = () => `https://localhost:${APP_GATEWAY_PORT}`;
+
+const probeGateway = async (origin: string) => {
+  try {
+    const res = await httpRequest(`${origin}/api/v1/auth/e2e-gateway-probe`, {
+      timeoutMs: 5000,
+    });
+    return String(res.headers.server ?? "").startsWith("nginx") ? "nginx" : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// ------------------------------------------------------------------ apps ----
+
+const databaseUri = (name: string) =>
+  `mongodb://${TEST_DATABASE.host}:${TEST_DATABASE.port}/${name}?authSource=admin`;
+
+/**
+ * The complete configuration of one app. Every variable named in the
+ * `.env.example` files is set here, so none can come from the developer's
+ * `.env` files (process environment wins over them).
+ */
+export const appEnvironment = (
+  runId: string,
+  app: (typeof APPS)[number]
+): NodeJS.ProcessEnv => {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    NODE_ENV: "development",
+    NO_COLOR: "1",
+    FORCE_COLOR: "0",
+    // Root .env.example
+    JWT_SECRET_KEY: TEST_JWT_SECRET,
+    JWT_EXPIRES_IN: "24h",
+    JWT_ISSUER: "medical-app",
+    JWT_AUDIENCE: "medical-app-users",
+    DATABASE_USER: TEST_DATABASE.user,
+    DATABASE_PASSWORD: TEST_DATABASE.password,
+    USER_EMAIL: TEST_ADMIN.email,
+    USER_USERNAME: TEST_ADMIN.username,
+    USER_PASSWORD: TEST_ADMIN.password,
+    BASE_URL: `https://localhost:${APP_GATEWAY_PORT}`,
+    NEXT_PUBLIC_BASE_URL: `https://localhost:${APP_GATEWAY_PORT}`,
+    // apps/client/.env.example
+    NEXT_PUBLIC_JWT_SECRET_KEY: TEST_JWT_SECRET,
+    NEXT_PUBLIC_JWT_EXPIRES_IN: "1",
+    // apps/dashboard/.env.example
+    VITE_JWT_EXPIRES_IN: "1",
+    // apps/APIs/*/.env.example
+    PORT: String(app.port),
+    // Not a database URI for the frontends: a value that cannot connect.
+    DATABASE_URI: app.api
+      ? databaseUri(databaseName(runId, app.api))
+      : "mongodb://invalid.invalid:1/e2e-frontend-has-no-database",
+  };
+  // Turbo's own variables would make a nested turbo think it runs inside a task.
+  for (const key of Object.keys(env)) if (key.startsWith("TURBO_")) delete env[key];
+  return env;
+};
+
+/** Static check before anything starts: every API points at the run's test databases. */
+const assertConfiguration = (runId: string) => {
+  const prefix = runDatabasePrefix(runId);
+  for (const app of APPS) {
+    if (!app.api) continue;
+    const uri = new URL(appEnvironment(runId, app).DATABASE_URI!);
+    const name = uri.pathname.slice(1);
+    if (
+      uri.hostname !== TEST_DATABASE.host ||
+      Number(uri.port) !== TEST_DATABASE.port ||
+      !name.startsWith(prefix)
+    )
+      throw new Error(`${app.name} would not use the run's test database (${uri.host}/${name})`);
+  }
+};
+
+const pnpmCommand = (): { command: string; args: string[]; shell: boolean } => {
+  const execPath = process.env.npm_execpath;
+  if (execPath && /pnpm\.(c?js|mjs)$/.test(execPath))
+    return { command: process.execPath, args: [execPath], shell: false };
+  return { command: "pnpm", args: [], shell: isWindows };
+};
+
+const startApp = (runId: string, app: (typeof APPS)[number]): ChildProcess => {
+  const logDir = path.join(STACK_DIR, "logs");
+  fs.mkdirSync(logDir, { recursive: true });
+  const logFile = path.join(logDir, `${path.basename(app.dir)}.log`);
+  const out = fs.openSync(logFile, "w");
+  const { command, args, shell } = pnpmCommand();
+  // With a shell, one command line (Node deprecates arguments with shell: true).
+  const child = spawn(shell ? `${command} run start` : command, shell ? [] : [...args, "run", "start"], {
+    cwd: path.join(REPO_ROOT, app.dir),
+    env: appEnvironment(runId, app),
+    stdio: ["ignore", out, out],
+    shell,
+    windowsHide: true,
+    // On Linux and macOS the app gets its own process group, killed as a whole.
+    detached: !isWindows,
+  });
+  fs.closeSync(out);
+  child.on("error", (error) => log(`${app.name} failed to start: ${error.message}`));
+  return child;
+};
+
+const tail = (file: string, lines = 25) => {
+  try {
+    return fs.readFileSync(file, "utf8").split(/\r?\n/).slice(-lines).join("\n");
+  } catch {
+    return "(no log)";
+  }
+};
+
+const waitForApps = async (children: Map<string, ChildProcess>) => {
+  const deadline = 180_000;
+  await Promise.all(
+    APPS.map(async (app) => {
+      const child = children.get(app.name)!;
+      try {
+        await waitFor(
+          `${app.name} on port ${app.port}`,
+          async () => {
+            if (child.exitCode !== null)
+              throw new Error(`${app.name} exited with code ${child.exitCode}`);
+            const protocol = app.port === 3002 ? "https" : "http";
+            const pathname = app.api
+              ? `/api/v1/${app.api === "medical_histories" ? "medical-histories" : app.api}/e2e-ready`
+              : app.port === 3002
+                ? "/dashboard/"
+                : "/about-us";
+            const res = await httpRequest(`${protocol}://localhost:${app.port}${pathname}`, {
+              timeoutMs: 120_000,
+            });
+            // An API answers its JSON 404 only after it has connected to the database.
+            if (app.api) return res.status === 404 && res.body.includes("Route not found") ? true : undefined;
+            return res.status === 200 ? true : undefined;
+          },
+          { timeoutMs: deadline, intervalMs: 500 }
+        );
+      } catch (error) {
+        const file = path.join(STACK_DIR, "logs", `${path.basename(app.dir)}.log`);
+        throw new Error(
+          `${(error as Error).message}\n--- last lines of ${path.relative(REPO_ROOT, file)} ---\n${tail(file)}`,
+          { cause: error }
+        );
+      }
+    })
+  );
+};
+
+/** Compiles the pages once, so the first test does not pay for it. */
+const warmUp = async () => {
+  for (const pathname of ["/", "/about-us", "/login", "/sign-up", "/dashboard/", "/api/session"]) {
+    await httpRequest(`${gatewayOrigin()}${pathname}`, { timeoutMs: 120_000 });
+  }
+};
+
+// ----------------------------------------------------------------- start ----
+
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * A run that was killed before its teardown (Ctrl+C twice, a closed
+ * terminal) leaves its state file and maybe its apps. When the Playwright
+ * process that owned it is gone, that run is cleaned up first; when it is
+ * still alive, another run is active and this one stops.
+ */
+const recoverInterruptedRun = async () => {
+  const stale = readState();
+  if (!stale) return;
+  if (stale.ownerPid !== process.pid && isAlive(stale.ownerPid))
+    throw new Error(
+      `Another end-to-end run (${stale.runId}, Playwright PID ${stale.ownerPid}) is still active. ` +
+        "Wait for it to finish; two runs cannot share the app ports."
+    );
+  log(`cleaning up the interrupted run ${stale.runId}`);
+  await stopStack(stale, { interrupted: true });
+};
+
+export const startStack = async (runId: string): Promise<RunState> => {
+  assertDockerRunning();
+  await recoverInterruptedRun();
+  await assertPortsFree();
+  assertConfiguration(runId);
+
+  const state: RunState = {
+    runId,
+    ownerPid: process.pid,
+    startedAt: new Date().toISOString(),
+    pids: [],
+    listenerPids: [],
+    startedDatabase: false,
+    startedGateway: false,
+  };
+  writeState(state);
+
+  try {
+    state.startedDatabase = ensureTestDatabase();
+    writeState(state);
+    state.startedGateway = await ensureGateway();
+    writeState(state);
+
+    await withTestServer(async (connection) => {
+      const leftovers = (await listDatabaseNames(connection)).filter((name) => name.startsWith("e2e_"));
+      if (leftovers.length > 0)
+        log(`note: databases of earlier runs remain on the test server: ${leftovers.join(", ")}`);
+    });
+
+    log(`run ${runId}: starting ${APPS.map((a) => a.name).join(", ")}`);
+    const children = new Map<string, ChildProcess>();
+    for (const app of APPS) {
+      const child = startApp(runId, app);
+      children.set(app.name, child);
+      if (child.pid) state.pids.push(child.pid);
+    }
+    writeState(state);
+
+    await waitForApps(children);
+    state.listenerPids = listeningPids(APPS.map((a) => a.port));
+    writeState(state);
+    log("apps are up; compiling the pages");
+    await warmUp();
+    return state;
+  } catch (error) {
+    await stopStack(state).catch((stopError) =>
+      log(`clean-up after the failed start also failed: ${(stopError as Error).message}`)
+    );
+    throw error;
+  }
+};
+
+// ------------------------------------------------------------------ stop ----
+
+const killTree = (pid: number) => {
+  try {
+    if (isWindows) {
+      execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+    } else {
+      process.kill(-pid, "SIGKILL");
+    }
+  } catch {
+    // Already gone.
+  }
+};
+
+/**
+ * Stops a run's stack. With `interrupted`, the run is an earlier one whose owner
+ * died; its recorded PIDs may have been reused since, so only processes that
+ * still listen on the app ports under a recorded PID are killed.
+ */
+export const stopStack = async (
+  state: RunState | undefined = readState(),
+  { interrupted = false }: { interrupted?: boolean } = {}
+) => {
+  if (!state) return;
+  const problems: string[] = [];
+  const listening = listeningPids(APPS.map((a) => a.port));
+
+  if (interrupted) {
+    for (const pid of state.listenerPids.filter((p) => listening.includes(p))) killTree(pid);
+  } else {
+    for (const pid of state.pids) killTree(pid);
+    // On Windows a child can outlive its parent (and so escape taskkill /T):
+    // kill whatever still listens on the five ports. They were free when this
+    // run started and it has held them since, so whatever is there is its own.
+    for (const pid of [...state.listenerPids, ...listening]) killTree(pid);
+  }
+
+  // For an interrupted run, the port check of the new run reports what is left.
+  if (!interrupted) {
+    try {
+      await waitFor(
+        "the app ports to be free",
+        async () => ((await busyPorts()).length === 0 ? true : undefined),
+        { timeoutMs: 20_000 }
+      );
+      log(`ports ${APPS.map((a) => a.port).join(", ")} are free`);
+    } catch {
+      problems.push(`ports still in use after teardown:\n${(await busyPorts()).join("\n")}`);
+    }
+  }
+
+  const prefix = runDatabasePrefix(state.runId);
+  try {
+    await withTestServer(async (connection) => {
+      const dropped = await dropDatabasesWithPrefix(connection, prefix);
+      const remaining = (await listDatabaseNames(connection)).filter((n) => n.startsWith(prefix));
+      if (remaining.length > 0) problems.push(`databases not dropped: ${remaining.join(", ")}`);
+      else log(`dropped ${dropped.length} databases (${prefix}*); none with that prefix remains`);
+    });
+  } catch (error) {
+    problems.push(`could not drop the run's databases: ${(error as Error).message}`);
+  }
+
+  if (state.startedGateway) {
+    try {
+      // Kept next to the apps' logs, for failures that involve the proxy.
+      const { stdout, stderr } = spawnSync("docker", ["logs", TEST_COMPOSE.gatewayContainer], {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      const logs = `${stdout}
+--- error log ---
+${stderr}`;
+      fs.mkdirSync(path.join(STACK_DIR, "logs"), { recursive: true });
+      fs.writeFileSync(path.join(STACK_DIR, "logs", "gateway.log"), logs);
+    } catch {
+      // The logs are a convenience.
+    }
+    log("removing the test gateway this run started");
+    compose(["--profile", "gateway", "rm", "--stop", "--force", "gateway"], {
+      E2E_GATEWAY_PORT: String(new URL(gatewayOrigin()).port),
+    });
+  }
+  if (state.startedDatabase) {
+    log("removing the test database this run started");
+    compose(["rm", "--stop", "--force", "--volumes", "database"]);
+  }
+
+  fs.rmSync(STATE_FILE, { force: true });
+  if (problems.length > 0) throw new Error(`end-to-end teardown: ${problems.join("\n")}`);
+};

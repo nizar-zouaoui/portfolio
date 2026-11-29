@@ -1,18 +1,21 @@
+// Runs before React: puts the stored (or system) theme on <html> so the page
+// never flashes the wrong theme, and defines the window.__setPreferredTheme
+// function the theme toggle calls. Same logic as the client's
+// THEME_INIT_SCRIPT (apps/client/src/Components/ThemeScript).
 (function () {
+  function setThemeColor(color) {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", color);
+  }
+
   function changeTheme(newTheme) {
     window.__theme = newTheme;
     if (newTheme === "light") {
       document.documentElement.classList.remove("dark");
-      // Set Safari status bar color to white
-      document
-        .querySelector('meta[name="theme-color"]')
-        .setAttribute("content", "#fffff");
+      setThemeColor("#ffffff");
     } else {
       document.documentElement.classList.add("dark");
-      // Set Safari status bar color to gray-900
-      document
-        .querySelector('meta[name="theme-color"]')
-        .setAttribute("content", "#111827");
+      setThemeColor("#111827");
     }
   }
 
@@ -26,7 +29,11 @@
     // localStorage unavailable: fall back to the system preference.
   }
 
+  // "light", "dark" or "system" (follow the operating system)
+  var preference = preferredTheme || "system";
+
   window.__setPreferredTheme = function (newTheme) {
+    preference = newTheme;
     if (newTheme !== "system") {
       changeTheme(newTheme);
     } else {
@@ -40,9 +47,13 @@
     }
   };
 
-  prefersDarkQuery.addEventListener("change", function (_e) {
-    // window.__setPreferredTheme(_e.matches ? "dark" : "light");
-    window.__setPreferredTheme("system");
+  // An explicit choice stays; only the system preference follows the system.
+  // (This used to store "system" on every change of the system theme, which
+  // threw away the user's explicit light or dark choice.)
+  prefersDarkQuery.addEventListener("change", function () {
+    if (preference === "system") {
+      changeTheme(prefersDarkQuery.matches ? "dark" : "light");
+    }
   });
 
   if (preferredTheme && preferredTheme !== "system") {

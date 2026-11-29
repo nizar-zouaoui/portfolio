@@ -1,0 +1,74 @@
+# @nizar-repo/e2e
+
+End-to-end tests: [Playwright](https://playwright.dev) drives a real browser through the Nginx gateway against the whole stack (client, dashboard and the three APIs), on a disposable test database.
+
+```bash
+pnpm test:e2e                      # from the repo root: starts what is missing, runs everything, cleans up
+pnpm test:e2e patients             # only the files whose name matches
+pnpm test:e2e --headed --workers=1 # watch it
+```
+
+Needs Docker running and nothing else: no `.env` file, no running dev stack, no manual set-up.
+
+## What one run does
+
+Global set-up (`src/global-setup.ts`, `src/stack.ts`):
+
+1. Cleans up an earlier run that was killed before its teardown (its state is in `.stack/run.json`), unless that run's Playwright process is still alive, in which case it stops: two runs cannot share the ports.
+2. Fails fast, naming the process, when any of the ports 3001, 3002, 4001, 4005, 4006 is taken (for example by your own `pnpm start`). The suite never runs against a stack it did not start.
+3. Starts the test database (`dental-clinic-test-database`, port 27018, from `dev-env/docker-compose.test.yml`) if it is not running.
+4. Chooses the gateway (see below).
+5. Starts the five apps, each with its own `start` script and a complete set of environment variables (`appEnvironment` in `src/stack.ts`): the run's own databases `e2e_<runId>_auth`, `e2e_<runId>_patients` and `e2e_<runId>_medical_histories` on the test server, the test-only JWT secret (the same value for the APIs' `JWT_SECRET_KEY` and the client's `NEXT_PUBLIC_JWT_SECRET_KEY`) and the test administrator the auth API seeds at first boot. Process environment wins over the apps' `.env` files, and every variable of the `.env.example` files is set, so nothing comes from a developer's `.env`. Logs go to `.stack/logs/`.
+6. Runs the **isolation guard** (`src/guard.ts`): it creates an account, an act and a patient through the gateway and fails the run unless each one is found in that API's run database on 127.0.0.1:27018, and it checks that the client accepts a token signed with the test secret. Then it deletes what it made.
+
+Global teardown kills every process tree the run started (on Windows, also whatever still listens on the five ports, since Turbo-style children can outlive their parent), waits until the five ports are free, drops the run's databases (only names starting with `e2e_<runId>_`) and checks none is left, and removes the test containers this run started. Containers that were already running are left as they were.
+
+Playwright's `webServer` option is not used: Playwright stops web servers only after global teardown, so the teardown could not check the ports or drop the databases after the apps stopped.
+
+## The gateway
+
+The apps call each other through `https://localhost:3000` (hard-coded in `packages/SDK/server-sdk`), so port 3000 must be an Nginx gateway.
+
+- By default the run starts the test project's own gateway, `dental-clinic-test-gateway`, built from `dockerfiles/dockerfile.proxy-balancer` with the repo's current `nginx/` config (compose profile `gateway`; `pnpm test:db:up` does not start it). On port 3000 when that is free, as in CI. When port 3000 is taken by another Nginx gateway (locally, your `dev-env-web-1`), the test gateway listens on `E2E_GATEWAY_PORT` (default 3443): the browser and the tests use it, while the apps' own server-to-server calls still go through port 3000, which is used read-only (it holds no data).
+- A test gateway that is already running (for example started by the CI workflow) is used as it is.
+- `E2E_GATEWAY=existing` uses whatever gateway is on port 3000, as it is. Use it to check your own gateway image; it must have been rebuilt from the current `nginx/` config.
+
+The developer's containers (`dev-env-web-1`, `dev-env-database-1`) are never started, stopped or recreated, and the developer's database on 27017 is never contacted.
+
+## Browser
+
+No browser is downloaded on a developer machine. Locally the tests use an installed browser channel: `msedge` on Windows. In CI (`CI` set) they use Playwright's own Chromium, which the workflow installs with `playwright install --with-deps chromium`. `E2E_BROWSER_CHANNEL` overrides the choice: `msedge`, `chrome`, ... or `chromium` for Playwright's managed Chromium (run `pnpm --filter @nizar-repo/e2e exec playwright install chromium` once first). On macOS and Linux without `CI`, the default is the managed Chromium, so set `E2E_BROWSER_CHANNEL=chrome` (or install Chromium).
+
+`@playwright/test` has no install script; nothing is downloaded at `pnpm install`.
+
+## Tests
+
+| File | Covers |
+| --- | --- |
+| `empty-database.spec.ts` | Empty states of the patients and acts lists. Its own project, run alone before all others, because these lists are shared by every test. |
+| `accounts.spec.ts` | Sign-up, the waiting page and the 403 for an account without a role, granting DOCTOR and "Check again", DOCTOR refused on user and role administration, a DOCTOR session through the gateway, duplicate email, wrong password and unknown email, sessions shared by both apps (logout, login), redirects. |
+| `passwords.spec.ts` | A legacy SHA-256 password signs in and is upgraded to scrypt. |
+| `patients.spec.ts` | Create with validation, search (apostrophe, literal `&`), sort, pagination, edit, delete with confirm. |
+| `acts.spec.ts` | Create with validation, search with `&`, edit, delete with confirm, duplicate name error from the API. |
+| `appointments.spec.ts` | Empty history, add with two procedures and the total cost rules, edit, delete with the list refreshed in place. |
+| `cross-cutting.spec.ts` | Theme toggle and reload, an explicit theme surviving a system theme change, the login form by keyboard, error toasts. |
+
+Every test also fails on an uncaught page error or a console error (`consoleErrors` fixture in `tests/support/fixtures.ts`). There is no global allow-list; a test that provokes a failing request on purpose (the browser logs a refused login's 401) allows exactly that message.
+
+Tests drive the UI by role, label and visible text. The API (`tests/support/api.ts`) is used only for set-up that is not the subject of the test, such as an administrator granting a role, and to check server-side effects; the database (`src/db.ts`) only to store a legacy password and to read stored values.
+
+### Isolation and parallelism
+
+Each test creates the data it needs with unique names and searches for it, so tests do not depend on order and run in parallel, also within a file. The only exception is the empty-state project above. Each worker has its own DOCTOR account (`doctor` fixture).
+
+Workers: 4 locally, 2 in CI (`E2E_WORKERS` overrides). The five development servers, which compile on request, are the bottleneck; with 16 workers page loads timed out.
+
+Locally a failed test is retried once and reported as "flaky": on Windows, Docker Desktop occasionally drops the gateway's TCP connection to the Next dev server (Nginx logs "upstream timed out while connecting to upstream"; about 1 connection in 600 under load, and the same lines appear in the development gateway's logs). In CI there are no retries.
+
+### Output
+
+`test-results/` (traces and screenshots of failed tests only), `playwright-report/` (kept only when the run did not pass) and `.stack/` (app and gateway logs, run state) are ignored by git and ESLint. Open a trace with `pnpm --filter @nizar-repo/e2e exec playwright show-trace <path to trace.zip>`.
+
+## Test-only values
+
+`src/config.ts` holds the test administrator, the test JWT secret and the test database credentials. All are fake and protect nothing; never put a real secret there.

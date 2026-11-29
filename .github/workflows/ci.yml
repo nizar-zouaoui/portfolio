@@ -1,0 +1,123 @@
+# Every check of the repo: type-check, lint, build, unit and integration
+# tests, the dependency audit, and the end-to-end tests in a real browser.
+#
+# Supply chain: least-privilege token, every action pinned to a full commit
+# SHA (the release it came from in the comment), no secrets, no
+# pull_request_target. Dependencies install with `--frozen-lockfile` under the
+# rules of pnpm-workspace.yaml (7-day release age, no install scripts).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Types, lint, build, unit and integration tests, audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          # The pnpm step below caches the store, keyed on the lockfile.
+          package-manager-cache: false
+
+      - name: Set up pnpm (version from packageManager in package.json)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start the test database
+        run: pnpm test:db:up
+
+      - name: Unit and integration tests
+        run: pnpm test
+
+      - name: Audit dependencies (fails on high or critical)
+        run: pnpm audit --audit-level high
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Set up pnpm (version from packageManager in package.json)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Five development servers watch their sources (tsx watch, Next, Vite).
+      - name: Raise the file-watch limits
+        run: sudo sysctl -w fs.inotify.max_user_watches=524288 fs.inotify.max_user_instances=1024
+
+      # The test compose project: the disposable database (127.0.0.1:27018)
+      # and the gateway (Nginx, built from the repo's config, on 3000). On
+      # Linux the gateway reaches the apps on the host through
+      # host.docker.internal, mapped to host-gateway in the compose file.
+      - name: Start the test database and gateway
+        run: >-
+          docker compose -p dental-clinic-test -f dev-env/docker-compose.test.yml
+          --profile gateway up -d --wait --build database gateway
+
+      - name: Install Playwright's Chromium and its system dependencies
+        run: pnpm --filter @nizar-repo/e2e exec playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: pnpm test:e2e
+
+      - name: Upload the Playwright report, traces and stack logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            e2e/.stack/logs/
+          retention-days: 7
+          if-no-files-found: ignore
+          # e2e/.stack is a dot folder, which the action skips by default.
+          include-hidden-files: true

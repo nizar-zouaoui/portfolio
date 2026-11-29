@@ -1,32 +1,21 @@
+import { ErrorHandlingOptions, sendError } from "./errorHandlers";
 import { IMiddleware } from "./IMiddleware";
-import {
-  createSecureErrorResponse,
-  ErrorWithDetails,
-  sanitizeErrorMessage,
-} from "./secureErrorHandling";
 
-const middlewareWithTryCatch = <T extends IMiddleware>(middleware: T): T =>
+/**
+ * Wraps a handler so that anything it throws (or rejects with) is answered
+ * as a JSON error with the right status instead of reaching Express's
+ * default HTML error page.
+ */
+const middlewareWithTryCatch = <T extends IMiddleware>(
+  middleware: T,
+  options: ErrorHandlingOptions = {}
+): T =>
   (async (req, res, next) => {
     try {
       await middleware(req, res, next);
     } catch (error) {
-      const errorWithDetails = error as ErrorWithDetails;
-
-      // Sanitize error message
-      if (errorWithDetails.message) {
-        errorWithDetails.message = sanitizeErrorMessage(
-          errorWithDetails.message
-        );
-      }
-
-      // Create secure error response
-      const secureErrorResponse = createSecureErrorResponse(errorWithDetails);
-
-      // Determine status code safely
-      const statusCode =
-        errorWithDetails.status || errorWithDetails.statusCode || 500;
-
-      return res.status(statusCode).json(secureErrorResponse);
+      if (res.headersSent) return next(error);
+      return sendError(res, error, options);
     }
   }) as T;
 

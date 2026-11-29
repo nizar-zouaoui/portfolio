@@ -39,6 +39,9 @@ No local `package.json` scripts exist in this directory.
   - `web`: builds from `../dockerfiles/dockerfile.proxy-balancer`, exposes `3007:80` and `3000:443`.
   - `database`: MongoDB with root credentials, exposes `27017:27017`.
 - Root make target: `make compose-dev` executes `cd dev-env && docker compose up --build --force-recreate -d --remove-orphans`.
+- `docker-compose.test.yml` (compose project `dental-clinic-test`, separate from the above):
+  - `database`: the disposable test MongoDB on `127.0.0.1:27018` (`pnpm test:db:up` / `pnpm test:db:down`).
+  - `gateway` (profile `gateway`): the same Nginx image and config as `web`, container `dental-clinic-test-gateway`, image `dental-clinic-test-gateway:local`, on `127.0.0.1:${E2E_GATEWAY_PORT:-3000}`. Started by the end-to-end tests when needed (see [../e2e/README.md](../e2e/README.md)) and by CI.
 
 ## Documentation Links
 

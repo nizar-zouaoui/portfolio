@@ -1,0 +1,41 @@
+import { vi } from "vitest";
+
+/**
+ * Replacement for the `sdks` module: every SDK method is a Vitest mock, so a
+ * test decides what each call resolves to and asserts what it was called with.
+ *
+ *   vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
+ */
+export const createApiMock = () => ({
+  authSDK: {
+    classicSignIn: vi.fn(),
+    classicSignUp: vi.fn(),
+    refreshAccessToken: vi.fn(),
+  },
+  patientsSDK: {
+    getPatientData: vi.fn(),
+    getPatientDataById: vi.fn(),
+    addPatientData: vi.fn(),
+    updatePatientData: vi.fn(),
+    deletePatientData: vi.fn(),
+  },
+  medicalHistoriesSDK: {
+    getActsPaginated: vi.fn(),
+    getActById: vi.fn(),
+    addAct: vi.fn(),
+    updateAct: vi.fn(),
+    deleteActData: vi.fn(),
+    getMedicalHistoryDataById: vi.fn(),
+    addAppointmentData: vi.fn(),
+    getAppointmentDataById: vi.fn(),
+    updateAppointmentData: vi.fn(),
+    deleteAppointmentData: vi.fn(),
+  },
+  mainApi: { setBearerToken: vi.fn() },
+  updateApiToken: vi.fn(),
+});
+
+export const sdkModule = () => {
+  const Api = createApiMock();
+  return { default: Api, updateApiToken: Api.updateApiToken };
+};

@@ -7,7 +7,14 @@
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "init:env": "node ./scripts/init_env.js"
+    "init:env": "node ./scripts/init_env.js",
+    "test": "turbo test",
+    "test:unit": "turbo test:unit",
+    "test:int": "turbo test:int",
+    "test:coverage": "turbo test:coverage",
+    "test:e2e": "pnpm --filter @nizar-repo/e2e test:e2e",
+    "test:db:up": "docker compose -p dental-clinic-test -f dev-env/docker-compose.test.yml up -d --wait",
+    "test:db:down": "docker compose -p dental-clinic-test -f dev-env/docker-compose.test.yml down -v"
   },
   "devDependencies": {
     "@nizar-repo/typescript-config": "workspace:*",

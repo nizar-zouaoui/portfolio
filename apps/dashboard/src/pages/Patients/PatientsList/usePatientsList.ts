@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import Api from "sdks";
 
+import confirmDelete from "helpers/confirmDelete";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 
@@ -38,7 +39,7 @@ const usePatientsList = () => {
         page: (query.page || 1).toString(),
         limit: (query.limit || 10).toString(),
         keyword: query.keyword || "",
-        ["sort-direction"]: query["sort-direction"] || SortDirection.asc,
+        ["sort-direction"]: query["sort-direction"] || SortDirection.desc,
         ["sort-field"]: query["sort-field"] || "createdAt",
       },
       {
@@ -57,7 +58,7 @@ const usePatientsList = () => {
   });
   const { toast } = useToastContext();
 
-  const { mutate: deletePatient, isPending: isDeleteLoading } = useMutation({
+  const { mutate: deletePatientMutation, isPending: isDeleteLoading } = useMutation({
     mutationFn: async (id: string) => deletePatientData(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["patients"] });
@@ -75,6 +76,11 @@ const usePatientsList = () => {
       });
     },
   });
+
+  /** Deletes the patient once the user has confirmed. */
+  const deletePatient = (id: string, name: string) => {
+    if (confirmDelete(`patient "${name}"`)) deletePatientMutation(id);
+  };
 
   return {
     data,

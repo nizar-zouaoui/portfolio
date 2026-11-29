@@ -9,7 +9,7 @@ import Link from "next/link";
 import useUserIcon from "./useUserIcon";
 
 const UserIcon: React.FC = () => {
-  const { dropdownOpen, setDropdownOpen, userData, handleLogout } =
+  const { dropdownOpen, setDropdownOpen, userData, handleLogout, hasSession } =
     useUserIcon();
   return userData ? (
     <div className="relative">
@@ -49,6 +49,11 @@ const UserIcon: React.FC = () => {
         </div>
       )}
     </div>
+  ) : hasSession ? (
+    // Signed in, but this page has no user data: link to the dashboard.
+    <Link href="/dashboard">
+      <Button variant="primary">Dashboard</Button>
+    </Link>
   ) : (
     <Link href="/login">
       <Button variant="primary">Login</Button>

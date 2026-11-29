@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Control,
   Controller,
+  FieldError,
   FieldValues,
+  get,
   Path,
   RegisterOptions,
   useFormContext,
@@ -38,12 +40,13 @@ const MultiSelect = <TFieldValues extends FieldValues>({
     formState: { errors },
   } = useFormContext<TFieldValues>();
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
   const handleClickOutside = useCallback((event: MouseEvent) => {
     if (
-      dropdownRef.current &&
-      !dropdownRef.current.contains(event.target as Node)
+      wrapperRef.current &&
+      !wrapperRef.current.contains(event.target as Node)
     ) {
       setIsOpen(false);
     }
@@ -59,7 +62,12 @@ const MultiSelect = <TFieldValues extends FieldValues>({
   }, [isOpen, handleClickOutside]);
 
   const required = rules?.required;
-  const hasError = !!errors[name];
+  const error: FieldError | undefined = get(errors, name);
+  const hasError = !!error;
+  const labelId = `${name}-label`;
+  const comboboxId = `${name}-dropdown`;
+  const listboxId = `${name}-listbox`;
+  const optionId = (index: number) => `${name}-option-${index}`;
 
   // Enhanced size styles to match Input component
   const sizeStyles = {
@@ -92,14 +100,20 @@ const MultiSelect = <TFieldValues extends FieldValues>({
 
   return (
     <>
-      <div>
+      <div ref={wrapperRef} className="relative">
         {label && (
-          <label htmlFor={`${name}-dropdown`} className={labelStyles}>
+          <span id={labelId} className={labelStyles}>
             {label}
             {required ? (
-              <span className="text-error-600 dark:text-error-400"> *</span>
+              <span
+                aria-hidden="true"
+                className="text-error-600 dark:text-error-400"
+              >
+                {" "}
+                *
+              </span>
             ) : null}
-          </label>
+          </span>
         )}
         <Controller
           name={name}
@@ -107,102 +121,131 @@ const MultiSelect = <TFieldValues extends FieldValues>({
           // @ts-expect-error -- a string[] default is not assignable to PathValue<TFieldValues, Path<TFieldValues>> for a generic form (TS2322).
           defaultValue={defaultValue}
           rules={rules}
-          render={({ field }) => (
-            <div
-              ref={dropdownRef}
-              id={`${name}-dropdown`}
-              className={dropdownStyles}
-              role="combobox"
-              aria-expanded={isOpen}
-              aria-haspopup="listbox"
-              aria-labelledby={label ? `${name}-label` : undefined}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setIsOpen(!isOpen);
-                }
-                if (e.key === "Escape") {
-                  setIsOpen(false);
-                }
-              }}
-            >
-              <div
-                onClick={() => setIsOpen((prev) => !prev)}
-                className="flex justify-between items-center h-full"
-              >
-                <div className="flex items-center flex-wrap gap-1 flex-1 min-h-0">
-                  {field.value.length > 0 ? (
-                    options
-                      .filter((option) => field.value.includes(option.value))
-                      .map((option) => (
-                        <span
-                          className="bg-primary-100 dark:bg-primary-800 text-primary-800 dark:text-primary-100 rounded-md px-2 py-0.5 text-xs font-medium"
-                          key={option.value}
-                        >
-                          {option.label}
+          render={({ field }) => {
+            // The form value may be undefined (no default): treat as empty.
+            const value: string[] = Array.isArray(field.value)
+              ? field.value
+              : [];
+            const toggle = (optionValue: string) =>
+              field.onChange(
+                value.includes(optionValue)
+                  ? value.filter((val) => val !== optionValue)
+                  : [...value, optionValue]
+              );
+
+            return (
+              <>
+                <div
+                  id={comboboxId}
+                  className={dropdownStyles}
+                  role="combobox"
+                  aria-expanded={isOpen}
+                  aria-haspopup="listbox"
+                  aria-controls={listboxId}
+                  aria-labelledby={label ? labelId : undefined}
+                  aria-invalid={hasError}
+                  aria-required={required ? true : undefined}
+                  aria-activedescendant={
+                    isOpen && options.length > 0
+                      ? optionId(activeIndex)
+                      : undefined
+                  }
+                  tabIndex={0}
+                  onBlur={field.onBlur}
+                  onClick={() => setIsOpen((prev) => !prev)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setIsOpen(false);
+                    } else if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      if (!isOpen) setIsOpen(true);
+                      else
+                        setActiveIndex((i) =>
+                          Math.min(i + 1, options.length - 1)
+                        );
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setActiveIndex((i) => Math.max(i - 1, 0));
+                    } else if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      if (isOpen && options[activeIndex])
+                        toggle(options[activeIndex].value);
+                      else setIsOpen(true);
+                    }
+                  }}
+                >
+                  <div className="flex justify-between items-center h-full">
+                    <div className="flex items-center flex-wrap gap-1 flex-1 min-h-0">
+                      {value.length > 0 ? (
+                        options
+                          .filter((option) => value.includes(option.value))
+                          .map((option) => (
+                            <span
+                              className="bg-primary-100 dark:bg-primary-800 text-primary-800 dark:text-primary-100 rounded-md px-2 py-0.5 text-xs font-medium"
+                              key={option.value}
+                            >
+                              {option.label}
+                            </span>
+                          ))
+                      ) : (
+                        <span className="text-neutral-500 dark:text-neutral-400">
+                          {placeholder}
                         </span>
-                      ))
-                  ) : (
-                    <span className="text-neutral-500 dark:text-neutral-400">
-                      {placeholder}
+                      )}
+                    </div>
+                    <span aria-hidden="true" className="ml-2 shrink-0">
+                      {isOpen ? "▲" : "▼"}
                     </span>
-                  )}
+                  </div>
                 </div>
-                <span className="ml-2 shrink-0">{isOpen ? "▲" : "▼"}</span>
-              </div>
-              {isOpen && (
-                <ul
-                  className={`absolute top-full left-0 right-0 mt-1 rounded-lg border shadow-lg max-h-40 overflow-y-auto z-10 
+                {isOpen && (
+                  <ul
+                    id={listboxId}
+                    role="listbox"
+                    aria-multiselectable="true"
+                    aria-labelledby={label ? labelId : undefined}
+                    className={`absolute top-full left-0 right-0 mt-1 rounded-lg border shadow-lg max-h-40 overflow-y-auto z-10
                   ${
                     hasError
                       ? "bg-error-50 border-error-200 dark:bg-error-900 dark:border-error-700"
                       : "bg-white border-neutral-200 dark:bg-neutral-800 dark:border-neutral-700"
                   }`}
-                >
-                  {options.map((option) => (
-                    <li
-                      key={option.value}
-                      onClick={() => {
-                        const newValue = field.value.includes(option.value)
-                          ? field.value.filter(
-                              (val: string) => val !== option.value
-                            )
-                          : [...field.value, option.value];
-                        field.onChange(newValue);
-                      }}
-                      className={`mx-1 my-1 px-3 py-2 cursor-pointer rounded-sm transition-colors duration-200 text-sm
+                  >
+                    {options.map((option, index) => {
+                      const selected = value.includes(option.value);
+                      return (
+                        <li
+                          key={option.value}
+                          id={optionId(index)}
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => toggle(option.value)}
+                          onMouseEnter={() => setActiveIndex(index)}
+                          className={`mx-1 my-1 px-3 py-2 cursor-pointer rounded-sm transition-colors duration-200 text-sm
+                      ${index === activeIndex ? "ring-2 ring-primary-500" : ""}
                       ${
-                        field.value.includes(option.value)
+                        selected
                           ? "bg-primary-100 text-primary-800 dark:bg-primary-800 dark:text-primary-100"
                           : "hover:bg-neutral-100 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300"
                       }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={field.value.includes(option.value)}
-                        onChange={() => {
-                          const newValue = field.value.includes(option.value)
-                            ? field.value.filter(
-                                (val: string) => val !== option.value
-                              )
-                            : [...field.value, option.value];
-                          field.onChange(newValue);
-                        }}
-                        className="hidden"
-                      />
-                      {option.label}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+                        >
+                          {option.label}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            );
+          }}
         />
       </div>
-      {errors[name] && (
-        <span className="text-error-600 dark:text-error-400 text-sm mt-1 block">
-          {errors[name]?.message as string}
+      {hasError && (
+        <span
+          role="alert"
+          className="text-error-600 dark:text-error-400 text-sm mt-1 block"
+        >
+          {error?.message as string}
         </span>
       )}
     </>

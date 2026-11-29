@@ -1,7 +1,7 @@
-import {  FlattenMaps,HydratedDocument } from "mongoose";
+import { FlattenMaps, HydratedDocument } from "mongoose";
 
-import { LeanAuthDocument } from "./auth";
-import {  LeanRoleDocument } from "./roles";
+import { PublicAuthDocument } from "./auth";
+import { LeanRoleDocument } from "./roles";
 
 export interface IUser {
   username: string;
@@ -16,7 +16,7 @@ export type LeanUserDocument = FlattenMaps<IUserDocument> & {
   _id: string;
 };
 
-export type FullUserType = Omit<LeanUserDocument, "auths"|"roleId"> & {
+export type FullUserType = Omit<LeanUserDocument, "auths" | "roleId"> & {
   role: LeanRoleDocument;
-  auths: LeanAuthDocument[]
-}
+  auths: PublicAuthDocument[];
+};

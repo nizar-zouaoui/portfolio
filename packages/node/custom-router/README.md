@@ -6,9 +6,12 @@ Express router wrapper that wraps route handlers in async-safe try/catch handlin
 
 ## Capabilities & Exports
 
-- Exports `CustomRouter()` factory wrappers that automatically apply async-safe middleware around route handlers.
-- Exports standardized error helpers/middleware patterns to reduce duplicated exception handling logic in API services.
-- Enforces a consistent controller execution model across the auth, patients and medical-histories APIs.
+- `CustomRouter({ onServerError? })()`: an Express router whose get/put/post/patch/delete wrap every middleware, so anything a handler throws is answered as JSON with its status.
+- `errorHandler({ onServerError? })` and `notFoundHandler`: register both after the routers so errors passed to `next` (`protectRoute` 401/403, body parser 400 for malformed JSON, 413) and unknown routes (404) are JSON too.
+- Every error body is `{ message, timestamp, fields? }`. 4xx keep their message (paths and secrets are scrubbed by `sanitizeErrorMessage`); 500 answers `Internal Server Error` and reports the error to `onServerError`; a deliberate 502/503/504 keeps its message. A Mongoose `ValidationError` that slipped past the validators is a 422, a `CastError` a 400.
+- `validateRequest`: ends a chain of express-validator checks with a 422 whose `fields` name each failing field; a submitted `password` value is never echoed.
+- `errors.ts`: `handleDuplicateFieldsError` maps a MongoDB duplicate key error (code 11000) to a 400 naming the duplicated fields (bulk writes get a generic message); `getDuplicateFieldsError` and `duplicateField` build the same shape.
+- `pick(source, keys)`: copies only the allowed keys, used by every create and update so a body cannot write fields its route does not allow.
 
 ## Tech Stack
 

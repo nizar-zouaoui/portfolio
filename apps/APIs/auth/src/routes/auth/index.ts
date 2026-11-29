@@ -1,5 +1,5 @@
-import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
-import { protectRoute } from "@nizar-repo/route-protection";
+import { validateRequest } from "@nizar-repo/custom-router";
+import { authenticate } from "@nizar-repo/route-protection";
 import * as authController from "controllers/auth";
 import { router } from "init";
 import * as authValidator from "validators/auth";
@@ -9,19 +9,20 @@ const BASE_ROUTE = "/auth";
 router.post(
   `${BASE_ROUTE}/classic/login`,
   ...authValidator.classicSignInValidator,
-  authValidator.classicSignInValidation,
+  validateRequest,
   authController.classicSignIn
 );
 router.post(
   `${BASE_ROUTE}/classic/sign-up`,
   ...authValidator.classicSignUpValidator,
-  authValidator.classicSignUpValidation,
+  validateRequest,
   authController.classicSignUp
 );
 
+// Self-service: any valid token, whatever the role.
 router.get(
   `${BASE_ROUTE}/refresh-access-token`,
-  protectRoute(ACCESS_PRIVILEGE.READ, RESOURCE.USERS),
+  authenticate(),
   authController.refreshAccessToken
 );
 export default router;

@@ -1,0 +1,105 @@
+/**
+ * Everything the stack under test is configured with. All values here are
+ * test-only and fake: they protect nothing and are safe to commit.
+ *
+ * Nothing in this workspace reads a `.env` file. The launcher passes every
+ * variable the apps need (see `appEnvironment` in stack.ts), and process
+ * environment wins over the apps' own `.env` files in Node
+ * (`--env-file-if-exists`), Next and Vite alike.
+ */
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const E2E_DIR = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".."
+);
+export const REPO_ROOT = path.resolve(E2E_DIR, "..");
+/** Logs of the five apps and the state of the current run (git-ignored). */
+export const STACK_DIR = path.join(E2E_DIR, ".stack");
+export const STATE_FILE = path.join(STACK_DIR, "run.json");
+
+/**
+ * The address the apps themselves use for server-to-server calls through the
+ * gateway (hard-coded in packages/SDK/server-sdk), and so the port the
+ * gateway has in development and CI.
+ */
+export const APP_GATEWAY_PORT = 3000;
+/** Where the test gateway listens when port 3000 is already taken locally. */
+export const FALLBACK_GATEWAY_PORT = Number(process.env.E2E_GATEWAY_PORT ?? 3443);
+
+/**
+ * The gateway (Nginx) the browser and the tests go through. Global set-up
+ * chooses it (see ensureGateway in stack.ts) and passes it to the workers.
+ */
+export const gatewayOrigin = () =>
+  process.env.E2E_GATEWAY_ORIGIN ?? `https://localhost:${APP_GATEWAY_PORT}`;
+export const apiUrl = () => `${gatewayOrigin()}/api/v1`;
+
+/**
+ * The disposable test MongoDB of dev-env/docker-compose.test.yml (port 27018).
+ * The developer's database on 27017 is never used. These credentials are the
+ * test-only values committed in that compose file.
+ */
+export const TEST_DATABASE = {
+  host: "127.0.0.1",
+  port: 27018,
+  user: "test-root",
+  password: "test-only-password",
+} as const;
+
+export const TEST_COMPOSE = {
+  project: "dental-clinic-test",
+  file: path.join(REPO_ROOT, "dev-env", "docker-compose.test.yml"),
+  databaseContainer: "dental-clinic-test-database",
+  gatewayContainer: "dental-clinic-test-gateway",
+} as const;
+
+/** Shared by the APIs (JWT_SECRET_KEY) and the Next app (NEXT_PUBLIC_JWT_SECRET_KEY). */
+export const TEST_JWT_SECRET = "e2e-test-only-jwt-secret-NOT-A-REAL-SECRET";
+
+/** The root (GOD) account the auth API seeds at its first boot. */
+export const TEST_ADMIN = {
+  email: "e2e-admin@example.test",
+  username: "e2e-admin",
+  password: "e2e-admin-test-only-password",
+} as const;
+
+/** Every database a run creates is named `e2e_<runId>_<api>`. */
+export const DATABASE_NAME_PREFIX = "e2e_";
+export type ApiName = "auth" | "patients" | "medical_histories";
+
+export const databaseName = (runId: string, api: ApiName) =>
+  `${DATABASE_NAME_PREFIX}${runId}_${api}`;
+
+export const runDatabasePrefix = (runId: string) =>
+  `${DATABASE_NAME_PREFIX}${runId}_`;
+
+export type AppDefinition = {
+  name: string;
+  /** Workspace folder, relative to the repo root. */
+  dir: string;
+  port: number;
+  api?: ApiName;
+};
+
+/** The five processes of `pnpm start`, each started with its own `start` script. */
+export const APPS: readonly AppDefinition[] = [
+  { name: "auth API", dir: "apps/APIs/auth", port: 4001, api: "auth" },
+  { name: "patients API", dir: "apps/APIs/patients", port: 4005, api: "patients" },
+  {
+    name: "medical-histories API",
+    dir: "apps/APIs/medical-histories",
+    port: 4006,
+    api: "medical_histories",
+  },
+  { name: "client (Next)", dir: "apps/client", port: 3001 },
+  { name: "dashboard (Vite)", dir: "apps/dashboard", port: 3002 },
+];
+
+/** Read in the test workers; set by global setup. */
+export const runId = (): string => {
+  const id = process.env.E2E_RUN_ID;
+  if (!id) throw new Error("E2E_RUN_ID is not set: run the tests with `pnpm test:e2e`");
+  return id;
+};

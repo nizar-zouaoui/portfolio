@@ -1,10 +1,9 @@
-import { LeanAuthDocument } from "../models/auth";
-import { LeanRoleDocument } from "../models/roles";
-import { IUser, LeanUserDocument } from "../models/users";
+import { FullUserType, IUser, LeanUserDocument } from "../models/users";
 export type UserRouteTypes = {
   "/users/": {
     POST: {
-      body: IUser;
+      /** roleId defaults to the USER role. Only GOD may give the GOD role. */
+      body: IUser & { roleId?: string };
       response: string;
     };
     GET: {
@@ -26,10 +25,7 @@ export type UserRouteTypes = {
       };
     };
     GET: {
-      response: Omit<LeanUserDocument, "roleId" | "auths"> & {
-        auths: LeanAuthDocument[];
-        role: LeanRoleDocument;
-      };
+      response: FullUserType;
       params: {
         id: string;
       };
@@ -37,13 +33,10 @@ export type UserRouteTypes = {
   };
   "/users/me": {
     GET: {
-      response: Omit<LeanUserDocument, "roleId" | "auths"> & {
-        auths: LeanAuthDocument[];
-        role: LeanRoleDocument;
-      };
+      response: FullUserType;
     };
     PATCH: {
-      body: IUser;
+      body: Partial<IUser>;
       response: string;
     };
   };

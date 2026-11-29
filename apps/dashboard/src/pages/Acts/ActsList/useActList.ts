@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import Api from "sdks";
 
+import confirmDelete from "helpers/confirmDelete";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 
@@ -35,7 +36,7 @@ const useActsList = () => {
         page: (query.page || 1).toString(),
         limit: (query.limit || 10).toString(),
         keyword: query.keyword || "",
-        ["sort-direction"]: query["sort-direction"] || SortDirection.asc,
+        ["sort-direction"]: query["sort-direction"] || SortDirection.desc,
         ["sort-field"]: query["sort-field"] || "createdAt",
       },
       {
@@ -54,7 +55,7 @@ const useActsList = () => {
   });
   const { toast } = useToastContext();
 
-  const { mutate: deleteAct, isPending: isDeleteLoading } = useMutation({
+  const { mutate: deleteActMutation, isPending: isDeleteLoading } = useMutation({
     mutationFn: async (id: string) =>
       Api.medicalHistoriesSDK.deleteActData({ params: { id } }),
     onSuccess: () => {
@@ -73,6 +74,11 @@ const useActsList = () => {
       });
     },
   });
+
+  /** Deletes the act once the user has confirmed. */
+  const deleteAct = (id: string, name: string) => {
+    if (confirmDelete(`act "${name}"`)) deleteActMutation(id);
+  };
 
   return {
     data,
