@@ -1,11 +1,13 @@
+import { useLoaderData, useNavigate, useParams } from "react-router";
+
 import { LeanActDocument } from "@nizar-repo/medical-histories-types";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import generateApiMessage from "helpers/generateApiMessage";
-import { AddAppointmentType } from "pages/Patients/Forms/AppointmentForm/useAppointmentForm";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLoaderData, useNavigate, useParams } from "react-router";
+import { AddAppointmentType } from "pages/Patients/Forms/AppointmentForm/useAppointmentForm";
 import Api from "sdks";
+
+import generateApiMessage from "helpers/generateApiMessage";
 
 const useAddAppointment = () => {
   const queryClient = useQueryClient();

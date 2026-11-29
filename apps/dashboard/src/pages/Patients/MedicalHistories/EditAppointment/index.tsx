@@ -1,6 +1,8 @@
+import { FaNotesMedical } from "react-icons/fa";
+
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import AppointmentForm from "pages/Patients/Forms/AppointmentForm";
-import { FaNotesMedical } from "react-icons/fa";
+
 import useEditAppointment from "./useEditAppointment";
 
 const EditAppointment = () => {

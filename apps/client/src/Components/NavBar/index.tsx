@@ -1,9 +1,11 @@
 "use client";
 
+import { useContext } from "react";
+
 import { ToastContext } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
 import { DarkMode } from "@nizar-repo/ui";
-import { useContext } from "react";
+
 import HomeIcon from "./HomeIcon";
 import Links, { LinkProp } from "./Links";
 import UserIcon from "./UserIcon";
@@ -28,7 +30,7 @@ export default function Navbar() {
       <nav className="unified-navbar sticky top-0 z-50 px-4 sm:px-8 lg:px-16 py-4">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           {/* Logo/Home */}
-          <div className="flex-shrink-0">
+          <div className="shrink-0">
             <HomeIcon />
           </div>
 

@@ -7,8 +7,9 @@ import {
   PaginatedResult,
   PaginationQuery,
 } from "@nizar-repo/shared-types/PaginationTypes";
-import getPaginationPipeline from "helpers/findPaginated";
 import { model, Schema } from "mongoose";
+
+import getPaginationPipeline from "helpers/findPaginated";
 
 const patientsSchema = new Schema<LeanPatientDocument, PatientModel>(
   {

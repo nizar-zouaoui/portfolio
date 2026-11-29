@@ -15,7 +15,6 @@
     "src",
     "vite.config.ts",
     "**/*.ts",
-    "**/*.tsx",
-    ".eslintrc.cjs"
+    "**/*.tsx"
   ]
 }

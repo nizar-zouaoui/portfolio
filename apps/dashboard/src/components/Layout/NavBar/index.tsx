@@ -1,7 +1,8 @@
 import { DarkMode } from "@nizar-repo/ui";
-import NavBarLinks, { LinkProp } from "../NavBarLinks";
+
 import HomeIcon from "./HomeIcon";
 import UserIcon from "./UserIcon";
+import NavBarLinks, { LinkProp } from "../NavBarLinks";
 
 const LINKS: LinkProp[] = [
   {
@@ -19,7 +20,7 @@ export default function Navbar() {
     <nav className="unified-navbar sticky top-0 z-50 px-4 sm:px-8 lg:px-16 min-h-16 h-16">
       <div className="max-w-7xl mx-auto flex justify-between items-center h-full">
         {/* Logo/Home */}
-        <div className="flex-shrink-0">
+        <div className="shrink-0">
           <HomeIcon />
         </div>
 

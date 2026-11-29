@@ -10,6 +10,7 @@ import {
   TokenExpiredError,
   verify,
 } from "jsonwebtoken";
+
 import { TokenPayloadType } from "./tokenPayloadType";
 
 export interface JWTConfig {

@@ -7,6 +7,7 @@
     "start": "vite --host",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -31,24 +32,15 @@
     "react-router": "8.5.2"
   },
   "devDependencies": {
-    "@eslint/js": "9.9.0",
     "@nizar-repo/eslint-config": "workspace:*",
     "@nizar-repo/tailwindcss-config": "workspace:*",
     "@nizar-repo/typescript-config": "workspace:*",
-    "@types/eslint": "8.56.10",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
-    "autoprefixer": "10.4.20",
-    "eslint": "9.6.0",
-    "eslint-plugin-react-hooks": "5.1.0-rc.0",
-    "eslint-plugin-react-refresh": "0.4.9",
-    "globals": "15.9.0",
-    "postcss": "8.4.45",
-    "prettier-plugin-tailwindcss": "0.6.6",
+    "eslint": "10.15.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.0.1",
     "vite": "8.3.8",
-    "tailwindcss": "3.4.11"
+    "@tailwindcss/vite": "4.3.5"
   }
 }

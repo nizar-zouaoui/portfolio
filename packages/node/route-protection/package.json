@@ -13,8 +13,9 @@
     "build:esm": "tsc -p tsconfig.esm.json",
     "build:cjs": "tsc -p tsconfig.cjs.json",
     "build:types": "tsc --p tsconfig.types.prod.json",
-    "lint": "tsc",
-    "ci": "pnpm run lint && pnpm run build"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "ci": "pnpm run typecheck && pnpm run lint && pnpm run build"
   },
   "dependencies": {
     "@nizar-repo/auth-types": "workspace:*",
@@ -27,6 +28,8 @@
     "@types/jsonwebtoken": "9.0.10",
     "@nizar-repo/typescript-config": "workspace:*",
     "typescript": "6.0.3",
-    "@types/http-errors": "2.0.5"
+    "@types/http-errors": "2.0.5",
+    "@nizar-repo/eslint-config": "workspace:*",
+    "eslint": "10.15.0"
   }
 }

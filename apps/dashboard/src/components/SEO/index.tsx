@@ -1,4 +1,5 @@
 import React from "react";
+
 import { ISEO } from "./interface";
 
 // React 19 hoists <title> and <meta> rendered anywhere in the tree into

@@ -1,5 +1,6 @@
-import { AuthContext } from "Contexts/AuthContext";
 import { useContext, useState } from "react";
+
+import { AuthContext } from "Contexts/AuthContext";
 
 const useUserIcon = () => {
   const authContext = useContext(AuthContext);

@@ -7,8 +7,9 @@ import {
   PaginatedResult,
   PaginationQuery,
 } from "@nizar-repo/shared-types/PaginationTypes";
-import getPaginationPipeline from "helpers/findPaginatedActs";
 import { model, Schema } from "mongoose";
+
+import getPaginationPipeline from "helpers/findPaginatedActs";
 
 const actsSchema = new Schema<LeanActDocument, ActModel>(
   {

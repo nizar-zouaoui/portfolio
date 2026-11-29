@@ -3,13 +3,13 @@ import {
   RoleRouteTypes,
   UserRouteTypes,
 } from "@nizar-repo/auth-types";
-import ServerSDK from "@nizar-repo/server-sdk/sdk";
 import ApiSDK from "@nizar-repo/server-sdk";
+import ServerSDK from "@nizar-repo/server-sdk/sdk";
 
 const isClientRequest = typeof window !== "undefined";
 
 const suffix = "/v1/auth";
-// eslint-disable-next-line @typescript-eslint/naming-convention
+
 const _baseUrl = !isClientRequest
   ? `http://auth:3000/api${suffix}`
   : `/api${suffix}`;

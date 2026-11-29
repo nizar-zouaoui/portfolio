@@ -32,7 +32,8 @@ None. No specific variable key is required by package source.
 
 | Script               | Command                      | What it does                                                        |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------- |
-| `lint`               | `eslint . --max-warnings 0`  | lints package source                                                |
+| `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/react` |
+| `typecheck` | `tsc --noEmit` | type-checks the package |
 
 ## Infrastructure & Deployment
 

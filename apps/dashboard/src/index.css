@@ -1,0 +1,5 @@
+/* Tailwind entry for the dashboard: the shared theme, base styles and
+   unified-* classes, plus this app's own sources. */
+@import "@nizar-repo/tailwindcss-config/tailwind/styles/globals.css";
+
+@source "./**/*.{js,jsx,ts,tsx}";

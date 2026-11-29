@@ -104,7 +104,7 @@ const Input = <TFieldValues extends FieldValues>({
 
   const baseInputStyles =
     "block w-full rounded-lg transition-all duration-200 " +
-    "focus:outline-none focus:ring-2 focus:ring-offset-1 " +
+    "focus:outline-hidden focus:ring-2 focus:ring-offset-1 " +
     "disabled:cursor-not-allowed";
 
   const inputStyles = `
@@ -274,7 +274,7 @@ const Input = <TFieldValues extends FieldValues>({
           aria-live="polite"
         >
           <svg
-            className="w-4 h-4 flex-shrink-0"
+            className="w-4 h-4 shrink-0"
             fill="currentColor"
             viewBox="0 0 20 20"
           >

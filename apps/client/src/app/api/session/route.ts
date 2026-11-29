@@ -1,11 +1,12 @@
 // pages/api/session.ts
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+
 import {
   createSession,
   deleteSession,
   updateSession,
 } from "helpers/session-management";
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   if (req.method === "POST") {
@@ -39,7 +40,7 @@ export async function PUT(_: Request) {
   return NextResponse.json(sessionUpdate);
 }
 
-export async function DELETE(req: Request) {
+export async function DELETE(_req: Request) {
   await deleteSession();
   return NextResponse.json({ success: true });
 }

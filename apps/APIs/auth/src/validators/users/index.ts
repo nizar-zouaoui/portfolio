@@ -1,8 +1,9 @@
 import { UserRouteTypes } from "@nizar-repo/auth-types";
 import { NextFunction, Request, Response } from "express";
 import { body, param, validationResult } from "express-validator";
-import { formatValidationErrors } from "helpers/formatValidationErrors";
 import createHttpError from "http-errors";
+
+import { formatValidationErrors } from "helpers/formatValidationErrors";
 
 export const createUserValidation = (
   req: Request<any, any, UserRouteTypes["/users/"]["POST"]["body"], any>,

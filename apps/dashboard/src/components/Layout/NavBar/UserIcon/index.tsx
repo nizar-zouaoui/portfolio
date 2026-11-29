@@ -1,8 +1,9 @@
+import React, { useState } from "react";
+import { Link } from "react-router";
+
 import { Button } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAuth from "contexts/AuthContext/useAuth";
-import React, { useState } from "react";
-import { Link } from "react-router";
 
 const UserIcon: React.FC = () => {
   const { logout, userData } = useAuth();

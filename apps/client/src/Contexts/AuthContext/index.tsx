@@ -1,22 +1,4 @@
 "use client";
-import { AuthMethods } from "@nizar-repo/auth-types";
-import {
-  ClassicLoginBodyType,
-  ClassicSignUpBodyType,
-  UserData,
-} from "@nizar-repo/authenticator";
-import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { APP_NAME, Loader } from "@nizar-repo/ui";
-import generateApiMessage from "helpers/generateApiMessage";
-import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
-import { useAuthStatus } from "hooks/useAuthStatus";
-import { useRouter } from "next/navigation";
-import {
-  UseMutateFunction,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
 import {
   createContext,
   ReactNode,
@@ -26,8 +8,30 @@ import {
   useMemo,
   useState,
 } from "react";
-import Api from "../../sdks";
+
+import { AuthMethods } from "@nizar-repo/auth-types";
+import {
+  ClassicLoginBodyType,
+  ClassicSignUpBodyType,
+  UserData,
+} from "@nizar-repo/authenticator";
+import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { APP_NAME, Loader } from "@nizar-repo/ui";
+import {
+  UseMutateFunction,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import { useRouter } from "next/navigation";
+
+import { useAuthStatus } from "hooks/useAuthStatus";
+import generateApiMessage from "helpers/generateApiMessage";
+import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
+
 import { createSession, deleteSession, updateSession } from "./sessionHandlers";
+import Api from "../../sdks";
 
 interface AuthContextType {
   isAuthenticated: boolean;

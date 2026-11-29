@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { useLoaderData, useNavigate, useSearchParams } from "react-router";
+
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
 import { LeanPatientDocument } from "@nizar-repo/patients-types";
 import {
@@ -5,12 +8,11 @@ import {
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Api from "sdks";
+
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
-import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLoaderData, useNavigate, useSearchParams } from "react-router";
-import Api from "sdks";
 
 const useAppointmentsList = () => {
   const [searchParams, setSearchParams] = useSearchParams();

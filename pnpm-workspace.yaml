@@ -37,16 +37,8 @@ blockExoticSubdeps: true
 # Refuse a version whose publish trust level (provenance / trusted publisher)
 # is lower than that of earlier releases of the same package.
 trustPolicy: no-downgrade
-# Reviewed exceptions, each pinned to the exact version already in use.
-# Remove an entry when that package is upgraded.
-trustPolicyExclude:
-  # Published 2023-07-10 by an npm CLI maintainer (lukekarrys) without
-  # provenance, after 7.5.x had started shipping it. Without this entry pnpm
-  # silently picks the 2026 re-releases 5.7.3 / 6.3.2 instead.
-  # Still pulled in by @vercel/style-guide (ESLint config) and its Babel
-  # toolchain (@babel/core, eslint-plugin-import, eslint-plugin-unicorn);
-  # goes with the ESLint upgrade.
-  - semver@5.7.2 || 6.3.1
+# No exceptions are configured. Before adding a trustPolicyExclude entry,
+# review the version and pin the entry to it exactly.
 
 # Re-check every lockfile entry against the rules above on install.
 trustLockfile: false

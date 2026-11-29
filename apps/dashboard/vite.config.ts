@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import fs from "fs";
 import { defineConfig } from "vite";
@@ -105,7 +106,8 @@ export default defineConfig(({ mode }) => ({
     sourcemap: mode === "development",
   },
 
-  plugins: [react()],
+  // Tailwind CSS 4 runs as a Vite plugin (no PostCSS config).
+  plugins: [react(), tailwindcss()],
 
   server: {
     port: 3002,

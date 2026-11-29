@@ -1,7 +1,270 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Shared Tailwind CSS 4 stylesheet for both clinic frontends: the theme, the
+ * global base styles and the unified-* component classes. Each app imports
+ * this file from its own entry stylesheet and registers its own sources there.
+ *
+ * Several blocks below keep the exact Tailwind 3 rendering the apps were
+ * designed with; each one says which v4 change it compensates for.
+ */
+@import "tailwindcss" source(none);
 
+/* Classes used inside the shared browser packages (the former v3 "content"
+   globs). The apps add their own source folder in their entry stylesheet. */
+@source "../../../../browser/ui/src/**/*.{js,jsx,ts,tsx}";
+@source "../../../../browser/Toast/*.{js,jsx,ts,tsx}";
+@source "../../../../browser/Toast/{Context,Toasts,helpers,utils}/*.{js,jsx,ts,tsx}";
+@source "../../../../browser/Authenticator/*.{js,jsx,ts,tsx}";
+@source "../../../../browser/Authenticator/{LoginForm,SignUpForm}/*.{js,jsx,ts,tsx}";
+
+/* Dark mode stays class based: a `dark` class on <html> turns on `dark:`
+   for its descendants. Same selector and specificity as v3's
+   darkMode: "class" (`.x:is(.dark *)`). */
+@custom-variant dark (&:is(.dark *));
+
+/* v3 applied `hover:` on every device; v4 wraps it in
+   @media (hover: hover). Keep the v3 behaviour on touch screens. */
+@custom-variant hover (&:hover);
+
+/* Theme values that point at runtime CSS variables are inlined, as v3 did,
+   so utilities read the variable where they are used. */
+@theme inline {
+  /* Both apps used to override the preset's Inter stack with this variable. */
+  --font-primary: var(--main-font);
+
+  --color-primary-50: rgb(var(--tw-color-primary-50));
+  --color-primary-100: rgb(var(--tw-color-primary-100));
+  --color-primary-200: rgb(var(--tw-color-primary-200));
+  --color-primary-300: rgb(var(--tw-color-primary-300));
+  --color-primary-400: rgb(var(--tw-color-primary-400));
+  --color-primary-500: rgb(var(--tw-color-primary-500));
+  --color-primary-600: rgb(var(--tw-color-primary-600));
+  --color-primary-700: rgb(var(--tw-color-primary-700));
+  --color-primary-800: rgb(var(--tw-color-primary-800));
+  --color-primary-900: rgb(var(--tw-color-primary-900));
+
+  --color-secondary-50: rgb(var(--tw-color-secondary-50));
+  --color-secondary-100: rgb(var(--tw-color-secondary-100));
+  --color-secondary-200: rgb(var(--tw-color-secondary-200));
+  --color-secondary-300: rgb(var(--tw-color-secondary-300));
+  --color-secondary-400: rgb(var(--tw-color-secondary-400));
+  --color-secondary-500: rgb(var(--tw-color-secondary-500));
+  --color-secondary-600: rgb(var(--tw-color-secondary-600));
+  --color-secondary-700: rgb(var(--tw-color-secondary-700));
+  --color-secondary-800: rgb(var(--tw-color-secondary-800));
+  --color-secondary-900: rgb(var(--tw-color-secondary-900));
+
+  --color-error-50: rgb(var(--tw-color-error-50));
+  --color-error-100: rgb(var(--tw-color-error-100));
+  --color-error-200: rgb(var(--tw-color-error-200));
+  --color-error-300: rgb(var(--tw-color-error-300));
+  --color-error-400: rgb(var(--tw-color-error-400));
+  --color-error-500: rgb(var(--tw-color-error-500));
+  --color-error-600: rgb(var(--tw-color-error-600));
+  --color-error-700: rgb(var(--tw-color-error-700));
+  --color-error-800: rgb(var(--tw-color-error-800));
+  --color-error-900: rgb(var(--tw-color-error-900));
+
+  --color-warning-50: rgb(var(--tw-color-warning-50));
+  --color-warning-100: rgb(var(--tw-color-warning-100));
+  --color-warning-200: rgb(var(--tw-color-warning-200));
+  --color-warning-300: rgb(var(--tw-color-warning-300));
+  --color-warning-400: rgb(var(--tw-color-warning-400));
+  --color-warning-500: rgb(var(--tw-color-warning-500));
+  --color-warning-600: rgb(var(--tw-color-warning-600));
+  --color-warning-700: rgb(var(--tw-color-warning-700));
+  --color-warning-800: rgb(var(--tw-color-warning-800));
+  --color-warning-900: rgb(var(--tw-color-warning-900));
+
+  --color-success-50: rgb(var(--tw-color-success-50));
+  --color-success-100: rgb(var(--tw-color-success-100));
+  --color-success-200: rgb(var(--tw-color-success-200));
+  --color-success-300: rgb(var(--tw-color-success-300));
+  --color-success-400: rgb(var(--tw-color-success-400));
+  --color-success-500: rgb(var(--tw-color-success-500));
+  --color-success-600: rgb(var(--tw-color-success-600));
+  --color-success-700: rgb(var(--tw-color-success-700));
+  --color-success-800: rgb(var(--tw-color-success-800));
+  --color-success-900: rgb(var(--tw-color-success-900));
+
+  --color-info-50: rgb(var(--tw-color-info-50));
+  --color-info-100: rgb(var(--tw-color-info-100));
+  --color-info-200: rgb(var(--tw-color-info-200));
+  --color-info-300: rgb(var(--tw-color-info-300));
+  --color-info-400: rgb(var(--tw-color-info-400));
+  --color-info-500: rgb(var(--tw-color-info-500));
+  --color-info-600: rgb(var(--tw-color-info-600));
+  --color-info-700: rgb(var(--tw-color-info-700));
+  --color-info-800: rgb(var(--tw-color-info-800));
+  --color-info-900: rgb(var(--tw-color-info-900));
+
+  --color-gray-50: rgb(var(--tw-color-gray-50));
+  --color-gray-100: rgb(var(--tw-color-gray-100));
+  --color-gray-200: rgb(var(--tw-color-gray-200));
+  --color-gray-300: rgb(var(--tw-color-gray-300));
+  --color-gray-400: rgb(var(--tw-color-gray-400));
+  --color-gray-500: rgb(var(--tw-color-gray-500));
+  --color-gray-600: rgb(var(--tw-color-gray-600));
+  --color-gray-700: rgb(var(--tw-color-gray-700));
+  --color-gray-800: rgb(var(--tw-color-gray-800));
+  --color-gray-900: rgb(var(--tw-color-gray-900));
+}
+
+@theme {
+  /* v3's default sans stack (Preflight's page font); v4.3 starts its own
+     with -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto. */
+  --font-sans:
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+
+  --color-dark: #222222;
+
+  /* v4's default palette is defined in OKLCH and differs slightly from v3's
+     sRGB values. The default palettes the apps use keep their v3 values. */
+  --color-black: #000;
+  --color-white: #fff;
+  --color-gray-950: #030712;
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f5f5f5;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a3a3a3;
+  --color-neutral-500: #737373;
+  --color-neutral-600: #525252;
+  --color-neutral-700: #404040;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #171717;
+  --color-neutral-950: #0a0a0a;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #f4f4f5;
+  --color-zinc-200: #e4e4e7;
+  --color-zinc-300: #d4d4d8;
+  --color-zinc-400: #a1a1aa;
+  --color-zinc-500: #71717a;
+  --color-zinc-600: #52525b;
+  --color-zinc-700: #3f3f46;
+  --color-zinc-800: #27272a;
+  --color-zinc-900: #18181b;
+  --color-zinc-950: #09090b;
+  --color-blue-50: #eff6ff;
+  --color-blue-100: #dbeafe;
+  --color-blue-200: #bfdbfe;
+  --color-blue-300: #93c5fd;
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
+  --color-blue-800: #1e40af;
+  --color-blue-900: #1e3a8a;
+  --color-blue-950: #172554;
+
+  /* v3 font sizes set an absolute line height (v4 uses a unitless ratio,
+     which children inherit differently). */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl--line-height: 1;
+
+  /* v3 ring defaults: 3px wide, blue-500 at 50% (v4: 1px, currentColor). */
+  --default-ring-width: 3px;
+  --default-ring-color: rgb(59 130 246 / 0.5);
+}
+
+/* v3 Preflight defaults that v4 changed. */
+@layer base {
+  /* Borders default to gray-200, not currentColor. The channel variable is
+     used directly, as v3 did, so a --color-gray-200 defined by third-party
+     markup (the Next.js dev overlay has one) does not change it. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: rgb(var(--tw-color-gray-200));
+  }
+
+  /* Placeholders are gray-400, not the text colour at 50%. */
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--tw-color-gray-400));
+  }
+
+  /* Buttons show a pointer cursor (v3 did not exclude disabled ones). */
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  /* v4 Preflight also resets the border radius of every form control and
+     makes text fields transparent; v3 left both to the browser (only
+     button-like controls were transparent). revert-layer rolls those back to
+     the browser defaults. */
+  button,
+  input,
+  select,
+  optgroup,
+  textarea {
+    border-radius: revert-layer;
+  }
+  input:where(:not([type="button"], [type="reset"], [type="submit"])),
+  select,
+  optgroup,
+  textarea {
+    background-color: revert-layer;
+  }
+
+  /* v4 Preflight evens out the height of date and time inputs; v3 kept the
+     browser's own (2px taller in Edge/Chrome). */
+  ::-webkit-date-and-time-value {
+    min-height: revert-layer;
+    text-align: revert-layer;
+  }
+  ::-webkit-datetime-edit {
+    display: revert-layer;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: revert-layer;
+  }
+  ::-webkit-datetime-edit,
+  ::-webkit-datetime-edit-year-field,
+  ::-webkit-datetime-edit-month-field,
+  ::-webkit-datetime-edit-day-field,
+  ::-webkit-datetime-edit-hour-field,
+  ::-webkit-datetime-edit-minute-field,
+  ::-webkit-datetime-edit-second-field,
+  ::-webkit-datetime-edit-millisecond-field,
+  ::-webkit-datetime-edit-meridiem-field {
+    padding-block: revert-layer;
+  }
+  ::-webkit-calendar-picker-indicator {
+    line-height: revert-layer;
+  }
+}
+
+/* v3 space-x-* / space-y-* put the margin on every visible child but the
+   first (`> :not([hidden]) ~ :not([hidden])`, specificity 0,3,0); v4 puts it
+   on every child but the last, with zero specificity, which changes spacing
+   wherever a child has its own margin. The values in use keep the v3 rules
+   (see the end of this file); v4 must not generate its own for them. Add a
+   value to both lists before using a new one. */
+@source not inline("space-x-{2,4,6,8} space-y-{1,2,4,6,8}");
+
+/* Colour scales: the theme above reads these channels. */
 :root {
   /* #region  /**=========== Enhanced Primary Color =========== */
   --tw-color-primary-50: 232 240 254;
@@ -46,28 +309,6 @@
   --color-secondary-700: rgb(var(--tw-color-secondary-700)); /* #0a7c59 */
   --color-secondary-800: rgb(var(--tw-color-secondary-800)); /* #086347 */
   --color-secondary-900: rgb(var(--tw-color-secondary-900)); /* #065039 */
-
-  /* #endregion  /**======== Danger Color =========== */
-  --tw-color-danger-50: 255 235 233;
-  --tw-color-danger-100: 255 214 210;
-  --tw-color-danger-200: 254 178 171;
-  --tw-color-danger-300: 251 137 125;
-  --tw-color-danger-400: 245 95 82;
-  --tw-color-danger-500: 234 67 53;
-  --tw-color-danger-600: 202 58 46;
-  --tw-color-danger-700: 166 48 38;
-  --tw-color-danger-800: 135 40 31;
-  --tw-color-danger-900: 107 32 25;
-  --color-danger-50: rgb(var(--tw-color-danger-50)); /* #ffebe9 */
-  --color-danger-100: rgb(var(--tw-color-danger-100)); /* #ffd6d2 */
-  --color-danger-200: rgb(var(--tw-color-danger-200)); /* #feb2ab */
-  --color-danger-300: rgb(var(--tw-color-danger-300)); /* #fb897d */
-  --color-danger-400: rgb(var(--tw-color-danger-400)); /* #f55f52 */
-  --color-danger-500: rgb(var(--tw-color-danger-500)); /* #ea4335 */
-  --color-danger-600: rgb(var(--tw-color-danger-600)); /* #ca3a2e */
-  --color-danger-700: rgb(var(--tw-color-danger-700)); /* #a63026 */
-  --color-danger-800: rgb(var(--tw-color-danger-800)); /* #87281f */
-  --color-danger-900: rgb(var(--tw-color-danger-900)); /* #6b2019 */
 
   /* #endregion  /**======== Error Color =========== */
   --tw-color-error-50: 255 235 233;
@@ -231,7 +472,10 @@
     @apply mx-auto w-11/12;
   }
 
-  .bg-dark a.custom-link {
+  /* Written as `.bg-dark a.custom-link`, which v3's @apply rewrote to this
+     selector (the rule below applies bg-dark to html[class*="dark"]); v4's
+     @apply does not, so the selector v3 shipped is spelled out. */
+  html[class*="dark"] a.custom-link {
     @apply border-gray-200 hover:border-gray-200/0;
   }
 
@@ -274,6 +518,10 @@
   }
 }
 
+/* Custom classes. In v3 these sat in `@layer utilities`, after Tailwind's own
+   utilities, so they win over a plain utility on the same element (for
+   example `unified-button-primary px-8` keeps px-4). Plain CSS in the native
+   utilities layer, after the generated utilities, keeps that order. */
 @layer utilities {
   .scrollbar::-webkit-scrollbar {
     -webkit-appearance: none;
@@ -334,7 +582,7 @@
 
   /* Enhanced Component Utilities */
   .unified-card {
-    @apply bg-white dark:bg-neutral-800 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-700 transition-all duration-200;
+    @apply bg-white dark:bg-neutral-800 rounded-xl shadow-xs border border-neutral-200 dark:border-neutral-700 transition-all duration-200;
   }
 
   .unified-card-hover {
@@ -344,21 +592,21 @@
   .unified-button-primary {
     @apply inline-flex items-center justify-center font-medium rounded-lg px-4 py-2 text-sm
            bg-primary-500 hover:bg-primary-600 active:bg-primary-700
-           text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
+           text-white focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
            transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .unified-button-secondary {
     @apply inline-flex items-center justify-center font-medium rounded-lg px-4 py-2 text-sm
            bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700
-           text-white focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:ring-offset-2
+           text-white focus:outline-hidden focus:ring-2 focus:ring-secondary-500 focus:ring-offset-2
            transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .unified-button-outline {
     @apply inline-flex items-center justify-center font-medium rounded-lg px-4 py-2 text-sm
            border-2 border-primary-500 text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900
-           focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
+           focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
            transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
@@ -368,7 +616,7 @@
            text-neutral-900 dark:text-neutral-100
            placeholder-neutral-400 dark:placeholder-neutral-400
            focus:border-primary-500 dark:focus:border-primary-400
-           focus:outline-none focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 focus:ring-offset-1
+           focus:outline-hidden focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 focus:ring-offset-1
            transition-colors duration-200
            disabled:bg-neutral-50 dark:disabled:bg-neutral-900 disabled:text-neutral-400 disabled:cursor-not-allowed;
   }
@@ -400,7 +648,7 @@
   }
 
   .unified-table {
-    @apply min-w-full border-collapse rounded-lg overflow-hidden shadow-sm
+    @apply min-w-full border-collapse rounded-lg overflow-hidden shadow-xs
            bg-white dark:bg-neutral-800;
   }
 
@@ -409,7 +657,7 @@
   }
 
   .unified-table-cell {
-    @apply px-4 py-3 text-sm text-neutral-700 dark:text-neutral-300 
+    @apply px-4 py-3 text-sm text-neutral-700 dark:text-neutral-300
            border-b border-neutral-200 dark:border-neutral-700
            bg-white dark:bg-neutral-800;
   }
@@ -419,19 +667,25 @@
            bg-neutral-50 dark:bg-neutral-700;
   }
 
+  /* v3's bg-opacity-90 (removed in v4) becomes the /90 opacity modifier. */
   .unified-navbar {
-    @apply bg-white dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 
-           shadow-sm backdrop-blur-sm bg-opacity-90 dark:bg-opacity-90;
+    @apply bg-white/90 dark:bg-neutral-800/90 border-b border-neutral-200 dark:border-neutral-700
+           shadow-xs backdrop-blur-xs;
   }
 
   .unified-sidebar {
-    @apply bg-white dark:bg-neutral-800 border-r border-neutral-200 dark:border-neutral-700 
-           shadow-sm h-full flex flex-col;
+    @apply bg-white dark:bg-neutral-800 border-r border-neutral-200 dark:border-neutral-700
+           shadow-xs h-full flex flex-col;
   }
 
   .unified-form-container {
-    @apply bg-white dark:bg-neutral-800 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-700 
-           p-6 space-y-6;
+    @apply bg-white dark:bg-neutral-800 rounded-xl shadow-xs border border-neutral-200 dark:border-neutral-700
+           p-6;
+  }
+  /* What v3 generated for `@apply space-y-6` (see the space-x/y note). */
+  .unified-form-container > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1.5rem;
+    margin-bottom: 0;
   }
 
   .unified-form-actions {
@@ -470,70 +724,117 @@
            bg-error-100 text-error-800 dark:bg-error-900 dark:text-error-100;
   }
 }
-button {
-  /* Disables tap highlight color on Chrome */
-  -webkit-tap-highlight-color: transparent;
-}
 
-/* Input darkmode fix for checkbox / radio */
-.dark [type="checkbox"]:checked,
-.dark [type="radio"]:checked {
-  background-color: currentColor;
-}
-
-.lds-dual-ring {
-  position: absolute;
-  display: inline-block;
-  width: 80px;
-  height: 80px;
-  left: calc(50% - 32px);
-  top: calc(50% - 32px);
-}
-.lds-dual-ring:after {
-  content: " ";
-  display: block;
-  position: absolute;
-  width: 64px;
-  height: 64px;
-  margin: 8px;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  border-color: #fff transparent #fff transparent;
-  animation: lds-dual-ring 1.9s linear infinite;
-}
-.lds-dual-ring:before {
-  content: " ";
-  display: block;
-  position: absolute;
-  width: 64px;
-  height: 64px;
-  margin: 8px;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  border-color: #fff #fff #fff transparent;
-  animation: lds-dual-ring 1.3s ease-in-out infinite;
-}
-@keyframes lds-dual-ring {
-  0% {
-    transform: rotate(0deg);
+/* v3 space-between rules for the values in use (see @source not inline at
+   the top of this file). */
+@layer utilities {
+  .space-x-2 > :not([hidden]) ~ :not([hidden]) {
+    margin-right: 0;
+    margin-left: 0.5rem;
   }
-  100% {
-    transform: rotate(360deg);
+  .space-x-4 > :not([hidden]) ~ :not([hidden]) {
+    margin-right: 0;
+    margin-left: 1rem;
   }
-}
-@media (max-width: 768px) {
-  .responsive-table-cell::before {
-    content: attr(data-title);
-    @apply font-bold capitalize;
+  .space-x-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-right: 0;
+    margin-left: 1.5rem;
+  }
+  .space-x-8 > :not([hidden]) ~ :not([hidden]) {
+    margin-right: 0;
+    margin-left: 2rem;
+  }
+  .space-y-1 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.25rem;
+    margin-bottom: 0;
+  }
+  .space-y-2 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+  }
+  .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1rem;
+    margin-bottom: 0;
+  }
+  .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1.5rem;
+    margin-bottom: 0;
+  }
+  .space-y-8 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 2rem;
+    margin-bottom: 0;
   }
 }
 
-.responsive-table-cell {
-  @apply grid grid-cols-[12ch_auto] md:table-cell;
+/* v3 emitted the rules below without any layer, after every utility; they
+   stay last in the utilities layer so specificity decides as before (v4's
+   unlayered CSS would beat every utility regardless of specificity). */
+@layer utilities {
+  button {
+    /* Disables tap highlight color on Chrome */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Input darkmode fix for checkbox / radio */
+  .dark [type="checkbox"]:checked,
+  .dark [type="radio"]:checked {
+    background-color: currentColor;
+  }
+
+  .lds-dual-ring {
+    position: absolute;
+    display: inline-block;
+    width: 80px;
+    height: 80px;
+    left: calc(50% - 32px);
+    top: calc(50% - 32px);
+  }
+  .lds-dual-ring:after {
+    content: " ";
+    display: block;
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    margin: 8px;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    border-color: #fff transparent #fff transparent;
+    animation: lds-dual-ring 1.9s linear infinite;
+  }
+  .lds-dual-ring:before {
+    content: " ";
+    display: block;
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    margin: 8px;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    border-color: #fff #fff #fff transparent;
+    animation: lds-dual-ring 1.3s ease-in-out infinite;
+  }
+  @keyframes lds-dual-ring {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+  @media (max-width: 768px) {
+    .responsive-table-cell::before {
+      content: attr(data-title);
+      @apply font-bold capitalize;
+    }
+  }
+
+  .responsive-table-cell {
+    @apply grid grid-cols-[12ch_auto] md:table-cell;
+  }
 }

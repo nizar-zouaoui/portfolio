@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { redirectAuth } from "./helpers/authRedirection";
 import { isAuthenticated } from "./helpers/authStatus.server";
 export const publicPaths = ["/", "/about-us"];

@@ -32,9 +32,10 @@ No direct runtime environment variables are referenced in package source.
 
 ## Available Scripts
 
-| Script | Command                     | What it does          |
-| ------ | --------------------------- | --------------------- |
-| `lint` | `eslint . --max-warnings 0` | lints package sources |
+| Script      | Command        | What it does                                 |
+| ----------- | -------------- | -------------------------------------------- |
+| `lint`      | `eslint .`     | lints with `@nizar-repo/eslint-config/react` |
+| `typecheck` | `tsc --noEmit` | type-checks the package                      |
 
 ## Infrastructure & Deployment
 

@@ -1,19 +1,21 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+
 import {
   PaginationQuery,
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import generateApiMessage from "helpers/generateApiMessage";
-import getInitalQueryParams from "helpers/getInitialQueryParams";
-import { useEffect, useState } from "react";
 import {
   keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
 import Api from "sdks";
+
+import generateApiMessage from "helpers/generateApiMessage";
+import getInitalQueryParams from "helpers/getInitialQueryParams";
 
 const fetchFunction = (query: PaginationQuery) =>
   Api.medicalHistoriesSDK.getActsPaginated({ query });

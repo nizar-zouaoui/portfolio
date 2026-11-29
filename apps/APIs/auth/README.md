@@ -66,6 +66,8 @@ This service is the access layer of the application. It decides who can sign in,
 | Script  | Command                | What it does                 |
 | ------- | ---------------------- | ---------------------------- |
 | `start` | `tsx watch --env-file-if-exists=.env src/index.ts` | launches API with hot reload; Node loads the local `.env` |
+| `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/node` |
+| `typecheck` | `tsc --noEmit` | type-checks without emitting |
 
 ## Routes (Base URL `/api/v1/auth`)
 

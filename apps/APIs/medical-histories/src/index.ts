@@ -1,9 +1,10 @@
 import cors from "cors";
 import express from "express";
-import logger from "helpers/logger";
 import { baseUrl } from "init";
-import mongoose, { ConnectOptions, connect } from "mongoose";
+import mongoose, { connect, ConnectOptions } from "mongoose";
 import router from "routes";
+
+import logger from "helpers/logger";
 const databaseConfig: ConnectOptions = {
   user: process.env.DATABASE_USER,
   pass: process.env.DATABASE_PASSWORD,

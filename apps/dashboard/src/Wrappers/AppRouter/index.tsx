@@ -1,8 +1,11 @@
-import Layout from "components/Layout";
-import useAuth from "contexts/AuthContext/useAuth";
 import { useMemo } from "react";
 import { createBrowserRouter, RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
+
+import useAuth from "contexts/AuthContext/useAuth";
+
+import Layout from "components/Layout";
+
 import authRoutes from "../AuthRoutes";
 import privateRoutes from "../PrivateRoutes";
 import publicRoutes from "../PublicRoutes";

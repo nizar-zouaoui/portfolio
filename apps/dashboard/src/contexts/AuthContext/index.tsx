@@ -1,10 +1,3 @@
-import { AuthMethods } from "@nizar-repo/auth-types";
-import { ClassicLoginBodyType, UserData } from "@nizar-repo/authenticator";
-import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { APP_NAME, Loader } from "@nizar-repo/ui";
-import generateApiMessage from "helpers/generateApiMessage";
-import hashPassword from "helpers/hashPassword";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   ReactNode,
@@ -13,7 +6,17 @@ import {
   useMemo,
   useState,
 } from "react";
+
+import { AuthMethods } from "@nizar-repo/auth-types";
+import { ClassicLoginBodyType, UserData } from "@nizar-repo/authenticator";
+import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { APP_NAME, Loader } from "@nizar-repo/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api, { updateApiToken } from "sdks";
+
+import generateApiMessage from "helpers/generateApiMessage";
+import hashPassword from "helpers/hashPassword";
+
 import {
   createSession,
   deleteSession,
@@ -30,6 +33,7 @@ export interface AuthContextType {
   userData: UserData | null;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the context and its provider share this module; splitting them is a refactor, not a lint fix.
 export const AuthContext = createContext<AuthContextType | undefined>(
   undefined
 );

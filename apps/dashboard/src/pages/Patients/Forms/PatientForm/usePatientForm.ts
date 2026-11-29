@@ -1,6 +1,8 @@
-import { PatientRouteTypes } from "@nizar-repo/patients-types";
-import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
 import { SubmitHandler, useForm } from "react-hook-form";
+
+import { PatientRouteTypes } from "@nizar-repo/patients-types";
+
+import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
 
 export type AddPatientType = Omit<
   PatientRouteTypes["/patients/"]["POST"]["body"],

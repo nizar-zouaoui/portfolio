@@ -1,9 +1,11 @@
+import { Link } from "react-router";
+
 import { APP_DESCRIPTION, APP_NAME } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import SEOHelmet from "components/SEO";
 import useAuth from "contexts/AuthContext/useAuth";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
-import { Link } from "react-router";
+
+import SEOHelmet from "components/SEO";
 
 const Home = () => {
   const { isAuthenticated } = useAuth();

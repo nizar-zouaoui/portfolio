@@ -1,9 +1,12 @@
+import { Link } from "react-router";
+
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
 import { Button, ControlledDataTable } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import SEOHelmet from "components/SEO";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
-import { Link } from "react-router";
+
+import SEOHelmet from "components/SEO";
+
 import usePatientsList from "./usePatientsList";
 
 const PatientsList = () => {

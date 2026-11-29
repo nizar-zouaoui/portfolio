@@ -1,8 +1,11 @@
-import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import generateApiMessage from "helpers/generateApiMessage";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+
+import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
+
+import generateApiMessage from "helpers/generateApiMessage";
+
 import { AddPatientType } from "../Forms/PatientForm/usePatientForm";
 
 const useAddPatient = () => {

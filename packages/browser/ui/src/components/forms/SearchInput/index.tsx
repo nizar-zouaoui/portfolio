@@ -1,4 +1,5 @@
 import React, { useCallback } from "react";
+
 import Icons from "../../Icons";
 
 interface ISearchInputProps {
@@ -22,7 +23,7 @@ const SearchInput: React.FC<ISearchInputProps> = ({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const value = e.target.value;
       // Basic sanitization - remove potentially dangerous characters
-      const sanitizedValue = value.replace(/[<>\"'&]/g, "");
+      const sanitizedValue = value.replace(/[<>"'&]/g, "");
       setSearchTerm(sanitizedValue);
     },
     [setSearchTerm]
@@ -37,7 +38,7 @@ const SearchInput: React.FC<ISearchInputProps> = ({
         onChange={handleSearchChange}
         maxLength={maxLength}
         disabled={disabled}
-        className="w-full p-2 pr-10 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full p-2 pr-10 border rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label="Search input"
         role="searchbox"
       />

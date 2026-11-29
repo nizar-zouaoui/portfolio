@@ -1,6 +1,7 @@
+import React from "react";
+
 import Login from "components/Login";
 import SEOHelmet from "components/SEO";
-import React from "react";
 
 const LoginPage: React.FC = () => {
   return (

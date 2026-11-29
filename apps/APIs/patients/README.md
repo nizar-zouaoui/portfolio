@@ -65,6 +65,8 @@ This service is the source of truth for patient identity and contact records. It
 | Script  | Command                                                | What it does                          |
 | ------- | ------------------------------------------------------ | ------------------------------------- |
 | `start` | `tsx watch --env-file-if-exists=.env src/index.ts` | starts API from TypeScript source with hot reload; Node loads the local `.env` |
+| `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/node` |
+| `typecheck` | `tsc --noEmit` | type-checks without emitting |
 
 ## Routes (Base URL `/api/v1/patients`)
 

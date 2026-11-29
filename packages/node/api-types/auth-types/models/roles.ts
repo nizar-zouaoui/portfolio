@@ -1,4 +1,5 @@
-import { Types, HydratedDocument, FlattenMaps } from "mongoose";
+import { FlattenMaps, HydratedDocument, Types } from "mongoose";
+
 import { ACCESS_PRIVILEGE, RESOURCE } from "../enums/access-resource";
 
 export interface IAccessResource {

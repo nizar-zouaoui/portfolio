@@ -1,7 +1,8 @@
 import { APP_NAME } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import SEOHelmet from "components/SEO";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+
+import SEOHelmet from "components/SEO";
 
 const DESCRIPTION =
   "What this application manages: patients, acts and appointments.";

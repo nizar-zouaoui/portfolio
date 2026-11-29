@@ -1,6 +1,8 @@
 "use client";
 import { SignUpForm } from "@nizar-repo/authenticator";
+
 import Link from "next/link";
+
 import useClassicSignUp from "./useClassicSignUp";
 
 const SignUp = () => {

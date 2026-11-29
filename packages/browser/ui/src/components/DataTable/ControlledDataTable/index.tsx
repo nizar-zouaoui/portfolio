@@ -1,14 +1,16 @@
+import React from "react";
+
 import {
   PaginatedResult,
   PaginationQuery,
 } from "@nizar-repo/shared-types/PaginationTypes";
-import React from "react";
-import SearchInput from "../../forms/SearchInput";
+
+import useControlledDataTable from "./useControlledDataTable";
 import TableBody from "../Components/TableBody";
 import TableFooter from "../Components/TableFooter";
 import TableHeader from "../Components/TableHeader";
 import { DataTableColumn } from "../DataTableColumnInterface";
-import useControlledDataTable from "./useControlledDataTable";
+import SearchInput from "../../forms/SearchInput";
 
 interface IControlledDataTableProps<T> {
   data?: PaginatedResult<T>;
@@ -48,11 +50,11 @@ const ControlledDataTable = <T,>({
   // Enhanced variant styles
   const containerStyles = {
     default:
-      "bg-white dark:bg-neutral-800 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-700",
+      "bg-white dark:bg-neutral-800 rounded-xl shadow-xs border border-neutral-200 dark:border-neutral-700",
     bordered:
       "bg-white dark:bg-neutral-800 rounded-xl shadow-md border-2 border-neutral-300 dark:border-neutral-600",
     striped:
-      "bg-white dark:bg-neutral-800 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-700 overflow-hidden",
+      "bg-white dark:bg-neutral-800 rounded-xl shadow-xs border border-neutral-200 dark:border-neutral-700 overflow-hidden",
   };
 
   const tableStyles = {

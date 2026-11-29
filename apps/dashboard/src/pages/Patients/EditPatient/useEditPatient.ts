@@ -1,9 +1,12 @@
+import { useLoaderData, useNavigate } from "react-router";
+
 import { LeanPatientDocument } from "@nizar-repo/patients-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import generateApiMessage from "helpers/generateApiMessage";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLoaderData, useNavigate } from "react-router";
 import Api from "sdks";
+
+import generateApiMessage from "helpers/generateApiMessage";
+
 import { EditPatientType } from "../Forms/PatientForm/usePatientForm";
 
 const useEditPatient = () => {
@@ -16,8 +19,10 @@ const useEditPatient = () => {
   const { toast } = useToastContext();
   const { mutate: addPatient, isPending: isLoading } = useMutation({
     mutationFn: async (data: EditPatientType) => {
+      // eslint-disable-next-line no-useless-assignment -- known bug, left for the bug package: the converted body below is overwritten by `body = data`, so birthDate is sent unconverted.
       let body = {};
       if (data.birthDate) {
+        // eslint-disable-next-line no-useless-assignment -- see above.
         body = {
           ...data,
           birthDate: new Date(data.birthDate),

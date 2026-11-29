@@ -1,8 +1,11 @@
-import "@nizar-repo/tailwindcss-config/tailwind/styles/globals.css";
+import { createRoot } from "react-dom/client";
+
 import { ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
 import { DarkModeProvider } from "@nizar-repo/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRoot } from "react-dom/client";
+
+import "./index.css";
+
 import { AuthProvider } from "./contexts/AuthContext";
 import { PageHeaderProvider } from "./contexts/PageHeaderContext";
 import AppRouter from "./Wrappers/AppRouter";

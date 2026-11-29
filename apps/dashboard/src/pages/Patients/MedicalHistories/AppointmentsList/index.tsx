@@ -1,11 +1,14 @@
+import { Link } from "react-router";
+
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
 import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import { Button, ControlledDataTable } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import SEOHelmet from "components/SEO";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { format } from "date-fns";
-import { Link } from "react-router";
+
+import SEOHelmet from "components/SEO";
+
 import useAppointmentsList from "./useAppointmentsList";
 
 const AppointmentsList = () => {
@@ -97,7 +100,7 @@ const AppointmentsList = () => {
                       <Icons.Heart className="w-3 h-3" />
                       <span className="font-medium">{act.name}</span>
                       {act.teeth && (
-                        <span className="text-xs bg-primary-200 dark:bg-primary-800 px-2 py-1 rounded">
+                        <span className="text-xs bg-primary-200 dark:bg-primary-800 px-2 py-1 rounded-sm">
                           Tooth {act.teeth}
                         </span>
                       )}

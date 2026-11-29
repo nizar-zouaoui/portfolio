@@ -1,12 +1,12 @@
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
-import type { AxiosResponse } from "axios";
 import ApiSDK from "@nizar-repo/server-sdk";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
+import type { AxiosResponse } from "axios";
 
 const isClientRequest = typeof window !== "undefined";
 
 const suffix = "/v1/patients";
-// eslint-disable-next-line @typescript-eslint/naming-convention
+
 const _baseUrl = !isClientRequest
   ? `http://patients:3000/api${suffix}`
   : `/api${suffix}`;

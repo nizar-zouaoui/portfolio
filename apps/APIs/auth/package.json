@@ -4,7 +4,9 @@
   "main": "index.js",
   "license": "MIT",
   "scripts": {
-    "start": "tsx watch --env-file-if-exists=.env src/index.ts"
+    "start": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@nizar-repo/custom-router": "workspace:*",
@@ -24,6 +26,8 @@
     "typescript": "6.0.3",
     "@nizar-repo/typescript-config": "workspace:*",
     "@types/http-errors": "2.0.5",
-    "tsx": "4.23.15"
+    "tsx": "4.23.15",
+    "@nizar-repo/eslint-config": "workspace:*",
+    "eslint": "10.15.0"
   }
 }

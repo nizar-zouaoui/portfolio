@@ -1,6 +1,8 @@
-import { cookies } from "next/headers";
 import Api from "sdks";
 import "server-only";
+
+import { cookies } from "next/headers";
+
 import { SESSION_STATUS, UpdateSessionReturnType } from "./SessionTypes";
 
 const expiresIn = process.env.NEXT_PUBLIC_JWT_EXPIRES_IN
@@ -12,7 +14,6 @@ const expiresIn = process.env.NEXT_PUBLIC_JWT_EXPIRES_IN
 export const createSession = async (token: string) => {
   const cookieStore = await cookies();
   const expires = new Date(Date.now() + expiresIn * 24 * 60 * 60 * 1000);
-  const isProduction = process.env.NODE_ENV === "production";
 
   // Primary secure token (server-side only) - shared across same domain via Nginx
   cookieStore.set("AUTH_SESSION", token, {

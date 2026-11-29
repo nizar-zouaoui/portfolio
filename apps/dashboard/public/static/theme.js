@@ -22,7 +22,9 @@
   try {
     // Obtain the local user theme setting if available
     preferredTheme = localStorage.getItem("theme");
-  } catch (error) {}
+  } catch (error) {
+    // localStorage unavailable: fall back to the system preference.
+  }
 
   window.__setPreferredTheme = function (newTheme) {
     if (newTheme !== "system") {
@@ -33,11 +35,13 @@
 
     try {
       localStorage.setItem("theme", newTheme);
-    } catch (err) {}
+    } catch (err) {
+      // localStorage unavailable: the choice lasts for this page only.
+    }
   };
 
-  prefersDarkQuery.addEventListener("change", function (e) {
-    // window.__setPreferredTheme(e.matches ? "dark" : "light");
+  prefersDarkQuery.addEventListener("change", function (_e) {
+    // window.__setPreferredTheme(_e.matches ? "dark" : "light");
     window.__setPreferredTheme("system");
   });
 

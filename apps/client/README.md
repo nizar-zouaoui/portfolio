@@ -45,13 +45,14 @@ Copy `.env.example` to `.env`.
 | `start`      | `next dev --port 3001`      | Starts the dev server on port 3001     |
 | `build`      | `next build`                | Creates a production build             |
 | `start:prod` | `next start`                | Runs the production build              |
-| `lint`       | `eslint . --max-warnings 0` | Lints with a zero-warning policy       |
+| `lint`       | `eslint .`                  | Lints with `@nizar-repo/eslint-config/next` (warnings allowed, errors fail) |
+| `typecheck`  | `tsc --noEmit`              | Type-checks the app                    |
 
 Run them from this folder with `pnpm <script>`, for example `pnpm start`.
 
 ## Stack
 
-Next.js 16 (App Router, Turbopack), React 19, TypeScript, TanStack Query 5, react-hook-form, Tailwind CSS (shared config package) and the workspace packages `@nizar-repo/ui`, `@nizar-repo/toast`, `@nizar-repo/auth-sdk`, `@nizar-repo/authenticator` and `@nizar-repo/server-sdk`.
+Next.js 16 (App Router, Turbopack), React 19, TypeScript, TanStack Query 5, react-hook-form, Tailwind CSS 4 (through `@tailwindcss/postcss` in `postcss.config.mjs`; `src/app/globals.css` imports the shared `@nizar-repo/tailwindcss-config` stylesheet and adds this app as a source) and the workspace packages `@nizar-repo/ui`, `@nizar-repo/toast`, `@nizar-repo/auth-sdk`, `@nizar-repo/authenticator` and `@nizar-repo/server-sdk`.
 
 ## Deployment
 

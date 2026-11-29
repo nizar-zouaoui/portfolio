@@ -1,9 +1,9 @@
-import { IPatient, LeanPatientDocument } from "../models/patients";
-
 import {
   PaginatedResult,
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
+
+import { IPatient, LeanPatientDocument } from "../models/patients";
 export type PatientRouteTypes = {
   "/patients/": {
     POST: {

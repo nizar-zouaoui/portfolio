@@ -1,9 +1,11 @@
-import { Button, IBasicForm, Input } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import React from "react";
 import { FormProvider } from "react-hook-form";
-import { ClassicSignUpBodyType } from "../types";
+
+import { Button, IBasicForm, Input } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
+
 import useSignUpForm from "./useSignUpForm";
+import { ClassicSignUpBodyType } from "../types";
 
 interface ISignUpForm extends IBasicForm<ClassicSignUpBodyType> {}
 
@@ -15,7 +17,9 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
       <form onSubmit={handleSubmit} className="unified-form-container w-full">
         {/* Form Header */}
         <div className="text-center pb-6 border-b border-neutral-200 dark:border-neutral-700 mb-6">
-          <Icons.Users className="w-12 h-12 text-primary-600 mx-auto mb-4" />
+          {/* Renders at the default icon size (w-5 h-5): under Tailwind 3 the
+              default size classes won over the w-12 h-12 passed here. */}
+          <Icons.Users className="text-primary-600 mx-auto mb-4" />
           <div>
             <h2 className="text-3xl font-bold text-gray-900 dark:text-white">
               Create Account
@@ -132,7 +136,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
                     return "Password must contain at least one number";
                   }
                   // Check for special character
-                  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\?]/.test(value)) {
+                  if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>?]/.test(value)) {
                     return "Password must contain at least one special character";
                   }
                   return true;
@@ -206,7 +210,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
 
         {/* Form Help */}
         <div className="unified-form-help">
-          <Icons.InformationCircle className="w-5 h-5 text-info-500 flex-shrink-0" />
+          <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
           <div className="text-sm text-gray-600 dark:text-gray-400">
             <p className="font-medium mb-1">Account Creation Guidelines:</p>
             <ul className="list-disc list-inside space-y-1">

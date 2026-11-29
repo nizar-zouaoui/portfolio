@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+
 import useToastContext from "./Context/useToastContext";
 
 const useToast = ({ id, timer }: { id: string; timer: number }) => {

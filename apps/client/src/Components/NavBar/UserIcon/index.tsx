@@ -1,8 +1,11 @@
 "use client";
+import React from "react";
+
 import { Button } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
+
 import Link from "next/link";
-import React from "react";
+
 import useUserIcon from "./useUserIcon";
 
 const UserIcon: React.FC = () => {

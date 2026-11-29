@@ -1,9 +1,11 @@
+import { useNavigate } from "react-router";
+
 import { ActRouteTypes } from "@nizar-repo/medical-histories-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import generateApiMessage from "helpers/generateApiMessage";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router";
 import Api from "sdks";
+
+import generateApiMessage from "helpers/generateApiMessage";
 export type AddActProps = ActRouteTypes["/acts/"]["POST"]["body"];
 
 const useAddAct = () => {

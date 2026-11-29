@@ -40,8 +40,9 @@ No internal monorepo package dependencies.
 | `build:esm`   | `tsc -p tsconfig.esm.json`                                                           | emits ESM bundle          |
 | `build:cjs`   | `tsc -p tsconfig.cjs.json`                                                           | emits CommonJS bundle     |
 | `build:types` | `tsc --p tsconfig.types.prod.json`                                                   | emits type declarations   |
-| `lint`        | `tsc`                                                                                | type-check lint pass      |
-| `ci`          | `pnpm run lint && pnpm run build`                                                    | CI-ready validate + build |
+| `ci`          | `pnpm run typecheck && pnpm run lint && pnpm run build`                                                    | CI-ready validate + build |
+| `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/node` |
+| `typecheck` | `tsc --noEmit` | type-checks without emitting |
 
 ## Infrastructure & Deployment
 

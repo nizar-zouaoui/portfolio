@@ -1,4 +1,5 @@
 import Icons from "@nizar-repo/ui/src/components/Icons";
+
 import Link from "next/link";
 
 const HomeIcon = () => {

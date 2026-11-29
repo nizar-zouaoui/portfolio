@@ -1,10 +1,12 @@
+import { useEffect, useState } from "react";
+
 import {
   PaginatedResult,
   PaginationQuery,
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
-import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
 import { DataTableColumn } from "../DataTableColumnInterface";
 
 const useDataTable = <T>(

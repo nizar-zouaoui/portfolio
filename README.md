@@ -103,6 +103,10 @@ Each API connects to its own MongoDB database through Mongoose (database names c
   - outputs `.next/**` and excludes `.next/cache/**`
 - `tasks.lint`:
   - depends on `^lint`
+  - every workspace except the two CSS/JSON-only config packages runs `eslint .` with a preset from `@nizar-repo/eslint-config` (ESLint 10, flat config)
+- `tasks.typecheck`:
+  - depends on `^typecheck`
+  - runs `tsc --noEmit` in every TypeScript workspace
 - `tasks.start`:
   - inputs `$TURBO_DEFAULT$`, `.env`
   - env passthrough includes auth, database and base-url values
@@ -113,6 +117,7 @@ Root scripts:
 - `pnpm build` -> `turbo build`
 - `pnpm start` -> `node --env-file-if-exists=.env node_modules/turbo/bin/turbo run start` (Node loads the root `.env`, then Turbo starts every persistent `start` task)
 - `pnpm lint` -> `turbo lint`
+- `pnpm typecheck` -> `turbo typecheck`
 - `pnpm format` -> `prettier --write "**/*.{ts,tsx,md}"`
 - `pnpm run init:env` -> `node ./scripts/init_env.js` (creates missing `.env` files from the `.env.example` files)
 
@@ -146,8 +151,8 @@ packages/
   patients-sdk/         # patients API typed client
   medical-histories-sdk/# medical-histories API typed client
  configs/
-  config/               # shared Tailwind/design token assets
-  eslint-config/        # shared ESLint presets
+  config/               # shared Tailwind CSS 4 theme, base styles and unified-* classes
+  eslint-config/        # shared ESLint 10 flat-config presets
   typescript-config/    # shared tsconfig presets
 
 dev-env/                  # docker-compose for nginx + mongo
@@ -225,7 +230,7 @@ pnpm is configured to make it hard for a malicious npm package to reach this rep
 - **7-day release delay.** pnpm never installs a version published less than 7 days ago (`minimumReleaseAge: 10080`). If no version in the requested range is old enough, the install fails instead of quietly picking another one (`minimumReleaseAgeStrict: true`). A package whose publish time is unknown is refused (`minimumReleaseAgeIgnoreMissingTime: false`).
 - **No dependency install scripts.** The `preinstall`, `install` and `postinstall` scripts of dependencies do not run. Every dependency that has one must be listed under `allowBuilds`, with `true` to let it run or `false` to keep it blocked; an unlisted one makes the install fail (`strictDepBuilds: true`). Today there are two: `esbuild` and the macOS-only `fsevents`. Both are blocked because the repo works without their scripts.
 - **No git or tarball sub-dependencies.** A dependency of a dependency must come from the npm registry (`blockExoticSubdeps: true`).
-- **No trust downgrades.** pnpm refuses a version that was published with weaker provenance than earlier releases of the same package, a common sign of a hijacked account (`trustPolicy: no-downgrade`). Reviewed exceptions are listed by exact version under `trustPolicyExclude`.
+- **No trust downgrades.** pnpm refuses a version that was published with weaker provenance than earlier releases of the same package, a common sign of a hijacked account (`trustPolicy: no-downgrade`). Reviewed exceptions would be listed by exact version under `trustPolicyExclude`; there are none today.
 - **The lockfile is checked again on every install** against all of the rules above (`trustLockfile: false`).
 - **Internal packages never come from a registry.** Every `@nizar-repo/*` dependency uses `workspace:*`. No `@nizar-repo` package is published on npmjs.com, so anyone could publish one. `.npmrc` therefore points the scope at an address that never resolves, and an accidental registry lookup fails instead of downloading someone else's package.
 - **pnpm itself is pinned** by version and sha512 hash in the root `packageManager` field.

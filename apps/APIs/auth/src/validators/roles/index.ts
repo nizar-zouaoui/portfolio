@@ -6,8 +6,9 @@ import {
 } from "@nizar-repo/auth-types";
 import { NextFunction, Request, Response } from "express";
 import { body, param, validationResult } from "express-validator";
-import { formatValidationErrors } from "helpers/formatValidationErrors";
 import createHttpError from "http-errors";
+
+import { formatValidationErrors } from "helpers/formatValidationErrors";
 
 export const createRoleValidation = (
   req: Request<any, any, RoleRouteTypes["/roles/"]["POST"]["body"], any>,

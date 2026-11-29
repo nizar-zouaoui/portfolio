@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router";
+
 import { LinkProp } from "../NavBarLinks";
 
 const SideBar: React.FC<{ links: LinkProp[] }> = React.memo(({ links }) => {
@@ -13,7 +14,7 @@ const SideBar: React.FC<{ links: LinkProp[] }> = React.memo(({ links }) => {
           Dashboard
         </h1>
       </div>
-      <div className="p-4 flex-grow">
+      <div className="p-4 grow">
         <nav className="space-y-2">
           {links.map(({ pageName, path, icon }) => {
             const isActive = currentPath === path;
@@ -32,7 +33,7 @@ const SideBar: React.FC<{ links: LinkProp[] }> = React.memo(({ links }) => {
                 `}
               >
                 <span
-                  className={`flex-shrink-0 ${isActive ? "text-white" : "text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-300"}`}
+                  className={`shrink-0 ${isActive ? "text-white" : "text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-300"}`}
                 >
                   {icon}
                 </span>

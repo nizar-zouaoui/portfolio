@@ -8,12 +8,13 @@ import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { handleDuplicateFieldsError } from "@nizar-repo/custom-router/errors";
 import { createSecureToken } from "@nizar-repo/route-protection/secureJWT";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
-import getAuthWithUserAggregation from "helpers/getAuthWithUserAggregation";
 import createHtpError from "http-errors";
 import Auth from "models/auth";
 import User from "models/users";
 import * as rolesServices from "services/roles";
 import * as usersServices from "services/users";
+
+import getAuthWithUserAggregation from "helpers/getAuthWithUserAggregation";
 
 export const classicSignIn = async ({
   email,

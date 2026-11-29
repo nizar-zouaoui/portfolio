@@ -1,5 +1,6 @@
-import { PageName } from "components/Layout";
 import React, { createContext, ReactNode, useMemo, useState } from "react";
+
+import { PageName } from "components/Layout";
 
 export type PageHeaderContextType = {
   title: PageName;
@@ -12,6 +13,7 @@ export type PageHeaderContextType = {
   setIcon: React.Dispatch<React.SetStateAction<ReactNode>>;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components -- the context and its provider share this module; splitting them is a refactor, not a lint fix.
 export const PageHeaderContext = createContext<
   PageHeaderContextType | undefined
 >(undefined);

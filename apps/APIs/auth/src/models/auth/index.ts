@@ -1,5 +1,5 @@
 import { AuthMethods, IAuthDocument } from "@nizar-repo/auth-types";
-import { Model, model, Schema, Types } from "mongoose";
+import { Model, model, Schema } from "mongoose";
 
 const authSchema = new Schema<IAuthDocument, Model<IAuthDocument>>(
   {

@@ -1,9 +1,11 @@
-import { Button, IBasicForm, Input } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import React from "react";
 import { FormProvider } from "react-hook-form";
-import { ClassicLoginBodyType } from "../types";
+
+import { Button, IBasicForm, Input } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
+
 import useLoginForm from "./useLoginForm";
+import { ClassicLoginBodyType } from "../types";
 
 interface ILoginForm extends IBasicForm<ClassicLoginBodyType> {}
 
@@ -15,7 +17,9 @@ const LoginForm: React.FC<ILoginForm> = ({ onSubmit, loading }) => {
       <form onSubmit={handleSubmit} className="unified-form-container w-full">
         {/* Form Header */}
         <div className="text-center pb-6 border-b border-neutral-200 dark:border-neutral-700 mb-6">
-          <Icons.User className="w-12 h-12 text-primary-600 mx-auto mb-4" />
+          {/* Renders at the default icon size (w-5 h-5): under Tailwind 3 the
+              default size classes won over the w-12 h-12 passed here. */}
+          <Icons.User className="text-primary-600 mx-auto mb-4" />
           <div>
             <h2 className="text-3xl font-bold text-gray-900 dark:text-white">
               Welcome Back
@@ -121,7 +125,7 @@ const LoginForm: React.FC<ILoginForm> = ({ onSubmit, loading }) => {
 
         {/* Form Help */}
         <div className="unified-form-help">
-          <Icons.InformationCircle className="w-5 h-5 text-info-500 flex-shrink-0" />
+          <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
           <div className="text-sm text-gray-600 dark:text-gray-400">
             <p className="font-medium mb-1">Sign In Tips:</p>
             <ul className="list-disc list-inside space-y-1">

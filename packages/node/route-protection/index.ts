@@ -5,6 +5,7 @@ import {
 } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { NextFunction, Request, Response } from "express";
 import createError from "http-errors";
+
 import { createSecureToken, validateTokenSecure } from "./secureJWT";
 import { IAccessResource, IRole, TokenPayloadType } from "./tokenPayloadType";
 
