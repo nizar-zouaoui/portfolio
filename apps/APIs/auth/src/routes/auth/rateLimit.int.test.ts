@@ -25,6 +25,11 @@ import {
 
 vi.mock("helpers/password", { spy: true });
 
+// Every counted login here runs a real scrypt hash, on purpose: these tests
+// are about what happens before and after it. A test with ten of them takes
+// several seconds on a small CI runner, more than the default 5 s.
+vi.setConfig({ testTimeout: 60_000 });
+
 useTestDatabase();
 
 const LOGIN = `${BASE}/auth/classic/login`;
