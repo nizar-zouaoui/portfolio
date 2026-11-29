@@ -1,9 +1,10 @@
+import { APP_DESCRIPTION, APP_NAME } from "@nizar-repo/ui/src/brand";
 import { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Simple Deliver - Marketing Made Easy",
-  description:
-    "Simple Deliver is a comprehensive marketing app that helps streamline WhatsApp and email marketing services for better customer engagement.",
+  title: APP_NAME,
+  description: APP_DESCRIPTION,
 };
 
 export default function Page(): JSX.Element {
@@ -16,24 +17,28 @@ export default function Page(): JSX.Element {
             <h1 className="text-5xl md:text-7xl font-bold text-gray-900 dark:text-white mb-6 leading-tight">
               Welcome to{" "}
               <span className="bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent">
-                Simple Deliver
+                {APP_NAME}
               </span>
             </h1>
             <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Streamline your marketing efforts with our comprehensive platform
-              that simplifies WhatsApp and email marketing services for better
-              customer engagement.
+              {APP_DESCRIPTION}
             </p>
           </div>
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-            <button className="unified-button-primary text-lg px-8 py-4 rounded-xl">
-              Get Started Today
-            </button>
-            <button className="unified-button-outline text-lg px-8 py-4 rounded-xl">
-              Learn More
-            </button>
+            <Link
+              href="/sign-up"
+              className="unified-button-primary text-lg px-8 py-4 rounded-xl"
+            >
+              Create an Account
+            </Link>
+            <Link
+              href="/login"
+              className="unified-button-outline text-lg px-8 py-4 rounded-xl"
+            >
+              Sign In
+            </Link>
           </div>
 
           {/* Features Grid */}
@@ -50,16 +55,16 @@ export default function Page(): JSX.Element {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
                   />
                 </svg>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-                WhatsApp Marketing
+                Patient Records
               </h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Reach your customers directly through WhatsApp with personalized
-                messages and automated campaigns.
+                Keep your patients in one place and open any record to see their
+                appointments and treatment history.
               </p>
             </div>
 
@@ -75,16 +80,16 @@ export default function Page(): JSX.Element {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
-                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
                   />
                 </svg>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-                Email Campaigns
+                Acts Catalog
               </h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Create beautiful, responsive email campaigns that engage your
-                audience and drive results.
+                Maintain a catalog of the acts your clinic performs, each with
+                its price, and reuse it in every appointment.
               </p>
             </div>
 
@@ -100,16 +105,16 @@ export default function Page(): JSX.Element {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
-                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
                   />
                 </svg>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-                Analytics & Insights
+                Appointments
               </h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Track your campaign performance with detailed analytics and
-                actionable insights.
+                Record each visit with its date, the acts performed, tooth
+                numbers, the confirmed price and notes.
               </p>
             </div>
           </div>
@@ -121,11 +126,10 @@ export default function Page(): JSX.Element {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Why Choose Simple Deliver?
+              Built for the Day-to-Day of a Clinic
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Our platform is designed to make marketing simple, effective, and
-              accessible for businesses of all sizes.
+              The essentials for running a dental practice, without the extras.
             </p>
           </div>
 
@@ -143,17 +147,17 @@ export default function Page(): JSX.Element {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       strokeWidth={2}
-                      d="M13 10V3L4 14h7v7l9-11h-7z"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                     />
                   </svg>
                 </div>
                 <div>
                   <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                    Lightning Fast Setup
+                    Visit History
                   </h3>
                   <p className="text-gray-600 dark:text-gray-300">
-                    Get started in minutes with our intuitive setup process and
-                    pre-built templates.
+                    Every patient has a timeline of appointments showing what
+                    was done and at what price.
                   </p>
                 </div>
               </div>
@@ -170,17 +174,17 @@ export default function Page(): JSX.Element {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       strokeWidth={2}
-                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                      d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                     />
                   </svg>
                 </div>
                 <div>
                   <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                    Secure & Reliable
+                    Payment Status Tracking
                   </h3>
                   <p className="text-gray-600 dark:text-gray-300">
-                    Your data is protected with enterprise-grade security and
-                    99.9% uptime guarantee.
+                    Mark each appointment as paid, pending or free so you always
+                    know what is still owed.
                   </p>
                 </div>
               </div>
@@ -197,17 +201,17 @@ export default function Page(): JSX.Element {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       strokeWidth={2}
-                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                     />
                   </svg>
                 </div>
                 <div>
                   <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                    24/7 Support
+                    Role-Based Access
                   </h3>
                   <p className="text-gray-600 dark:text-gray-300">
-                    Our dedicated support team is always here to help you
-                    succeed with your marketing goals.
+                    Staff sign in with their own account and only see what their
+                    role allows.
                   </p>
                 </div>
               </div>
@@ -219,15 +223,30 @@ export default function Page(): JSX.Element {
                   Ready to Get Started?
                 </h3>
                 <p className="text-gray-600 dark:text-gray-300 mb-8">
-                  Join thousands of businesses already using Simple Deliver to
-                  grow their customer engagement.
+                  Create an account, or sign in and head to the dashboard to
+                  manage patients, acts and appointments.
                 </p>
-                <button className="unified-button-primary w-full text-lg py-3 rounded-lg">
-                  Start Your Free Trial
-                </button>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-4">
-                  No credit card required • 14-day free trial
-                </p>
+                <div className="flex flex-col gap-3">
+                  <Link
+                    href="/sign-up"
+                    className="unified-button-primary w-full text-lg py-3 rounded-lg"
+                  >
+                    Create an Account
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="unified-button-outline w-full text-lg py-3 rounded-lg"
+                  >
+                    Sign In
+                  </Link>
+                  {/* The dashboard is a separate app behind the same gateway, not a Next route. */}
+                  <a
+                    href="/dashboard"
+                    className="text-sm text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors mt-2"
+                  >
+                    Go to the dashboard
+                  </a>
+                </div>
               </div>
             </div>
           </div>

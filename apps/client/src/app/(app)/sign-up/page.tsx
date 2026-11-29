@@ -1,10 +1,10 @@
 import SignUp from "Components/Auth/SignUp";
+import { APP_NAME } from "@nizar-repo/ui/src/brand";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Create Account - Simple Deliver",
-  description:
-    "Create your Simple Deliver account to start building effective marketing campaigns with WhatsApp and email integration.",
+  title: `Create Account - ${APP_NAME}`,
+  description: `Create your ${APP_NAME} account to manage patients, acts and appointments.`,
 };
 
 const SignUpPage = () => {
@@ -14,10 +14,10 @@ const SignUpPage = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Simple Deliver
+            {APP_NAME}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Start your marketing journey today
+            Create an account to manage your clinic
           </p>
         </div>
 

@@ -6,7 +6,7 @@ import {
   UserData,
 } from "@nizar-repo/authenticator";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { Loader } from "@nizar-repo/ui";
+import { APP_NAME, Loader } from "@nizar-repo/ui";
 import generateApiMessage from "helpers/generateApiMessage";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 import { useAuthStatus } from "hooks/useAuthStatus";
@@ -79,7 +79,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setUserData(res.userData);
           toast({
             type: "success",
-            message: "Welcome to simple deliver",
+            message: `Welcome to ${APP_NAME}`,
             timer: 2000,
           });
         } else {
