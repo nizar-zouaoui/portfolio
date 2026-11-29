@@ -1,13 +1,14 @@
 import React from "react";
-import { Helmet } from "react-helmet-async";
 import { ISEO } from "./interface";
 
+// React 19 hoists <title> and <meta> rendered anywhere in the tree into
+// <head>, which replaces react-helmet-async.
 const SEOHelmet: React.FC<ISEO> = ({ description, title }) => {
   return (
-    <Helmet>
+    <>
       <title>{title}</title>
       <meta name="description" content={description} />
-    </Helmet>
+    </>
   );
 };
 

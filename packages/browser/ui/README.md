@@ -12,6 +12,7 @@ Shared React UI library for the clinic frontends: form controls, data tables, bu
 ## Tech Stack
 
 - React + TypeScript
+- Peer dependencies, provided by the consuming app: `react` ^19, `react-hook-form` ^7 and `@tanstack/react-query` ^5 (used by `UncontrolledDataTable`). The same exact versions are dev dependencies here for type-checking; pnpm links one copy per version, so the apps get a single React.
 - Tailwind CSS token consumption
 
 ## Internal Dependencies

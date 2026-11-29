@@ -1,7 +1,7 @@
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import LoginPage from "pages/Login";
 
-import { Navigate, RouteObject } from "react-router-dom";
+import { Navigate, RouteObject } from "react-router";
 
 const routes: RouteObject[] = [
   {

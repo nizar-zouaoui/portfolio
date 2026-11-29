@@ -1,6 +1,6 @@
 import Script from "next/script";
 
-export default function ThemeScript(): JSX.Element {
+export default function ThemeScript(): React.JSX.Element {
   return (
     <Script id="theme-init" strategy="beforeInteractive">{`(function () {
   function changeTheme(newTheme) {

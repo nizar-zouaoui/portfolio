@@ -8,7 +8,7 @@ export default function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <>
       <ThemeScript />

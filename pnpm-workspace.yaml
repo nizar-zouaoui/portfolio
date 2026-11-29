@@ -43,8 +43,9 @@ trustPolicyExclude:
   # Published 2023-07-10 by an npm CLI maintainer (lukekarrys) without
   # provenance, after 7.5.x had started shipping it. Without this entry pnpm
   # silently picks the 2026 re-releases 5.7.3 / 6.3.2 instead.
-  # Still pulled in by @vercel/style-guide (ESLint config) and the Babel
-  # toolchain of @vitejs/plugin-react; goes with the frontend/ESLint upgrade.
+  # Still pulled in by @vercel/style-guide (ESLint config) and its Babel
+  # toolchain (@babel/core, eslint-plugin-import, eslint-plugin-unicorn);
+  # goes with the ESLint upgrade.
   - semver@5.7.2 || 6.3.1
 
 # Re-check every lockfile entry against the rules above on install.
@@ -60,10 +61,3 @@ autoInstallPeers: false
 linkWorkspacePackages: false
 saveWorkspaceProtocol: rolling
 
-# The only public hoist. packages/browser/ui/src/DarkModeProvider/DarkMode
-# imports its own package by name ("@nizar-repo/ui"). Yarn resolved that via
-# the root node_modules symlink; a package cannot list itself as a dependency
-# (turbo rejects the self-cycle), so link just this workspace package into the
-# root node_modules. No third-party package is hoisted.
-publicHoistPattern:
-  - "@nizar-repo/ui"

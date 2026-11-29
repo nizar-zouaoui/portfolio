@@ -5,15 +5,22 @@ import { DarkModeProvider } from "@nizar-repo/ui";
 import Navbar from "Components/NavBar";
 import ThemeScript from "Components/ThemeScript";
 import { AuthProvider } from "Contexts/AuthContext";
-import { QueryClient, QueryClientProvider } from "react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const queryClient = new QueryClient();
+// "offlineFirst" keeps the react-query 3 behaviour of running a request even
+// when the browser reports being offline (v4+ defaults to pausing it).
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { networkMode: "offlineFirst" },
+    mutations: { networkMode: "offlineFirst" },
+  },
+});
 
 export default function AppLayout({
   children,
 }: {
   children: React.ReactNode;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <>
       <ThemeScript />

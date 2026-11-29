@@ -1,34 +1,69 @@
 import react from "@vitejs/plugin-react";
 import fs from "fs";
-import { defineConfig, loadEnv } from "vite";
-import tsconfigPaths from "vite-tsconfig-paths";
+import { defineConfig } from "vite";
 
-// https://vitejs.dev/config/
+// https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   base: "/dashboard",
+
+  // Environment: the source reads only import.meta.env.VITE_JWT_EXPIRES_IN.
+  // Vite exposes VITE_-prefixed variables (from the shell and the .env files
+  // in this folder) and inlines only the ones the code references, so no other
+  // variable of the build machine reaches the bundle.
+
+  resolve: {
+    // Bare imports such as "contexts/AuthContext" resolve through the
+    // tsconfig "paths" catch-all (replaces vite-tsconfig-paths).
+    tsconfigPaths: true,
+  },
 
   build: {
     outDir: "build",
 
     // Performance optimizations
     target: "esnext",
-    minify: "terser",
+    // Vite 8 minifies JS with Oxc and CSS with Lightning CSS by default.
     cssMinify: true,
 
-    // Bundle optimization
-    rollupOptions: {
+    // Bundle optimization (Rolldown)
+    rolldownOptions: {
       output: {
-        // Manual chunks for better caching
-        manualChunks: {
-          vendor: ["react", "react-dom", "react-router-dom"],
-          ui: ["@nizar-repo/ui"],
-          query: ["react-query"],
-          forms: ["react-hook-form"],
-          icons: ["react-icons"],
-          sdk: [
-            "@nizar-repo/auth-sdk",
-            "@nizar-repo/patients-sdk",
-            "@nizar-repo/medical-histories-sdk",
+        // Same chunks as the former Rollup manualChunks object, which Rolldown
+        // no longer accepts. Each group also takes the modules its packages
+        // depend on, as manualChunks did; the library groups take priority so
+        // that the ui and sdk groups do not absorb them.
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor",
+              priority: 2,
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router)[\\/]/,
+            },
+            {
+              name: "ui",
+              priority: 1,
+              test: /[\\/]packages[\\/]browser[\\/]ui[\\/]/,
+            },
+            {
+              name: "query",
+              priority: 2,
+              test: /[\\/]node_modules[\\/]@tanstack[\\/](react-query|query-core)[\\/]/,
+            },
+            {
+              name: "forms",
+              priority: 2,
+              test: /[\\/]node_modules[\\/]react-hook-form[\\/]/,
+            },
+            {
+              name: "icons",
+              priority: 2,
+              test: /[\\/]node_modules[\\/]react-icons[\\/]/,
+            },
+            {
+              name: "sdk",
+              priority: 1,
+              test: /[\\/]packages[\\/]SDK[\\/](auth-sdk|patients-sdk|medical-histories-sdk)[\\/]/,
+            },
           ],
         },
         // Optimized chunk file names
@@ -43,7 +78,7 @@ export default defineConfig(({ mode }) => ({
           return `js/${facadeModuleId}-[hash].js`;
         },
         assetFileNames: (assetInfo) => {
-          const name = assetInfo.name || "asset";
+          const name = assetInfo.names[0] || "asset";
           const info = name.split(".");
           const ext = info[info.length - 1];
           if (/png|jpe?g|svg|gif|tiff|bmp|ico/i.test(ext)) {
@@ -54,14 +89,15 @@ export default defineConfig(({ mode }) => ({
           }
           return `assets/[name]-[hash][extname]`;
         },
-      },
-    },
-
-    // Terser options for better minification
-    terserOptions: {
-      compress: {
-        drop_console: mode === "production",
-        drop_debugger: mode === "production",
+        // Oxc minifier options, replacing the former terser options and
+        // esbuild.drop: remove console.* calls and debugger statements from
+        // production builds.
+        minify: {
+          compress: {
+            dropConsole: mode === "production",
+            dropDebugger: mode === "production",
+          },
+        },
       },
     },
 
@@ -69,10 +105,7 @@ export default defineConfig(({ mode }) => ({
     sourcemap: mode === "development",
   },
 
-  plugins: [
-    react(),
-    tsconfigPaths(),
-  ],
+  plugins: [react()],
 
   server: {
     port: 3002,
@@ -97,8 +130,8 @@ export default defineConfig(({ mode }) => ({
     include: [
       "react",
       "react-dom",
-      "react-router-dom",
-      "react-query",
+      "react-router",
+      "@tanstack/react-query",
       "react-hook-form",
       "date-fns",
     ],
@@ -107,14 +140,7 @@ export default defineConfig(({ mode }) => ({
     ],
   },
 
-  // Performance enhancements
-  esbuild: {
-    // Drop console/debugger in production
-    drop: mode === "production" ? ["console", "debugger"] : [],
-  },
-
   define: {
-    "process.env": loadEnv(mode, process.cwd(), ""),
     // Define global constants
     __DEV__: mode === "development",
   },

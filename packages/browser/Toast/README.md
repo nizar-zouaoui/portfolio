@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Toast notification components and context for the clinic frontends, with a Vite library build.
+Toast notification components and context for the clinic frontends. Apps consume the TypeScript source directly; the package has no build step.
 
 ## Capabilities & Exports
 
@@ -12,8 +12,7 @@ Toast notification components and context for the clinic frontends, with a Vite 
 
 ## Tech Stack
 
-- React + TypeScript
-- Vite library mode + `vite-plugin-dts`
+- React 19 (peer dependency) + TypeScript
 
 ## Internal Dependencies
 
@@ -27,21 +26,15 @@ Toast notification components and context for the clinic frontends, with a Vite 
 
 ## Environment Variables
 
-| Variable                               | Required | Purpose                                                                 | Format / Example |
-| -------------------------------------- | -------- | ----------------------------------------------------------------------- | ---------------- |
-| `process.env` (Vite loaded env object) | optional | injected at build-time via Vite `define` for consistency with host apps | key/value map    |
-
-No specific variable key is required by package source.
+None. No specific variable key is required by package source.
 
 ## Available Scripts
 
 | Script               | Command                      | What it does                                                        |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------- |
 | `lint`               | `eslint . --max-warnings 0`  | lints package source                                                |
-| `build`              | `rimraf build && vite build` | builds CJS/ES outputs and generated declaration files into `build/` |
 
 ## Infrastructure & Deployment
 
 - No Dockerfile/Nginx config.
-- Library output configured in `vite.config.ts` with `preserveModules` and `build/@types` declaration output.
 - Internal workspace package; `tsconfig.tsbuildinfo` is git-ignored.

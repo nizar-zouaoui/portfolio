@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: APP_DESCRIPTION,
 };
 
-export default function Page(): JSX.Element {
+export default function Page(): React.JSX.Element {
   return (
     <main className="min-h-screen bg-gradient-to-br from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       {/* Hero Section */}

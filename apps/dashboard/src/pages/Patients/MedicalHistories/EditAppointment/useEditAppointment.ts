@@ -6,8 +6,8 @@ import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import generateApiMessage from "helpers/generateApiMessage";
 import { EditAppointmentType } from "pages/Patients/Forms/AppointmentForm/useAppointmentForm";
-import { useMutation, useQueryClient } from "react-query";
-import { useLoaderData, useNavigate } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLoaderData, useNavigate } from "react-router";
 import Api from "sdks";
 
 const useEditAppointment = () => {
@@ -19,8 +19,8 @@ const useEditAppointment = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast } = useToastContext();
-  const { mutate: addAppointment, isLoading } = useMutation(
-    async (data: EditAppointmentType) => {
+  const { mutate: addAppointment, isPending: isLoading } = useMutation({
+    mutationFn: async (data: EditAppointmentType) => {
       const body = {
         ...data,
         ...(data.date ? { date: new Date(data.date) } : {}),
@@ -30,25 +30,23 @@ const useEditAppointment = () => {
         body,
       });
     },
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries("appointments");
-        navigate(-1);
-        toast({
-          type: "success",
-          message: "Successfully updated the appointment",
-          timer: 2000,
-        });
-      },
-      onError: (error) => {
-        toast({
-          type: "error",
-          message: generateApiMessage(error),
-          timer: 2000,
-        });
-      },
-    }
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      navigate(-1);
+      toast({
+        type: "success",
+        message: "Successfully updated the appointment",
+        timer: 2000,
+      });
+    },
+    onError: (error) => {
+      toast({
+        type: "error",
+        message: generateApiMessage(error),
+        timer: 2000,
+      });
+    },
+  });
 
   return {
     defaultValues: appointment,

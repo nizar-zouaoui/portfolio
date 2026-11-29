@@ -6,8 +6,13 @@ import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "react-query";
-import { useSearchParams } from "react-router-dom";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useSearchParams } from "react-router";
 import Api from "sdks";
 
 const fetchFunction = (query: PaginationQuery) =>
@@ -40,36 +45,34 @@ const usePatientsList = () => {
     );
   }, [query, setSearchParams]);
 
-  const { data, isLoading } = useQuery(
-    ["patients", query],
-    () => fetchFunction(query),
-    {
-      keepPreviousData: true,
-      refetchOnWindowFocus: false,
-    }
-  );
+  // v5: keepPreviousData became placeholderData; the v3 "loading" status
+  // (no data yet) is now "pending".
+  const { data, isPending: isLoading } = useQuery({
+    queryKey: ["patients", query],
+    queryFn: () => fetchFunction(query),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
   const { toast } = useToastContext();
 
-  const { mutate: deletePatient, isLoading: isDeleteLoading } = useMutation(
-    async (id: string) => deletePatientData(id),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries("patients");
-        toast({
-          type: "success",
-          message: "Successfully deleted the patient",
-          timer: 2000,
-        });
-      },
-      onError: (error) => {
-        toast({
-          type: "error",
-          message: generateApiMessage(error),
-          timer: 2000,
-        });
-      },
-    }
-  );
+  const { mutate: deletePatient, isPending: isDeleteLoading } = useMutation({
+    mutationFn: async (id: string) => deletePatientData(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patients"] });
+      toast({
+        type: "success",
+        message: "Successfully deleted the patient",
+        timer: 2000,
+      });
+    },
+    onError: (error) => {
+      toast({
+        type: "error",
+        message: generateApiMessage(error),
+        timer: 2000,
+      });
+    },
+  });
 
   return {
     data,

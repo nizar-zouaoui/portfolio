@@ -1,6 +1,6 @@
 import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
 import { FaUsers } from "react-icons/fa";
-import { RouteObject } from "react-router-dom";
+import { RouteObject } from "react-router";
 import Api from "sdks";
 import AddAppointment from "./AddAppointment";
 import AppointmentsList from "./AppointmentsList";

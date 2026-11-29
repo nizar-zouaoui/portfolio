@@ -5,7 +5,7 @@ import Icons from "@nizar-repo/ui/src/components/Icons";
 import SEOHelmet from "components/SEO";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { format } from "date-fns";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import useAppointmentsList from "./useAppointmentsList";
 
 const AppointmentsList = () => {

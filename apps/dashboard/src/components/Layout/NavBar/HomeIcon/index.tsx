@@ -1,6 +1,6 @@
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 const HomeIcon: React.FC = () => {
   return (

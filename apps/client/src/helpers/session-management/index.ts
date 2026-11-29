@@ -7,12 +7,15 @@ const expiresIn = process.env.NEXT_PUBLIC_JWT_EXPIRES_IN
   ? Number(process.env.NEXT_PUBLIC_JWT_EXPIRES_IN)
   : 1;
 
-export const createSession = (token: string) => {
+// Next 15+ made cookies() asynchronous (sync access removed in Next 16), so
+// these helpers are async and callers await them.
+export const createSession = async (token: string) => {
+  const cookieStore = await cookies();
   const expires = new Date(Date.now() + expiresIn * 24 * 60 * 60 * 1000);
   const isProduction = process.env.NODE_ENV === "production";
 
   // Primary secure token (server-side only) - shared across same domain via Nginx
-  cookies().set("AUTH_SESSION", token, {
+  cookieStore.set("AUTH_SESSION", token, {
     httpOnly: true, // ✅ Enhanced security - prevent XSS
     secure: true, // Always secure since Nginx serves HTTPS
     expires,
@@ -22,7 +25,7 @@ export const createSession = (token: string) => {
 
   // API access token (client-readable for backend requests) - shorter expiration for security
   const apiExpires = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
-  cookies().set("API_TOKEN", token, {
+  cookieStore.set("API_TOKEN", token, {
     httpOnly: false, // Client needs to read this for API requests
     secure: true, // Always secure since Nginx serves HTTPS
     expires: apiExpires, // Shorter expiration for added security
@@ -31,7 +34,7 @@ export const createSession = (token: string) => {
   });
 
   // Session status indicator (client-readable for UI state) - shared across same domain
-  cookies().set("AUTH_STATUS", "authenticated", {
+  cookieStore.set("AUTH_STATUS", "authenticated", {
     httpOnly: false, // Client needs to read this
     secure: true, // Always secure since Nginx serves HTTPS
     expires,
@@ -41,7 +44,8 @@ export const createSession = (token: string) => {
 };
 
 export const updateSession = async (): Promise<UpdateSessionReturnType> => {
-  const oldToken = cookies().get("AUTH_SESSION")?.value;
+  const cookieStore = await cookies();
+  const oldToken = cookieStore.get("AUTH_SESSION")?.value;
   if (!oldToken) return null;
   Api.mainApi.setBearerToken(oldToken);
   try {
@@ -50,7 +54,7 @@ export const updateSession = async (): Promise<UpdateSessionReturnType> => {
     const apiExpires = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
 
     // Update secure token - shared across same domain via Nginx
-    cookies().set("AUTH_SESSION", res.accessToken, {
+    cookieStore.set("AUTH_SESSION", res.accessToken, {
       httpOnly: true,
       secure: true,
       expires: expires,
@@ -59,7 +63,7 @@ export const updateSession = async (): Promise<UpdateSessionReturnType> => {
     });
 
     // Update API access token - shared across same domain via Nginx
-    cookies().set("API_TOKEN", res.accessToken, {
+    cookieStore.set("API_TOKEN", res.accessToken, {
       httpOnly: false,
       secure: true,
       expires: apiExpires,
@@ -68,7 +72,7 @@ export const updateSession = async (): Promise<UpdateSessionReturnType> => {
     });
 
     // Update status indicator - shared across same domain via Nginx
-    cookies().set("AUTH_STATUS", "authenticated", {
+    cookieStore.set("AUTH_STATUS", "authenticated", {
       httpOnly: false,
       secure: true,
       expires: expires,
@@ -84,7 +88,7 @@ export const updateSession = async (): Promise<UpdateSessionReturnType> => {
       },
     };
   } catch (error) {
-    deleteSession();
+    await deleteSession();
     return {
       sessionStatus: SESSION_STATUS.SESSION_DELETED,
       userData: null,
@@ -92,8 +96,9 @@ export const updateSession = async (): Promise<UpdateSessionReturnType> => {
   }
 };
 
-export const deleteSession = () => {
-  cookies().delete("AUTH_SESSION");
-  cookies().delete("API_TOKEN");
-  cookies().delete("AUTH_STATUS");
+export const deleteSession = async () => {
+  const cookieStore = await cookies();
+  cookieStore.delete("AUTH_SESSION");
+  cookieStore.delete("API_TOKEN");
+  cookieStore.delete("AUTH_STATUS");
 };

@@ -1,6 +1,6 @@
 import Toasts from "@nizar-repo/toast/Toasts";
 import React from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet } from "react-router";
 import Navbar from "./NavBar";
 import PageHeader from "./PageHeader";
 import SideBar from "./SideBar";

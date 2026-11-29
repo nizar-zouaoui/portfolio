@@ -4,7 +4,7 @@ import {
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import { useEffect, useState } from "react";
-import { useQuery } from "react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { DataTableColumn } from "../DataTableColumnInterface";
 
 const useDataTable = <T>(
@@ -20,11 +20,18 @@ const useDataTable = <T>(
   const [query, setQuery] = useState(initialQuery);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { data, isLoading, refetch } = useQuery(
-    ["dataTableData", query],
-    () => fetchFunction(query),
-    { keepPreviousData: true, refetchOnWindowFocus: false }
-  );
+  // v5: object signature; keepPreviousData became placeholderData, and the
+  // v3 "loading" status (no data yet) is now "pending".
+  const {
+    data,
+    isPending: isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["dataTableData", query],
+    queryFn: () => fetchFunction(query),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
 
   useEffect(() => {
     setQuery((prev) => ({ ...prev, keyword: searchTerm }));

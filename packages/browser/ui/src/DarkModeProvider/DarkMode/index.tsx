@@ -1,4 +1,4 @@
-import { useDarkMode } from "@nizar-repo/ui";
+import { useDarkMode } from "../useDarkMode";
 import DarkModeIcon from "./DarkModeIcon";
 import LighModeIcon from "./LightModeIcon";
 import SystemModeIcon from "./SystemModeIcon";

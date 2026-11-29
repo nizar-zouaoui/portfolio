@@ -13,12 +13,13 @@ React login and sign-up form components (`LoginForm`, `SignUpForm`) for the clin
 
 - React + TypeScript
 - React Hook Form
+- Peer dependencies, provided by the consuming app: `react` ^19 and `react-hook-form` ^7
 - Form controls from `@nizar-repo/ui`
 
 ## Internal Dependencies
 
 - `@nizar-repo/ui` -> [../ui/README.md](../ui/README.md)
-- `@nizar-repo/auth-types` -> [../../node/api-types/auth-types/README.md](../../node/api-types/auth-types/README.md) (dev dependency for type contracts)
+- `@nizar-repo/auth-types` -> [../../node/api-types/auth-types/README.md](../../node/api-types/auth-types/README.md) (type contracts and the `AuthMethods` enum)
 
 ## Documentation Links
 

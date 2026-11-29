@@ -6,7 +6,7 @@ per-patient appointments (date, acts performed with tooth numbers, confirmed
 price, payment status PAID / PENDING / FREE, notes). It also serves a public
 Home page, an About page and the login page.
 
-It is a single-page app built with Vite, React 18 and React Router 6, served at the base
+It is a single-page app built with Vite 8, React 19 and React Router 8, served at the base
 path `/dashboard` (Vite `base` and router `basename`). The product name comes
 from `APP_NAME` in `@nizar-repo/ui` (`packages/browser/ui/src/brand.ts`);
 `index.html` is static, so its title and description are hard-coded and must be
@@ -76,9 +76,13 @@ certificate from `../../nginx/cert/localhost3000.crt` and `.key`.
 
 ## Configuration
 
-A single `vite.config.ts` holds the build (terser minification, manual chunks,
-`build/` output), the dev server and the `process.env` definition loaded with
-`loadEnv`. `tsconfig.json` extends `@nizar-repo/typescript-config`.
+A single `vite.config.ts` holds the build (Oxc minification with `console`
+and `debugger` dropped in production, Rolldown `codeSplitting` groups, `build/`
+output), tsconfig `paths` resolution and the HTTPS dev server. The only
+environment variable the bundle reads is `VITE_JWT_EXPIRES_IN`, through
+`import.meta.env`; Vite inlines only the `VITE_` variables the code
+references. Page titles and descriptions are rendered as React 19 `<title>`
+and `<meta>` elements (`src/components/SEO`). `tsconfig.json` extends `@nizar-repo/typescript-config`.
 
 ## Internal packages
 

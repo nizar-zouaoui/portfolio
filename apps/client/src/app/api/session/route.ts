@@ -15,7 +15,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Token not provided" });
     }
     try {
-      createSession(token);
+      await createSession(token);
       return NextResponse.json({ success: true });
     } catch (error) {
       return NextResponse.json({ error: "Failed to create session" });
@@ -26,12 +26,12 @@ export async function POST(req: Request) {
 }
 
 export async function GET(_: Request) {
-  const token = cookies().get("AUTH_SESSION")?.value;
+  const token = (await cookies()).get("AUTH_SESSION")?.value;
   return NextResponse.json({ token });
 }
 
 export async function PUT(_: Request) {
-  const token = cookies().get("AUTH_SESSION")?.value;
+  const token = (await cookies()).get("AUTH_SESSION")?.value;
   if (!token) {
     return NextResponse.json({ success: false, userData: null });
   }

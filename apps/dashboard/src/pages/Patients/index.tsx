@@ -1,5 +1,5 @@
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import { RouteObject } from "react-router-dom";
+import { RouteObject } from "react-router";
 import Api from "sdks";
 import AddPatient from "./AddPatient";
 import EditPatient from "./EditPatient";

@@ -11,7 +11,7 @@ export const isAuthenticated = async (): Promise<boolean> => {
       return false;
     }
 
-    const authSession = cookies().get("AUTH_SESSION");
+    const authSession = (await cookies()).get("AUTH_SESSION");
     const token = authSession?.value;
 
     if (!token) {

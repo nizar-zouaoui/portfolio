@@ -1,6 +1,6 @@
 import actsRoutes, { actsLinks } from "pages/Acts";
 import patientRoutes, { patientsLinks } from "pages/Patients";
-import { Navigate, RouteObject } from "react-router-dom";
+import { Navigate, RouteObject } from "react-router";
 
 const routes: RouteObject[] = [
   {

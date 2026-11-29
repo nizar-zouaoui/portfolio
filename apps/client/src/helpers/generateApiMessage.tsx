@@ -1,11 +1,14 @@
 "use client";
 
-import { AxiosError } from "axios";
+import { isApiError } from "@nizar-repo/server-sdk";
 export default function generateApiMessage(
   error: unknown
 ): string | React.ReactNode {
   if (
-    !(error instanceof AxiosError) ||
+    !isApiError<{
+      message?: string;
+      fields?: { msg: string; path: string }[];
+    }>(error) ||
     !error.response ||
     !error.response.data
   ) {
