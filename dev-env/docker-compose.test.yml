@@ -12,7 +12,8 @@ name: dental-clinic-test
 
 services:
   database:
-    image: mongo:7.0.5-jammy
+    # Same image as the development database (dev-env/docker-compose.yml).
+    image: mongo:8.0.38-noble@sha256:52afee5c058069f3b4c1517eaf65a8326d9f58ce4ef4fd076043b8eab6905112
     container_name: dental-clinic-test-database
     environment:
       - MONGO_INITDB_ROOT_USERNAME=test-root

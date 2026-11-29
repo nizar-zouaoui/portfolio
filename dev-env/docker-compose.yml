@@ -1,24 +1,42 @@
-version: "3.9"
+# Local development infrastructure: the Nginx gateway and MongoDB.
+#
+# Images are pinned to an exact version and digest, so a rebuilt or replaced
+# tag upstream can never change what runs here. To upgrade, change the tag and
+# the digest together (`docker buildx imagetools inspect <image>:<tag>`).
 services:
   web:
     build:
       context: ..
       dockerfile: ./dockerfiles/dockerfile.proxy-balancer
     restart: always
-    image: nginx
+    # The name of the image this build produces. Not "nginx": that would tag
+    # the local build with the official image's name.
+    image: dentini-dev-gateway:local
     ports:
       - "3007:80"
       - "3000:443"
   database:
-    image: mongo:7.0.5-jammy
+    # MongoDB 8.0: the newest server line Mongoose 9 lists as supported.
+    image: mongo:8.0.38-noble@sha256:52afee5c058069f3b4c1517eaf65a8326d9f58ce4ef4fd076043b8eab6905112
     restart: always
     environment:
       - MONGO_INITDB_ROOT_USERNAME=${DATABASE_USER}
       - MONGO_INITDB_ROOT_PASSWORD=${DATABASE_PASSWORD}
     networks:
       - main_network
+    # Reachable from this machine only, not from the rest of the network.
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
+    # Named volumes: the data survives when the container is recreated
+    # (`make compose-dev`, an image upgrade). `docker compose down -v` or
+    # `docker volume rm dev-env_mongo-data` deletes it on purpose.
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+
+volumes:
+  mongo-data:
+  mongo-config:
 
 networks:
   main_network:

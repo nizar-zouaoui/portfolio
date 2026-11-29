@@ -1,3 +1,4 @@
-FROM nginx
+# Nginx stable, pinned to an exact version and digest (see dev-env/docker-compose.yml).
+FROM nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
 COPY ../nginx /etc/nginx/.
 RUN apt-get update && apt-get install -y procps

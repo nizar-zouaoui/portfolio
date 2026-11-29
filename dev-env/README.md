@@ -7,8 +7,10 @@ Local infrastructure for the Dentini application: Docker Compose runs the Nginx 
 ## Tech Stack
 
 - Docker Compose
-- Nginx container image (customized via repository Dockerfile)
-- MongoDB 7.0.5
+- Nginx 1.30.8 container image (customized via repository Dockerfile)
+- MongoDB 8.0.38
+
+Both images are pinned to an exact version and digest. MongoDB stays on the 8.0 line because that is the newest server line Mongoose 9 lists as supported.
 
 ## Internal Dependencies
 
@@ -36,9 +38,12 @@ No local `package.json` scripts exist in this directory.
 ## Infrastructure & Deployment
 
 - `docker-compose.yml` services:
-  - `web`: builds from `../dockerfiles/dockerfile.proxy-balancer`, exposes `3007:80` and `3000:443`.
-  - `database`: MongoDB with root credentials, exposes `27017:27017`.
-- Root make target: `make compose-dev` executes `cd dev-env && docker compose up --build --force-recreate -d --remove-orphans`.
+  - `web`: builds from `../dockerfiles/dockerfile.proxy-balancer` (image `dentini-dev-gateway:local`), exposes `3007:80` and `3000:443`.
+  - `database`: MongoDB with root credentials on `127.0.0.1:27017` (this machine only). Its data lives in the named volumes `dev-env_mongo-data` and `dev-env_mongo-config`, so it survives when the container is recreated.
+- Root make target: `make compose-dev` executes `cd dev-env && docker compose up --build --force-recreate -d --remove-orphans`. It recreates both containers; the database keeps its data because of the volumes.
+- To rebuild only the gateway after an Nginx config change: `docker compose build web`, then `docker compose up -d --no-deps web`.
+- To delete the development data on purpose: `docker compose down -v`.
+- To upgrade an image: change the tag and the digest together (`docker buildx imagetools inspect <image>:<tag>` prints the digest). A MongoDB upgrade to a new major line needs a dump and restore, or the documented upgrade path, because the volume holds data files of the old version.
 - `docker-compose.test.yml` (compose project `dental-clinic-test`, separate from the above):
   - `database`: the disposable test MongoDB on `127.0.0.1:27018` (`pnpm test:db:up` / `pnpm test:db:down`).
   - `gateway` (profile `gateway`): the same Nginx image and config as `web`, container `dental-clinic-test-gateway`, image `dental-clinic-test-gateway:local`, on `127.0.0.1:${E2E_GATEWAY_PORT:-3000}`. Started by the end-to-end tests when needed (see [../e2e/README.md](../e2e/README.md)) and by CI.
