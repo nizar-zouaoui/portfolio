@@ -23,6 +23,11 @@ interface IInput<TFieldValues extends FieldValues> {
   type?: HTMLInputTypeAttribute;
   defaultValue?: TFieldValues[Path<TFieldValues>];
   autoComplete?: string;
+  /** Phones: "none" keeps the keyboard from capitalising the first letter. */
+  autoCapitalize?: string;
+  /** Safari: "off" keeps the keyboard from "correcting" what is typed. */
+  autoCorrect?: string;
+  spellCheck?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   onChange?: (value: TFieldValues[Path<TFieldValues>]) => void;
@@ -41,6 +46,9 @@ const Input = <TFieldValues extends FieldValues>({
   type = "text",
   defaultValue,
   autoComplete,
+  autoCapitalize,
+  autoCorrect,
+  spellCheck,
   leftIcon,
   rightIcon,
   onChange,
@@ -207,6 +215,9 @@ const Input = <TFieldValues extends FieldValues>({
             <input
               id={inputId}
               autoComplete={autoComplete}
+              autoCapitalize={autoCapitalize}
+              autoCorrect={autoCorrect}
+              spellCheck={spellCheck}
               className={inputStyles}
               type={inputType}
               placeholder={placeholder || ""}

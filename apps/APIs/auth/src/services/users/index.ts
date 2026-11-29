@@ -13,11 +13,24 @@ import { isValidObjectId, QueryFilter } from "mongoose";
 import * as rolesServices from "services/roles";
 import { Caller } from "services/roles";
 
+import { isAccountEmailTaken, normaliseEmail } from "helpers/email";
 import getFullUserAggregation from "helpers/getFullUserAggregation";
 import getUserWithRoleAggregation from "helpers/getUserWithRoleAggregation";
 
 /** The fields a profile update may write. */
 export const UPDATABLE_USER_FIELDS = ["username", "email"] as const;
+
+/** The allowed fields, with the email normalised (helpers/email.ts). */
+const userFields = (
+  userData: Partial<Record<(typeof UPDATABLE_USER_FIELDS)[number], string>>
+) => {
+  const fields = pick(userData, UPDATABLE_USER_FIELDS);
+  if (typeof fields.email === "string") fields.email = normaliseEmail(fields.email);
+  return fields;
+};
+
+const emailTaken = (email: string) =>
+  getDuplicateFieldsError(["email"], { keyValue: { email } });
 
 const isGod = (roleName: string) => roleName === DEFAULT_ROLES_NAMES.GOD;
 
@@ -69,9 +82,12 @@ export const createUser = async (
   if (role.name === DEFAULT_ROLES_NAMES.GOD && !isGod(caller.roleName))
     throw createHttpError(403, "Only GOD can assign the GOD role");
 
+  const fields = userFields(userData);
+  if (fields.email !== undefined && (await isAccountEmailTaken(fields.email)))
+    throw emailTaken(fields.email);
   try {
     await User.create({
-      ...pick(userData, UPDATABLE_USER_FIELDS),
+      ...fields,
       roleId: role._id.toString(),
     });
   } catch (error) {
@@ -89,7 +105,7 @@ export const updateUser = async (
   userData: UserRouteTypes["/users/:id"]["PATCH"]["body"],
   { includeGod }: { includeGod: boolean }
 ) => {
-  const update = pick(userData, UPDATABLE_USER_FIELDS);
+  const update = userFields(userData);
   const match: QueryFilter<{ _id: string; roleId: string }> = { _id: id };
   if (!includeGod) match.roleId = { $ne: await godRoleId() };
 
@@ -97,10 +113,9 @@ export const updateUser = async (
   if (!user) throw createHttpError(404, "User Not Found!");
 
   if (update.email !== undefined && update.email !== user.email) {
-    if (await Auth.exists({ email: update.email, userId: { $ne: id } }))
-      throw getDuplicateFieldsError(["email"], {
-        keyValue: { email: update.email },
-      });
+    // Taken in any capitalisation by another account (its user or its auths).
+    if (await isAccountEmailTaken(update.email, { exceptUserId: id }))
+      throw emailTaken(update.email);
   }
 
   try {

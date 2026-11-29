@@ -30,7 +30,7 @@ No local scripts defined in this directory.
 ## Infrastructure & Deployment
 
 - `dockerfile.proxy-balancer`:
-  - `FROM nginx`
+  - `FROM nginx:1.30.8@sha256:...` (the stable line, pinned to an exact version and digest)
   - `COPY ../nginx /etc/nginx/.`
   - installs `procps` package
 - Used by `dev-env/docker-compose.yml` service `web`.

@@ -82,6 +82,11 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
               displayName="Email"
               placeholder="Enter your email address"
               autoComplete="email"
+              // Account emails are case-insensitive; phones must not capitalise
+              // or "correct" them.
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               size="lg"
               rules={{
                 required: "Email address is required",

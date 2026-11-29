@@ -30,6 +30,10 @@ and declare `vitest`, `@vitest/coverage-v8`, `vite`, `@nizar-repo/vitest-config`
 
 Scripts: `test` (`vitest run`), `test:unit`, `test:int`, `test:coverage` (`vitest run --coverage`).
 
+## Repository checks
+
+This package also runs one repository-wide test, `envSecrets.test.ts` (part of `pnpm test`): it fails when any source file under `apps/` or `packages/` (tests, `node_modules` and build output excluded), or any `.env.example` there, references an environment variable whose name starts with `NEXT_PUBLIC_` or `VITE_` and contains `SECRET`, `KEY`, `TOKEN` or `PASSWORD`. Next and Vite put such variables into browser bundles. It also checks that the client reads its JWT secret in a `server-only` module.
+
 ## Writing tests
 
 Node unit test (`packages/node/shared-types/validation.test.ts`):

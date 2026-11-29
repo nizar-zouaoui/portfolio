@@ -44,12 +44,12 @@ describe("redirectAuth", () => {
 
 describe("isAuthenticated", () => {
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_JWT_SECRET_KEY = SECRET;
+    process.env.JWT_SECRET_KEY = SECRET;
   });
 
   afterEach(() => {
     vi.mocked(cookies).mockReset();
-    delete process.env.NEXT_PUBLIC_JWT_SECRET_KEY;
+    delete process.env.JWT_SECRET_KEY;
   });
 
   const withSession = (value?: string) =>
@@ -80,13 +80,13 @@ describe("isAuthenticated", () => {
   });
 
   it("is false when the secret is missing, even for a token that would match an empty secret", async () => {
-    delete process.env.NEXT_PUBLIC_JWT_SECRET_KEY;
+    delete process.env.JWT_SECRET_KEY;
     withSession(await signToken({ secret: SECRET }));
     expect(await isAuthenticated()).toBe(false);
   });
 
   it("is false when the secret is empty", async () => {
-    process.env.NEXT_PUBLIC_JWT_SECRET_KEY = "";
+    process.env.JWT_SECRET_KEY = "";
     withSession(await signToken({ secret: SECRET }));
     expect(await isAuthenticated()).toBe(false);
   });
@@ -94,5 +94,57 @@ describe("isAuthenticated", () => {
   it("is false when the cookies cannot be read", async () => {
     vi.mocked(cookies).mockRejectedValue(new Error("no store"));
     expect(await isAuthenticated()).toBe(false);
+  });
+});
+
+describe("the secret variable", () => {
+  // The module remembers that it warned; each test gets a fresh copy.
+  const freshModule = async () => {
+    vi.resetModules();
+    vi.doMock("next/headers", () => ({ cookies: vi.fn() }));
+    const fresh = await import("helpers/authStatus.server");
+    const { cookies: freshCookies } = await import("next/headers");
+    return { ...fresh, cookies: vi.mocked(freshCookies) };
+  };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    vi.doUnmock("next/headers");
+  });
+
+  it("is read from JWT_SECRET_KEY", async () => {
+    vi.stubEnv("JWT_SECRET_KEY", SECRET);
+    const { jwtSecret } = await freshModule();
+    expect(jwtSecret()).toBe(SECRET);
+  });
+
+  it("is never read from the old NEXT_PUBLIC_ name: one server error asks to rename it", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { isAuthenticated: check, jwtSecret, cookies: freshCookies, RENAMED_SECRET_MESSAGE } =
+      await freshModule();
+    const env = { NEXT_PUBLIC_JWT_SECRET_KEY: SECRET };
+    freshCookies.mockResolvedValue(
+      new FakeCookieStore({ AUTH_SESSION: await signToken({ secret: SECRET }) }) as never
+    );
+    vi.stubEnv("JWT_SECRET_KEY", undefined);
+    vi.stubEnv("NEXT_PUBLIC_JWT_SECRET_KEY", SECRET);
+
+    expect(jwtSecret(env)).toBeUndefined();
+    expect(await check()).toBe(false);
+    expect(await check()).toBe(false);
+
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(RENAMED_SECRET_MESSAGE);
+    expect(RENAMED_SECRET_MESSAGE).toMatch(/rename it to JWT_SECRET_KEY in apps\/client\/\.env/);
+  });
+
+  it("logs nothing when JWT_SECRET_KEY is set, even if the old name is still there", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { jwtSecret } = await freshModule();
+
+    expect(jwtSecret({ JWT_SECRET_KEY: SECRET, NEXT_PUBLIC_JWT_SECRET_KEY: "old" })).toBe(SECRET);
+    expect(jwtSecret({})).toBeUndefined();
+    expect(error).not.toHaveBeenCalled();
   });
 });

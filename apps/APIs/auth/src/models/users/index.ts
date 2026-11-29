@@ -3,7 +3,12 @@ import { Model, model, Schema } from "mongoose";
 
 const userSchema = new Schema<LeanUserDocument, Model<LeanUserDocument>>(
   {
-    email: { type: String, unique: true, required: true },
+    // Account emails are case-insensitive (helpers/email.ts): stored trimmed
+    // and lower-cased. Mongoose applies both setters to writes and to query
+    // filters on this path; the migration and the lookup of unmigrated
+    // mixed-case values use the raw collection. The unique index stays as it
+    // is: on lower-cased values it is case-insensitive in effect.
+    email: { type: String, unique: true, required: true, trim: true, lowercase: true },
     username: { type: String, unique: true, required: true },
     roleId: { type: String, ref: "Role", required: true },
     auths: [{ type: String, ref: "Auth", required: true }],

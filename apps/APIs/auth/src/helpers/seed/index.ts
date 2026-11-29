@@ -9,8 +9,13 @@ import Role from "models/roles";
 import User from "models/users";
 import { createHash } from "node:crypto";
 
+import { normaliseEmail } from "helpers/email";
 import logger from "helpers/logger";
 import { hashPassword } from "helpers/password";
+
+import { migrateAccountEmails } from "./migrateAccountEmails";
+
+export { migrateAccountEmails };
 
 const sameAccessResources = (a: IAccessResource[], b: IAccessResource[]) => {
   const key = ({ resource, accessPrivilege }: IAccessResource) =>
@@ -80,10 +85,11 @@ export interface RootAccount {
  * left as it is (a legacy password is upgraded at its next login).
  */
 export const seedRootAccount = async ({
-  email,
+  email: rawEmail,
   password,
   username,
 }: RootAccount) => {
+  const email = rawEmail ? normaliseEmail(rawEmail) : rawEmail;
   if (!email || !password || !username) {
     logger.warn(
       "USER_EMAIL, USER_PASSWORD or USER_USERNAME is not set: root account not seeded"
@@ -123,6 +129,8 @@ export const seedRootAccount = async ({
 
 export const seed = async (env: NodeJS.ProcessEnv = process.env) => {
   await seedDefaultRoles();
+  // Before the root account, so an old mixed-case root email is found.
+  await migrateAccountEmails();
   await seedRootAccount({
     email: env.USER_EMAIL,
     password: env.USER_PASSWORD,

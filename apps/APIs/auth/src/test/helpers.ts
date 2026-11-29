@@ -8,6 +8,7 @@ import { createSecureToken } from "@nizar-repo/route-protection/secureJWT";
 import { bearer } from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
 import Auth from "models/auth";
+import RateLimit from "models/rateLimits";
 import Role from "models/roles";
 import User from "models/users";
 import mongoose from "mongoose";
@@ -28,13 +29,29 @@ export const BASE = "/api/v1/auth";
 export const useTestDatabase = ({ seedRoles = true } = {}) => {
   beforeAll(async () => {
     await connectTestDatabase(mongoose);
-    await Promise.all([Auth.init(), Role.init(), User.init()]);
+    await Promise.all([
+      Auth.init(),
+      Role.init(),
+      User.init(),
+      RateLimit.init(),
+    ]);
     if (seedRoles) await seedDefaultRoles();
   });
   afterAll(() => dropTestDatabase(mongoose));
 };
 
 export const unique = () => randomUUID().slice(0, 8);
+
+/**
+ * A client address no other test in the file uses (198.18.0.0/15, reserved
+ * for tests), sent as X-Forwarded-For: supertest connects from loopback,
+ * which the trust proxy setting treats as the gateway.
+ */
+let addressCounter = Math.floor(Math.random() * 60_000);
+export const uniqueAddress = () => {
+  addressCounter = (addressCounter + 1) % 65_536;
+  return `198.${18 + (addressCounter >> 15)}.${(addressCounter >> 8) & 127}.${addressCounter & 255}`;
+};
 
 export const roleByName = async (name: string) => {
   const role = await Role.findOne({ name }).lean();

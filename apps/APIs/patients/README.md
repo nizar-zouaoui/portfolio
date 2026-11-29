@@ -58,6 +58,8 @@ This service is the source of truth for patient identity and contact records. It
 | `JWT_SECRET_KEY`    | yes (via route-protection) | validates bearer token on protected routes                    | secure string                                                   |
 | `JWT_EXPIRES_IN`    | optional                   | JWT expiry configuration                                      | `24h`                                                           |
 | `JWT_ISSUER`        | optional                   | issuer claim                                                  | `medical-app`                                                   |
+| `CORS_ORIGINS`      | optional                   | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |
+| `TRUSTED_PROXIES`   | optional                   | addresses trusted to set `X-Forwarded-For` (the gateway); default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |
 | `JWT_AUDIENCE`      | optional                   | audience claim                                                | `medical-app-users`                                             |
 
 ## Available Scripts

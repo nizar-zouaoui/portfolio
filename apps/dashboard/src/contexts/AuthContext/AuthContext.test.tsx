@@ -25,6 +25,27 @@ import {
 import useAuth from "./useAuth";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
+// An API error as the SDK reports it (isApiError is what generateApiMessage checks).
+const { FakeApiError } = vi.hoisted(() => ({
+  FakeApiError: class FakeApiError extends Error {
+    constructor(public response: { status: number; data: unknown; headers?: Record<string, string> }) {
+      super("Request failed");
+    }
+  },
+}));
+vi.mock("@nizar-repo/server-sdk", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isApiError: (error: unknown) => error instanceof FakeApiError,
+}));
+
+const TOO_MANY = "Too many attempts. Try again in 15 minutes.";
+const tooManyAttempts = () =>
+  new FakeApiError({
+    status: 429,
+    data: { message: TOO_MANY, timestamp: "2026-01-01T00:00:00.000Z" },
+    headers: { "retry-after": "900" },
+  });
+
 vi.mock("./session-management", () => ({
   createSession: vi.fn(),
   deleteSession: vi.fn(),
@@ -246,6 +267,16 @@ describe("AuthProvider login", () => {
     await user.click(screen.getByRole("button", { name: "login" }));
     await waitFor(() => expect(state("authenticated")).toBe("true"));
     expect(state("access")).toBe("false");
+  });
+
+  it("shows the rate limit message of a refused login (429)", async () => {
+    vi.mocked(Api.authSDK.classicSignIn).mockRejectedValue(tooManyAttempts());
+    const user = setup();
+    await waitFor(() => expect(state("authenticated")).toBe("false"));
+    await user.click(screen.getByRole("button", { name: "login" }));
+    expect(await screen.findByText(TOO_MANY)).toBeInTheDocument();
+    expect(state("authenticated")).toBe("false");
+    expect(createSession).not.toHaveBeenCalled();
   });
 
   it("stays signed out and shows an error toast when the login fails", async () => {

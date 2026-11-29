@@ -38,7 +38,14 @@
         "USER_USERNAME",
         "BASE_URL",
         "NEXT_PUBLIC_BASE_URL",
-        "JWT_SECRET_KEY"
+        "JWT_SECRET_KEY",
+        "CORS_ORIGINS",
+        "TRUSTED_PROXIES",
+        "RATE_LIMIT_LOGIN_PER_EMAIL",
+        "RATE_LIMIT_LOGIN_PER_ADDRESS",
+        "RATE_LIMIT_LOGIN_WINDOW_MINUTES",
+        "RATE_LIMIT_SIGN_UP_PER_ADDRESS",
+        "RATE_LIMIT_SIGN_UP_WINDOW_MINUTES"
       ],
       "cache": false,
       "persistent": true
