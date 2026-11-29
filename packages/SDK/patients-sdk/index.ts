@@ -1,7 +1,6 @@
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
 import ApiSDK from "@nizar-repo/server-sdk";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
-import type { AxiosResponse } from "axios";
 
 const isClientRequest = typeof window !== "undefined";
 
@@ -11,15 +10,14 @@ const _baseUrl = !isClientRequest
   ? `http://patients:3000/api${suffix}`
   : `/api${suffix}`;
 
-let baseUrl = "";
-
 export class PatientsSDK extends ServerSDK {
+  private baseUrl: string;
+
   constructor(api: ApiSDK) {
     super(api);
-    if (api.baseURL.force) baseUrl = api.baseURL.hostname + suffix;
-    else {
-      baseUrl = _baseUrl;
-    }
+    this.baseUrl = api.baseURL.force
+      ? api.baseURL.hostname + suffix
+      : _baseUrl;
   }
 
   async getPatientData({
@@ -29,7 +27,7 @@ export class PatientsSDK extends ServerSDK {
   }) {
     const response = await this.api.get<
       PatientRouteTypes["/patients/"]["GET"]["response"]
-    >(`${baseUrl}/patients`, { params: query });
+    >(`${this.baseUrl}/patients`, { params: query });
     return response.data;
   }
 
@@ -40,7 +38,7 @@ export class PatientsSDK extends ServerSDK {
   }) {
     const response = await this.api.get<
       PatientRouteTypes["/patients/:id"]["GET"]["response"]
-    >(`${baseUrl}/patients/${params.id}`);
+    >(`${this.baseUrl}/patients/${params.id}`);
     return response.data;
   }
 
@@ -48,13 +46,11 @@ export class PatientsSDK extends ServerSDK {
     body,
   }: {
     body: PatientRouteTypes["/patients/"]["POST"]["body"];
-  }): Promise<
-    AxiosResponse<PatientRouteTypes["/patients/"]["POST"]["response"]>
-  > {
-    return this.api.post<PatientRouteTypes["/patients/"]["POST"]["response"]>(
-      `${baseUrl}/patients`,
-      body
-    );
+  }) {
+    const response = await this.api.post<
+      PatientRouteTypes["/patients/"]["POST"]["response"]
+    >(`${this.baseUrl}/patients`, body);
+    return response.data;
   }
 
   async updatePatientData({
@@ -66,7 +62,7 @@ export class PatientsSDK extends ServerSDK {
   }) {
     const response = await this.api.patch<
       PatientRouteTypes["/patients/:id"]["PATCH"]["response"]
-    >(`${baseUrl}/patients/${params.id}`, body);
+    >(`${this.baseUrl}/patients/${params.id}`, body);
     return response.data;
   }
 
@@ -77,7 +73,7 @@ export class PatientsSDK extends ServerSDK {
   }) {
     const response = await this.api.delete<
       PatientRouteTypes["/patients/:id"]["DELETE"]["response"]
-    >(`${baseUrl}/patients/${params.id}`);
+    >(`${this.baseUrl}/patients/${params.id}`);
     return response.data;
   }
 
@@ -88,7 +84,7 @@ export class PatientsSDK extends ServerSDK {
   }) {
     const response = await this.api.post<
       PatientRouteTypes["/patients/bulk"]["POST"]["response"]
-    >(`${baseUrl}/patients/bulk`, body);
+    >(`${this.baseUrl}/patients/bulk`, body);
     return response.data;
   }
 }

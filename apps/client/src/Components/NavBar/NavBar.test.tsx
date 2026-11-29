@@ -1,0 +1,129 @@
+import type { ReactNode } from "react";
+
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AuthContext } from "Contexts/AuthContext";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import Navbar from ".";
+
+type AuthValue = NonNullable<React.ContextType<typeof AuthContext>>;
+
+const signedInValue = (over: Partial<AuthValue> = {}): AuthValue => ({
+  isAuthenticated: true,
+  logout: vi.fn(),
+  login: vi.fn(),
+  classicLoginLoading: false,
+  userData: { email: "ann@example.com", username: "ann" },
+  classicSignUp: vi.fn(),
+  classicSignUpLoading: false,
+  ...over,
+});
+
+const setStatusCookie = (signedIn: boolean) => {
+  document.cookie = signedIn
+    ? "AUTH_STATUS=authenticated; path=/"
+    : "AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
+};
+
+const withAuth = (value: AuthValue, children: ReactNode) => (
+  <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+);
+
+afterEach(() => {
+  setStatusCookie(false);
+  vi.useRealTimers();
+});
+
+describe("Navbar on a public page (no AuthProvider)", () => {
+  it("offers Login to a visitor without a session", () => {
+    render(<Navbar />);
+    expect(screen.getByRole("link", { name: "Login" })).toHaveAttribute(
+      "href",
+      "/login"
+    );
+    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
+  });
+
+  it("offers Dashboard instead of Login to a signed-in visitor", () => {
+    setStatusCookie(true);
+    render(<Navbar />);
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "href",
+      "/dashboard"
+    );
+    expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
+  });
+
+  it("notices a session that starts after the page loaded", () => {
+    vi.useFakeTimers();
+    render(<Navbar />);
+    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+    setStatusCookie(true);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+  });
+
+  it("still links to the home page and the about page", () => {
+    render(<Navbar />);
+    expect(screen.getAllByRole("link", { name: "About Us" })[0]).toHaveAttribute(
+      "href",
+      "/about-us"
+    );
+    expect(screen.getAllByRole("link", { name: "Home" })[0]).toHaveAttribute(
+      "href",
+      "/"
+    );
+  });
+
+  it("has a theme toggle", () => {
+    render(<Navbar />);
+    expect(
+      screen.getByRole("button", { name: "Toggle color theme" })
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Navbar inside the AuthProvider", () => {
+  it("shows the username of the signed-in user", () => {
+    render(withAuth(signedInValue(), <Navbar />));
+    expect(screen.getByRole("button", { name: /ann/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
+  });
+
+  it("prefers the user menu to the Dashboard link", () => {
+    setStatusCookie(true);
+    render(withAuth(signedInValue(), <Navbar />));
+    expect(screen.getByRole("button", { name: /ann/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
+  });
+
+  it("opens a menu with the email and logs out", async () => {
+    const logout = vi.fn();
+    render(withAuth(signedInValue({ logout }), <Navbar />));
+    await userEvent.click(screen.getByRole("button", { name: /ann/ }));
+    expect(screen.getByText("ann@example.com")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+    expect(logout).toHaveBeenCalledOnce();
+    expect(screen.queryByText("ann@example.com")).not.toBeInTheDocument();
+  });
+
+  it("shortens a long username", () => {
+    render(
+      withAuth(
+        signedInValue({
+          userData: { email: "a@b.co", username: "averylongusername" },
+        }),
+        <Navbar />
+      )
+    );
+    expect(screen.getByRole("button", { name: "ave..." })).toBeInTheDocument();
+  });
+
+  it("offers Login when nobody is signed in", () => {
+    render(withAuth(signedInValue({ userData: null, isAuthenticated: false }), <Navbar />));
+    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+  });
+});

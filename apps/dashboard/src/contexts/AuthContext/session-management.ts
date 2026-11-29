@@ -1,8 +1,12 @@
 import Api from "sdks";
 
-const expiresIn = import.meta.env.VITE_JWT_EXPIRES_IN
-  ? Number(import.meta.env.VITE_JWT_EXPIRES_IN)
-  : 1;
+/** Session lifetime in days: the setting when it is a positive number, else one day. */
+export const parseLifetimeDays = (value: string | undefined): number => {
+  const days = Number(value);
+  return value && Number.isFinite(days) && days > 0 ? days : 1;
+};
+
+const expiresIn = parseLifetimeDays(import.meta.env.VITE_JWT_EXPIRES_IN);
 
 // Helper function to set a cookie with enhanced security - matching client app
 function setCookie(name: string, value: string, days: number) {

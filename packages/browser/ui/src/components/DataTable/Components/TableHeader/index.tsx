@@ -16,33 +16,46 @@ const TableHeader = <T,>({
   columns,
   handleSortChange,
 }: ITableHeader<T>) => {
-  const width = `1/${columns.length}`;
+  // Equal widths by inline style: Tailwind cannot generate a class built at
+  // run time (`w-${width}`).
+  const width = `${100 / columns.length}%`;
 
   return (
     <thead>
       <tr className="bg-gray-100 dark:bg-gray-800">
         {columns.map((column, index) => {
+          const isSorted = column.sortable && sortField === column.selector;
+          const ariaSort = !isSorted
+            ? undefined
+            : sortDirection === SortDirection.asc
+              ? "ascending"
+              : "descending";
+
           return (
             <th
               key={index}
-              className={`p-3 border border-gray-200 dark:border-gray-700 text-left text-gray-600 dark:text-gray-300 cursor-pointer w-${width}`}
-              onClick={() =>
-                column.sortable && handleSortChange(column.selector as string)
-              }
+              scope="col"
+              style={{ width }}
+              aria-sort={column.sortable ? (ariaSort ?? "none") : undefined}
+              className="p-3 border border-gray-200 dark:border-gray-700 text-left text-gray-600 dark:text-gray-300"
             >
-              <div className="flex items-center justify-between">
-                {column.title}
-                {column.sortable &&
-                  (sortField === column.selector ? (
-                    sortDirection === SortDirection.asc ? (
+              {column.sortable ? (
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between cursor-pointer"
+                  onClick={() => handleSortChange(column.selector as string)}
+                >
+                  {column.title}
+                  {isSorted &&
+                    (sortDirection === SortDirection.asc ? (
                       <Icons.ArrowUp className="w-3 h-3" />
                     ) : (
                       <Icons.ArrowDown className="w-3 h-3" />
-                    )
-                  ) : (
-                    ""
-                  ))}
-              </div>
+                    ))}
+                </button>
+              ) : (
+                column.title
+              )}
             </th>
           );
         })}

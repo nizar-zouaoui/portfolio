@@ -1,0 +1,237 @@
+import { useContext } from "react";
+
+import {
+  ToastContext,
+  ToastProvider,
+} from "@nizar-repo/toast/Context/ToastContext";
+import Toasts from "@nizar-repo/toast/Toasts";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import Api from "sdks";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
+
+import { AuthProvider, useAuth } from ".";
+import { createSession, deleteSession, updateSession } from "./sessionHandlers";
+
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("sdks", () => ({
+  default: {
+    authSDK: { classicSignIn: vi.fn(), classicSignUp: vi.fn() },
+  },
+}));
+vi.mock("./sessionHandlers", () => ({
+  createSession: vi.fn(),
+  deleteSession: vi.fn(),
+  updateSession: vi.fn(),
+}));
+
+const signedIn = {
+  sessionStatus: SESSION_STATUS.SESSION_UPDATED as const,
+  userData: { email: "ann@example.com", username: "ann" },
+};
+const signedOut = { sessionStatus: SESSION_STATUS.SESSION_DELETED as const, userData: null };
+
+const Probe = () => {
+  const auth = useAuth();
+  return (
+    <div>
+      <p data-testid="email">{auth.userData?.email ?? "none"}</p>
+      <p data-testid="authenticated">{String(auth.isAuthenticated)}</p>
+      <button
+        onClick={() =>
+          auth.login({
+            authMethod: "CLASSIC" as never,
+            data: { email: "ann@example.com", password: "Secret1!" },
+          })
+        }
+      >
+        login
+      </button>
+      <button
+        onClick={() =>
+          auth.classicSignUp({
+            username: "ann",
+            email: "ann@example.com",
+            password: "Secret1!",
+            verifyPassword: "Secret1!",
+          })
+        }
+      >
+        sign up
+      </button>
+      <button onClick={() => auth.logout()}>logout</button>
+    </div>
+  );
+};
+
+const ToastOutlet = () => {
+  const context = useContext(ToastContext);
+  return <Toasts toasts={context?.toasts ?? []} />;
+};
+
+const setup = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <AuthProvider>
+          <Probe />
+        </AuthProvider>
+        <ToastOutlet />
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+  return userEvent.setup();
+};
+
+const email = () => screen.getByTestId("email").textContent;
+
+beforeEach(() => {
+  vi.mocked(createSession).mockResolvedValue(undefined as never);
+  vi.mocked(deleteSession).mockResolvedValue(undefined as never);
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+  document.cookie = "AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
+});
+
+describe("AuthProvider", () => {
+  it("shows a loader until the first session answer arrives", () => {
+    vi.mocked(updateSession).mockReturnValue(new Promise(() => {}));
+    setup();
+    expect(screen.getByText("Loading")).toBeInTheDocument();
+  });
+
+  it("knows the user once the session is updated, and welcomes them", async () => {
+    vi.mocked(updateSession).mockResolvedValue(signedIn);
+    setup();
+    await waitFor(() => expect(email()).toBe("ann@example.com"));
+    expect(await screen.findByText("Welcome to Dental Clinic")).toBeInTheDocument();
+  });
+
+  it("has no user when there is no session", async () => {
+    vi.mocked(updateSession).mockResolvedValue(signedOut);
+    setup();
+    await waitFor(() => expect(screen.getByTestId("email")).toBeInTheDocument());
+    expect(email()).toBe("none");
+  });
+
+  it("shows an error toast and still renders when the session call fails", async () => {
+    vi.mocked(updateSession).mockRejectedValue(new Error("offline"));
+    setup();
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(email()).toBe("none");
+  });
+
+  it("reads the signed-in state from the readable AUTH_STATUS cookie", async () => {
+    document.cookie = "AUTH_STATUS=authenticated; path=/";
+    vi.mocked(updateSession).mockResolvedValue(signedIn);
+    setup();
+    await waitFor(() => expect(screen.getByTestId("authenticated")).toHaveTextContent("true"));
+  });
+});
+
+describe("AuthProvider login", () => {
+  beforeEach(() => vi.mocked(updateSession).mockResolvedValue(signedOut));
+
+  it("sends the SHA-256 of the password, never the password", async () => {
+    vi.mocked(Api.authSDK.classicSignIn).mockRejectedValue(new Error("x"));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "login" }));
+    await waitFor(() => expect(Api.authSDK.classicSignIn).toHaveBeenCalled());
+    const { body } = vi.mocked(Api.authSDK.classicSignIn).mock.calls[0][0];
+    expect(body.email).toBe("ann@example.com");
+    expect(body.password).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("creates the session and goes to the home page on success", async () => {
+    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue({
+      accessToken: "a.b.c",
+      email: "ann@example.com",
+      username: "ann",
+    });
+    // once the cookies are set the server finds the session
+    vi.mocked(updateSession)
+      .mockResolvedValueOnce(signedOut)
+      .mockResolvedValue(signedIn);
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "login" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    expect(createSession).toHaveBeenCalledWith("a.b.c");
+    await waitFor(() => expect(email()).toBe("ann@example.com"));
+  });
+
+  it("shows an error toast and stays on the page when the login fails", async () => {
+    vi.mocked(Api.authSDK.classicSignIn).mockRejectedValue(new Error("bad"));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "login" }));
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("AuthProvider sign-up", () => {
+  beforeEach(() => vi.mocked(updateSession).mockResolvedValue(signedOut));
+
+  it("sends the username, the email and the hashed password only", async () => {
+    vi.mocked(Api.authSDK.classicSignUp).mockRejectedValue(new Error("x"));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up" }));
+    await waitFor(() => expect(Api.authSDK.classicSignUp).toHaveBeenCalled());
+    const { body } = vi.mocked(Api.authSDK.classicSignUp).mock.calls[0][0];
+    expect(Object.keys(body).sort()).toEqual(["email", "password", "username"]);
+    expect(body.password).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("creates the session and goes to the home page on success", async () => {
+    vi.mocked(Api.authSDK.classicSignUp).mockResolvedValue({
+      accessToken: "a.b.c",
+      email: "ann@example.com",
+      username: "ann",
+    });
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    expect(createSession).toHaveBeenCalledWith("a.b.c");
+  });
+
+  it("shows an error toast when the account cannot be created", async () => {
+    vi.mocked(Api.authSDK.classicSignUp).mockRejectedValue(new Error("taken"));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up" }));
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("AuthProvider logout", () => {
+  it("deletes the session, forgets the user and goes home", async () => {
+    vi.mocked(updateSession).mockResolvedValue(signedIn);
+    const user = setup();
+    await waitFor(() => expect(email()).toBe("ann@example.com"));
+    vi.mocked(updateSession).mockResolvedValue(signedOut);
+    await user.click(screen.getByRole("button", { name: "logout" }));
+    await waitFor(() => expect(email()).toBe("none"));
+    expect(deleteSession).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledWith("/");
+  });
+});
+
+describe("useAuth", () => {
+  it("refuses to be used outside an AuthProvider", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<Probe />)).toThrow(
+      "useAuth must be used within an AuthProvider"
+    );
+    error.mockRestore();
+  });
+});

@@ -14,12 +14,14 @@ import { APP_NAME, Loader } from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api, { updateApiToken } from "sdks";
 
+import { tokenHasClinicAccess } from "helpers/clinicAccess";
 import generateApiMessage from "helpers/generateApiMessage";
 import hashPassword from "helpers/hashPassword";
 
 import {
   createSession,
   deleteSession,
+  getCookie,
   SESSION_STATUS,
   updateSession,
 } from "./session-management";
@@ -27,7 +29,15 @@ import {
 export interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
+  /**
+   * Whether the signed-in account may use the clinic pages (role GOD, or
+   * READ_ALL on PATIENTS). A signed-in account without it waits for an
+   * administrator to grant access.
+   */
+  hasClinicAccess: boolean;
   logout: () => void;
+  /** Asks the server for a fresh session (and so a fresh role). */
+  refreshSession: () => void;
   login: (props: LoginProps) => void;
   classicLoginLoading: boolean;
   userData: UserData | null;
@@ -47,6 +57,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [token, setToken] = useState<string | null>(null);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [hasClinicAccess, setHasClinicAccess] = useState<boolean>(false);
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
 
@@ -72,6 +83,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const res = refreshSessionData;
     if (res?.sessionStatus === SESSION_STATUS.SESSION_UPDATED) {
       updateApiToken(); // Update the API SDK with the refreshed token
+      // The readable API_TOKEN cookie holds the same JWT as the httpOnly one.
+      const refreshedToken = getCookie("API_TOKEN");
+      setToken(refreshedToken);
+      setHasClinicAccess(tokenHasClinicAccess(refreshedToken));
       setUserData(res.userData);
       setIsAuthenticated(true);
       toast({
@@ -80,8 +95,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         timer: 2000,
       });
     } else {
+      setToken(null);
       setUserData(null);
       setIsAuthenticated(false);
+      setHasClinicAccess(false);
       toast({
         type: "warning",
         message: "Please sign in to continue",
@@ -106,6 +123,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await createSession(res.accessToken);
         updateApiToken(); // Update the API SDK with the new token
         setToken(res.accessToken);
+        setHasClinicAccess(tokenHasClinicAccess(res.accessToken));
         setUserData({
           email: res.email,
           username: res.username,
@@ -127,7 +145,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setToken(null);
     setUserData(null);
     setIsAuthenticated(false);
+    setHasClinicAccess(false);
     queryClient.removeQueries({ queryKey: ["refreshSession"] });
+  }, [queryClient]);
+
+  const refreshSession = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
   }, [queryClient]);
 
   const login = useCallback(
@@ -141,12 +164,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     () => ({
       token,
       isAuthenticated,
+      hasClinicAccess,
       logout,
+      refreshSession,
       login,
       classicLoginLoading,
       userData,
     }),
-    [token, isAuthenticated, logout, login, classicLoginLoading, userData]
+    [
+      token,
+      isAuthenticated,
+      hasClinicAccess,
+      logout,
+      refreshSession,
+      login,
+      classicLoginLoading,
+      userData,
+    ]
   );
 
   return (

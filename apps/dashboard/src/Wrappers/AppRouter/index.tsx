@@ -6,24 +6,20 @@ import useAuth from "contexts/AuthContext/useAuth";
 
 import Layout from "components/Layout";
 
-import authRoutes from "../AuthRoutes";
-import privateRoutes from "../PrivateRoutes";
-import publicRoutes from "../PublicRoutes";
+import getChildRoutes from "./getChildRoutes";
 
 const AppRouter = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, hasClinicAccess } = useAuth();
 
   const routes = useMemo<RouteObject[]>(
     () => [
       {
         path: "/",
         element: <Layout />,
-        children: isAuthenticated
-          ? [...publicRoutes, ...privateRoutes]
-          : [...publicRoutes, ...authRoutes],
+        children: getChildRoutes({ isAuthenticated, hasClinicAccess }),
       },
     ],
-    [isAuthenticated]
+    [isAuthenticated, hasClinicAccess]
   );
 
   const router = useMemo(

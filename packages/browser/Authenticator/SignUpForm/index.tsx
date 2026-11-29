@@ -6,15 +6,22 @@ import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import useSignUpForm from "./useSignUpForm";
 import { ClassicSignUpBodyType } from "../types";
+import { EMAIL_PATTERN } from "../validation";
 
 interface ISignUpForm extends IBasicForm<ClassicSignUpBodyType> {}
 
 const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
   const { formMethods, handleSubmit } = useSignUpForm({ onSubmit });
+  const submitError = formMethods.formState.errors.root?.submit?.message;
+  const busy = loading || formMethods.formState.isSubmitting;
 
   return (
     <FormProvider {...formMethods}>
-      <form onSubmit={handleSubmit} className="unified-form-container w-full">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="unified-form-container w-full"
+      >
         {/* Form Header */}
         <div className="text-center pb-6 border-b border-neutral-200 dark:border-neutral-700 mb-6">
           {/* Renders at the default icon size (w-5 h-5): under Tailwind 3 the
@@ -33,16 +40,12 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
         {/* Form Fields */}
         <div className="space-y-6">
           {/* Username Field */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Icons.User className="w-4 h-4 text-gray-500" />
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Username
-              </label>
-            </div>
+          <div>
             <Input
               control={formMethods.control}
               name="username"
+              label="Username"
+              leftIcon={<Icons.User className="w-4 h-4" />}
               defaultValue=""
               displayName="Username"
               placeholder="Choose a unique username"
@@ -69,16 +72,12 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
           </div>
 
           {/* Email Field */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Icons.Mail className="w-4 h-4 text-gray-500" />
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Email Address
-              </label>
-            </div>
+          <div>
             <Input
               control={formMethods.control}
               name="email"
+              label="Email Address"
+              leftIcon={<Icons.Mail className="w-4 h-4" />}
               defaultValue=""
               displayName="Email"
               placeholder="Enter your email address"
@@ -87,7 +86,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
               rules={{
                 required: "Email address is required",
                 pattern: {
-                  value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i,
+                  value: EMAIL_PATTERN,
                   message: "Please enter a valid email address",
                 },
                 maxLength: {
@@ -100,16 +99,17 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
           </div>
 
           {/* Password Field */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Icons.EyeSlash className="w-4 h-4 text-gray-500" />
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Password
-              </label>
-            </div>
+          <div>
             <Input
               control={formMethods.control}
               name="password"
+              label="Password"
+              onChange={() => {
+                // Re-check the confirmation against the new password, once the
+                // user has started typing it.
+                if (formMethods.getValues("verifyPassword"))
+                  formMethods.trigger("verifyPassword");
+              }}
               defaultValue=""
               displayName="Password"
               placeholder="Create a strong password"
@@ -147,16 +147,11 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
           </div>
 
           {/* Confirm Password Field */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Icons.CheckCircle className="w-4 h-4 text-gray-500" />
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Confirm Password
-              </label>
-            </div>
+          <div>
             <Input
               control={formMethods.control}
               name="verifyPassword"
+              label="Confirm Password"
               defaultValue=""
               displayName="Verify Password"
               placeholder="Re-enter your password"
@@ -175,15 +170,23 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
         </div>
 
         {/* Form Actions */}
-        <div className="space-y-4">
+        <div className="space-y-4 mt-6">
+          {submitError && (
+            <p
+              role="alert"
+              className="text-sm text-error-600 dark:text-error-400"
+            >
+              {submitError}
+            </p>
+          )}
           <Button
             type="submit"
-            variant={loading ? "outline" : "primary"}
+            variant={busy ? "outline" : "primary"}
             size="lg"
-            disabled={loading}
+            disabled={busy}
             className="w-full"
           >
-            {loading ? (
+            {busy ? (
               <>
                 <Icons.LoadingSpinner className="w-4 h-4" />
                 Creating Account...
@@ -195,17 +198,6 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
               </>
             )}
           </Button>
-
-          {/* Additional Info */}
-          <div className="text-center text-sm text-gray-600 dark:text-gray-400">
-            Already have an account?{" "}
-            <button
-              type="button"
-              className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 transition-colors font-medium"
-            >
-              Sign in here
-            </button>
-          </div>
         </div>
 
         {/* Form Help */}

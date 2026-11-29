@@ -6,6 +6,8 @@
       "*": ["./src/*"]
     },
     "sourceMap": false,
+    "declaration": false,
+    "declarationMap": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,

@@ -4,7 +4,6 @@ import { ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
 import { DarkModeProvider } from "@nizar-repo/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Navbar from "Components/NavBar";
-import ThemeScript from "Components/ThemeScript";
 import { AuthProvider } from "Contexts/AuthContext";
 
 // "offlineFirst" keeps the react-query 3 behaviour of running a request even
@@ -23,7 +22,6 @@ export default function AppLayout({
 }): React.JSX.Element {
   return (
     <>
-      <ThemeScript />
       <QueryClientProvider client={queryClient}>
         <DarkModeProvider>
           <ToastProvider>

@@ -19,6 +19,10 @@ const fetchMedicalHistory = async (id: string, query: PaginationQuery) =>
     query,
   });
 
+// Every act has to be selectable, not just the first page (10) of them: 100 is
+// the largest page the API allows.
+export const ACTS_PICKER_QUERY = { limit: 100 };
+
 const routes: RouteObject[] = [
   {
     index: true,
@@ -46,7 +50,7 @@ const routes: RouteObject[] = [
       const { medicalHistoryId } = params;
       if (!medicalHistoryId) throw new Error("Id is required for this route");
       const acts = await Api.medicalHistoriesSDK.getActsPaginated({
-        query: {},
+        query: ACTS_PICKER_QUERY,
       });
       return {
         acts,
@@ -66,7 +70,7 @@ const routes: RouteObject[] = [
         },
       });
       const acts = await Api.medicalHistoriesSDK.getActsPaginated({
-        query: {},
+        query: ACTS_PICKER_QUERY,
       });
       return {
         acts,

@@ -1,0 +1,146 @@
+import { act, render, renderHook, screen } from "@testing-library/react";
+import {
+  createSession,
+  deleteSession,
+  updateSession,
+} from "Contexts/AuthContext/sessionHandlers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { useAuthStatus } from "hooks/useAuthStatus";
+import { getClientAuthStatus, hasValidClientSession } from "helpers/authStatus";
+import generateApiMessage from "helpers/generateApiMessage";
+
+class FakeApiError extends Error {
+  constructor(public response?: { data?: unknown }) {
+    super("fail");
+  }
+}
+vi.mock("@nizar-repo/server-sdk", () => ({
+  isApiError: (error: unknown) => error instanceof FakeApiError,
+}));
+
+const setCookie = (value: string | null) => {
+  document.cookie =
+    value === null
+      ? "AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/"
+      : `AUTH_STATUS=${value}; path=/`;
+};
+
+afterEach(() => {
+  setCookie(null);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("getClientAuthStatus", () => {
+  it("is false without the cookie", () => {
+    expect(getClientAuthStatus()).toBe(false);
+  });
+
+  it("is true when the cookie says authenticated", () => {
+    setCookie("authenticated");
+    expect(getClientAuthStatus()).toBe(true);
+    expect(hasValidClientSession()).toBe(true);
+  });
+
+  it("is false for another value", () => {
+    setCookie("nope");
+    expect(getClientAuthStatus()).toBe(false);
+  });
+
+  it("is found among other cookies", () => {
+    document.cookie = "other=1; path=/";
+    setCookie("authenticated");
+    expect(getClientAuthStatus()).toBe(true);
+    document.cookie = "other=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
+  });
+});
+
+describe("useAuthStatus", () => {
+  it("starts from the cookie", () => {
+    setCookie("authenticated");
+    const { result } = renderHook(() => useAuthStatus());
+    expect(result.current).toBe(true);
+  });
+
+  it("follows the cookie, checking every five seconds", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useAuthStatus());
+    expect(result.current).toBe(false);
+    setCookie("authenticated");
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(result.current).toBe(true);
+    setCookie(null);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(result.current).toBe(false);
+  });
+
+  it("stops polling when unmounted", () => {
+    vi.useFakeTimers();
+    const { unmount } = renderHook(() => useAuthStatus());
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("generateApiMessage", () => {
+  it("says something went wrong for an error that is not from the API", () => {
+    expect(generateApiMessage(new Error("x"))).toBe("Something went wrong");
+  });
+
+  it("says something went wrong when the API sent no body", () => {
+    expect(generateApiMessage(new FakeApiError())).toBe("Something went wrong");
+  });
+
+  it("shows the message and the invalid fields of the API", () => {
+    render(
+      <>
+        {generateApiMessage(
+          new FakeApiError({
+            data: {
+              message: "Validation failed",
+              fields: [{ path: "email", msg: "Invalid email" }],
+            },
+          })
+        )}
+      </>
+    );
+    expect(screen.getByText("Validation failed")).toBeInTheDocument();
+    expect(screen.getByText("email:")).toBeInTheDocument();
+    expect(screen.getByText("Invalid email")).toBeInTheDocument();
+  });
+});
+
+describe("session handlers", () => {
+  const fetchMock = vi.fn();
+
+  it("createSession posts the token as JSON", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue({ ok: true });
+    await createSession("a.b.c");
+    expect(fetchMock).toHaveBeenCalledWith("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: "a.b.c" }),
+    });
+  });
+
+  it("updateSession puts and returns the answer", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    const answer = { sessionStatus: "SESSION_DELETED", userData: null };
+    fetchMock.mockResolvedValue({ json: async () => answer });
+    await expect(updateSession()).resolves.toEqual(answer);
+    expect(fetchMock.mock.calls.at(-1)![1].method).toBe("PUT");
+  });
+
+  it("deleteSession sends DELETE", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue({ ok: true });
+    await deleteSession();
+    expect(fetchMock.mock.calls.at(-1)![1].method).toBe("DELETE");
+  });
+});

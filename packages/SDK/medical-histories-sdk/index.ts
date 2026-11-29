@@ -5,7 +5,6 @@ import {
 } from "@nizar-repo/medical-histories-types";
 import ApiSDK from "@nizar-repo/server-sdk";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
-import type { AxiosResponse } from "axios";
 
 const isClientRequest = typeof window !== "undefined";
 
@@ -15,15 +14,14 @@ const _baseUrl = !isClientRequest
   ? `http://medical-histories:3000/api${suffix}`
   : `/api${suffix}`;
 
-let baseUrl = "";
-
 export class MedicalHistoriesSDK extends ServerSDK {
+  private baseUrl: string;
+
   constructor(api: ApiSDK) {
     super(api);
-    if (api.baseURL.force) baseUrl = api.baseURL.hostname + suffix;
-    else {
-      baseUrl = _baseUrl;
-    }
+    this.baseUrl = api.baseURL.force
+      ? api.baseURL.hostname + suffix
+      : _baseUrl;
   }
 
   async getActsPaginated({
@@ -33,7 +31,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.get<
       ActRouteTypes["/acts/"]["GET"]["response"]
-    >(`${baseUrl}/acts`, { params: query });
+    >(`${this.baseUrl}/acts`, { params: query });
     return response.data;
   }
 
@@ -44,7 +42,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.get<
       ActRouteTypes["/acts/:id"]["GET"]["response"]
-    >(`${baseUrl}/acts/${params.id}`);
+    >(`${this.baseUrl}/acts/${params.id}`);
     return response.data;
   }
 
@@ -52,11 +50,11 @@ export class MedicalHistoriesSDK extends ServerSDK {
     body,
   }: {
     body: ActRouteTypes["/acts/"]["POST"]["body"];
-  }): Promise<AxiosResponse<ActRouteTypes["/acts/"]["POST"]["response"]>> {
-    return this.api.post<ActRouteTypes["/acts/"]["POST"]["response"]>(
-      `${baseUrl}/acts`,
-      body
-    );
+  }) {
+    const response = await this.api.post<
+      ActRouteTypes["/acts/"]["POST"]["response"]
+    >(`${this.baseUrl}/acts`, body);
+    return response.data;
   }
 
   async updateAct({
@@ -68,7 +66,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.patch<
       ActRouteTypes["/acts/:id"]["PATCH"]["response"]
-    >(`${baseUrl}/acts/${params.id}`, body);
+    >(`${this.baseUrl}/acts/${params.id}`, body);
     return response.data;
   }
 
@@ -79,7 +77,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.delete<
       ActRouteTypes["/acts/:id"]["DELETE"]["response"]
-    >(`${baseUrl}/acts/${params.id}`);
+    >(`${this.baseUrl}/acts/${params.id}`);
     return response.data;
   }
 
@@ -92,7 +90,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.get<
       MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"]
-    >(`${baseUrl}/medical-histories/${params.id}`, { params: query });
+    >(`${this.baseUrl}/medical-histories/${params.id}`, { params: query });
     return response.data;
   }
 
@@ -103,7 +101,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.post<
       MedicalHistoryRouteTypes["/medical-histories/"]["POST"]["response"]
-    >(`${baseUrl}/medical-histories`, body);
+    >(`${this.baseUrl}/medical-histories`, body);
     return response.data;
   }
 
@@ -114,7 +112,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.delete<
       MedicalHistoryRouteTypes["/medical-histories/:id"]["DELETE"]["response"]
-    >(`${baseUrl}/medical-histories/${params.id}`);
+    >(`${this.baseUrl}/medical-histories/${params.id}`);
     return response.data;
   }
 
@@ -127,7 +125,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.post<
       AppointmentRouteTypes["/appointments/:medicalHistoryId"]["POST"]["response"]
-    >(`${baseUrl}/appointments/${params.medicalHistoryId}`, body);
+    >(`${this.baseUrl}/appointments/${params.medicalHistoryId}`, body);
     return response.data;
   }
 
@@ -138,7 +136,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.get<
       AppointmentRouteTypes["/appointments/:id"]["GET"]["response"]
-    >(`${baseUrl}/appointments/${params.id}`);
+    >(`${this.baseUrl}/appointments/${params.id}`);
     return response.data;
   }
 
@@ -151,7 +149,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.patch<
       AppointmentRouteTypes["/appointments/:id"]["PATCH"]["response"]
-    >(`${baseUrl}/appointments/${params.id}`, body);
+    >(`${this.baseUrl}/appointments/${params.id}`, body);
     return response.data;
   }
 
@@ -162,7 +160,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
   }) {
     const response = await this.api.delete<
       AppointmentRouteTypes["/appointments/:id"]["DELETE"]["response"]
-    >(`${baseUrl}/appointments/${params.id}`);
+    >(`${this.baseUrl}/appointments/${params.id}`);
     return response.data;
   }
 }

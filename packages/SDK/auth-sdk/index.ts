@@ -14,15 +14,14 @@ const _baseUrl = !isClientRequest
   ? `http://auth:3000/api${suffix}`
   : `/api${suffix}`;
 
-let baseUrl = "";
-
 export class AuthSDK extends ServerSDK {
+  private baseUrl: string;
+
   constructor(api: ApiSDK) {
     super(api);
-    if (api.baseURL.force) baseUrl = api.baseURL.hostname + suffix;
-    else {
-      baseUrl = _baseUrl;
-    }
+    this.baseUrl = api.baseURL.force
+      ? api.baseURL.hostname + suffix
+      : _baseUrl;
   }
   private handleAuthResponse(token: { accessToken: string }) {
     this.setBearerToken(token.accessToken);
@@ -35,7 +34,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.post<
       AuthRouteTypes["/auth/classic/login/"]["POST"]["response"]
-    >(`${baseUrl}/auth/classic/login`, body);
+    >(`${this.baseUrl}/auth/classic/login`, body);
     this.handleAuthResponse(data);
     return data;
   }
@@ -47,7 +46,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.post<
       AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["response"]
-    >(`${baseUrl}/auth/classic/sign-up`, body);
+    >(`${this.baseUrl}/auth/classic/sign-up`, body);
     this.handleAuthResponse(data);
     return data;
   }
@@ -55,7 +54,7 @@ export class AuthSDK extends ServerSDK {
   async refreshAccessToken() {
     const { data } = await this.api.get<
       AuthRouteTypes["/auth/refresh-access-token/"]["GET"]["response"]
-    >(`${baseUrl}/auth/refresh-access-token`);
+    >(`${this.baseUrl}/auth/refresh-access-token`);
     this.handleAuthResponse(data);
     return data;
   }
@@ -63,7 +62,7 @@ export class AuthSDK extends ServerSDK {
   async getRoles() {
     const { data } =
       await this.api.get<RoleRouteTypes["/roles/"]["GET"]["response"]>(
-        `/roles`
+        `${this.baseUrl}/roles`
       );
     return data;
   }
@@ -75,7 +74,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.post<
       RoleRouteTypes["/roles/"]["POST"]["response"]
-    >(`${baseUrl}/roles`, body);
+    >(`${this.baseUrl}/roles`, body);
     return data;
   }
 
@@ -86,7 +85,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.get<
       RoleRouteTypes["/roles/:id"]["GET"]["response"]
-    >(`${baseUrl}/roles/${params.id}`);
+    >(`${this.baseUrl}/roles/${params.id}`);
     return data;
   }
 
@@ -99,7 +98,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.patch<
       RoleRouteTypes["/roles/:id"]["PATCH"]["response"]
-    >(`${baseUrl}/roles/${params.id}`, body);
+    >(`${this.baseUrl}/roles/${params.id}`, body);
     return data;
   }
 
@@ -110,7 +109,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.delete<
       RoleRouteTypes["/roles/:id"]["DELETE"]["response"]
-    >(`${baseUrl}/roles/${params.id}`);
+    >(`${this.baseUrl}/roles/${params.id}`);
     return data;
   }
 
@@ -121,14 +120,14 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.post<
       RoleRouteTypes["/roles/assign-role"]["POST"]["response"]
-    >(`${baseUrl}/roles`, body);
+    >(`${this.baseUrl}/roles/assign-role`, body);
     return data;
   }
 
   async getUsers() {
     const { data } =
       await this.api.get<UserRouteTypes["/users/"]["GET"]["response"]>(
-        `/users`
+        `${this.baseUrl}/users`
       );
     return data;
   }
@@ -140,7 +139,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.post<
       UserRouteTypes["/users/"]["POST"]["response"]
-    >(`${baseUrl}/users`, body);
+    >(`${this.baseUrl}/users`, body);
     return data;
   }
 
@@ -151,7 +150,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.get<
       UserRouteTypes["/users/:id"]["GET"]["response"]
-    >(`${baseUrl}/users/${params.id}`);
+    >(`${this.baseUrl}/users/${params.id}`);
     return data;
   }
 
@@ -164,7 +163,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.patch<
       UserRouteTypes["/users/:id"]["PATCH"]["response"]
-    >(`${baseUrl}/users/${params.id}`, body);
+    >(`${this.baseUrl}/users/${params.id}`, body);
     return data;
   }
 
@@ -175,14 +174,14 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.delete<
       UserRouteTypes["/users/:id"]["DELETE"]["response"]
-    >(`${baseUrl}/users/${params.id}`);
+    >(`${this.baseUrl}/users/${params.id}`);
     return data;
   }
 
   async getMe() {
     const { data } =
       await this.api.get<UserRouteTypes["/users/me"]["GET"]["response"]>(
-        `/users/`
+        `${this.baseUrl}/users/me`
       );
     return data;
   }
@@ -194,7 +193,7 @@ export class AuthSDK extends ServerSDK {
   }) {
     const { data } = await this.api.patch<
       UserRouteTypes["/users/me"]["PATCH"]["response"]
-    >(`${baseUrl}/users/me`, body);
+    >(`${this.baseUrl}/users/me`, body);
     return data;
   }
 }

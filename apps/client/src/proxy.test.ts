@@ -1,0 +1,122 @@
+// @vitest-environment node
+import { FakeCookieStore } from "testing/cookies";
+import { signToken } from "testing/jwt";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { cookies } from "next/headers";
+import { NextRequest } from "next/server";
+
+import { authPaths, proxy, publicPaths } from "./proxy";
+
+vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+
+const SECRET = "proxy-secret";
+
+const request = (path: string) =>
+  new NextRequest(`https://localhost:3000${path}`);
+
+const signedInAs = async (secret = SECRET, exp?: number) =>
+  vi.mocked(cookies).mockResolvedValue(
+    new FakeCookieStore({
+      AUTH_SESSION: await signToken({ secret, exp }),
+    }) as never
+  );
+
+const signedOut = () =>
+  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore() as never);
+
+const outcome = (response: Response) =>
+  response.headers.get("location")
+    ? new URL(response.headers.get("location")!).pathname
+    : response.headers.get("x-middleware-next")
+      ? "next"
+      : `status ${response.status}`;
+
+beforeEach(() => {
+  process.env.NEXT_PUBLIC_JWT_SECRET_KEY = SECRET;
+});
+
+afterEach(() => {
+  vi.mocked(cookies).mockReset();
+  delete process.env.NEXT_PUBLIC_JWT_SECRET_KEY;
+});
+
+describe("proxy paths", () => {
+  it("knows the public and the auth paths", () => {
+    expect(publicPaths).toEqual(["/", "/about-us"]);
+    expect(authPaths).toEqual(["/login", "/sign-up"]);
+  });
+});
+
+describe("proxy for a signed-out visitor", () => {
+  beforeEach(signedOut);
+
+  it.each(["/", "/about-us"])("lets %s through", async (path) => {
+    expect(outcome(await proxy(request(path)))).toBe("next");
+  });
+
+  it.each(["/login", "/sign-up"])("lets %s through", async (path) => {
+    expect(outcome(await proxy(request(path)))).toBe("next");
+  });
+
+  it.each(["/dashboard", "/dashboard/patients", "/anything-else", "/about-us/x"])(
+    "redirects %s to the login page",
+    async (path) => {
+      expect(outcome(await proxy(request(path)))).toBe("/login");
+    }
+  );
+
+  it("lets the session route through", async () => {
+    expect(outcome(await proxy(request("/api/session")))).toBe("next");
+  });
+});
+
+describe("proxy for a signed-in visitor", () => {
+  beforeEach(() => signedInAs());
+
+  it.each(["/", "/about-us"])("lets %s through", async (path) => {
+    expect(outcome(await proxy(request(path)))).toBe("next");
+  });
+
+  it.each(["/login", "/sign-up"])("redirects %s to the home page", async (path) => {
+    expect(outcome(await proxy(request(path)))).toBe("/");
+  });
+
+  it.each(["/dashboard", "/dashboard/patients", "/anything-else"])(
+    "lets %s through",
+    async (path) => {
+      expect(outcome(await proxy(request(path)))).toBe("next");
+    }
+  );
+});
+
+describe("proxy with a session that is not valid", () => {
+  it("treats a token signed with another secret as signed out", async () => {
+    await signedInAs("another-secret");
+    expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
+  });
+
+  it("treats an expired token as signed out", async () => {
+    await signedInAs(SECRET, Math.floor(Date.now() / 1000) - 60);
+    expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
+  });
+
+  it("treats a malformed cookie as signed out", async () => {
+    vi.mocked(cookies).mockResolvedValue(
+      new FakeCookieStore({ AUTH_SESSION: "garbage" }) as never
+    );
+    expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
+  });
+
+  it("treats every visitor as signed out when the secret is not configured", async () => {
+    delete process.env.NEXT_PUBLIC_JWT_SECRET_KEY;
+    await signedInAs();
+    expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
+    expect(outcome(await proxy(request("/login")))).toBe("next");
+  });
+
+  it("redirects to the login page when reading the cookies fails", async () => {
+    vi.mocked(cookies).mockRejectedValue(new Error("no store"));
+    expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
+  });
+});

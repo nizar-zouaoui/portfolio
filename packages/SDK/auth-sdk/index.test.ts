@@ -1,0 +1,179 @@
+import ApiSDK, {
+  type AxiosAdapter,
+  type InternalAxiosRequestConfig,
+} from "@nizar-repo/server-sdk";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+
+import { AuthSDK } from "./index";
+
+const BASE = "http://gateway.test/api/v1/auth";
+
+let adapter: Mock<AxiosAdapter>;
+let api: ApiSDK;
+let sdk: AuthSDK;
+
+const lastRequest = () =>
+  adapter.mock.calls[adapter.mock.calls.length - 1][0] as InternalAxiosRequestConfig;
+
+const bodyOf = (config: InternalAxiosRequestConfig) =>
+  JSON.parse(config.data as string);
+
+beforeEach(() => {
+  adapter = vi.fn<AxiosAdapter>(async (config) => ({
+    data: { accessToken: "token-1", email: "a@b.co", username: "ann" },
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config,
+  }));
+  api = new ApiSDK({ hostname: "http://gateway.test/api", force: true });
+  api.api.defaults.adapter = adapter;
+  sdk = new AuthSDK(api);
+});
+
+describe("AuthSDK requests", () => {
+  it("classicSignIn posts the credentials to /auth/classic/login", async () => {
+    const body = { email: "a@b.co", password: "hash" };
+    await sdk.classicSignIn({ body });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/auth/classic/login`);
+    expect(bodyOf(lastRequest())).toEqual(body);
+  });
+
+  it("classicSignIn returns the response body", async () => {
+    await expect(
+      sdk.classicSignIn({ body: { email: "a@b.co", password: "x" } })
+    ).resolves.toEqual({ accessToken: "token-1", email: "a@b.co", username: "ann" });
+  });
+
+  it("classicSignIn uses the returned access token as bearer token afterwards", async () => {
+    await sdk.classicSignIn({ body: { email: "a@b.co", password: "x" } });
+    await sdk.getRoles();
+    expect(lastRequest().headers.Authorization).toBe("Bearer token-1");
+  });
+
+  it("classicSignUp posts the account to /auth/classic/sign-up", async () => {
+    const body = { email: "a@b.co", password: "hash", username: "ann" };
+    await sdk.classicSignUp({ body });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/auth/classic/sign-up`);
+    expect(bodyOf(lastRequest())).toEqual(body);
+  });
+
+  it("classicSignUp uses the returned access token as bearer token afterwards", async () => {
+    await sdk.classicSignUp({
+      body: { email: "a@b.co", password: "x", username: "ann" },
+    });
+    await sdk.getMe();
+    expect(lastRequest().headers.Authorization).toBe("Bearer token-1");
+  });
+
+  it("refreshAccessToken gets /auth/refresh-access-token", async () => {
+    await sdk.refreshAccessToken();
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/auth/refresh-access-token`);
+  });
+
+  it("getRoles gets the roles under the auth base URL", async () => {
+    await sdk.getRoles();
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/roles`);
+  });
+
+  it("createRole posts the role to /roles", async () => {
+    const body = { name: "DOCTOR", accessResources: [] };
+    await sdk.createRole({ body });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/roles`);
+    expect(bodyOf(lastRequest())).toEqual(body);
+  });
+
+  it("getRole gets /roles/:id", async () => {
+    await sdk.getRole({ params: { id: "r1" } });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/roles/r1`);
+  });
+
+  it("editRole patches /roles/:id with the body", async () => {
+    await sdk.editRole({ params: { id: "r1" }, body: { name: "NEW" } });
+    expect(lastRequest().method).toBe("patch");
+    expect(lastRequest().url).toBe(`${BASE}/roles/r1`);
+    expect(bodyOf(lastRequest())).toEqual({ name: "NEW" });
+  });
+
+  it("deleteRole deletes /roles/:id", async () => {
+    await sdk.deleteRole({ params: { id: "r1" } });
+    expect(lastRequest().method).toBe("delete");
+    expect(lastRequest().url).toBe(`${BASE}/roles/r1`);
+  });
+
+  it("assignRole posts to /roles/assign-role", async () => {
+    await sdk.assignRole({ body: { userId: "u1", roleId: "r1" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/roles/assign-role`);
+    expect(bodyOf(lastRequest())).toEqual({ userId: "u1", roleId: "r1" });
+  });
+
+  it("getUsers gets the users under the auth base URL", async () => {
+    await sdk.getUsers();
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/users`);
+  });
+
+  it("createUser posts the user to /users", async () => {
+    const body = { email: "a@b.co", username: "ann" } as never;
+    await sdk.createUser({ body });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/users`);
+    expect(bodyOf(lastRequest())).toEqual({ email: "a@b.co", username: "ann" });
+  });
+
+  it("getUser gets /users/:id", async () => {
+    await sdk.getUser({ params: { id: "u1" } });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/users/u1`);
+  });
+
+  it("editUser patches /users/:id with the body", async () => {
+    await sdk.editUser({ params: { id: "u1" }, body: { username: "bob" } as never });
+    expect(lastRequest().method).toBe("patch");
+    expect(lastRequest().url).toBe(`${BASE}/users/u1`);
+    expect(bodyOf(lastRequest())).toEqual({ username: "bob" });
+  });
+
+  it("deleteUser deletes /users/:id", async () => {
+    await sdk.deleteUser({ params: { id: "u1" } });
+    expect(lastRequest().method).toBe("delete");
+    expect(lastRequest().url).toBe(`${BASE}/users/u1`);
+  });
+
+  it("getMe gets /users/me", async () => {
+    await sdk.getMe();
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/users/me`);
+  });
+
+  it("editMe patches /users/me with the body", async () => {
+    await sdk.editMe({ body: { username: "bob" } as never });
+    expect(lastRequest().method).toBe("patch");
+    expect(lastRequest().url).toBe(`${BASE}/users/me`);
+    expect(bodyOf(lastRequest())).toEqual({ username: "bob" });
+  });
+});
+
+describe("AuthSDK base URL", () => {
+  it("uses the internal service address on the server when the base URL is not forced", async () => {
+    const unforced = new ApiSDK({ force: false });
+    unforced.api.defaults.adapter = adapter;
+    await new AuthSDK(unforced).getRoles();
+    expect(lastRequest().url).toBe("http://auth:3000/api/v1/auth/roles");
+  });
+
+  it("keeps each instance on its own base URL", async () => {
+    const other = new ApiSDK({ hostname: "http://other.test/api", force: true });
+    other.api.defaults.adapter = adapter;
+    new AuthSDK(other);
+    await sdk.getRoles();
+    expect(lastRequest().url).toBe(`${BASE}/roles`);
+  });
+});

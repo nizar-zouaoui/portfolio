@@ -58,7 +58,7 @@ const AppointmentsList = () => {
               Patient Appointments
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              {medicalHistory?.items?.length || 0} appointments for this patient
+              {medicalHistory?.totalCount ?? 0} appointments for this patient
             </p>
           </div>
         </div>
@@ -177,7 +177,12 @@ const AppointmentsList = () => {
                     disabled={isDeleteLoading}
                     variant="error"
                     size="sm"
-                    onClick={() => deleteAppointment(row._id.toString())}
+                    onClick={() =>
+                      deleteAppointment(
+                        row._id.toString(),
+                        format(new Date(row.date), "MMMM dd, yyyy")
+                      )
+                    }
                     className="flex items-center gap-1"
                   >
                     {isDeleteLoading ? (
@@ -207,7 +212,7 @@ const AppointmentsList = () => {
             <Icons.Calendar className="w-6 h-6 text-secondary-600" />
           </div>
           <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {medicalHistory?.items?.length || 0}
+            {medicalHistory?.totalCount ?? 0}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
             Total Appointments
@@ -223,7 +228,9 @@ const AppointmentsList = () => {
               (a) => a.paymentStatus === PAYMENT_STATUS.PAID
             ).length || 0}
           </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">Paid</div>
+          <div className="text-sm text-gray-600 dark:text-gray-400">
+            Paid (on this page)
+          </div>
         </div>
 
         <div className="unified-card p-6 text-center">
@@ -236,7 +243,7 @@ const AppointmentsList = () => {
             ).length || 0}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            Pending Payment
+            Pending Payment (on this page)
           </div>
         </div>
 
@@ -251,7 +258,7 @@ const AppointmentsList = () => {
             ) || 0}
           </div>
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            Total Procedures
+            Total Procedures (on this page)
           </div>
         </div>
       </div>

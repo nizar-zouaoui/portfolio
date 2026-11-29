@@ -100,7 +100,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 rules={{
                   required: "Birth Date is required",
                   validate: (value) => {
-                    if (!value) return true; // Optional field
+                    if (!value) return true; // "required" reports an empty value
                     const birthDate = new Date(value as string);
                     const today = new Date();
                     const age = today.getFullYear() - birthDate.getFullYear();
@@ -144,7 +144,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                     isValidNumber(`+216-${value}`) ||
                     "Please enter a valid phone number",
                 }}
-                helpText="Format: +216-XXXXXXXX"
+                helpText="Tunisian number: the 8 digits, without the +216 prefix"
               />
             </div>
 
@@ -174,7 +174,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 }
                 rules={{
                   pattern: {
-                    value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i,
+                    value: /^[A-Z0-9._%+-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)*\.[A-Z]{2,}$/i,
                     message: "Please enter a valid email address",
                   },
                 }}

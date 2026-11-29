@@ -1,19 +1,24 @@
-import Api from "sdks";
+import { createApi } from "sdks";
 import "server-only";
 
 import { cookies } from "next/headers";
 
 import { SESSION_STATUS, UpdateSessionReturnType } from "./SessionTypes";
 
-const expiresIn = process.env.NEXT_PUBLIC_JWT_EXPIRES_IN
-  ? Number(process.env.NEXT_PUBLIC_JWT_EXPIRES_IN)
-  : 1;
+/** Session lifetime in days: the setting when it is a positive number, else one day. */
+export const parseLifetimeDays = (value: string | undefined): number => {
+  const days = Number(value);
+  return value && Number.isFinite(days) && days > 0 ? days : 1;
+};
+
+const getExpiresIn = () =>
+  parseLifetimeDays(process.env.NEXT_PUBLIC_JWT_EXPIRES_IN);
 
 // Next 15+ made cookies() asynchronous (sync access removed in Next 16), so
 // these helpers are async and callers await them.
 export const createSession = async (token: string) => {
   const cookieStore = await cookies();
-  const expires = new Date(Date.now() + expiresIn * 24 * 60 * 60 * 1000);
+  const expires = new Date(Date.now() + getExpiresIn() * 24 * 60 * 60 * 1000);
 
   // Primary secure token (server-side only) - shared across same domain via Nginx
   cookieStore.set("AUTH_SESSION", token, {
@@ -48,10 +53,12 @@ export const updateSession = async (): Promise<UpdateSessionReturnType> => {
   const cookieStore = await cookies();
   const oldToken = cookieStore.get("AUTH_SESSION")?.value;
   if (!oldToken) return null;
-  Api.mainApi.setBearerToken(oldToken);
+  // One SDK per call: a shared one would carry this user's token into
+  // another request handled at the same time.
+  const { authSDK } = createApi(oldToken);
   try {
-    const res = await Api.authSDK.refreshAccessToken();
-    const expires = new Date(Date.now() + expiresIn * 24 * 60 * 60 * 1000);
+    const res = await authSDK.refreshAccessToken();
+    const expires = new Date(Date.now() + getExpiresIn() * 24 * 60 * 60 * 1000);
     const apiExpires = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
 
     // Update secure token - shared across same domain via Nginx

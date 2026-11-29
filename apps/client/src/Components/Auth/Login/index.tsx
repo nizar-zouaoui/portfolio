@@ -1,8 +1,6 @@
 "use client";
 import { LoginForm } from "@nizar-repo/authenticator";
 
-import Link from "next/link";
-
 import useClassicLogin from "./useClassicLogin";
 
 const Login = () => {
@@ -10,17 +8,6 @@ const Login = () => {
   return (
     <div className="w-full max-w-md mx-auto">
       <LoginForm loading={loading} onSubmit={onSubmit} />
-      <div className="mt-4 text-center">
-        <p className="text-gray-600">
-          New here?{" "}
-          <Link
-            href="/sign-up"
-            className="text-blue-500 dark:text-blue-300 hover:underline"
-          >
-            Sign up
-          </Link>
-        </p>
-      </div>
     </div>
   );
 };

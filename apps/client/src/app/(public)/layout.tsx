@@ -2,7 +2,6 @@
 
 import { DarkModeProvider } from "@nizar-repo/ui";
 import Navbar from "Components/NavBar";
-import ThemeScript from "Components/ThemeScript";
 
 export default function PublicLayout({
   children,
@@ -11,7 +10,6 @@ export default function PublicLayout({
 }): React.JSX.Element {
   return (
     <>
-      <ThemeScript />
       <DarkModeProvider>
         <Navbar />
         {children}

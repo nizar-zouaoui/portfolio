@@ -1,4 +1,5 @@
 import { APP_DESCRIPTION, APP_NAME } from "@nizar-repo/ui/src/brand";
+import ThemeScript from "Components/ThemeScript";
 
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
@@ -22,8 +23,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <html lang="en">
-      <body className={`${inter.className}`}>{children}</body>
+    // suppressHydrationWarning: the theme script changes the class of <html>
+    // before React hydrates, so the server markup and the client differ there.
+    <html lang="en" suppressHydrationWarning>
+      <body className={`${inter.className}`}>
+        {/* A beforeInteractive script is only allowed in the root layout */}
+        <ThemeScript />
+        {children}
+      </body>
     </html>
   );
 }
