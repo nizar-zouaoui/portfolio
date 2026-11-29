@@ -1,10 +1,11 @@
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
+import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { Request, Response } from "express";
 import * as patientServices from "services/patients";
 
 export const getPatientData = async (
-  req: Request<
+  _: Request<
     unknown,
     unknown,
     unknown,
@@ -12,10 +13,11 @@ export const getPatientData = async (
   >,
   res: Response<
     PatientRouteTypes["/patients/"]["GET"]["response"],
-    { token: TokenPayloadType }
+    { token: TokenPayloadType; pagination: ValidPaginationQuery }
   >
 ) => {
-  const response = await patientServices.getPatientData(req.query);
+  // Validated and defaulted by getPatientDataValidator.
+  const response = await patientServices.getPatientData(res.locals.pagination);
   res.status(200).send(response);
 };
 

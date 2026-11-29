@@ -3,10 +3,12 @@ import {
   PatientModel,
   PatientsTypeStaticMethods,
 } from "@nizar-repo/patients-types";
+import { emptyPage } from "@nizar-repo/shared-types/pagination";
+import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import {
-  PaginatedResult,
-  PaginationQuery,
-} from "@nizar-repo/shared-types/PaginationTypes";
+  DEFAULT_PAGINATION_LIMITS,
+  ValidPaginationQuery,
+} from "@nizar-repo/shared-types/validation";
 import { model, Schema } from "mongoose";
 
 import getPaginationPipeline from "helpers/findPaginated";
@@ -31,22 +33,18 @@ patientsSchema.index(
 );
 
 const findPaginatedPatients: PatientsTypeStaticMethods["findPaginated"] =
-  async function (this: PatientModel, query: PaginationQuery) {
-    const page = query.page || 1;
+  async function (this: PatientModel, query) {
+    const validQuery: ValidPaginationQuery = {
+      ...query,
+      page: query.page ?? DEFAULT_PAGINATION_LIMITS.DEFAULT_PAGE,
+      limit: query.limit ?? DEFAULT_PAGINATION_LIMITS.DEFAULT_LIMIT,
+    };
 
     const [paginatedResult] = await this.aggregate<
       PaginatedResult<LeanPatientDocument>
-    >(getPaginationPipeline(query));
+    >(getPaginationPipeline(validQuery));
 
-    return (
-      paginatedResult || {
-        data: [],
-        hasNextPage: false,
-        hasPreviousPage: false,
-        totalPages: 0,
-        currentPage: page,
-      }
-    );
+    return paginatedResult ?? emptyPage(validQuery.page);
   };
 patientsSchema.static("findPaginated", findPaginatedPatients);
 

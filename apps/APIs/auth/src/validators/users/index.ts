@@ -1,95 +1,25 @@
-import { UserRouteTypes } from "@nizar-repo/auth-types";
-import { NextFunction, Request, Response } from "express";
-import { body, param, validationResult } from "express-validator";
-import createHttpError from "http-errors";
+import { body, param } from "express-validator";
+import { username } from "validators/auth";
 
-import { formatValidationErrors } from "helpers/formatValidationErrors";
+const email = () =>
+  body("email", "Invalid email").isString().bail().trim().isEmail();
 
-export const createUserValidation = (
-  req: Request<any, any, UserRouteTypes["/users/"]["POST"]["body"], any>,
-  _: Response<UserRouteTypes["/users/"]["POST"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
+const id = () => param("id", "Invalid Object ID").isMongoId();
 
 export const createUserValidator = [
-  body("username", "Invalid username").isString(),
-  body("email", "Invalid email").isString().isEmail(),
+  username(),
+  email(),
+  body("roleId", "Invalid Object role Id").optional().isString().bail().isMongoId(),
 ];
-
-export const updateUserValidation = (
-  req: Request<
-    UserRouteTypes["/users/:id"]["PATCH"]["params"],
-    any,
-    UserRouteTypes["/users/:id"]["PATCH"]["body"],
-    any
-  >,
-  _: Response<UserRouteTypes["/users/:id"]["PATCH"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
 
 export const updateUserValidator = [
-  param("id", "Invalid Object ID").isMongoId(),
-  body("username", "Invalid username").optional().isString(),
-  body("email", "Invalid email").optional().isString().isEmail(),
+  id(),
+  username().optional(),
+  email().optional(),
 ];
 
-export const updateMeValidation = (
-  req: Request<any, any, UserRouteTypes["/users/me"]["PATCH"]["body"], any>,
-  _: Response<UserRouteTypes["/users/me"]["PATCH"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
+export const updateMeValidator = [username().optional(), email().optional()];
 
-export const updateMeValidator = [
-  body("username", "Invalid username").optional().isString(),
-  body("email", "Invalid email").optional().isString().isEmail(),
-];
+export const getUserByIdValidator = [id()];
 
-export const getUserByIdValidation = (
-  req: Request<UserRouteTypes["/users/:id"]["GET"]["params"], any, any, any>,
-  _: Response<UserRouteTypes["/users/:id"]["GET"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
-
-export const getUserByIdValidator = [
-  param("id", "Invalid Object ID").isMongoId(),
-];
-
-export const deleteUserValidation = (
-  req: Request<UserRouteTypes["/users/:id"]["DELETE"]["params"], any, any, any>,
-  _: Response<UserRouteTypes["/users/:id"]["DELETE"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
-
-export const deleteUserValidator = [
-  param("id", "Invalid Object ID").isMongoId(),
-];
+export const deleteUserValidator = [id()];

@@ -1,95 +1,132 @@
-import { AuthMethods, IAuth, IUser } from "@nizar-repo/auth-types";
+import { AuthMethods, IAccessResource } from "@nizar-repo/auth-types";
 import {
   DEFAULT_ROLES_NAMES,
-  godRole,
-  userRole,
+  defaultRoles,
+  legacyUserRoleAccessResources,
 } from "@nizar-repo/auth-types/enums/defaultRoles";
 import Auth from "models/auth";
 import Role from "models/roles";
 import User from "models/users";
-import { mongo } from "mongoose";
-import { getRoleByName } from "services/roles";
+import { createHash } from "node:crypto";
 
 import logger from "helpers/logger";
+import { hashPassword } from "helpers/password";
 
-const rootAuth: IAuth = {
-  email: process.env.USER_EMAIL!,
-  password: process.env.USER_PASSWORD!,
-  authMethod: AuthMethods.CLASSIC,
+const sameAccessResources = (a: IAccessResource[], b: IAccessResource[]) => {
+  const key = ({ resource, accessPrivilege }: IAccessResource) =>
+    `${resource}:${accessPrivilege}`;
+  const left = a.map(key).sort();
+  const right = b.map(key).sort();
+  return (
+    left.length === right.length &&
+    left.every((entry, index) => entry === right[index])
+  );
 };
 
-const rootUser: IUser = {
-  email: process.env.USER_EMAIL!,
-  username: process.env.USER_USERNAME!,
+/**
+ * Creates the default roles that are missing (GOD, DOCTOR, USER) and brings
+ * existing ones in line where the old definition was wrong: GOD always has
+ * every privilege, and a USER role still holding the legacy `* / READ`
+ * entry gets the current USER permissions. Other edits made by an admin
+ * (for example to DOCTOR) are kept. Accounts are never touched.
+ */
+export const seedDefaultRoles = async () => {
+  for (const definition of defaultRoles) {
+    const existing = await Role.findOne({ name: definition.name });
+    if (!existing) {
+      try {
+        await Role.create(definition);
+        logger.info(`${definition.name} role created`);
+      } catch (error) {
+        // Created concurrently by another instance: fine.
+        if ((error as { code?: number }).code !== 11000) throw error;
+      }
+      continue;
+    }
+
+    const current = existing.accessResources as IAccessResource[];
+    const needsReset =
+      (definition.name === DEFAULT_ROLES_NAMES.GOD &&
+        !sameAccessResources(current, definition.accessResources)) ||
+      (definition.name === DEFAULT_ROLES_NAMES.USER &&
+        current.some((entry) =>
+          legacyUserRoleAccessResources.some(
+            (legacy) =>
+              legacy.resource === entry.resource &&
+              legacy.accessPrivilege === entry.accessPrivilege
+          )
+        ));
+    if (needsReset) {
+      existing.set("accessResources", definition.accessResources);
+      await existing.save();
+      logger.info(`${definition.name} role permissions updated`);
+    }
+  }
 };
-async function hashPassword(password: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
 
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+/** What the browser sends for a password: its SHA-256 hex digest. */
+export const clientPasswordDigest = (password: string) =>
+  createHash("sha256").update(password).digest("hex");
 
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+export interface RootAccount {
+  email?: string;
+  password?: string;
+  username?: string;
 }
 
-const seedRole = async () => {
-  try {
-    const role = await Role.create(godRole);
-    logger.info("GOD Role Created Successfully");
-    await Role.create(userRole);
-    logger.info("USER Role Created Successfully");
-    return role;
-  } catch (error) {
-    if (!(error instanceof mongo.MongoServerError && error.code === 11000)) {
-      throw error;
-    }
+/**
+ * Creates the root (GOD) account from USER_EMAIL, USER_PASSWORD and
+ * USER_USERNAME when no auth exists for that email. An existing account is
+ * left as it is (a legacy password is upgraded at its next login).
+ */
+export const seedRootAccount = async ({
+  email,
+  password,
+  username,
+}: RootAccount) => {
+  if (!email || !password || !username) {
+    logger.warn(
+      "USER_EMAIL, USER_PASSWORD or USER_USERNAME is not set: root account not seeded"
+    );
     return;
   }
-};
+  if (await Auth.exists({ email })) {
+    logger.info("Root account already seeded");
+    return;
+  }
 
-const seedAuth = async () => {
-  try {
-    const auth = new Auth({
-      ...rootAuth,
-      password: await hashPassword(rootAuth.password),
+  const godRole = await Role.findOne({ name: DEFAULT_ROLES_NAMES.GOD });
+  if (!godRole) throw new Error("GOD role is missing");
+
+  let user = await User.findOne({ email });
+  if (!user) {
+    user = await User.create({
+      email,
+      username,
+      roleId: godRole._id.toString(),
     });
-    logger.info("Root Auth Created Successfully");
-    return auth;
-  } catch (error) {
-    logger.error(error);
   }
+  const auth = await Auth.create({
+    email,
+    // The browser hashes the password before sending it, so the root
+    // account stores the scrypt hash of that digest.
+    password: await hashPassword(clientPasswordDigest(password)),
+    authMethod: AuthMethods.CLASSIC,
+    userId: user._id.toString(),
+  });
+  await User.updateOne(
+    { _id: user._id },
+    { $push: { auths: auth._id.toString() } }
+  );
+  logger.info("Root account seeded");
 };
 
-const seedUser = async () => {
-  try {
-    const user = new User(rootUser);
-    logger.info("Root User Created Successfully");
-    return user;
-  } catch (error) {
-    logger.error(error);
-  }
-};
-const seed = async () => {
-  let role = await seedRole();
-  if (!role) role = await getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-  const auth = await seedAuth();
-  if (!auth) return;
-  const user = await seedUser();
-  if (!user) return;
-  auth.userId = user._id;
-  user.auths.push(auth._id.toString());
-  user.roleId = role._id.toString();
-  try {
-    await auth.save();
-    await user.save();
-  } catch (error) {
-    logger.info("Auth and User already seeded!");
-    return;
-  }
-  logger.info("GOD Role Seeded Successfully");
-  logger.info("Root Auth Seeded Successfully");
-  logger.info("Root User Seeded Successfully");
+export const seed = async (env: NodeJS.ProcessEnv = process.env) => {
+  await seedDefaultRoles();
+  await seedRootAccount({
+    email: env.USER_EMAIL,
+    password: env.USER_PASSWORD,
+    username: env.USER_USERNAME,
+  });
 };
 
-seed();

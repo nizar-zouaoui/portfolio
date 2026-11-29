@@ -1,6 +1,7 @@
-import { Types } from "mongoose";
+import { PipelineStage, Types } from "mongoose";
 
-const getUserWithRoleAggregation = (userId: string) => [
+/** A user with its role: what a token is issued from. */
+const getUserWithRoleAggregation = (userId: string): PipelineStage[] => [
   {
     $match: { _id: new Types.ObjectId(userId) },
   },

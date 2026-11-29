@@ -6,9 +6,9 @@ Shared backend/frontend type contracts for cross-domain utility models such as p
 
 ## Capabilities & Exports
 
-- Exports generic pagination query/response contracts used for list views and paginated API endpoints.
-- Exports shared utility types that normalize validation and transport typing across backend and frontend layers.
-- Provides cross-domain foundational types consumed by domain type packages and services.
+- `PaginationTypes.ts`: `PaginationQuery`, `PaginatedResult<T>` (`items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage`; counts are 0, never null, for an empty result) and `SortDirection`.
+- `validation.ts`: `validatePaginationQuery(query, { allowedSortFields })` checks `page` (integer 1 to 10000), `limit` (integer 1 to 100), `sort-direction` (`asc`/`desc`), `sort-field` (one of the allowed fields) and `keyword` (string, at most 100 characters), fills in page 1 and limit 10, and reports errors in the express-validator field shape; `escapeRegex` makes user text safe for `$regex`.
+- `pagination.ts`: the MongoDB aggregation stages every paginated list shares (`sortStage`, `paginationStages`) and `emptyPage`.
 
 ## Tech Stack
 

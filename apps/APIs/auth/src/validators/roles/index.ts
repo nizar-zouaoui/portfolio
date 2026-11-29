@@ -1,130 +1,47 @@
-import {
-  ACCESS_PRIVILEGE,
-  IAccessResource,
-  RESOURCE,
-  RoleRouteTypes,
-} from "@nizar-repo/auth-types";
-import { NextFunction, Request, Response } from "express";
-import { body, param, validationResult } from "express-validator";
-import createHttpError from "http-errors";
+import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
+import { body, param } from "express-validator";
 
-import { formatValidationErrors } from "helpers/formatValidationErrors";
+export const MAX_ROLE_NAME_LENGTH = 50;
 
-export const createRoleValidation = (
-  req: Request<any, any, RoleRouteTypes["/roles/"]["POST"]["body"], any>,
-  _: Response<RoleRouteTypes["/roles/"]["POST"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
+const name = () =>
+  body("name", "Invalid name")
+    .isString()
+    .bail()
+    .trim()
+    .isLength({ min: 1, max: MAX_ROLE_NAME_LENGTH });
+
+const accessResources = (optional: boolean) => {
+  const chains = [
+    body("accessResources", "Invalid access resources").isArray(),
+    body("accessResources.*", "Invalid access resource").isObject(),
+    body("accessResources.*.accessPrivilege", "Invalid accessPrivilege")
+      .isString()
+      .bail()
+      .isIn(Object.values(ACCESS_PRIVILEGE)),
+    body("accessResources.*.resource", "Invalid resource")
+      .isString()
+      .bail()
+      .isIn(Object.values(RESOURCE)),
+  ];
+  if (optional) chains[0] = chains[0].optional();
+  return chains;
 };
 
-export const createRoleValidator = [
-  body("name", "Invalid name").isString(),
-  body("accessResources", "Invalid access resources").isArray(),
-  body("accessResources.*.accessPrivilege")
-    .isIn(Object.values(ACCESS_PRIVILEGE))
-    .withMessage("Invalid accessPrivilege"),
-  body("accessResources.*.resource")
-    .isIn(Object.values(RESOURCE))
-    .withMessage("Invalid resource"),
-];
+const id = () => param("id", "Invalid Object ID").isMongoId();
 
-export const updateRoleValidation = (
-  req: Request<
-    RoleRouteTypes["/roles/:id"]["PATCH"]["params"],
-    any,
-    RoleRouteTypes["/roles/:id"]["PATCH"]["body"],
-    any
-  >,
-  _: Response<RoleRouteTypes["/roles/:id"]["PATCH"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
+export const createRoleValidator = [name(), ...accessResources(false)];
 
 export const updateRoleValidator = [
-  param("id", "Invalid Object ID").isMongoId(),
-  body("name", "Invalid name").optional().isString(),
-  body("accessResources", "Invalid access resources")
-    .optional()
-    .isArray()
-    .custom((accessResources: IAccessResource[]) => {
-      if (accessResources) {
-        accessResources.forEach((accessResource: any) => {
-          if (
-            !Object.values(ACCESS_PRIVILEGE).includes(
-              accessResource.accessPrivilege
-            )
-          ) {
-            throw new Error("Invalid accessPrivilege");
-          }
-          if (!Object.values(RESOURCE).includes(accessResource.resource)) {
-            throw new Error("Invalid resource");
-          }
-        });
-      }
-      return true;
-    }),
+  id(),
+  name().optional(),
+  ...accessResources(true),
 ];
 
-export const getRoleByIdValidation = (
-  req: Request<RoleRouteTypes["/roles/:id"]["GET"]["params"], any, any, any>,
-  _: Response<RoleRouteTypes["/roles/:id"]["GET"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
+export const getRoleByIdValidator = [id()];
 
-export const getRoleByIdValidator = [
-  param("id", "Invalid Object ID").isMongoId(),
-];
-
-export const deleteRoleValidation = (
-  req: Request<RoleRouteTypes["/roles/:id"]["DELETE"]["params"], any, any, any>,
-  _: Response<RoleRouteTypes["/roles/:id"]["DELETE"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
-
-export const deleteRoleValidator = [
-  param("id", "Invalid Object ID").isMongoId(),
-];
-
-export const assignRoleValidation = (
-  req: Request<
-    any,
-    any,
-    RoleRouteTypes["/roles/assign-role"]["POST"]["body"],
-    any
-  >,
-  _: Response<RoleRouteTypes["/roles/assign-role"]["POST"]["response"]>,
-  next: NextFunction
-) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) {
-    return next();
-  }
-  throw createHttpError(422, formatValidationErrors(errors));
-};
+export const deleteRoleValidator = [id()];
 
 export const assignRoleValidator = [
-  body("userId", "Invalid Object user Id").isMongoId(),
-  body("roleId", "Invalid Object role Id").isMongoId(),
+  body("userId", "Invalid Object user Id").isString().bail().isMongoId(),
+  body("roleId", "Invalid Object role Id").isString().bail().isMongoId(),
 ];

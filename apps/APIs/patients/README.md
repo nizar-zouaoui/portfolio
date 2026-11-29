@@ -67,15 +67,23 @@ This service is the source of truth for patient identity and contact records. It
 | `start` | `tsx watch --env-file-if-exists=.env src/index.ts` | starts API from TypeScript source with hot reload; Node loads the local `.env` |
 | `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/node` |
 | `typecheck` | `tsc --noEmit` | type-checks without emitting |
+| `test` | `vitest run` | unit and integration tests (integration needs `pnpm test:db:up`) |
 
 ## Routes (Base URL `/api/v1/patients`)
 
-- `GET /patients/` (paginated/filter route, protected)
-- `GET /patients/:id` (protected)
-- `POST /patients/` (protected)
-- `POST /patients/bulk` (protected)
-- `PATCH /patients/:id` (protected)
-- `DELETE /patients/:id` (protected)
+| Route | Requires | GOD | DOCTOR | USER |
+| --- | --- | --- | --- | --- |
+| `GET /patients` | `READ_ALL` on `PATIENTS` | yes | yes | 403 |
+| `GET /patients/:id` | `READ` on `PATIENTS` | yes | yes | 403 |
+| `POST /patients` | `WRITE` on `PATIENTS` | yes | yes | 403 |
+| `POST /patients/bulk` | `WRITE_ALL` on `PATIENTS` | yes | yes | 403 |
+| `PATCH /patients/:id` | `WRITE` on `PATIENTS` | yes | yes | 403 |
+| `DELETE /patients/:id` | `DELETE` on `PATIENTS` | yes | yes | 403 |
+
+- Body fields: `fullName` (letters of any script, spaces, apostrophes, hyphens), `phoneNumber` (a Tunisian number, checked as `+216-<value>`; a product decision), `birthDate` (a date), `email` (optional; empty means none). Nothing else is written.
+- `POST /patients` and each element of `POST /patients/bulk` (a JSON array of 1 to 100 patients, as the SDK sends it) get a new medical history from the medical-histories API, called with a service token minted for that call (`createServiceToken`, 60 seconds, `WRITE` on `MEDICAL_HISTORIES` only). If that call fails: 502 and no patient is created.
+- `GET /patients` query: `page` (1 to 10000), `limit` (1 to 100), `sort-field` (`fullName`, `birthDate`, `phoneNumber`, `email`, `createdAt`, `updatedAt`), `sort-direction` (`asc`/`desc`), `keyword` (literal, case-insensitive substring of name, phone or email). Anything else is a 422 naming the parameter. The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage` (zeros when nothing matches).
+- Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404 (unknown route or patient), 422 (invalid input), 400 (malformed JSON, duplicate name + birth date + phone), 502 (medical history not created), 500 (server fault, no details).
 
 ## Infrastructure & Deployment
 

@@ -1,10 +1,11 @@
 import { ActRouteTypes } from "@nizar-repo/medical-histories-types";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
+import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { Request, Response } from "express";
 import * as actServices from "services/acts";
 
 export const getActsPaginated = async (
-  req: Request<
+  _: Request<
     unknown,
     unknown,
     unknown,
@@ -12,10 +13,11 @@ export const getActsPaginated = async (
   >,
   res: Response<
     ActRouteTypes["/acts/"]["GET"]["response"],
-    { token: TokenPayloadType }
+    { token: TokenPayloadType; pagination: ValidPaginationQuery }
   >
 ) => {
-  const response = await actServices.getActsPaginated(req.query);
+  // Validated and defaulted by getActDataValidator.
+  const response = await actServices.getActsPaginated(res.locals.pagination);
   res.status(200).send(response);
 };
 

@@ -8,8 +8,11 @@ export type PaginationQuery = {
 
 export type PaginatedResult<T> = {
   items: T[];
+  /** Number of items matching the query over all pages (0 when none). */
+  totalCount: number;
   hasNextPage: boolean;
   hasPreviousPage: boolean;
+  /** 0 when nothing matches. */
   totalPages: number;
   currentPage: number;
 };

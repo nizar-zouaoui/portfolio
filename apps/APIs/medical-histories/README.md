@@ -65,17 +65,29 @@ This service records treatment activity over time. It links clinical procedures,
 | `start` | `tsx watch --env-file-if-exists=.env src/index.ts` | starts API from TypeScript source with hot reload; Node loads the local `.env` |
 | `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/node` |
 | `typecheck` | `tsc --noEmit` | type-checks without emitting |
+| `test` | `vitest run` | unit and integration tests (integration needs `pnpm test:db:up`) |
 
 ## Routes (Base URL `/api/v1/medical-histories`)
 
-- Acts:
-  - `GET /acts/`, `GET /acts/:id`, `POST /acts/`, `PATCH /acts/:id`, `DELETE /acts/:id`
-- Medical Histories:
-  - `GET /medical-histories/:id`, `POST /medical-histories/`, `DELETE /medical-histories/:id`
-- Appointments:
-  - `GET /appointments/:id`, `POST /appointments/:medicalHistoryId`, `PATCH /appointments/:id`, `DELETE /appointments/:id`
+| Route | Requires | GOD | DOCTOR | USER |
+| --- | --- | --- | --- | --- |
+| `GET /acts` | `READ_ALL` on `ACTS` | yes | yes | 403 |
+| `GET /acts/:id` | `READ` on `ACTS` | yes | yes | 403 |
+| `POST /acts` | `WRITE` on `ACTS` | yes | yes | 403 |
+| `PATCH /acts/:id` | `WRITE` on `ACTS` | yes | yes | 403 |
+| `DELETE /acts/:id` | `DELETE` on `ACTS` | yes | yes | 403 |
+| `GET /medical-histories/:id` | `READ` on `MEDICAL_HISTORIES` | yes | yes | 403 |
+| `POST /medical-histories` | `WRITE` on `MEDICAL_HISTORIES` (also the patients service token) | yes | yes | 403 |
+| `DELETE /medical-histories/:id` | `DELETE` on `MEDICAL_HISTORIES` | yes | yes | 403 |
+| `GET /appointments/:id` | `READ` on `APPOINTMENTS` | yes | yes | 403 |
+| `POST /appointments/:medicalHistoryId` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
+| `PATCH /appointments/:id` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
+| `DELETE /appointments/:id` | `DELETE` on `APPOINTMENTS` | yes | yes | 403 |
 
-All routes are protected using `protectRoute(...)` with resource/privilege checks.
+- Acts: `name` (unique), `price` (number >= 0, a numeric string is accepted), `description`. Appointments: `date`, `paymentStatus` (`PENDING`, `PAID`, `FREE`), `confirmedPrice` (number >= 0), `acts` (non-empty array of `{ id, teeth? }`, each `id` one id string of an existing act), `notes` (optional). Nothing else is written.
+- `POST /appointments/:medicalHistoryId` answers 404 when the medical history does not exist; an unknown act is a 422 naming `acts[n].id`.
+- `GET /acts` and `GET /medical-histories/:id` take `page` (1 to 10000), `limit` (1 to 100), `sort-field` (acts: `name`, `price`, `description`, `createdAt`, `updatedAt`; appointments: `date`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`), `sort-direction`, and for acts `keyword` (literal, case-insensitive, in name or description). The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage` (zeros when empty). `GET /medical-histories/:id` answers 404 for an unknown medical history.
+- Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404, 422 (with `fields`), 400 (malformed JSON, duplicate act name), 500 (server fault, no details).
 
 ## Infrastructure & Deployment
 

@@ -4,11 +4,26 @@
 
 import { PaginationQuery, SortDirection } from "./PaginationTypes";
 
+/** One rejected query parameter, in the shape express-validator reports. */
+export interface QueryFieldError {
+  type: "field";
+  location: "query";
+  path: string;
+  value: unknown;
+  msg: string;
+}
+
 export interface ValidationResult<T> {
   isValid: boolean;
   data?: T;
-  errors: string[];
+  errors: QueryFieldError[];
 }
+
+/** A validated pagination query: page and limit are always set. */
+export type ValidPaginationQuery = PaginationQuery & {
+  page: number;
+  limit: number;
+};
 
 export const DEFAULT_PAGINATION_LIMITS = {
   MIN_LIMIT: 1,
@@ -18,89 +33,104 @@ export const DEFAULT_PAGINATION_LIMITS = {
   MAX_PAGE: 10000,
   DEFAULT_PAGE: 1,
   MAX_KEYWORD_LENGTH: 100,
-  MAX_SORT_FIELD_LENGTH: 50,
 } as const;
 
+export interface PaginationValidationOptions {
+  /** Fields the caller may sort on; any other `sort-field` is rejected. */
+  allowedSortFields?: readonly string[];
+}
+
+const isIntegerString = (value: unknown) =>
+  (typeof value === "number" && Number.isInteger(value)) ||
+  (typeof value === "string" && /^-?\d+$/.test(value.trim()));
+
 /**
- * Validates and sanitizes pagination query parameters
+ * Validates pagination query parameters (`page`, `limit`, `sort-direction`,
+ * `sort-field`, `keyword`) and fills in the default page and limit.
  */
 export const validatePaginationQuery = (
-  query: Partial<PaginationQuery>
-): ValidationResult<PaginationQuery> => {
-  const errors: string[] = [];
-  const result: PaginationQuery = {};
+  query: Record<string, unknown>,
+  { allowedSortFields }: PaginationValidationOptions = {}
+): ValidationResult<ValidPaginationQuery> => {
+  const errors: QueryFieldError[] = [];
+  const reject = (path: string, msg: string) =>
+    errors.push({ type: "field", location: "query", path, value: query[path], msg });
 
-  // Validate limit
-  if (query.limit !== undefined) {
-    const limit = Number(query.limit);
-    if (isNaN(limit) || limit < DEFAULT_PAGINATION_LIMITS.MIN_LIMIT) {
-      errors.push(
-        `Limit must be a number >= ${DEFAULT_PAGINATION_LIMITS.MIN_LIMIT}`
-      );
-    } else if (limit > DEFAULT_PAGINATION_LIMITS.MAX_LIMIT) {
-      errors.push(`Limit cannot exceed ${DEFAULT_PAGINATION_LIMITS.MAX_LIMIT}`);
-    } else {
-      result.limit = limit;
+  const result: ValidPaginationQuery = {
+    page: DEFAULT_PAGINATION_LIMITS.DEFAULT_PAGE,
+    limit: DEFAULT_PAGINATION_LIMITS.DEFAULT_LIMIT,
+  };
+
+  const integerParameter = (
+    name: "limit" | "page",
+    min: number,
+    max: number
+  ) => {
+    const raw = query[name];
+    if (raw === undefined) return;
+    if (!isIntegerString(raw)) {
+      reject(name, `${name} must be an integer`);
+      return;
     }
-  } else {
-    result.limit = DEFAULT_PAGINATION_LIMITS.DEFAULT_LIMIT;
-  }
+    const value = Number(raw);
+    if (value < min) reject(name, `${name} must be at least ${min}`);
+    else if (value > max) reject(name, `${name} cannot exceed ${max}`);
+    else result[name] = value;
+  };
 
-  // Validate page
-  if (query.page !== undefined) {
-    const page = Number(query.page);
-    if (isNaN(page) || page < DEFAULT_PAGINATION_LIMITS.MIN_PAGE) {
-      errors.push(
-        `Page must be a number >= ${DEFAULT_PAGINATION_LIMITS.MIN_PAGE}`
-      );
-    } else if (page > DEFAULT_PAGINATION_LIMITS.MAX_PAGE) {
-      errors.push(`Page cannot exceed ${DEFAULT_PAGINATION_LIMITS.MAX_PAGE}`);
-    } else {
-      result.page = page;
-    }
-  } else {
-    result.page = DEFAULT_PAGINATION_LIMITS.DEFAULT_PAGE;
-  }
+  integerParameter(
+    "limit",
+    DEFAULT_PAGINATION_LIMITS.MIN_LIMIT,
+    DEFAULT_PAGINATION_LIMITS.MAX_LIMIT
+  );
+  integerParameter(
+    "page",
+    DEFAULT_PAGINATION_LIMITS.MIN_PAGE,
+    DEFAULT_PAGINATION_LIMITS.MAX_PAGE
+  );
 
-  // Validate sort direction
-  if (query["sort-direction"] !== undefined) {
-    const sortDirection = query["sort-direction"];
-    if (!Object.values(SortDirection).includes(sortDirection)) {
-      errors.push(
-        `Sort direction must be one of: ${Object.values(SortDirection).join(", ")}`
-      );
-    } else {
-      result["sort-direction"] = sortDirection;
-    }
-  }
-
-  // Validate sort field
-  if (query["sort-field"] !== undefined) {
-    const sortField = String(query["sort-field"]);
-    if (sortField.length === 0) {
-      errors.push("Sort field cannot be empty");
-    } else if (
-      sortField.length > DEFAULT_PAGINATION_LIMITS.MAX_SORT_FIELD_LENGTH
+  const sortDirection = query["sort-direction"];
+  if (sortDirection !== undefined) {
+    if (
+      typeof sortDirection !== "string" ||
+      !(Object.values(SortDirection) as string[]).includes(sortDirection)
     ) {
-      errors.push(
-        `Sort field cannot exceed ${DEFAULT_PAGINATION_LIMITS.MAX_SORT_FIELD_LENGTH} characters`
+      reject(
+        "sort-direction",
+        `sort-direction must be one of: ${Object.values(SortDirection).join(", ")}`
       );
-    } else if (!/^[a-zA-Z][a-zA-Z0-9._-]*$/.test(sortField)) {
-      errors.push("Sort field contains invalid characters");
     } else {
-      result["sort-field"] = sanitizeString(sortField);
+      result["sort-direction"] = sortDirection as SortDirection;
     }
   }
 
-  // Validate keyword
-  if (query.keyword !== undefined) {
-    const keyword = String(query.keyword);
-    if (keyword.length > DEFAULT_PAGINATION_LIMITS.MAX_KEYWORD_LENGTH) {
-      errors.push(
-        `Keyword cannot exceed ${DEFAULT_PAGINATION_LIMITS.MAX_KEYWORD_LENGTH} characters`
+  const sortField = query["sort-field"];
+  if (sortField !== undefined) {
+    if (typeof sortField !== "string" || sortField.length === 0) {
+      reject("sort-field", "sort-field must be a non-empty string");
+    } else if (allowedSortFields && !allowedSortFields.includes(sortField)) {
+      reject(
+        "sort-field",
+        `sort-field must be one of: ${allowedSortFields.join(", ")}`
       );
+    } else if (!allowedSortFields && !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(sortField)) {
+      reject("sort-field", "sort-field contains invalid characters");
     } else {
-      result.keyword = sanitizeString(keyword);
+      result["sort-field"] = sortField;
+    }
+  }
+
+  const keyword = query.keyword;
+  if (keyword !== undefined) {
+    if (typeof keyword !== "string") {
+      reject("keyword", "keyword must be a string");
+    } else if (keyword.length > DEFAULT_PAGINATION_LIMITS.MAX_KEYWORD_LENGTH) {
+      reject(
+        "keyword",
+        `keyword cannot exceed ${DEFAULT_PAGINATION_LIMITS.MAX_KEYWORD_LENGTH} characters`
+      );
+    } else if (keyword.trim()) {
+      result.keyword = keyword.trim();
     }
   }
 
@@ -112,21 +142,8 @@ export const validatePaginationQuery = (
 };
 
 /**
- * Sanitizes string input to prevent injection attacks
+ * Escapes every regular expression metacharacter, so user input can be used
+ * in `$regex` as a literal substring.
  */
-export const sanitizeString = (input: string): string => {
-  return input
-    .trim()
-    .replace(/[<>"'&]/g, "") // Remove potentially dangerous characters
-    .replace(/\s+/g, " "); // Normalize whitespace
-};
-
-/**
- * Type guard for checking if an object is a valid PaginationQuery
- */
-export const isPaginationQuery = (obj: any): obj is PaginationQuery => {
-  if (!obj || typeof obj !== "object") return false;
-
-  const validation = validatePaginationQuery(obj);
-  return validation.isValid;
-};
+export const escapeRegex = (input: string): string =>
+  input.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");

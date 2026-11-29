@@ -1,4 +1,5 @@
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
+import { validateRequest } from "@nizar-repo/custom-router";
 import { protectRoute } from "@nizar-repo/route-protection";
 import * as patientsController from "controllers/patients";
 import { router } from "init";
@@ -9,44 +10,42 @@ const BASE_ROUTE = "/patients";
 router.get(
   `${BASE_ROUTE}/`,
   protectRoute(ACCESS_PRIVILEGE.READ_ALL, RESOURCE.PATIENTS),
-  ...patientsValidator.getPatientDataValidator,
-  patientsValidator.getPatientDataValidation,
+  patientsValidator.getPatientDataValidator,
   patientsController.getPatientData
 );
 router.get(
   `${BASE_ROUTE}/:id`,
   protectRoute(ACCESS_PRIVILEGE.READ, RESOURCE.PATIENTS),
   ...patientsValidator.getPatientDataByIdValidator,
-  patientsValidator.getPatientDataByIdValidation,
+  validateRequest,
   patientsController.getPatientDataById
 );
 router.post(
   `${BASE_ROUTE}/`,
   protectRoute(ACCESS_PRIVILEGE.WRITE, RESOURCE.PATIENTS),
   ...patientsValidator.addPatientDataValidator,
-  patientsValidator.addPatientDataValidation,
+  validateRequest,
   patientsController.addPatientData
 );
-
 router.post(
   `${BASE_ROUTE}/bulk`,
   protectRoute(ACCESS_PRIVILEGE.WRITE_ALL, RESOURCE.PATIENTS),
   ...patientsValidator.addPatientDataBulkValidator,
-  patientsValidator.addPatientDataBulkValidation,
+  validateRequest,
   patientsController.addPatientDataBulk
 );
 router.patch(
   `${BASE_ROUTE}/:id`,
   protectRoute(ACCESS_PRIVILEGE.WRITE, RESOURCE.PATIENTS),
   ...patientsValidator.updatePatientDataValidator,
-  patientsValidator.updatePatientDataValidation,
+  validateRequest,
   patientsController.updatePatientData
 );
 router.delete(
   `${BASE_ROUTE}/:id`,
   protectRoute(ACCESS_PRIVILEGE.DELETE, RESOURCE.PATIENTS),
   ...patientsValidator.deletePatientDataValidator,
-  patientsValidator.deletePatientDataValidation,
+  validateRequest,
   patientsController.deletePatientData
 );
 export default router;

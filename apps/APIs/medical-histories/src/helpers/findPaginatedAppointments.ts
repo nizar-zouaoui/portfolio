@@ -1,22 +1,23 @@
 import {
-  PaginationQuery,
-  SortDirection,
-} from "@nizar-repo/shared-types/PaginationTypes";
+  paginationStages,
+  sortStage,
+} from "@nizar-repo/shared-types/pagination";
+import { SortDirection } from "@nizar-repo/shared-types/PaginationTypes";
+import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { PipelineStage, Types } from "mongoose";
 
 const getAppointmentsPaginationPipeline = (
   medicalHistoryId: string,
-  query: PaginationQuery
+  query: ValidPaginationQuery
 ): PipelineStage[] => {
   const {
+    page,
+    limit,
     "sort-direction": sortDirection = SortDirection.desc,
     "sort-field": sortField = "date",
   } = query;
 
-  const page = isNaN(Number(query.page)) ? 1 : Number(query.page);
-  const limit = isNaN(Number(query.limit)) ? 10 : Number(query.limit);
-
-  const pipeline: PipelineStage[] = [
+  const pipeline = [
     {
       $match: {
         _id: new Types.ObjectId(medicalHistoryId),
@@ -107,36 +108,11 @@ const getAppointmentsPaginationPipeline = (
         populatedActs: 0,
       },
     },
-    {
-      $sort: {
-        [sortField]: sortDirection === SortDirection.asc ? 1 : -1,
-      },
-    },
-    {
-      $facet: {
-        items: [{ $skip: (page - 1) * limit }, { $limit: limit }],
-        totalCount: [{ $count: "count" }],
-      },
-    },
-    {
-      $project: {
-        items: 1,
-        totalCount: { $arrayElemAt: ["$totalCount.count", 0] },
-        totalPages: {
-          $ceil: {
-            $divide: [{ $arrayElemAt: ["$totalCount.count", 0] }, limit],
-          },
-        },
-        currentPage: { $literal: page },
-        hasNextPage: {
-          $gt: [{ $arrayElemAt: ["$totalCount.count", 0] }, page * limit],
-        },
-        hasPreviousPage: { $gt: [page, 1] },
-      },
-    },
+    sortStage(sortField, sortDirection),
+    ...paginationStages(page, limit),
   ];
 
-  return pipeline;
+  return pipeline as PipelineStage[];
 };
 
 export default getAppointmentsPaginationPipeline;

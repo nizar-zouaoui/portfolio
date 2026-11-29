@@ -1,24 +1,58 @@
+import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { handleDuplicateFieldsError } from "@nizar-repo/custom-router/errors";
+import { pick } from "@nizar-repo/custom-router/pick";
 import { MedicalHistoriesSDK } from "@nizar-repo/medical-histories-sdk";
 import { IPatient } from "@nizar-repo/patients-types";
-import { createFakeToken } from "@nizar-repo/route-protection";
+import { createServiceToken } from "@nizar-repo/route-protection";
 import ApiSDK from "@nizar-repo/server-sdk";
 import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
 import createHttpError from "http-errors";
 import Patients from "models/patients";
 
-const mainApi = new ApiSDK().setBearerToken(createFakeToken());
-const medicalHistorySDK = new MedicalHistoriesSDK(mainApi);
+import logger from "helpers/logger";
 
-export const getPatientData = async (query: PaginationQuery) => {
-  const patientData = await Patients.findPaginated(query);
-  return patientData;
+/** The fields a request may write on a patient. */
+export const WRITABLE_PATIENT_FIELDS = [
+  "fullName",
+  "birthDate",
+  "phoneNumber",
+  "email",
+] as const;
+
+/**
+ * The medical-histories SDK with a service token minted for this call: valid
+ * for 60 seconds and allowed only to create medical histories.
+ */
+const medicalHistoriesSDK = () =>
+  new MedicalHistoriesSDK(
+    new ApiSDK().setBearerToken(
+      createServiceToken("patients", [
+        {
+          accessPrivilege: ACCESS_PRIVILEGE.WRITE,
+          resource: RESOURCE.MEDICAL_HISTORIES,
+        },
+      ])
+    )
+  );
+
+/** Creates an empty medical history in the medical-histories service. */
+const createMedicalHistory = async (): Promise<string> => {
+  try {
+    const id = await medicalHistoriesSDK().addMedicalHistoryData({
+      body: { appointmentIds: [] },
+    });
+    return id.toString();
+  } catch (error) {
+    logger.error(error);
+    throw createHttpError(502, "Could not create the medical history");
+  }
 };
 
+export const getPatientData = async (query: PaginationQuery) =>
+  Patients.findPaginated(query);
+
 export const getPatientDataById = async (id: string) => {
-  const patientData = await Patients.findOne({
-    _id: id,
-  });
+  const patientData = await Patients.findById(id).lean();
   if (!patientData) {
     throw createHttpError(404, "Patient not found");
   }
@@ -26,15 +60,11 @@ export const getPatientDataById = async (id: string) => {
 };
 
 export const addPatientData = async (data: IPatient) => {
+  const medicalHistoryId = await createMedicalHistory();
   try {
-    const medicalHistoryId = await medicalHistorySDK.addMedicalHistoryData({
-      body: {
-        appointmentIds: [],
-      },
-    });
     await Patients.create({
-      ...data,
-      medicalHistoryId: medicalHistoryId.toString(),
+      ...pick(data, WRITABLE_PATIENT_FIELDS),
+      medicalHistoryId,
     });
   } catch (error) {
     throw handleDuplicateFieldsError(error);
@@ -45,15 +75,18 @@ export const updatePatientData = async (
   id: string,
   data: Partial<IPatient>
 ) => {
+  let patientData;
   try {
-    const patientData = await Patients.findOneAndUpdate({ _id: id }, data, {
-      returnDocument: "after",
-    });
-    if (!patientData) {
-      throw createHttpError(404, "Patient not found");
-    }
+    patientData = await Patients.findOneAndUpdate(
+      { _id: id },
+      { $set: pick(data, WRITABLE_PATIENT_FIELDS) },
+      { returnDocument: "after", runValidators: true }
+    );
   } catch (error) {
     throw handleDuplicateFieldsError(error);
+  }
+  if (!patientData) {
+    throw createHttpError(404, "Patient not found");
   }
 };
 
@@ -66,9 +99,17 @@ export const deletePatientData = async (id: string) => {
   }
 };
 
+/** Inserts the patients, each with a new medical history, like a single create. */
 export const addPatientDataBulk = async (data: IPatient[]) => {
+  const patients = [];
+  for (const patient of data) {
+    patients.push({
+      ...pick(patient, WRITABLE_PATIENT_FIELDS),
+      medicalHistoryId: await createMedicalHistory(),
+    });
+  }
   try {
-    await Patients.insertMany(data.map((d) => ({ ...d })));
+    await Patients.insertMany(patients);
   } catch (error) {
     throw handleDuplicateFieldsError(error);
   }

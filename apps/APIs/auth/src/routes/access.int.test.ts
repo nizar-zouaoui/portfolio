@@ -1,0 +1,85 @@
+/**
+ * Authentication and authorisation of every auth API route: 401 for each
+ * kind of bad token, and which default role passes protectRoute (any status
+ * but 401/403) or gets 403.
+ */
+import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
+import {
+  fakeObjectId,
+  invalidAuthorizationHeaders,
+  payloadForRole,
+} from "@nizar-repo/route-protection/testing";
+import { actAs, app, BASE, request, useTestDatabase } from "test/helpers";
+import { describe, expect, it } from "vitest";
+
+useTestDatabase();
+
+const { GOD, DOCTOR, USER } = DEFAULT_ROLES_NAMES;
+const EVERYONE = [GOD, DOCTOR, USER];
+const ADMIN = [GOD];
+
+type Method = "get" | "post" | "patch" | "delete";
+const id = fakeObjectId();
+
+// [method, path, roles allowed]
+const routes: [Method, string, string[]][] = [
+  ["get", "/auth/refresh-access-token", EVERYONE],
+  ["get", "/users/me", EVERYONE],
+  ["patch", "/users/me", EVERYONE],
+  ["get", "/users", ADMIN],
+  ["post", "/users", ADMIN],
+  ["get", `/users/${id}`, ADMIN],
+  ["patch", `/users/${id}`, ADMIN],
+  ["delete", `/users/${id}`, ADMIN],
+  ["get", "/roles", ADMIN],
+  ["post", "/roles", ADMIN],
+  ["post", "/roles/assign-role", ADMIN],
+  ["get", `/roles/${id}`, ADMIN],
+  ["patch", `/roles/${id}`, ADMIN],
+  ["delete", `/roles/${id}`, ADMIN],
+];
+
+const badHeaders = invalidAuthorizationHeaders(
+  payloadForRole({ name: GOD, accessResources: [] })
+);
+
+describe.each(routes)("%s %s", (method, path, allowed) => {
+  it.each(badHeaders)("answers 401 JSON to %s", async (_case, header) => {
+    let call = request(app)[method](`${BASE}${path}`);
+    if (header) call = call.set("Authorization", header);
+
+    const response = await call;
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      message: expect.any(String),
+      timestamp: expect.any(String),
+    });
+  });
+
+  it.each(EVERYONE)("lets %s through or answers 403", async (roleName) => {
+    const { auth } = await actAs(roleName);
+
+    const response = await request(app)
+      [method](`${BASE}${path}`)
+      .set("Authorization", auth)
+      .send({});
+
+    if (allowed.includes(roleName)) {
+      expect([401, 403]).not.toContain(response.status);
+    } else {
+      expect(response.status).toBe(403);
+    }
+  });
+});
+
+describe("public routes", () => {
+  it.each(["/auth/classic/login", "/auth/classic/sign-up"])(
+    "POST %s needs no token",
+    async (path) => {
+      const response = await request(app).post(`${BASE}${path}`).send({});
+
+      expect(response.status).toBe(422);
+    }
+  );
+});

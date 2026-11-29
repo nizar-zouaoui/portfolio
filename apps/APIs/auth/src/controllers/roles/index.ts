@@ -1,6 +1,9 @@
 import { RoleRouteTypes } from "@nizar-repo/auth-types";
+import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import { Request, Response } from "express";
 import * as rolesServices from "services/roles";
+
+type Locals = { token: TokenPayloadType };
 
 export const createRole = async (
   req: Request<
@@ -69,8 +72,9 @@ export const assignRole = async (
     RoleRouteTypes["/roles/assign-role"]["POST"]["body"],
     unknown
   >,
-  res: Response<RoleRouteTypes["/roles/:id"]["DELETE"]["response"]>
+  res: Response<RoleRouteTypes["/roles/assign-role"]["POST"]["response"], Locals>
 ) => {
-  await rolesServices.assignRole(req.body);
+  const { userId, role } = res.locals.token;
+  await rolesServices.assignRole(req.body, { userId, roleName: role.name });
   res.status(200).send("OK");
 };

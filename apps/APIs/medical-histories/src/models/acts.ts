@@ -3,10 +3,15 @@ import {
   ActsTypeStaticMethods,
   LeanActDocument,
 } from "@nizar-repo/medical-histories-types";
+import { emptyPage } from "@nizar-repo/shared-types/pagination";
 import {
   PaginatedResult,
   PaginationQuery,
 } from "@nizar-repo/shared-types/PaginationTypes";
+import {
+  DEFAULT_PAGINATION_LIMITS,
+  ValidPaginationQuery,
+} from "@nizar-repo/shared-types/validation";
 import { model, Schema } from "mongoose";
 
 import getPaginationPipeline from "helpers/findPaginatedActs";
@@ -35,21 +40,17 @@ const actsSchema = new Schema<LeanActDocument, ActModel>(
 
 const findPaginatedActs: ActsTypeStaticMethods["findPaginated"] =
   async function (this: ActModel, query: PaginationQuery) {
-    const page = query.page || 1;
+    const validQuery: ValidPaginationQuery = {
+      ...query,
+      page: query.page ?? DEFAULT_PAGINATION_LIMITS.DEFAULT_PAGE,
+      limit: query.limit ?? DEFAULT_PAGINATION_LIMITS.DEFAULT_LIMIT,
+    };
 
     const [paginatedResult] = await this.aggregate<
       PaginatedResult<LeanActDocument>
-    >(getPaginationPipeline(query));
+    >(getPaginationPipeline(validQuery));
 
-    return (
-      paginatedResult || {
-        data: [],
-        hasNextPage: false,
-        hasPreviousPage: false,
-        totalPages: 0,
-        currentPage: page,
-      }
-    );
+    return paginatedResult ?? emptyPage(validQuery.page);
   };
 actsSchema.static("findPaginated", findPaginatedActs);
 
