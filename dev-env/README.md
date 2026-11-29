@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Local infrastructure for the Dental Clinic application: Docker Compose runs the Nginx reverse proxy and MongoDB. The proxy fronts the locally running app processes with a single HTTPS entrypoint.
+Local infrastructure for the Dentini application: Docker Compose runs the Nginx reverse proxy and MongoDB. The proxy fronts the locally running app processes with a single HTTPS entrypoint.
 
 ## Tech Stack
 

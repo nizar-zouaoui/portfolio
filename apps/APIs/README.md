@@ -8,7 +8,7 @@ This folder contains the backend Express services for the monorepo. Each service
 
 ### Core Purpose
 
-This workspace holds the backend of the Dental Clinic application. It handles identity and permissions, stores patients, acts and appointments, and exposes the API actions that the frontends call.
+This workspace holds the backend of the Dentini application. It handles identity and permissions, stores patients, acts and appointments, and exposes the API actions that the frontends call.
 
 ### Key Features
 

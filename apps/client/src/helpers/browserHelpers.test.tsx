@@ -6,7 +6,7 @@ import {
 } from "Contexts/AuthContext/sessionHandlers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useAuthStatus } from "hooks/useAuthStatus";
+import { notifyAuthStatusChanged, useAuthStatus } from "hooks/useAuthStatus";
 import { getClientAuthStatus, hasValidClientSession } from "helpers/authStatus";
 import generateApiMessage from "helpers/generateApiMessage";
 
@@ -77,6 +77,25 @@ describe("useAuthStatus", () => {
       vi.advanceTimersByTime(5000);
     });
     expect(result.current).toBe(false);
+  });
+
+  it("re-reads the cookie at once when told the status changed", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useAuthStatus());
+    expect(result.current).toBe(false);
+    setCookie("authenticated");
+    act(() => {
+      notifyAuthStatusChanged();
+    });
+    expect(result.current).toBe(true);
+  });
+
+  it("stops listening when unmounted", () => {
+    const remove = vi.spyOn(window, "removeEventListener");
+    const { unmount } = renderHook(() => useAuthStatus());
+    unmount();
+    expect(remove).toHaveBeenCalledWith("auth-status-change", expect.any(Function));
+    remove.mockRestore();
   });
 
   it("stops polling when unmounted", () => {

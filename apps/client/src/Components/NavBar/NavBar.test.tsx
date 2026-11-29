@@ -33,6 +33,7 @@ const withAuth = (value: AuthValue, children: ReactNode) => (
 afterEach(() => {
   setStatusCookie(false);
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("Navbar on a public page (no AuthProvider)", () => {
@@ -53,6 +54,51 @@ describe("Navbar on a public page (no AuthProvider)", () => {
       "/dashboard"
     );
     expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
+  });
+
+  it("lets a signed-in visitor log out, and then offers Login again", async () => {
+    setStatusCookie(true);
+    const fetchMock = vi.fn(async () => {
+      // The session endpoint clears the cookies.
+      setStatusCookie(false);
+      return new Response(JSON.stringify({ success: true }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Navbar />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/session",
+      expect.objectContaining({ method: "DELETE" })
+    );
+    // At once, not at the next five-second check of the cookie.
+    expect(await screen.findByRole("link", { name: "Login" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Logout" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the signed-in controls when the logout request fails", async () => {
+    setStatusCookie(true);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      })
+    );
+    render(<Navbar />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Logout" })).toBeEnabled();
+    expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
+  });
+
+  it("offers no Logout to a visitor without a session", () => {
+    render(<Navbar />);
+    expect(screen.queryByRole("button", { name: "Logout" })).not.toBeInTheDocument();
   });
 
   it("notices a session that starts after the page loaded", () => {

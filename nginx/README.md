@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Reverse proxy and TLS termination configuration for the Dental Clinic application. It consolidates the frontends and APIs behind `https://localhost:3000`, applies H5BP performance/security includes, and forwards traffic to local app processes.
+Reverse proxy and TLS termination configuration for the Dentini application. It consolidates the frontends and APIs behind `https://localhost:3000`, applies H5BP performance/security includes, and forwards traffic to local app processes.
 
 ## Tech Stack
 

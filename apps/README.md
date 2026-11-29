@@ -2,7 +2,7 @@
 
 ## Description
 
-Application workspace for the Dental Clinic management application: the two frontends and the backend APIs.
+Application workspace for the Dentini management application: the two frontends and the backend APIs.
 
 ## Features & Capabilities
 

@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Authentication and authorization API for the Dental Clinic application. It owns classic sign-in/sign-up, role management, user management, refresh-access-token issuance, and startup seeding of the initial root account.
+Authentication and authorization API for the Dentini application. It owns classic sign-in/sign-up, role management, user management, refresh-access-token issuance, and startup seeding of the initial root account.
 
 ## Features & Capabilities
 

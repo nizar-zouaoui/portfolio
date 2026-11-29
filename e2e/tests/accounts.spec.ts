@@ -188,6 +188,29 @@ test.describe("sessions shared by both apps", () => {
     await expect(page).toHaveURL(/\/dashboard\/login$/);
   });
 
+  test("logging out of the client ends the session in the dashboard too", async ({
+    page,
+    doctor,
+  }) => {
+    await signInThroughClient(page, doctor.email, doctor.password);
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Logout" }).click();
+
+    // The navbar changes at once and the session cookie is gone.
+    await expect(page.getByRole("link", { name: "Login" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Logout" })).toHaveCount(0);
+    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("AUTH_SESSION");
+
+    // It stays signed out after a reload, and the dashboard asks to sign in.
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Login" })).toBeVisible();
+    await page.goto("/dashboard/patients");
+    await expect(page).toHaveURL(/\/dashboard\/login$/);
+  });
+
   test("signing in on the dashboard signs the client in", async ({ page, doctor }) => {
     await signInThroughDashboard(page, doctor.email, doctor.password);
     await expectClinicDashboard(page);

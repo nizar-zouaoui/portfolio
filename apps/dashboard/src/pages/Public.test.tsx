@@ -38,7 +38,7 @@ describe("Home", () => {
 describe("AboutUs", () => {
   it("describes the application", () => {
     renderWithProviders(<AboutUs />);
-    expect(screen.getByRole("heading", { name: "About Dental Clinic" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "About Dentini" })).toBeInTheDocument();
   });
 });
 
