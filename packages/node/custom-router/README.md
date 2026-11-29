@@ -35,7 +35,7 @@ No internal monorepo package dependencies.
 
 | Script        | Command                                                                              | What it does              |
 | ------------- | ------------------------------------------------------------------------------------ | ------------------------- |
-| `clean`       | `rimraf build`                                                                       | clears build artifacts    |
+| `clean`       | `node -e "fs.rmSync('build', …)"`                                                                       | clears build artifacts    |
 | `build`       | `pnpm run clean && pnpm run build:esm && pnpm run build:cjs && pnpm run build:types` | full multi-format build   |
 | `build:esm`   | `tsc -p tsconfig.esm.json`                                                           | emits ESM bundle          |
 | `build:cjs`   | `tsc -p tsconfig.cjs.json`                                                           | emits CommonJS bundle     |

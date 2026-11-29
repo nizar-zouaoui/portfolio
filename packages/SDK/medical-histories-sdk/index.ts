@@ -4,6 +4,7 @@ import {
   MedicalHistoryRouteTypes,
 } from "@nizar-repo/medical-histories-types";
 import ApiSDK from "@nizar-repo/server-sdk";
+import type { AxiosResponse } from "axios";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
 
 const isClientRequest = typeof window !== "undefined";
@@ -47,7 +48,11 @@ export class MedicalHistoriesSDK extends ServerSDK {
     return response.data;
   }
 
-  async addAct({ body }: { body: ActRouteTypes["/acts/"]["POST"]["body"] }) {
+  async addAct({
+    body,
+  }: {
+    body: ActRouteTypes["/acts/"]["POST"]["body"];
+  }): Promise<AxiosResponse<ActRouteTypes["/acts/"]["POST"]["response"]>> {
     return this.api.post<ActRouteTypes["/acts/"]["POST"]["response"]>(
       `${baseUrl}/acts`,
       body

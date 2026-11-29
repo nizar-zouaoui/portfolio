@@ -1,4 +1,4 @@
-import logger from "@edonec/logger";
+import logger from "helpers/logger";
 import { AuthMethods, IAuth, IUser } from "@nizar-repo/auth-types";
 import {
   DEFAULT_ROLES_NAMES,

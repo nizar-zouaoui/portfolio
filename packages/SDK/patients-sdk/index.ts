@@ -1,4 +1,5 @@
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
+import type { AxiosResponse } from "axios";
 import ApiSDK from "@nizar-repo/server-sdk";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
 
@@ -47,7 +48,9 @@ export class PatientsSDK extends ServerSDK {
     body,
   }: {
     body: PatientRouteTypes["/patients/"]["POST"]["body"];
-  }) {
+  }): Promise<
+    AxiosResponse<PatientRouteTypes["/patients/"]["POST"]["response"]>
+  > {
     return this.api.post<PatientRouteTypes["/patients/"]["POST"]["response"]>(
       `${baseUrl}/patients`,
       body

@@ -2,7 +2,9 @@
   "files": [],
   "extends": "@nizar-repo/typescript-config/react-library.json",
   "compilerOptions": {
-    "baseUrl": "./src",
+    "paths": {
+      "*": ["./src/*"]
+    },
     "sourceMap": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

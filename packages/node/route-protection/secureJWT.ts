@@ -6,6 +6,7 @@ import createError from "http-errors";
 import {
   JsonWebTokenError,
   sign,
+  SignOptions,
   TokenExpiredError,
   verify,
 } from "jsonwebtoken";
@@ -111,7 +112,9 @@ export const createSecureToken = (
   const config = validateJWTConfig();
 
   return sign(payload, config.secret, {
-    expiresIn: config.expiresIn,
+    // @types/jsonwebtoken 9.0.10 types expiresIn as a number or an ms-style
+    // literal; the runtime value is still a string such as "24h".
+    expiresIn: config.expiresIn as SignOptions["expiresIn"],
     issuer: config.issuer,
     audience: config.audience,
     algorithm: "HS256",

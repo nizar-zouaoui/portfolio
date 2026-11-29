@@ -3,14 +3,12 @@
   "private": true,
   "scripts": {
     "build": "turbo build",
-    "start": "dotenv -- turbo run start --parallel",
+    "start": "node --env-file-if-exists=.env node_modules/turbo/bin/turbo run start",
     "lint": "turbo lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "init:env": "node ./scripts/init_env.js"
   },
   "dependencies": {
-    "dotenv-cli": "7.2.1",
-    "rimraf": "5.0.7",
     "tailwindcss-radix": "3.0.5"
   },
   "devDependencies": {
@@ -18,10 +16,10 @@
     "@nizar-repo/typescript-config": "workspace:*",
     "autoprefixer": "10.4.19",
     "postcss": "8.4.39",
-    "prettier": "3.3.2",
+    "prettier": "3.10.1",
     "tailwindcss": "3.4.11",
     "terser": "^5.43.1",
-    "turbo": "2.0.6",
+    "turbo": "2.11.13",
     "@typescript-eslint/parser": "7.15.0",
     "eslint-plugin-only-warn": "1.1.0",
     "eslint-plugin-turbo": "2.0.6",
@@ -29,7 +27,7 @@
     "eslint-plugin-unused-imports": "2.0.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=24.15.0"
   },
   "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975",
   "version": "0.0.0"

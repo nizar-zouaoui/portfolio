@@ -156,7 +156,7 @@ const createUserWithAuth = async (
     newUser = await User.create({
       email: authData.email,
       username: authData.username,
-      roleId: userRole._id,
+      roleId: userRole._id.toString(),
     });
   } catch (error) {
     throw handleDuplicateFieldsError(error);

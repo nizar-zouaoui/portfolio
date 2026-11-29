@@ -111,7 +111,7 @@ Each API connects to its own MongoDB database through Mongoose (database names c
 Root scripts:
 
 - `pnpm build` -> `turbo build`
-- `pnpm start` -> `dotenv -- turbo run start --parallel`
+- `pnpm start` -> `node --env-file-if-exists=.env node_modules/turbo/bin/turbo run start` (Node loads the root `.env`, then Turbo starts every persistent `start` task)
 - `pnpm lint` -> `turbo lint`
 - `pnpm format` -> `prettier --write "**/*.{ts,tsx,md}"`
 - `pnpm run init:env` -> `node ./scripts/init_env.js` (creates missing `.env` files from the `.env.example` files)
@@ -160,7 +160,7 @@ scripts/                  # init_env.js: creates missing .env files
 
 ### Prerequisites
 
-- Node.js `>=18` (enforced in root `package.json`)
+- Node.js `>=24.15.0` (root `package.json` `engines`); `.nvmrc` selects Node 26, the version the repo is developed on
 - pnpm `12.23.0`. The root `packageManager` field pins this version together with its sha512 hash; when the installed pnpm is a different version, it downloads and runs the pinned one (pnpm's default `pmOnFail: download` behaviour). Install pnpm with `npm install -g pnpm@12.23.0` or the standalone installer from [pnpm.io/installation](https://pnpm.io/installation). Corepack 0.32 (bundled with Node 23) cannot launch pnpm 12, so `corepack enable` does not work for this repo with that Corepack version.
 - Docker + Docker Compose (for the Nginx gateway and MongoDB)
 
@@ -229,7 +229,6 @@ pnpm is configured to make it hard for a malicious npm package to reach this rep
 - **The lockfile is checked again on every install** against all of the rules above (`trustLockfile: false`).
 - **Internal packages never come from a registry.** Every `@nizar-repo/*` dependency uses `workspace:*`. No `@nizar-repo` package is published on npmjs.com, so anyone could publish one. `.npmrc` therefore points the scope at an address that never resolves, and an accidental registry lookup fails instead of downloading someone else's package.
 - **pnpm itself is pinned** by version and sha512 hash in the root `packageManager` field.
-- The `overrides` block at the end of `pnpm-workspace.yaml` is temporary. It pins a few transitive dependencies to the versions Yarn 1 resolved, so that the switch from Yarn changed no versions. Remove it when the dependencies are upgraded.
 
 ### Adding a dependency
 
@@ -257,8 +256,7 @@ pnpm is configured to make it hard for a malicious npm package to reach this rep
 
 - There are no automated tests yet.
 - The dev TLS certificate and its private keys in `nginx/cert` are committed for local development only and must never be used outside it.
-- The APIs run from TypeScript source with ts-node and have no production build.
-- Turbo 2.0.6 cannot read the two-document `pnpm-lock.yaml` that pnpm 12 writes and prints `Issues occurred when constructing package graph ... more than one document is not supported`. Builds, lint and start still run; lockfile-aware Turbo features (for example `turbo prune`) are unavailable until Turbo is upgraded.
+- The APIs run from TypeScript source with tsx (watch mode) and have no production build.
 
 ## Component Documentation Index
 

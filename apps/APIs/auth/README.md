@@ -65,7 +65,7 @@ This service is the access layer of the application. It decides who can sign in,
 
 | Script  | Command                | What it does                 |
 | ------- | ---------------------- | ---------------------------- |
-| `start` | `nodemon src/index.ts` | launches API with hot reload |
+| `start` | `tsx watch --env-file-if-exists=.env src/index.ts` | launches API with hot reload; Node loads the local `.env` |
 
 ## Routes (Base URL `/api/v1/auth`)
 

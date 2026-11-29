@@ -2,7 +2,7 @@
   "name": "@nizar-repo/server-sdk",
   "version": "0.0.1",
   "scripts": {
-    "clean": "rimraf build",
+    "clean": "node -e \"require('fs').rmSync('build',{recursive:true,force:true})\"",
     "lint": "tsc --noEmit",
     "build": "pnpm run clean && pnpm run build:esm && pnpm run build:cjs && pnpm run build:types",
     "build:esm": "tsc -p tsconfig.prod.json --module ES2022 --outDir build/esm",
@@ -10,12 +10,11 @@
     "build:types": "tsc --p tsconfig.types.prod.json -emitDeclarationOnly"
   },
   "dependencies": {
-    "axios": "1.4.0"
+    "axios": "1.21.1"
   },
   "devDependencies": {
     "@nizar-repo/typescript-config": "workspace:*",
-    "rimraf": "5.0.7",
-    "typescript": "5.5.3",
-    "@types/node": "22.10.2"
+    "typescript": "6.0.3",
+    "@types/node": "24.19.2"
   }
 }

@@ -62,7 +62,7 @@ This service records treatment activity over time. It links clinical procedures,
 
 | Script  | Command                                                | What it does                          |
 | ------- | ------------------------------------------------------ | ------------------------------------- |
-| `start` | `nodemon --exec ts-node -r dotenv/config src/index.ts` | starts API with TS runtime and dotenv |
+| `start` | `tsx watch --env-file-if-exists=.env src/index.ts` | starts API from TypeScript source with hot reload; Node loads the local `.env` |
 
 ## Routes (Base URL `/api/v1/medical-histories`)
 

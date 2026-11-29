@@ -79,4 +79,4 @@ Each service currently exposes:
 
 | Script  | Command                                                                  | Behavior                                           |
 | ------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
-| `start` | `nodemon --exec ts-node -r dotenv/config src/index.ts` (or auth variant) | starts service with auto-reload and dotenv loading |
+| `start` | `tsx watch --env-file-if-exists=.env src/index.ts` | starts service from TypeScript source with auto-reload; Node loads the local `.env` |

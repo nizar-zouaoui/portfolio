@@ -2,8 +2,5 @@
   "name": "@nizar-repo/typescript-config",
   "version": "0.0.0",
   "private": true,
-  "license": "MIT",
-  "dependencies": {
-    "tsconfig-paths": "3.15.0"
-  }
+  "license": "MIT"
 }

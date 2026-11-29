@@ -36,7 +36,7 @@ No internal monorepo runtime dependencies.
 
 | Script        | Command                                                                              | What it does        |
 | ------------- | ------------------------------------------------------------------------------------ | ------------------- |
-| `clean`       | `rimraf build`                                                                       | clears build output |
+| `clean`       | `node -e "fs.rmSync('build', …)"`                                                                       | clears build output |
 | `lint`        | `tsc --noEmit`                                                                       | type-check          |
 | `build`       | `pnpm run clean && pnpm run build:esm && pnpm run build:cjs && pnpm run build:types` | full build          |
 | `build:esm`   | `tsc -p tsconfig.prod.json --module ES2022 --outDir build/esm`                       | ESM build           |

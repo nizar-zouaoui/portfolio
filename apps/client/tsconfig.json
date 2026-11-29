@@ -1,7 +1,9 @@
 {
   "extends": "@nizar-repo/typescript-config/nextjs.json",
   "compilerOptions": {
-    "baseUrl": "./src",
+    "paths": {
+      "*": ["./src/*"]
+    },
     "plugins": [
       {
         "name": "next"

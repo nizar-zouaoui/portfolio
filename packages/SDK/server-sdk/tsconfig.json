@@ -3,7 +3,8 @@
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "build",
-    "sourceMap": false
+    "sourceMap": false,
+    "types": ["node"]
   },
   "include": ["."],
   "exclude": [

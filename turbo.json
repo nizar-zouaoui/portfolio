@@ -1,15 +1,11 @@
 {
-  "$schema": "https://turbo.build/schema.json",
+  "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": ["**/.env.*local"],
-  "globalEnv": [
-    "DATABASE_USER",
-    "DATABASE_PASSWORD",
-    "JWT_SECRET_KEY"
-  ],
+  "globalEnv": ["DATABASE_USER", "DATABASE_PASSWORD", "JWT_SECRET_KEY"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "outputs": [".next/**", "!.next/cache/**", "build/**", "dist/**"]
     },
     "lint": {
       "dependsOn": ["^lint"]

@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import axios, { AxiosError, AxiosInstance } from "axios";
 import https from "https";
 import StatusCodes from "./StatusCodes";
