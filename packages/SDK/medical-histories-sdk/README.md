@@ -37,7 +37,7 @@ Typed SDK for medical-histories API operations covering acts, medical histories,
 
 | Script        | Command                            | What it does              |
 | ------------- | ---------------------------------- | ------------------------- |
-| `clean`       | `rimraf build`                     | clears build output       |
+| `clean`       | `rimraf dist`                      | clears build output       |
 | `build`       | `yarn clean && yarn build:cjs`     | builds package (CJS path) |
 | `build:esm`   | `tsc -p tsconfig.esm.json`         | emits ESM output          |
 | `build:cjs`   | `tsc -p tsconfig.cjs.json`         | emits CJS output          |

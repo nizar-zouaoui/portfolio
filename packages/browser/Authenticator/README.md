@@ -2,19 +2,18 @@
 
 ## Title & Description
 
-Reusable React authentication form package exporting `LoginForm` and `SignUpForm` components. It centralizes auth UI validation logic and styling used by frontend applications.
+React login and sign-up form components (`LoginForm`, `SignUpForm`) for the clinic frontends.
 
 ## Capabilities & Exports
 
-- Exports `Login` and `SignUp` UI flows that encapsulate form state, validation, and submission orchestration for classic auth journeys.
-- Exports reusable form composition patterns that keep authentication UX consistent across multiple frontend applications.
-- Exports typed auth payload integration points aligned with internal auth contracts.
+- Exports `LoginForm` and `SignUpForm` (React Hook Form state and validation inside each form).
+- Re-exports the payload types from `types.ts` (`ClassicLoginBodyType`, `ClassicSignUpBodyType`), derived from `@nizar-repo/auth-types`.
 
 ## Tech Stack
 
 - React + TypeScript
 - React Hook Form
-- Internal UI components from `@nizar-repo/ui`
+- Form controls from `@nizar-repo/ui`
 
 ## Internal Dependencies
 
@@ -33,10 +32,9 @@ No runtime environment variables are referenced in this package.
 
 ## Available Scripts
 
-| Script               | Command                     | What it does                                        |
-| -------------------- | --------------------------- | --------------------------------------------------- |
-| `lint`               | `eslint . --max-warnings 0` | lints package source                                |
-| `generate:component` | `turbo gen react-component` | scaffolds a new React component via Turbo generator |
+| Script | Command                     | What it does         |
+| ------ | --------------------------- | -------------------- |
+| `lint` | `eslint . --max-warnings 0` | lints package source |
 
 ## Infrastructure & Deployment
 

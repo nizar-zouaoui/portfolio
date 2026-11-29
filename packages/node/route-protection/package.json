@@ -1,10 +1,11 @@
 {
   "name": "@nizar-repo/route-protection",
-  "description": "this is a temp project to test exports after build",
+  "description": "Express JWT authentication and role-based route protection middleware for the clinic APIs",
   "version": "1.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nizar-zouaoui/npm-publish"
+    "url": "https://github.com/nizar-zouaoui/portfolio",
+    "directory": "packages/node/route-protection"
   },
   "scripts": {
     "clean": "rimraf build",

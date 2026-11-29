@@ -41,7 +41,6 @@ const seedRole = async () => {
     return role;
   } catch (error) {
     if (!(error instanceof mongo.MongoServerError && error.code === 11000)) {
-      logger.info("============error=============");
       throw error;
     }
     return;

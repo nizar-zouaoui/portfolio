@@ -72,19 +72,6 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tsconfigPaths(),
-
-    // Bundle analyzer
-    ...(process.env.ANALYZE === "true"
-      ? [
-          {
-            name: "bundle-analyzer",
-            configResolved() {
-              // Add webpack bundle analyzer for Vite
-              console.log("Bundle analysis will be available after build");
-            },
-          },
-        ]
-      : []),
   ],
 
   server: {

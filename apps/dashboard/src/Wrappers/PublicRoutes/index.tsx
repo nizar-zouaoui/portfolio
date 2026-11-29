@@ -19,7 +19,7 @@ export default routes;
 export const homeLinks = [
   {
     main: true,
-    pageName: "Simple Deliver",
+    pageName: "Home",
     path: "/",
     icon: <Icons.Home />,
   },

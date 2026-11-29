@@ -37,34 +37,3 @@ export const generateSecureId = (): string => {
   const random = Math.random().toString(36).substring(2, 15);
   return `${timestamp}-${random}`;
 };
-
-/**
- * Enhanced timer management with automatic cleanup
- */
-export class TimerManager {
-  private timers = new Set<NodeJS.Timeout>();
-
-  setTimeout(callback: () => void, delay: number): NodeJS.Timeout {
-    const timer = setTimeout(() => {
-      this.timers.delete(timer);
-      callback();
-    }, delay);
-
-    this.timers.add(timer);
-    return timer;
-  }
-
-  clearTimeout(timer: NodeJS.Timeout): void {
-    clearTimeout(timer);
-    this.timers.delete(timer);
-  }
-
-  clearAll(): void {
-    this.timers.forEach((timer) => clearTimeout(timer));
-    this.timers.clear();
-  }
-
-  cleanup(): void {
-    this.clearAll();
-  }
-}

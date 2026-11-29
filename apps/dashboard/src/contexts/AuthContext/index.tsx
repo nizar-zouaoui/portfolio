@@ -1,7 +1,7 @@
 import { AuthMethods } from "@nizar-repo/auth-types";
 import { ClassicLoginBodyType, UserData } from "@nizar-repo/authenticator";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { Loader } from "@nizar-repo/ui";
+import { APP_NAME, Loader } from "@nizar-repo/ui";
 import generateApiMessage from "helpers/generateApiMessage";
 import hashPassword from "helpers/hashPassword";
 import {
@@ -54,7 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setIsAuthenticated(true);
           toast({
             type: "success",
-            message: "Welcome to simple deliver",
+            message: `Welcome to ${APP_NAME}`,
             timer: 2000,
           });
         } else {
@@ -62,7 +62,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setIsAuthenticated(false);
           toast({
             type: "warning",
-            message: "Join us to get the best experience",
+            message: "Please sign in to continue",
             timer: 2000,
           });
         }

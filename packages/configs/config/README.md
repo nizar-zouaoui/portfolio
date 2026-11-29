@@ -2,18 +2,17 @@
 
 ## Title & Description
 
-Shared design-system and Tailwind CSS configuration package. It centralizes design tokens (color, typography, spacing, component styles), global CSS utilities, and reusable Tailwind config for frontend apps/packages.
+Shared Tailwind CSS preset and global stylesheet for the clinic frontends.
 
 ## Capabilities & Exports
 
-- Exports shared Tailwind configuration consumed by frontend apps to enforce consistent spacing, palette, typography, and utility behavior.
-- Exports global CSS styles and design-token variables used by UI and browser packages.
-- Exports reusable theme primitives to keep branding and component presentation aligned across app surfaces.
+- `tailwind/tailwind.config.js`: Tailwind preset extended by the app-level configs.
+- `tailwind/styles/globals.css`: global styles and CSS variables.
+- `tailwind/fonts/`: bundled Inter font.
 
 ## Tech Stack
 
 - Tailwind CSS configuration
-- TypeScript design token definitions
 - CSS variable-driven theming
 
 ## Internal Dependencies

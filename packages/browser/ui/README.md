@@ -2,19 +2,17 @@
 
 ## Title & Description
 
-Primary shared UI component library for the monorepo. Exposes form controls, data table components, button/loader primitives, icon sets, and dark-mode provider/hooks consumed by both frontend applications and browser packages.
+Shared React UI library for the clinic frontends: form controls, data tables, button/loader, icons and a dark-mode provider/hook.
 
 ## Capabilities & Exports
 
-- Exports foundational UI primitives used across the product (buttons, loaders, table controls, form controls, and icons).
-- Exports theme/runtime UX helpers such as dark-mode provider/hooks that standardize visual behavior across host apps.
-- Exports composition-ready shared components that reduce duplicated presentation logic in app and package layers.
+- The entry point is `index.tsx`: `APP_NAME` / `APP_DESCRIPTION` (from `src/brand.ts`), `Button`, `ControlledDataTable`, `UncontrolledDataTable`, `Input`, `MultiSelect`, `RadioInput`, `Select`, `Loader`, `DarkModeProvider`, `DarkMode`, `useDarkMode` and the `IBasicForm` type.
+- Some modules are imported by deep path instead, for example `@nizar-repo/ui/src/components/Icons`.
 
 ## Tech Stack
 
 - React + TypeScript
 - Tailwind CSS token consumption
-- Internal component generator integration (`@turbo/gen`)
 
 ## Internal Dependencies
 
@@ -33,12 +31,11 @@ No direct runtime environment variables are referenced in package source.
 
 ## Available Scripts
 
-| Script               | Command                     | What it does                  |
-| -------------------- | --------------------------- | ----------------------------- |
-| `lint`               | `eslint . --max-warnings 0` | lints package sources         |
-| `generate:component` | `turbo gen react-component` | scaffolds new component files |
+| Script | Command                     | What it does          |
+| ------ | --------------------------- | --------------------- |
+| `lint` | `eslint . --max-warnings 0` | lints package sources |
 
 ## Infrastructure & Deployment
 
 - No Dockerfile/Nginx config.
-- Published/consumed as internal workspace package and transpiled by host apps (`transpilePackages` in Next app).
+- Internal workspace package consumed as TypeScript source; the Next app (`apps/client`) transpiles it through `transpilePackages`.

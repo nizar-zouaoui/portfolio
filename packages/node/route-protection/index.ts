@@ -32,13 +32,6 @@ export const protectRoute =
     }
   };
 
-// Legacy function - marked as deprecated
-/** @deprecated Use validateTokenSecure instead */
-export const validateToken = (authHeader: string | undefined) => {
-  console.warn("validateToken is deprecated. Use validateTokenSecure instead.");
-  return validateTokenSecure(authHeader);
-};
-
 const validateRole = (role: IRole, requiredAccessResource: IAccessResource) => {
   // Enhanced security: prevent wildcard abuse
   if (role.name === DEFAULT_ROLES_NAMES.GOD) {

@@ -1,10 +1,11 @@
 {
   "name": "@nizar-repo/custom-router",
-  "description": "this is a temp project to test exports after build",
+  "description": "Express routing helpers: typed middleware, try/catch wrapping and secure error handling for the clinic APIs",
   "version": "1.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nizar-zouaoui/npm-publish"
+    "url": "https://github.com/nizar-zouaoui/portfolio",
+    "directory": "packages/node/custom-router"
   },
   "scripts": {
     "clean": "rimraf build",

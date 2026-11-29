@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Holds Docker build definitions used by the local environment. Current primary artifact is the proxy-balancer image that packages repository Nginx configuration.
+Docker build definitions used by the local environment. The only artifact is the proxy-balancer image, which packages the repository Nginx configuration.
 
 ## Tech Stack
 

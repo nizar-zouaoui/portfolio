@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Medical histories domain API service managing acts catalog, medical history records, and appointment lifecycle operations.
+Dental clinic API for the acts (treatments) catalog, per-patient medical histories and appointments.
 
 ## Features & Capabilities
 
@@ -36,7 +36,7 @@ This service records treatment activity over time. It links clinical procedures,
 - MongoDB + Mongoose
 - `@nizar-repo/custom-router`
 - `@nizar-repo/route-protection`
-- `express-validator`, `cors`, `http-errors`, `libphonenumber-js`
+- `express-validator`, `cors`, `http-errors`
 
 ## Internal Dependencies
 

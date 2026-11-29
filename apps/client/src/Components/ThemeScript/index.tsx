@@ -1,21 +1,8 @@
-"use client";
-import { ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
-import { DarkModeProvider } from "@nizar-repo/ui";
-import Navbar from "Components/NavBar";
-import { AuthProvider } from "Contexts/AuthContext";
 import Script from "next/script";
-import { QueryClient, QueryClientProvider } from "react-query";
 
-const queryClient = new QueryClient();
-
-export default function Wrapper({
-  children,
-}: {
-  children: React.ReactNode;
-}): JSX.Element {
+export default function ThemeScript(): JSX.Element {
   return (
-    <>
-      <Script id="theme-init" strategy="beforeInteractive">{`(function () {
+    <Script id="theme-init" strategy="beforeInteractive">{`(function () {
   function changeTheme(newTheme) {
     window.__theme = newTheme;
     if (newTheme === "light") {
@@ -63,16 +50,5 @@ export default function Wrapper({
   }
 })();
       `}</Script>
-      <QueryClientProvider client={queryClient}>
-        <DarkModeProvider>
-          <ToastProvider>
-            <AuthProvider>
-              <Navbar />
-              {children}
-            </AuthProvider>
-          </ToastProvider>
-        </DarkModeProvider>
-      </QueryClientProvider>
-    </>
   );
 }

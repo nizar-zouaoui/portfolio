@@ -2,13 +2,13 @@
 
 ## Title & Description
 
-Reverse proxy and TLS termination configuration for the monorepo. It consolidates frontend and API services behind `https://localhost:3000`, applies H5BP performance/security includes, and forwards traffic to local app processes.
+Reverse proxy and TLS termination configuration for the Dental Clinic application. It consolidates the frontends and APIs behind `https://localhost:3000`, applies H5BP performance/security includes, and forwards traffic to local app processes.
 
 ## Tech Stack
 
 - Nginx
 - H5BP modular include configs
-- Self-signed local TLS certificate chain
+- Self-signed local TLS certificate chain (committed for local development only; never use it outside local development)
 
 ## Internal Dependencies
 

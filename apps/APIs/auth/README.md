@@ -2,13 +2,13 @@
 
 ## Title & Description
 
-Authentication and authorization API service. This service owns classic sign-in/sign-up, role management, user management, refresh-access-token issuance, and startup seeding of initial root credentials.
+Authentication and authorization API for the Dental Clinic application. It owns classic sign-in/sign-up, role management, user management, refresh-access-token issuance, and startup seeding of the initial root account.
 
 ## Features & Capabilities
 
 ### Core Purpose
 
-This service is the trust and access layer for the platform. It decides who can enter, what they can do, and how identity is represented consistently across the full product ecosystem.
+This service is the access layer of the application. It decides who can sign in, what each role can do, and how identity is represented across the APIs.
 
 ### Key Features
 

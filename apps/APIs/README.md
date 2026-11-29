@@ -8,7 +8,7 @@ This folder contains the backend Express services for the monorepo. Each service
 
 ### Core Purpose
 
-This workspace provides the product’s business engine. It handles identity and permissions, stores core operational records, and exposes the API actions that frontend users trigger when they create accounts, manage patients, and process medical workflows.
+This workspace holds the backend of the Dental Clinic application. It handles identity and permissions, stores patients, acts and appointments, and exposes the API actions that the frontends call.
 
 ### Key Features
 
@@ -16,7 +16,6 @@ This workspace provides the product’s business engine. It handles identity and
 - Role- and privilege-aware access control: protected routes require JWT-backed authorization and resource-specific permissions.
 - Data ownership by domain: each service persists to its own MongoDB database, enabling independent scaling and safer schema evolution.
 - Typed integration model: internal SDK and type packages align request/response contracts between frontend and backend.
-- Operational extensibility: `test-api` provides a lightweight sandbox route set for validating middleware, validators, and CRUD behavior outside core domains.
 
 ### User Flows / Primary Endpoints
 
@@ -34,7 +33,6 @@ This workspace provides the product’s business engine. It handles identity and
 - [auth/README.md](auth/README.md): authentication, user, and role management (`/api/v1/auth`).
 - [patients/README.md](patients/README.md): patient CRUD and bulk import-style operations (`/api/v1/patients`).
 - [medical-histories/README.md](medical-histories/README.md): acts, medical histories, and appointments (`/api/v1/medical-histories`).
-- [test-api/README.md](test-api/README.md): small validation/CRUD test surface (`/api/v1/test-api`).
 
 ## Infrastructure & Routing
 
@@ -42,7 +40,7 @@ This workspace provides the product’s business engine. It handles identity and
   - `/api/v1/auth` -> `http://host.docker.internal:4001`
   - `/api/v1/patients` -> `http://host.docker.internal:4005`
   - `/api/v1/medical-histories` -> `http://host.docker.internal:4006`
-- All APIs use `@nizar-repo/custom-router` and (except `test-api`) use `@nizar-repo/route-protection` JWT-based authorization.
+- All APIs use `@nizar-repo/custom-router` and `@nizar-repo/route-protection` JWT-based authorization.
 
 Related package docs:
 
@@ -66,7 +64,7 @@ Common API variables are inherited from repository root `.env` and service `.env
 | `DATABASE_USER`     | all APIs                | MongoDB auth username passed to Mongoose connect options | `root`                                                      |
 | `DATABASE_PASSWORD` | all APIs                | MongoDB auth password passed to Mongoose connect options | `password`                                                  |
 | `DATABASE_URI`      | each API                | MongoDB connection string for that service DB            | `mongodb://127.0.0.1:27017/portfolio-auth?authSource=admin` |
-| `PORT`              | each API                | HTTP listen port                                         | `4001`, `4005`, `4006`, `4000`                              |
+| `PORT`              | each API                | HTTP listen port                                         | `4001` (auth), `4005` (patients), `4006` (medical-histories)                              |
 | `JWT_SECRET_KEY`    | auth + route-protection | signing/verifying JWTs (required, >= 32 chars)           | long secret string                                          |
 | `JWT_EXPIRES_IN`    | route-protection        | token expiry override                                    | `24h`                                                       |
 | `JWT_ISSUER`        | route-protection        | token issuer claim                                       | `medical-app`                                               |

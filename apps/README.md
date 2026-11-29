@@ -2,26 +2,26 @@
 
 ## Description
 
-Application workspace containing deployable frontend and backend services.
+Application workspace for the Dental Clinic management application: the two frontends and the backend APIs.
 
 ## Features & Capabilities
 
 ### Core Purpose
 
-This workspace delivers the full user-facing product surface: public-facing experience for discovery and onboarding, authenticated operations interfaces for day-to-day work, and business APIs that execute identity, patient, and clinical workflow logic.
+This workspace holds everything clinic staff interact with: a public site with the login flow, the authenticated staff workspace, and the APIs that handle identity, patients, acts and appointments.
 
 ### Key Features
 
-- Unified product delivery: frontends and APIs are versioned and shipped together so business flows (login, records management, appointment handling) remain consistent across releases.
-- Split audience experience: one app focuses on public marketing and account entry, while another app focuses on authenticated operational workflows.
+- One repository for frontends and APIs, so login, patient records and appointment handling change together.
+- Split experience: one app is the public site with account entry, the other is the authenticated staff workspace.
 - Domain-focused backend architecture: APIs are separated by business capability (auth, patients, medical histories) to keep ownership clear and changes safer.
 - Shared security model: both frontend apps consume the same token/session flow, and backend services enforce privilege-based route protection.
 - End-to-end workflow composition: creating and updating records in UI is mapped to typed API contracts and SDK calls that represent real business actions.
 
 ### User Flows / Primary Endpoints
 
-- Public & onboarding flow: users land on `/` and `/about-us`, then move to `/login` or `/sign-up`.
-- Authenticated operations flow: signed-in users navigate `/dashboard` to manage patients, acts, and appointments.
+- Public flow: visitors land on the public site served at `/` and move to the login page.
+- Staff flow: signed-in users open `/dashboard` to manage patients, acts and appointments.
 - Core backend entrypoints:
   - `/api/v1/auth` for authentication, user, and role workflows.
   - `/api/v1/patients` for patient lifecycle operations.
@@ -29,9 +29,9 @@ This workspace delivers the full user-facing product surface: public-facing expe
 
 ## Components
 
-- [APIs/README.md](APIs/README.md): Express microservices (`auth`, `patients`, `medical-histories`, `test-api`)
-- [client/README.md](client/README.md): Next.js app
-- [dashboard/README.md](dashboard/README.md): Vite React app
+- [APIs/README.md](APIs/README.md): Express microservices (`auth`, `patients`, `medical-histories`)
+- [client/README.md](client/README.md): Next.js public site, login and `/api/session`
+- [dashboard/README.md](dashboard/README.md): Vite React staff workspace served at `/dashboard`
 
 ## Documentation Links
 

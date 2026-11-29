@@ -6,20 +6,11 @@
     "start": "dotenv -- turbo run start --parallel",
     "lint": "turbo lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "build:package": "node ./scripts/build_package.js",
-    "pre-build:package": "node ./scripts/lib/prebuild.js",
-    "publish-package": "node ./scripts/publish.js",
-    "sync:workflows": "node ./scripts/sync_workflows.js",
-    "post-publish": "node ./scripts/lib/post_publish.js",
-    "bump:version": "node ./scripts/lib/bumpVersion.js",
-    "set:auth": "node ./scripts/lib/create_auth_file.js",
-    "init:env": "node ./scripts/init_env.js",
-    "get:version": "node scripts/lib/getPackageVersion.js"
+    "init:env": "node ./scripts/init_env.js"
   },
   "dependencies": {
     "dotenv-cli": "7.2.1",
     "rimraf": "5.0.7",
-    "tailwindcss": "3.4.11",
     "tailwindcss-radix": "3.0.5"
   },
   "devDependencies": {
@@ -44,7 +35,6 @@
     "packages/node/api-types/*",
     "packages/SDK/*",
     "packages/browser/*",
-    "packages/browser/forms/*",
     "packages/*"
   ],
   "version": "0.0.0"

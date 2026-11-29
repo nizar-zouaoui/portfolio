@@ -1,10 +1,10 @@
 import Login from "Components/Auth/Login";
+import { APP_NAME } from "@nizar-repo/ui/src/brand";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sign In - Simple Deliver",
-  description:
-    "Sign in to your Simple Deliver account to access your marketing dashboard and manage your campaigns.",
+  title: `Sign In - ${APP_NAME}`,
+  description: `Sign in to ${APP_NAME} to manage patients, acts and appointments.`,
 };
 
 const LoginPage = () => {
@@ -14,10 +14,10 @@ const LoginPage = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Simple Deliver
+            {APP_NAME}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Access your marketing dashboard
+            Sign in to access your clinic dashboard
           </p>
         </div>
 

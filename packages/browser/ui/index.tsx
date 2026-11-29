@@ -1,3 +1,4 @@
+export { APP_DESCRIPTION, APP_NAME } from "./src/brand";
 export { default as Button } from "./src/components/Button";
 export { default as ControlledDataTable } from "./src/components/DataTable/ControlledDataTable";
 export { default as UncontrolledDataTable } from "./src/components/DataTable/UncontrolledDataTable";
