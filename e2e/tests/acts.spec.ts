@@ -1,0 +1,135 @@
+/**
+ * Acts (the catalog of procedures): list, create with validation, search
+ * with special characters, edit, delete, and the API's duplicate-name error.
+ */
+import { uniqueWord } from "./support/data";
+import { expect, test } from "./support/fixtures";
+import { answerNextConfirm, rowWith, searchList, tableRows, toast } from "./support/ui";
+
+test.beforeEach(async ({ signIn, doctor }) => {
+  await signIn(doctor.token);
+});
+
+const openActs = async (page: import("@playwright/test").Page) => {
+  await page.goto("/dashboard/acts");
+  await expect(page.getByRole("heading", { name: "Medical Acts" })).toBeVisible();
+};
+
+const DESCRIPTION = "A composite filling of one tooth, shade matched.";
+
+test("creating an act checks the fields and adds it to the catalog", async ({ page, admin }) => {
+  const name = `Filling ${uniqueWord()}`;
+  await openActs(page);
+  await page.getByRole("link", { name: "Add New Act" }).click();
+
+  await test.step("required fields", async () => {
+    await page.getByRole("button", { name: "Create Act" }).click();
+    await expect(page.getByText("Procedure name is required")).toBeVisible();
+    await expect(page.getByText("Description is required")).toBeVisible();
+    await expect(page.getByText("Price is required")).toBeVisible();
+  });
+
+  await test.step("description length and price", async () => {
+    await page.getByRole("textbox", { name: "Procedure Name" }).fill(name);
+    await page.getByRole("textbox", { name: "Procedure Description" }).fill("Too short");
+    await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("-5");
+    await page.getByRole("button", { name: "Create Act" }).click();
+    await expect(page.getByText("Description must be at least 20 characters")).toBeVisible();
+    await expect(page.getByText("Price cannot be negative")).toBeVisible();
+  });
+
+  await test.step("a valid act is saved", async () => {
+    await page.getByRole("textbox", { name: "Procedure Description" }).fill(DESCRIPTION);
+    await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("120.50");
+    await page.getByRole("button", { name: "Create Act" }).click();
+    await expect(toast(page, "Successfully added the act")).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/acts\?/);
+  });
+
+  await searchList(page, name);
+  const row = rowWith(page, name);
+  await expect(row).toContainText("$120.50");
+  await expect(row).toContainText(DESCRIPTION);
+  expect(await admin.findAct(name)).toMatchObject({ price: 120.5, description: DESCRIPTION });
+});
+
+test("search finds a name with an ampersand and shows it as typed", async ({ page, admin }) => {
+  const word = uniqueWord();
+  const name = `Scaling & Polishing (${word})`;
+  await admin.createAct({ name, description: DESCRIPTION, price: 80 });
+  await admin.createAct({ name: `Scaling ${word} only`, description: DESCRIPTION, price: 60 });
+
+  await openActs(page);
+  await searchList(page, `& Polishing (${word}`);
+  await expect(tableRows(page)).toHaveCount(1);
+  await expect(tableRows(page).first().getByRole("cell").first()).toContainText(name);
+  expect(await page.getByRole("table").innerText()).not.toContain("&amp;");
+});
+
+test("editing an act shows the stored values and saves the changes", async ({ page, admin }) => {
+  const word = uniqueWord();
+  const act = await admin.createAct({ name: `Crown ${word}`, description: DESCRIPTION, price: 300 });
+
+  await openActs(page);
+  await searchList(page, word);
+  await rowWith(page, act.name).getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByRole("textbox", { name: "Procedure Name" })).toHaveValue(act.name);
+  await expect(page.getByRole("textbox", { name: "Procedure Description" })).toHaveValue(DESCRIPTION);
+  await expect(page.getByRole("spinbutton", { name: "Procedure Cost" })).toHaveValue("300");
+
+  const newDescription = "A ceramic crown, two visits, temporary crown included.";
+  await page.getByRole("textbox", { name: "Procedure Description" }).fill(newDescription);
+  await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("350");
+  await page.getByRole("button", { name: "Update Act" }).click();
+  await expect(toast(page, "Successfully updated the act")).toBeVisible();
+
+  await openActs(page);
+  await searchList(page, word);
+  const row = rowWith(page, act.name);
+  await expect(row).toContainText("$350.00");
+  await expect(row).toContainText(newDescription);
+  expect(await admin.findAct(act.name)).toMatchObject({ _id: act._id, price: 350, description: newDescription });
+});
+
+test("deleting an act asks first and can be cancelled", async ({ page, admin }) => {
+  const word = uniqueWord();
+  const act = await admin.createAct({ name: `Extraction ${word}`, description: DESCRIPTION, price: 90 });
+
+  await openActs(page);
+  await searchList(page, word);
+  const row = rowWith(page, act.name);
+
+  const dismissed = answerNextConfirm(page, false);
+  await row.getByRole("button", { name: "Delete" }).click();
+  expect(await dismissed).toBe(`Delete act "${act.name}"? This cannot be undone.`);
+  await expect(row).toBeVisible();
+
+  const accepted = answerNextConfirm(page, true);
+  await row.getByRole("button", { name: "Delete" }).click();
+  await accepted;
+  await expect(toast(page, "Successfully deleted the act")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  expect((await admin.get(`/medical-histories/acts/${act._id}`)).status()).toBe(404);
+});
+
+test("a duplicate act name shows the API's error in a toast", async ({ page, admin, consoleErrors }) => {
+  consoleErrors.allow(/status of 400/);
+  const name = `Whitening ${uniqueWord()}`;
+  await admin.createAct({ name, description: DESCRIPTION, price: 200 });
+
+  await page.goto("/dashboard/acts/add");
+  await page.getByRole("textbox", { name: "Procedure Name" }).fill(name);
+  await page.getByRole("textbox", { name: "Procedure Description" }).fill(DESCRIPTION);
+  await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("10");
+  const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/acts"));
+  await page.getByRole("button", { name: "Create Act" }).click();
+  const body = (await (await response).json()) as { message: string; fields: { path: string; msg: string }[] };
+  expect((await response).status()).toBe(400);
+
+  // The toast shows the server's own message and the field it names.
+  const error = toast(page, body.message);
+  await expect(error).toBeVisible();
+  await expect(error).toContainText(body.fields[0].msg);
+  await expect(page).toHaveURL(/\/acts\/add$/);
+  expect((await admin.findActs(name)).items).toHaveLength(1);
+});

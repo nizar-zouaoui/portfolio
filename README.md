@@ -123,6 +123,7 @@ Root scripts:
 - `pnpm typecheck` -> `turbo typecheck`
 - `pnpm test` -> `turbo test` (unit and integration tests, see [Testing](#testing)); `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
 - `pnpm test:db:up` / `pnpm test:db:down` -> start / delete the disposable test database
+- `pnpm test:e2e` -> end-to-end tests (`playwright test` in `e2e/`, not run through Turbo; see [End-to-end tests](#end-to-end-tests))
 - `pnpm format` -> `prettier --write "**/*.{ts,tsx,md}"`
 - `pnpm run init:env` -> `node ./scripts/init_env.js` (creates missing `.env` files from the `.env.example` files)
 
@@ -160,7 +161,9 @@ packages/
   eslint-config/        # shared ESLint 10 flat-config presets
   typescript-config/    # shared tsconfig presets
 
-dev-env/                  # docker-compose for nginx + mongo
+e2e/                      # Playwright end-to-end tests on the full stack
+.github/workflows/ci.yml  # CI: checks, unit/integration and end-to-end tests
+dev-env/                  # docker-compose for nginx + mongo; docker-compose.test.yml: test database and gateway
 dockerfiles/              # proxy container Dockerfile
 nginx/                    # reverse proxy, TLS, and h5bp includes
 scripts/                  # init_env.js: creates missing .env files
@@ -290,6 +293,18 @@ Other commands: `pnpm test:unit` (no database needed), `pnpm test:int`, `pnpm te
 `dev-env/docker-compose.test.yml` defines one MongoDB 7 container (`dental-clinic-test-database`, compose project `dental-clinic-test`) on port **27018**, with its data on `tmpfs`: nothing is written to disk, and `pnpm test:db:down` deletes it. It is disposable and fully separate from the development database (container `dev-env-database-1`, port 27017), which the tests never touch. Its root user and password are test-only values committed in the compose file. Never run `make compose-dev` or any compose command on `dev-env/docker-compose.yml` for tests: that file recreates the development database and wipes its data.
 
 Each integration test file gets its own uniquely named database on that server (`connectTestDatabase`), so files run in parallel, and drops it afterwards (`dropTestDatabase`). When the server is down the test fails within two seconds with `test database not reachable on 127.0.0.1:27018; run pnpm test:db:up`. See [packages/node/test-utils/README.md](packages/node/test-utils/README.md).
+
+### End-to-end tests
+
+```bash
+pnpm test:e2e
+```
+
+Playwright drives a real browser (the installed Microsoft Edge on Windows, Playwright's Chromium in CI) through the Nginx gateway against the whole stack. The command needs only Docker: it starts the test database and a test gateway when they are missing, starts the five apps on their usual ports with a test-only configuration and their own databases (`e2e_<runId>_*` on port 27018), proves that the apps use them before any test runs, and afterwards stops everything it started and drops those databases. It refuses to run while your own `pnpm start` holds the ports, and it never touches the development containers or the database on 27017. Details, options and the list of tests: [e2e/README.md](e2e/README.md).
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`: one job type-checks, lints, builds, runs `pnpm test` on the test database and runs `pnpm audit --audit-level high`; a second job starts the test database and gateway, installs Playwright's Chromium and runs `pnpm test:e2e`, uploading the report, traces and logs when it fails.
 
 ## Known limitations
 

@@ -41,3 +41,23 @@ services:
       timeout: 5s
       retries: 30
       start_period: 5s
+
+  # Gateway for the end-to-end tests, the same Nginx image and config as the
+  # development gateway (dev-env-web-1), under this project and its own
+  # container and image names. It sits behind the "gateway" profile, so
+  # `pnpm test:db:up` does not start it; the e2e set-up starts it, on port
+  # 3000 when that is free (CI), else on E2E_GATEWAY_PORT (see e2e/README.md).
+  gateway:
+    profiles: ["gateway"]
+    build:
+      context: ..
+      dockerfile: ./dockerfiles/dockerfile.proxy-balancer
+    # Not "nginx": the development compose file tags its build with that name.
+    image: dental-clinic-test-gateway:local
+    container_name: dental-clinic-test-gateway
+    ports:
+      - "127.0.0.1:${E2E_GATEWAY_PORT:-3000}:443"
+    # Docker Desktop resolves host.docker.internal by itself; on Linux this
+    # maps it to the host, where the apps under test listen.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

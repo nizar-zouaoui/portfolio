@@ -1,0 +1,99 @@
+/**
+ * Small page helpers: what a user does, by role, label and visible text
+ * (names as documented in results/P9.md).
+ */
+import { expect, Locator, Page } from "@playwright/test";
+
+import { Account } from "./data";
+
+// ---------------------------------------------------------------- forms ----
+
+export const passwordField = (page: Page) =>
+  page.getByRole("textbox", { name: "Password", exact: true });
+
+export const fillLoginForm = async (page: Page, email: string, password: string) => {
+  await page.getByRole("textbox", { name: "Email Address" }).fill(email);
+  await passwordField(page).fill(password);
+};
+
+/** Client sign-up page. Ends on the client home page, signed in. */
+export const signUpThroughClient = async (page: Page, account: Account) => {
+  await page.goto("/sign-up");
+  await page.getByRole("textbox", { name: "Username" }).fill(account.username);
+  await page.getByRole("textbox", { name: "Email Address" }).fill(account.email);
+  await passwordField(page).fill(account.password);
+  await page.getByRole("textbox", { name: "Confirm Password" }).fill(account.password);
+  await page.getByRole("button", { name: "Create Account" }).click();
+};
+
+/** Client login page. */
+export const signInThroughClient = async (page: Page, email: string, password: string) => {
+  await page.goto("/login");
+  await fillLoginForm(page, email, password);
+  await page.getByRole("button", { name: "Sign In" }).click();
+};
+
+/** Dashboard login page. */
+export const signInThroughDashboard = async (page: Page, email: string, password: string) => {
+  await page.goto("/dashboard/login");
+  await fillLoginForm(page, email, password);
+  await page.getByRole("button", { name: "Sign In" }).click();
+};
+
+// ----------------------------------------------------------- navigation ----
+
+/** The dashboard of an account with clinic access is showing. */
+export const expectClinicDashboard = async (page: Page) => {
+  // The sidebar (and the home page) link to both clinic sections.
+  await expect(page.getByRole("link", { name: "Patients", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Acts", exact: true }).first()).toBeVisible();
+};
+
+export const openUserMenu = async (page: Page, username: string) => {
+  const label = username.length > 8 ? `${username.slice(0, 3)}...` : username;
+  await page.getByRole("button", { name: label, exact: true }).click();
+};
+
+export const logoutFromDashboard = async (page: Page, username: string) => {
+  await openUserMenu(page, username);
+  await page.getByRole("button", { name: "Logout" }).click();
+};
+
+// ---------------------------------------------------------------- lists ----
+
+export const searchList = async (page: Page, keyword: string) => {
+  const responded = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).searchParams.get("keyword") === keyword
+  );
+  await page.getByRole("searchbox", { name: "Search input" }).fill(keyword);
+  await responded;
+};
+
+/** Body rows of the list's table. */
+export const tableRows = (page: Page) => page.getByRole("table").getByRole("rowgroup").nth(1).getByRole("row");
+
+export const rowWith = (page: Page, text: string) =>
+  page.getByRole("row").filter({ hasText: text });
+
+/** The first cell's text of every body row (name, act or date column). */
+export const firstColumn = async (page: Page) => {
+  const rows = tableRows(page);
+  const texts: string[] = [];
+  for (const row of await rows.all()) texts.push((await row.getByRole("cell").first().innerText()).trim());
+  return texts;
+};
+
+/** Accepts or dismisses the next native confirm dialog and returns its message. */
+export const answerNextConfirm = (page: Page, accept: boolean) =>
+  new Promise<string>((resolve) => {
+    page.once("dialog", async (dialog) => {
+      resolve(dialog.message());
+      if (accept) await dialog.accept();
+      else await dialog.dismiss();
+    });
+  });
+
+export const toast = (page: Page, text: string | RegExp): Locator =>
+  page.getByRole("alert").or(page.getByRole("status")).filter({ hasText: text });
