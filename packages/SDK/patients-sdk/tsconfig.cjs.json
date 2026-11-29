@@ -18,8 +18,9 @@
     "**/__mocks__",
     "*.config.js",
     "*.config.ts",
+    "*.config.mts",
     ".env",
-    "src/**/*.test.ts",
+    "**/*.test.ts",
     "scripts"
   ]
 }

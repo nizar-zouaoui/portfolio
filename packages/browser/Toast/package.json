@@ -4,7 +4,10 @@
   "private": true,
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@nizar-repo/eslint-config": "workspace:*",
@@ -14,7 +17,17 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.15.0",
     "react": "19.3.1",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "@nizar-repo/vitest-config": "workspace:*",
+    "jsdom": "31.0.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/dom": "10.4.2",
+    "react-dom": "19.3.1",
+    "vite": "8.3.8"
   },
   "peerDependencies": {
     "react": "^19.0.0"

@@ -13,6 +13,21 @@
     "typecheck": {
       "dependsOn": ["^typecheck"]
     },
+    "test": {
+      "cache": false,
+      "env": ["CI"]
+    },
+    "test:unit": {
+      "env": ["CI"]
+    },
+    "test:int": {
+      "cache": false,
+      "env": ["CI"]
+    },
+    "test:coverage": {
+      "cache": false,
+      "outputs": ["coverage/**"]
+    },
     "start": {
       "inputs": ["$TURBO_DEFAULT$", ".env"],
       "env": [
