@@ -1,6 +1,9 @@
-import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+"use client";
+
+import { ToastContext } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
 import { DarkMode } from "@nizar-repo/ui";
+import { useContext } from "react";
 import HomeIcon from "./HomeIcon";
 import Links, { LinkProp } from "./Links";
 import UserIcon from "./UserIcon";
@@ -17,7 +20,8 @@ const LINKS: LinkProp[] = [
 ];
 
 export default function Navbar() {
-  const { toasts } = useToastContext();
+  const toastContext = useContext(ToastContext);
+  const toasts = toastContext?.toasts ?? [];
   return (
     <>
       <Toasts toasts={toasts} />
