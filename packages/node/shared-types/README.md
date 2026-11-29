@@ -31,15 +31,15 @@ No environment variables are referenced.
 
 ## Available Scripts
 
-| Script        | Command                                                              | What it does            |
-| ------------- | -------------------------------------------------------------------- | ----------------------- |
-| `clean`       | `rimraf build`                                                       | clears build artifacts  |
-| `build`       | `yarn clean && yarn build:esm && yarn build:cjs && yarn build:types` | full build pipeline     |
-| `build:esm`   | `tsc -p tsconfig.esm.json`                                           | emits ESM               |
-| `build:cjs`   | `tsc -p tsconfig.cjs.json`                                           | emits CJS               |
-| `build:types` | `tsc --p tsconfig.types.prod.json`                                   | emits declaration files |
-| `lint`        | `tsc`                                                                | type-check lint pass    |
-| `ci`          | `yarn lint && yarn build`                                            | CI validate + build     |
+| Script        | Command                                                                              | What it does            |
+| ------------- | ------------------------------------------------------------------------------------ | ----------------------- |
+| `clean`       | `rimraf build`                                                                       | clears build artifacts  |
+| `build`       | `pnpm run clean && pnpm run build:esm && pnpm run build:cjs && pnpm run build:types` | full build pipeline     |
+| `build:esm`   | `tsc -p tsconfig.esm.json`                                                           | emits ESM               |
+| `build:cjs`   | `tsc -p tsconfig.cjs.json`                                                           | emits CJS               |
+| `build:types` | `tsc --p tsconfig.types.prod.json`                                                   | emits declaration files |
+| `lint`        | `tsc`                                                                                | type-check lint pass    |
+| `ci`          | `pnpm run lint && pnpm run build`                                                    | CI validate + build     |
 
 ## Infrastructure & Deployment
 

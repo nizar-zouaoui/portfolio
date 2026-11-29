@@ -7,17 +7,19 @@
     "start": "nodemon --exec ts-node -r dotenv/config src/index.ts"
   },
   "dependencies": {
-    "@nizar-repo/custom-router": "*",
-    "@nizar-repo/medical-histories-types": "*",
-    "@nizar-repo/route-protection": "*",
-    "@nizar-repo/shared-types": "*",
+    "@nizar-repo/custom-router": "workspace:*",
+    "@nizar-repo/medical-histories-types": "workspace:*",
+    "@nizar-repo/route-protection": "workspace:*",
+    "@nizar-repo/shared-types": "workspace:*",
     "@edonec/logger": "0.0.9",
     "cors": "^2.8.5",
     "express": "^4.18.2",
     "express-validator": "7.0.1",
     "http-errors": "^2.0.0",
     "mongodb": "^6.3.0",
-    "mongoose": "8.4.4"
+    "mongoose": "8.4.4",
+    "@nizar-repo/auth-types": "workspace:*",
+    "body-parser": "1.20.3"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
@@ -26,6 +28,9 @@
     "dotenv": "^16.3.1",
     "nodemon": "^3.0.2",
     "ts-node": "^10.9.2",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "@nizar-repo/typescript-config": "workspace:*",
+    "@types/body-parser": "1.19.5",
+    "@types/http-errors": "2.0.4"
   }
 }

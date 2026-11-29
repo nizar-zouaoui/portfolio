@@ -7,12 +7,17 @@
   "license": "UNLICENSED",
   "scripts": {
     "clean": "rimraf build",
-    "build": "yarn clean && yarn build:cjs",
+    "build": "pnpm run clean && pnpm run build:cjs",
     "build:esm": "tsc -p tsconfig.esm.json",
     "build:cjs": "tsc -p tsconfig.cjs.json",
     "build:types": "tsc --p tsconfig.types.prod.json"
   },
   "dependencies": {
     "mongoose": "8.4.4"
+  },
+  "devDependencies": {
+    "@nizar-repo/typescript-config": "workspace:*",
+    "rimraf": "5.0.7",
+    "typescript": "5.5.3"
   }
 }

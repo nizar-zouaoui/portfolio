@@ -14,7 +14,7 @@ Local infrastructure for the Dental Clinic application: Docker Compose runs the 
 
 - `dockerfiles/dockerfile.proxy-balancer`
 - `nginx/` configuration and cert files
-- `dev-env/.env` variables for DB credentials (created from `dev-env/.env.example` by `yarn init:env`)
+- `dev-env/.env` variables for DB credentials (created from `dev-env/.env.example` by `pnpm run init:env`)
 
 Linked docs:
 

@@ -7,8 +7,8 @@
     "build": "rimraf build && vite build"
   },
   "devDependencies": {
-    "@nizar-repo/eslint-config": "*",
-    "@nizar-repo/typescript-config": "*",
+    "@nizar-repo/eslint-config": "workspace:*",
+    "@nizar-repo/typescript-config": "workspace:*",
     "@types/node": "20.14.9",
     "@types/eslint": "8.56.10",
     "@types/react": "18.3.3",
@@ -18,7 +18,13 @@
     "typescript": "5.5.3",
     "@vitejs/plugin-react": "4.3.1",
     "vite-plugin-dts": "4.5.3",
-    "vite": "5.4.1"
+    "vite": "5.4.1",
+    "@typescript-eslint/parser": "7.15.0",
+    "eslint-plugin-only-warn": "1.1.0",
+    "eslint-plugin-turbo": "2.0.6",
+    "glob": "10.4.5",
+    "rimraf": "5.0.7",
+    "vite-tsconfig-paths": "4.3.1"
   },
   "dependencies": {}
 }

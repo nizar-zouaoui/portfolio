@@ -34,14 +34,14 @@ No internal monorepo runtime dependencies.
 
 ## Available Scripts
 
-| Script        | Command                                                              | What it does              |
-| ------------- | -------------------------------------------------------------------- | ------------------------- |
-| `clean`       | `rimraf build`                                                       | clears build output       |
-| `lint`        | `tsc --noEmit`                                                       | type-check                |
-| `build`       | `yarn clean && yarn build:esm && yarn build:cjs && yarn build:types` | full build                |
-| `build:esm`   | `tsc -p tsconfig.prod.json --module ES2022 --outDir build/esm`       | ESM build                 |
-| `build:cjs`   | `tsc -p tsconfig.prod.json --module commonjs --outDir build/cjs`     | CJS build                 |
-| `build:types` | `tsc --p tsconfig.types.prod.json -emitDeclarationOnly`              | declaration output        |
+| Script        | Command                                                                              | What it does        |
+| ------------- | ------------------------------------------------------------------------------------ | ------------------- |
+| `clean`       | `rimraf build`                                                                       | clears build output |
+| `lint`        | `tsc --noEmit`                                                                       | type-check          |
+| `build`       | `pnpm run clean && pnpm run build:esm && pnpm run build:cjs && pnpm run build:types` | full build          |
+| `build:esm`   | `tsc -p tsconfig.prod.json --module ES2022 --outDir build/esm`                       | ESM build           |
+| `build:cjs`   | `tsc -p tsconfig.prod.json --module commonjs --outDir build/cjs`                     | CJS build           |
+| `build:types` | `tsc --p tsconfig.types.prod.json -emitDeclarationOnly`                              | declaration output  |
 
 ## Infrastructure & Deployment
 
