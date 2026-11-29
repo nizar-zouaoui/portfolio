@@ -54,15 +54,6 @@ export const getUserById = async (userId: string) => {
   if (!user) throw createHttpError(404, "User not found!");
   return user;
 };
-export const getUserByUserName = async (username: string) => {
-  const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-  const user = await User.findOne({
-    username,
-    roleId: { $ne: godRole._id },
-  });
-  if (!user) throw createHttpError(404, "User not found!");
-  return user;
-};
 
 export const getUserWithRole = async (userId: string) => {
   const user: Omit<FullUserType, "auths"> | undefined = (

@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Patient domain API service responsible for patient data CRUD, paginated retrieval, and bulk patient insertion workflows.
+Dental clinic API for patient records: CRUD, paginated retrieval and bulk insertion.
 
 ## Features & Capabilities
 

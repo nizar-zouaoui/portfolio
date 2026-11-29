@@ -1,40 +1,20 @@
-# portfolio (Turborepo Monorepo)
+# Dental Clinic (portfolio monorepo)
 
-## Product Ecosystem
+## Overview
 
-This repository builds a multi-application product ecosystem under the Simple Deliver umbrella: a public-facing experience for discovery and onboarding, an authenticated operations interface for execution, and backend services that enforce identity, permissions, and domain workflows.
+Dental clinic management application. Clinic staff sign in, manage patients, maintain a catalog of acts (treatments) and record per-patient appointments with the acts performed and their payment status.
 
-At a product level, the apps combine as follows:
+The product is named "Dental Clinic". The display name is defined once in `packages/browser/ui/src/brand.ts`.
 
-- Public experience ([apps/client/README.md](apps/client/README.md)): communicates product value, supports visitor education, and captures conversion through login/sign-up journeys.
-- Operations workspace ([apps/dashboard/README.md](apps/dashboard/README.md)): gives authenticated teams practical tools to run daily work (patient records, acts catalog, appointments, payment-state follow-up).
-- Identity backbone ([apps/APIs/auth/README.md](apps/APIs/auth/README.md)): centralizes account lifecycle, role assignment, and permission enforcement so users only access allowed capabilities.
-- Operational data services ([apps/APIs/patients/README.md](apps/APIs/patients/README.md), [apps/APIs/medical-histories/README.md](apps/APIs/medical-histories/README.md)): store and expose core entities that power dashboard workflows from record creation through lifecycle updates.
+This repository is a Yarn 1 workspaces + Turborepo monorepo. The package scope is `@nizar-repo/*`.
 
-Together, these applications create one end-to-end user experience: discover the platform -> authenticate -> perform domain actions in the dashboard -> persist and secure every action through typed, protected backend APIs.
-
-## Project Overview
-
-This repository is a Yarn workspaces + Turborepo monorepo that delivers:
-
-- Two frontend applications:
-  - [apps/client/README.md](apps/client/README.md): Next.js app (public pages + auth/session API bridge)
-  - [apps/dashboard/README.md](apps/dashboard/README.md): Vite React app (authenticated operations UI)
-- Four backend Express APIs:
-  - [apps/APIs/auth/README.md](apps/APIs/auth/README.md)
-  - [apps/APIs/patients/README.md](apps/APIs/patients/README.md)
-  - [apps/APIs/medical-histories/README.md](apps/APIs/medical-histories/README.md)
-  - [apps/APIs/test-api/README.md](apps/APIs/test-api/README.md)
-- Shared internal packages:
-  - browser UI/auth/toast components
-  - typed SDK clients
-  - API route/model type contracts
-  - reusable middleware/utilities/config presets
-- Infrastructure assets:
-  - Nginx reverse-proxy + TLS config
-  - Dockerfiles and compose-based local infra bootstrap
-
-Primary business flow implemented by this codebase centers around authentication/authorization and medical-office operations (patients, medical histories, appointments, acts), with browser apps consuming SDKs that call the backend APIs through a single Nginx gateway.
+- Public site ([apps/client/README.md](apps/client/README.md)): Next.js app with the public pages, the login flow and the `/api/session` cookie bridge.
+- Staff workspace ([apps/dashboard/README.md](apps/dashboard/README.md)): Vite React app served at `/dashboard`, used by authenticated staff for patients, acts and appointments.
+- Auth API ([apps/APIs/auth/README.md](apps/APIs/auth/README.md)): accounts, users, roles and JWT issuance.
+- Patients API ([apps/APIs/patients/README.md](apps/APIs/patients/README.md)): patient records.
+- Medical-histories API ([apps/APIs/medical-histories/README.md](apps/APIs/medical-histories/README.md)): acts catalog, medical histories and appointments.
+- Shared packages under `packages/`: UI components, typed SDK clients, API type contracts, middleware and config presets.
+- Infrastructure: an Nginx TLS gateway and a Mongo database, both started through Docker Compose.
 
 ## Documentation Map
 
@@ -47,7 +27,6 @@ Primary business flow implemented by this codebase centers around authentication
 - Auth API: [apps/APIs/auth/README.md](apps/APIs/auth/README.md)
 - Patients API: [apps/APIs/patients/README.md](apps/APIs/patients/README.md)
 - Medical-histories API: [apps/APIs/medical-histories/README.md](apps/APIs/medical-histories/README.md)
-- Test API: [apps/APIs/test-api/README.md](apps/APIs/test-api/README.md)
 
 ### Packages
 
@@ -83,37 +62,42 @@ Primary business flow implemented by this codebase centers around authentication
 
 ### Runtime Communication Model
 
-1. User enters through `https://localhost:3000` (Nginx TLS endpoint).
+1. Everything is reached through `https://localhost:3000` (Nginx TLS endpoint).
 2. Nginx routes:
-   - `/` -> Next.js app on `3001`
-   - `/dashboard` -> Vite dashboard on `3002`
-   - `/api/v1/auth` -> auth API on `4001`
-   - `/api/v1/patients` -> patients API on `4005`
-   - `/api/v1/medical-histories` -> medical-histories API on `4006`
+
+| Path                      | Target                  | Port |
+| ------------------------- | ----------------------- | ---- |
+| `/`                       | Next.js client          | 3001 |
+| `/_next/webpack-hmr`      | Next.js client (HMR)    | 3001 |
+| `/dashboard`              | Vite dashboard          | 3002 |
+| `/api/v1/auth`            | auth API                | 4001 |
+| `/api/v1/patients`        | patients API            | 4005 |
+| `/api/v1/medical-histories` | medical-histories API | 4006 |
+
 3. Frontend SDK stack:
-   - apps create `ApiSDK` from `@nizar-repo/server-sdk`
-   - domain SDKs (`auth-sdk`, `patients-sdk`, `medical-histories-sdk`) wrap route calls
-4. Auth/session model:
-   - Next app exposes `/api/session` for create/read/update/delete session cookies
-   - shared cookies (`AUTH_SESSION`, `API_TOKEN`, `AUTH_STATUS`) are used across both frontends under same domain
+   - apps create an `ApiSDK` from `@nizar-repo/server-sdk`
+   - domain SDKs (`auth-sdk`, `patients-sdk`, `medical-histories-sdk`) wrap the route calls
+4. Auth and session model:
+   - the Next.js app exposes `/api/session` to create, read, update and delete session cookies
+   - the shared cookies (`AUTH_SESSION`, `API_TOKEN`, `AUTH_STATUS`) are used by both frontends under the same domain
 5. Backend authorization:
    - protected API routes call `protectRoute(...)` from `@nizar-repo/route-protection`
-   - JWT secret/issuer/audience/expiry are read from env
+   - the JWT secret, issuer, audience and expiry are read from env
 
 ### Data Layer
 
-- Each API connects to MongoDB via Mongoose with separate DB URIs:
-  - `portfolio-auth`
-  - `portfolio-patients`
-  - `portfolio-medical-histories`
-  - `portfolio-test-api`
+Each API connects to its own MongoDB database through Mongoose (database names come from each service's `.env.example`):
+
+- `portfolio-auth`
+- `portfolio-patients`
+- `portfolio-medical-histories`
 
 ## Turborepo Pipeline
 
 `turbo.json` defines:
 
 - `globalDependencies`: `**/.env.*local`
-- `globalEnv`: `NPM_TOKEN`, `DATABASE_USER`, `DATABASE_PASSWORD`, `JWT_SECRET_KEY`
+- `globalEnv`: `DATABASE_USER`, `DATABASE_PASSWORD`, `JWT_SECRET_KEY`
 - `tasks.build`:
   - depends on `^build`
   - outputs `.next/**` and excludes `.next/cache/**`
@@ -121,7 +105,7 @@ Primary business flow implemented by this codebase centers around authentication
   - depends on `^lint`
 - `tasks.start`:
   - inputs `$TURBO_DEFAULT$`, `.env`
-  - env passthrough includes auth/db/base-url values
+  - env passthrough includes auth, database and base-url values
   - `cache: false`, `persistent: true` (long-running dev processes)
 
 Root scripts:
@@ -129,6 +113,8 @@ Root scripts:
 - `yarn build` -> `turbo build`
 - `yarn start` -> `dotenv -- turbo run start --parallel`
 - `yarn lint` -> `turbo lint`
+- `yarn format` -> `prettier --write "**/*.{ts,tsx,md}"`
+- `yarn init:env` -> `node ./scripts/init_env.js` (creates missing `.env` files from the `.env.example` files)
 
 ## Repository Structure
 
@@ -138,7 +124,6 @@ apps/
   auth/                 # auth + users + roles API service
   patients/             # patient CRUD/bulk API service
   medical-histories/    # acts/medical-histories/appointments API service
-  test-api/             # lightweight test CRUD API
  client/                 # Next.js web app + /api/session endpoints
  dashboard/              # Vite React dashboard app at /dashboard
 
@@ -166,9 +151,9 @@ packages/
   typescript-config/    # shared tsconfig presets
 
 dev-env/                  # docker-compose for nginx + mongo
-dockerfiles/              # proxy container Dockerfile(s)
+dockerfiles/              # proxy container Dockerfile
 nginx/                    # reverse proxy, TLS, and h5bp includes
-scripts/                  # monorepo package publish/build utility scripts
+scripts/                  # init_env.js: creates missing .env files
 ```
 
 ## Global Setup & Installation
@@ -177,7 +162,7 @@ scripts/                  # monorepo package publish/build utility scripts
 
 - Node.js `>=18` (enforced in root `package.json`)
 - Yarn `1.22.19` (root `packageManager`)
-- Docker + Docker Compose (for infra services)
+- Docker + Docker Compose (for the Nginx gateway and MongoDB)
 
 ### 1) Clone and install
 
@@ -189,33 +174,21 @@ yarn install
 
 ### 2) Configure environment
 
-Create root `.env` from `.env.example` and set at least:
+```bash
+yarn init:env
+```
+
+This copies `.env.example` to `.env` for the repo root, `dev-env/`, `apps/*` and `apps/APIs/*`. It never overwrites an existing `.env`. Then review the root `.env` and set at least:
 
 - `JWT_SECRET_KEY`
 - `DATABASE_USER`
 - `DATABASE_PASSWORD`
-- `USER_EMAIL`, `USER_PASSWORD`, `USER_USERNAME`
+- `USER_EMAIL`, `USER_PASSWORD`, `USER_USERNAME` (the auth API seeds a root account from these)
 - `BASE_URL`, `NEXT_PUBLIC_BASE_URL`
 
-Also ensure per-app env files exist where needed:
+Keep `DATABASE_USER` and `DATABASE_PASSWORD` in `dev-env/.env` consistent with the root `.env`; Docker Compose uses them to create the Mongo root user.
 
-- `apps/APIs/*/.env` from each service `.env.example`
-- `apps/client/.env` from `.env.example`
-- `apps/dashboard/.env` from `.env.example`
-
-### 3) Start local API/frontend processes
-
-Run all workspace `start` scripts through Turbo:
-
-```bash
-yarn start
-```
-
-Or run specific apps/services manually from component directories when isolating issues.
-
-## Running the Infrastructure
-
-### Start proxy + database
+### 3) Start the infrastructure
 
 ```bash
 make compose-dev
@@ -230,16 +203,28 @@ cd dev-env && docker compose up --build --force-recreate -d --remove-orphans
 Exposed ports:
 
 - `https://localhost:3000` -> Nginx TLS entrypoint (`443` in container)
-- `http://localhost:3007` -> Nginx HTTP listener (`80` in container)
+- `http://localhost:3007` -> Nginx HTTP listener (`80` in container), redirects to `https://<host>:3000`
 - `localhost:27017` -> MongoDB
 
-### Important routing note
+### 4) Start the apps and APIs
 
-The Nginx container proxies to `host.docker.internal` ports, so frontend/API Node processes must also be running on the host (`3001`, `3002`, `4001`, `4005`, `4006`) for full end-to-end behavior.
+```bash
+yarn start
+```
+
+This runs every workspace `start` script through Turbo. You can also run a single app or service from its own folder with `yarn start`.
+
+The Nginx container proxies to `host.docker.internal`, so the Node processes run on the host and must be listening on `3001`, `3002`, `4001`, `4005` and `4006` for full end-to-end behavior.
+
+## Known limitations
+
+- There are no automated tests yet.
+- The dev TLS certificate and its private keys in `nginx/cert` are committed for local development only and must never be used outside it.
+- The APIs run from TypeScript source with ts-node and have no production build.
 
 ## Component Documentation Index
 
-Detailed READMEs are available in each component root, including env vars, scripts, internal deps, and deployment notes.
+Detailed READMEs are available in each component root, including env vars, scripts, internal deps and infrastructure notes.
 
 - Apps: [apps/client/README.md](apps/client/README.md), [apps/dashboard/README.md](apps/dashboard/README.md), [apps/APIs/README.md](apps/APIs/README.md)
 - Packages: [packages/browser/README.md](packages/browser/README.md), [packages/node/README.md](packages/node/README.md), [packages/SDK/README.md](packages/SDK/README.md), [packages/configs/README.md](packages/configs/README.md)

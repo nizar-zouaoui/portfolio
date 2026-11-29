@@ -162,7 +162,6 @@ export const addPatientDataBulkValidation = (
   }
   throw createHttpError(422, formatErrors(errors));
 };
-// instead of checking req.body, i want to check res.locals.data
 export const addPatientDataBulkValidator = [
   body("data").isArray(),
   body("data.*.email", "Invalid Email").isEmail(),

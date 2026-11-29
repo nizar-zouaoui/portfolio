@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Local infrastructure orchestration directory for running the reverse proxy and MongoDB dependencies in Docker. This environment is used to front local app processes with a single HTTPS entrypoint.
+Local infrastructure for the Dental Clinic application: Docker Compose runs the Nginx reverse proxy and MongoDB. The proxy fronts the locally running app processes with a single HTTPS entrypoint.
 
 ## Tech Stack
 
@@ -14,7 +14,7 @@ Local infrastructure orchestration directory for running the reverse proxy and M
 
 - `dockerfiles/dockerfile.proxy-balancer`
 - `nginx/` configuration and cert files
-- root `.env`/`dev-env/.env` variables for DB credentials
+- `dev-env/.env` variables for DB credentials (created from `dev-env/.env.example` by `yarn init:env`)
 
 Linked docs:
 
