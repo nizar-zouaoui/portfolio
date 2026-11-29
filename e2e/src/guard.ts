@@ -148,7 +148,7 @@ export const runIsolationGuard = async (runId: string): Promise<string> => {
   if (login.status < 300 || login.status >= 400 || new URL(String(login.headers.location), gatewayOrigin()).pathname !== "/")
     fail(
       `the client app did not accept a token signed with the test JWT secret (GET /login answered ` +
-        `HTTP ${login.status}); NEXT_PUBLIC_JWT_SECRET_KEY is not the test value`
+        `HTTP ${login.status}); its JWT_SECRET_KEY is not the test value`
     );
 
   return adminToken;

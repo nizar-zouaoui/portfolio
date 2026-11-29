@@ -60,6 +60,15 @@ This service is the access layer of the application. It decides who can sign in,
 | `USER_EMAIL`        | yes for seeding | root seeded auth email                                    | `email@example.com`                                         |
 | `USER_PASSWORD`     | yes for seeding | root password as typed; stored as scrypt of its SHA-256    | `password`                                                  |
 | `USER_USERNAME`     | yes for seeding | root seeded username                                      | `root`                                                      |
+| `RATE_LIMIT_LOGIN_PER_EMAIL` | optional | failed logins per email and client address in the login window (default `5`) | `5` |
+| `RATE_LIMIT_LOGIN_PER_ADDRESS` | optional | failed logins per client address, any email, in the login window (default `30`) | `30` |
+| `RATE_LIMIT_LOGIN_WINDOW_MINUTES` | optional | login window (default `15`) | `15` |
+| `RATE_LIMIT_SIGN_UP_PER_ADDRESS` | optional | sign-up attempts per client address in the sign-up window (default `10`) | `10` |
+| `RATE_LIMIT_SIGN_UP_WINDOW_MINUTES` | optional | sign-up window (default `60`) | `60` |
+| `CORS_ORIGINS`      | optional        | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |
+| `TRUSTED_PROXIES`   | optional        | addresses trusted to set `X-Forwarded-For` (the gateway); default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |
+
+The `RATE_LIMIT_*` variables are listed in this API's `.env.example`; `CORS_ORIGINS` and `TRUSTED_PROXIES` in the root `.env.example`, since all three APIs read them.
 
 ## Available Scripts
 
@@ -122,10 +131,43 @@ Rules:
 - The client sends what it sends today as `password` (the browser sends the SHA-256 hex digest of what the user typed). The API treats that value as the password.
 - Stored value: `scrypt$N=16384,r=8,p=5$<salt, base64>$<hash, base64>`: Node's `crypto.scrypt`, a random 16-byte salt per password, a 64-byte key, compared with `timingSafeEqual`. The parameters are part of the stored string, so they can be raised later; a password stored with older parameters is re-hashed at its next successful login.
 - Migration: a stored value that is a bare 64-character hex digest is a legacy value (stored as sent before scrypt). At login it is compared in constant time; on a match the user is logged in and the value is replaced by a scrypt hash. Sign-up and the seed write scrypt hashes from the start; the root account stores the scrypt hash of `SHA-256(USER_PASSWORD)`, which is what the browser sends. A root account created by an older seed keeps working and is upgraded at its first login.
-- Login answers `401 Invalid email or password` for an unknown email and for a wrong password alike, and runs a full scrypt check in both cases.
+- Login answers `401 Invalid email or password` for an unknown email and for a wrong password alike, and runs a full scrypt check in both cases (unless the rate limit refuses the attempt first, see below).
 - No response contains a password or a hash (users and `/users/me` list auths without `password`), validation errors never echo a submitted password, and nothing logs it.
 - Sign-up always creates a new account with the `USER` role. An email that already belongs to any user, with or without a password, answers 400 naming `email` and changes nothing.
 - A user created by an administrator through `POST /users` has no password and cannot log in yet (there is no invitation or password-set flow); sign-up cannot be used to take such an account over.
+
+## Rate limits
+
+Login and sign-up are rate limited (`src/helpers/rateLimit`), so passwords cannot be tried without limit and a flood of requests cannot keep the API busy computing scrypt hashes.
+
+| Limit | Counts | Default | Variables |
+| --- | --- | --- | --- |
+| login, per email and client address | failed logins (401) | 5 in 15 minutes | `RATE_LIMIT_LOGIN_PER_EMAIL`, `RATE_LIMIT_LOGIN_WINDOW_MINUTES` |
+| login, per client address | failed logins for any email | 30 in 15 minutes | `RATE_LIMIT_LOGIN_PER_ADDRESS`, `RATE_LIMIT_LOGIN_WINDOW_MINUTES` |
+| sign-up, per client address | sign-up requests that pass validation (also refused ones, such as a taken email) | 10 in 60 minutes | `RATE_LIMIT_SIGN_UP_PER_ADDRESS`, `RATE_LIMIT_SIGN_UP_WINDOW_MINUTES` |
+
+- A refused request answers `429` with `Retry-After` (seconds) and `{ "message": "Too many attempts. Try again in N minutes.", "timestamp": ... }`. It is refused before the password is looked at: no scrypt hash, no throwaway check. A known and an unknown email get the same answer.
+- Each window is fixed: it starts at its first count and lasts the configured time. A successful login clears the email and address counter. Requests the validators refuse (422) are not counted.
+- Every attempt is counted, with one atomic MongoDB update, before it runs; when the count goes over the limit the attempt is refused and its count given back. Simultaneous attempts therefore cannot overshoot the limit.
+- The counters are documents of the `ratelimits` collection in this API's database, so they survive restarts and `tsx watch` reloads. A TTL index on `expiresAt` deletes them after their window. Their `_id` is a SHA-256 of the limit name and the lower-cased email and address: no raw email is stored.
+- Values must be whole numbers above 0; anything else logs a warning and uses the default.
+- The email is counted case-insensitively, like accounts.
+
+## Client address
+
+The limits count by `req.ip`. The API sits behind the Nginx gateway, which sends `X-Forwarded-For: $proxy_add_x_forwarded_for`: what the client sent, followed by the address Nginx saw. Express is set (`trust proxy`, from `@nizar-repo/custom-router/trustProxy`) to trust exactly one hop, and only when the connection comes from an address in `TRUSTED_PROXIES` (default `loopback,172.16.0.0/12`: Docker Desktop delivers the gateway's connections from loopback, Docker on Linux from its bridge networks). Then `req.ip` is the last `X-Forwarded-For` entry, the one the gateway wrote, and anything the client put before it is ignored. A connection from any other address is its own client address and its header is ignored.
+
+In development the API also listens on port 4001 on every interface. A process on the same machine that calls it directly connects from loopback and can set `X-Forwarded-For` to any address; a caller on another machine cannot.
+
+## Account emails
+
+Account emails (users and auths) are case-insensitive: `helpers/email.ts` trims and lower-cases them, and the schemas do the same on every write. Login, sign-up, `POST /users`, `PATCH /users/:id`, `PATCH /users/me` and the root account seed all use the rule. An email that differs from a taken one only in case is refused like a taken email (400 naming `email`). Patient contact emails are not account emails and stay as typed.
+
+At start-up, the seed lower-cases the stored email of every user and auth that is not lower-case yet (`helpers/seed/migrateAccountEmails.ts`). It is idempotent. When lower-casing would give two accounts the same email, neither is changed (nor the auths of those users) and one warning per collision names the document ids. Such accounts keep logging in with their exact stored spelling; the account that is already lower-case also answers to every other spelling. No spelling opens an account with another account's password. An administrator resolves a collision by changing one of the emails. The unique indexes on `users.email` and `auths.email` are unchanged: on lower-cased values they are case-insensitive in effect, and they cannot fail on the old data, whose colliding values differ in case.
+
+## CORS
+
+Browsers may call the API only from the origins in `CORS_ORIGINS` (default: the origin of `BASE_URL`, else `https://localhost:3000`). Such a request gets `Access-Control-Allow-Origin: <its origin>` and `Access-Control-Allow-Credentials: true`, and its preflight is answered. Any other origin gets no CORS header (the request itself is not refused, the browser withholds the answer). Requests without `Origin`, such as server-to-server calls, work as before. See `@nizar-repo/custom-router/cors`.
 
 ## Infrastructure & Deployment
 

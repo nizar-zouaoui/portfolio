@@ -85,6 +85,7 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 5. Backend authorization:
    - protected API routes call `protectRoute(...)` from `@nizar-repo/route-protection`
    - the JWT secret, issuer, audience and expiry are read from env
+   - login and sign-up are rate limited per email and client address (429 with `Retry-After`), account emails are case-insensitive, and the APIs answer CORS only for `CORS_ORIGINS`; see [apps/APIs/auth/README.md](apps/APIs/auth/README.md#rate-limits)
 
 ### Data Layer
 
@@ -112,7 +113,7 @@ Each API connects to its own MongoDB database through Mongoose (database names c
 - `tasks.test`, `tasks.test:int`, `tasks.test:coverage`: `cache: false`, no dependencies (packages are consumed as source, nothing has to be built first); `tasks.test:unit` is cacheable
 - `tasks.start`:
   - inputs `$TURBO_DEFAULT$`, `.env`
-  - env passthrough includes auth, database and base-url values
+  - env passthrough includes auth, database and base-url values, `CORS_ORIGINS`, `TRUSTED_PROXIES` and the `RATE_LIMIT_*` values (Turbo's strict env mode passes only listed variables from the root `.env`)
   - `cache: false`, `persistent: true` (long-running dev processes)
 
 Root scripts:
@@ -201,6 +202,10 @@ This copies `.env.example` to `.env` for the repo root, `dev-env/`, `apps/*` and
 - `USER_EMAIL`, `USER_PASSWORD`, `USER_USERNAME` (the auth API seeds a root account from these)
 - `BASE_URL`, `NEXT_PUBLIC_BASE_URL`
 
+`apps/client/.env` needs `JWT_SECRET_KEY` too, with the same value (the client verifies session tokens in server code). Optional: `CORS_ORIGINS` (browser origins the APIs answer with CORS headers; default the origin of `BASE_URL`), `TRUSTED_PROXIES` (default `loopback,172.16.0.0/12`) and the auth API's `RATE_LIMIT_*` values; see [apps/APIs/README.md](apps/APIs/README.md#environment-variables).
+
+Upgrading an existing checkout: rename `NEXT_PUBLIC_JWT_SECRET_KEY` to `JWT_SECRET_KEY` in `apps/client/.env`. The old name is no longer read; while only it is set, the client logs an error and treats every visitor as signed out.
+
 Keep `DATABASE_USER` and `DATABASE_PASSWORD` in `dev-env/.env` consistent with the root `.env`; Docker Compose uses them to create the Mongo root user.
 
 ### 3) Start the infrastructure
@@ -219,7 +224,7 @@ Exposed ports:
 
 - `https://localhost:3000` -> Nginx TLS entrypoint (`443` in container)
 - `http://localhost:3007` -> Nginx HTTP listener (`80` in container), redirects to `https://<host>:3000`
-- `localhost:27017` -> MongoDB
+- `127.0.0.1:27017` -> MongoDB (this machine only; data in the `dev-env_mongo-data` volume, kept when the container is recreated)
 
 ### 4) Start the apps and APIs
 
@@ -290,7 +295,7 @@ Other commands: `pnpm test:unit` (no database needed), `pnpm test:int`, `pnpm te
 
 ### The test database
 
-`dev-env/docker-compose.test.yml` defines one MongoDB 7 container (`dental-clinic-test-database`, compose project `dental-clinic-test`) on port **27018**, with its data on `tmpfs`: nothing is written to disk, and `pnpm test:db:down` deletes it. It is disposable and fully separate from the development database (container `dev-env-database-1`, port 27017), which the tests never touch. Its root user and password are test-only values committed in the compose file. Never run `make compose-dev` or any compose command on `dev-env/docker-compose.yml` for tests: that file recreates the development database and wipes its data.
+`dev-env/docker-compose.test.yml` defines one MongoDB 8 container (the same pinned image as the development database) (`dental-clinic-test-database`, compose project `dental-clinic-test`) on port **27018**, with its data on `tmpfs`: nothing is written to disk, and `pnpm test:db:down` deletes it. It is disposable and fully separate from the development database (container `dev-env-database-1`, port 27017), which the tests never touch. Its root user and password are test-only values committed in the compose file. Never run `make compose-dev` or any compose command on `dev-env/docker-compose.yml` for tests: that file is the development environment.
 
 Each integration test file gets its own uniquely named database on that server (`connectTestDatabase`), so files run in parallel, and drops it afterwards (`dropTestDatabase`). When the server is down the test fails within two seconds with `test database not reachable on 127.0.0.1:27018; run pnpm test:db:up`. See [packages/node/test-utils/README.md](packages/node/test-utils/README.md).
 

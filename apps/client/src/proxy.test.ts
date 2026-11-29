@@ -33,12 +33,12 @@ const outcome = (response: Response) =>
       : `status ${response.status}`;
 
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_JWT_SECRET_KEY = SECRET;
+  process.env.JWT_SECRET_KEY = SECRET;
 });
 
 afterEach(() => {
   vi.mocked(cookies).mockReset();
-  delete process.env.NEXT_PUBLIC_JWT_SECRET_KEY;
+  delete process.env.JWT_SECRET_KEY;
 });
 
 describe("proxy paths", () => {
@@ -109,7 +109,7 @@ describe("proxy with a session that is not valid", () => {
   });
 
   it("treats every visitor as signed out when the secret is not configured", async () => {
-    delete process.env.NEXT_PUBLIC_JWT_SECRET_KEY;
+    delete process.env.JWT_SECRET_KEY;
     await signedInAs();
     expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
     expect(outcome(await proxy(request("/login")))).toBe("next");

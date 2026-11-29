@@ -13,6 +13,7 @@ import * as rolesServices from "services/roles";
 import * as usersServices from "services/users";
 import { UserWithRole } from "services/users";
 
+import { isAccountEmailTaken, normaliseEmail } from "helpers/email";
 import {
   burnPasswordCheck,
   hashPassword,
@@ -44,11 +45,41 @@ const issueToken = (user: UserWithRole): TokenResponse => {
   };
 };
 
+type ClassicAuth = { _id: unknown; password: string; userId: string };
+
+/**
+ * The classic auth to check a login against. Emails are case-insensitive, so
+ * the lower-cased email is looked up. One exception keeps every account able
+ * to log in: an auth whose stored email is still mixed-case (the start-up
+ * migration left it alone because lower-casing it would collide with another
+ * account, see helpers/seed/migrateAccountEmails.ts) is found by its exact
+ * spelling, and the exact spelling wins. That auth is only ever compared
+ * with its own password, so no spelling gives access to another account.
+ */
+export const findClassicAuth = async (
+  email: string
+): Promise<ClassicAuth | null> => {
+  const typed = email.trim();
+  const normalised = normaliseEmail(typed);
+  if (typed !== normalised) {
+    // The raw collection: the schema would lower-case a Mongoose filter.
+    const exact = await Auth.collection.findOne(
+      { email: typed, authMethod: AuthMethods.CLASSIC },
+      { projection: { password: 1, userId: 1 } }
+    );
+    if (exact) return exact as unknown as ClassicAuth;
+  }
+  return Auth.findOne(
+    { email: normalised, authMethod: AuthMethods.CLASSIC },
+    { password: 1, userId: 1 }
+  ).lean<ClassicAuth>();
+};
+
 export const classicSignIn = async ({
   email,
   password,
 }: AuthRouteTypes["/auth/classic/login/"]["POST"]["body"]): Promise<TokenResponse> => {
-  const auth = await Auth.findOne({ email, authMethod: AuthMethods.CLASSIC });
+  const auth = await findClassicAuth(email);
   if (!auth) {
     // Same work as a wrong password, so timing does not tell the email exists.
     await burnPasswordCheck(password);
@@ -84,11 +115,12 @@ export const classicSignUp = async ({
   password,
   username,
 }: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"]): Promise<TokenResponse> => {
+  const accountEmail = normaliseEmail(email);
   const emailTaken = () =>
-    getDuplicateFieldsError(["email"], { keyValue: { email } });
+    getDuplicateFieldsError(["email"], { keyValue: { email: accountEmail } });
 
-  if ((await Auth.exists({ email })) || (await User.exists({ email })))
-    throw emailTaken();
+  // In any capitalisation: Ann@x.com is taken when ann@x.com exists.
+  if (await isAccountEmailTaken(accountEmail)) throw emailTaken();
 
   const passwordHash = await hashPassword(password);
   const userRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.USER);
@@ -98,7 +130,7 @@ export const classicSignUp = async ({
     // A concurrent sign-up or POST /users with the same email loses here on
     // the unique index and gets the same 400 naming email.
     const user = await User.create({
-      email,
+      email: accountEmail,
       username,
       roleId: userRole._id.toString(),
     });
@@ -111,7 +143,7 @@ export const classicSignUp = async ({
   try {
     const auth = await Auth.create({
       userId,
-      email,
+      email: accountEmail,
       password: passwordHash,
       authMethod: AuthMethods.CLASSIC,
     });

@@ -27,7 +27,7 @@ The dashboard is a different app behind the same gateway, so links to it use a p
    - `AUTH_STATUS`: the value `authenticated`, readable by client code, same expiry as `AUTH_SESSION`.
 3. `GET /api/session` returns the `AUTH_SESSION` token. `PUT /api/session` refreshes the token through the auth SDK and rewrites the cookies. `DELETE /api/session` clears all three.
 4. `AuthProvider` refreshes the session on load. `useAuthStatus` polls the `AUTH_STATUS` cookie every 5 seconds to drive the UI state.
-5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us` and `/api/session` through. For every other path it verifies the `AUTH_SESSION` JWT with `NEXT_PUBLIC_JWT_SECRET_KEY`: unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
+5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us` and `/api/session` through. For every other path it verifies the `AUTH_SESSION` JWT with `JWT_SECRET_KEY` (read in `src/helpers/authStatus.server.ts`, which imports `server-only`, so no Client Component can bundle it): unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
 
 ## Environment variables
 
@@ -35,8 +35,10 @@ Copy `.env.example` to `.env`.
 
 | Variable                     | Required | Purpose                                                         |
 | ---------------------------- | -------- | --------------------------------------------------------------- |
-| `NEXT_PUBLIC_JWT_SECRET_KEY` | yes      | Secret used by the proxy to verify the `AUTH_SESSION` JWT       |
+| `JWT_SECRET_KEY`             | yes      | Secret used by the proxy to verify the `AUTH_SESSION` JWT; the same value as the APIs. Server code only. |
 | `NEXT_PUBLIC_JWT_EXPIRES_IN` | no       | Session cookie lifetime in days (default `1`)                   |
+
+The secret used to be read from `NEXT_PUBLIC_JWT_SECRET_KEY`. Next inlines every `NEXT_PUBLIC_` variable that client code references into the browser bundles, so a secret must never carry that prefix. The old name is no longer read: if it is set and `JWT_SECRET_KEY` is not, the server logs one error asking you to rename it in `apps/client/.env`, and every visitor is treated as signed out until you do. When the app runs through `pnpm start` from the root, `JWT_SECRET_KEY` from the root `.env` also reaches it (Turbo passes it, see `turbo.json`). A test in `packages/configs/vitest-config` fails when any source file under `apps/` or `packages/` references a `NEXT_PUBLIC_` or `VITE_` variable whose name contains `SECRET`, `KEY`, `TOKEN` or `PASSWORD`.
 
 ## Scripts
 

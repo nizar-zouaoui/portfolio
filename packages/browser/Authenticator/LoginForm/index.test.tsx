@@ -17,6 +17,14 @@ const submit = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole("button", { name: "Sign In" }));
 
 describe("LoginForm", () => {
+  it("keeps phones from capitalising, correcting or spell-checking the email", () => {
+    render(<LoginForm loading={false} onSubmit={vi.fn()} />);
+    const email = screen.getByLabelText(/Email Address/);
+    expect(email).toHaveAttribute("autocapitalize", "none");
+    expect(email).toHaveAttribute("autocorrect", "off");
+    expect(email).toHaveAttribute("spellcheck", "false");
+  });
+
   it("shows labelled email and password fields", () => {
     render(<LoginForm loading={false} onSubmit={vi.fn()} />);
     expect(screen.getByLabelText(/Email Address/)).toHaveAttribute(

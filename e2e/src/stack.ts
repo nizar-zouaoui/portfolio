@@ -19,6 +19,7 @@ import {
   databaseName,
   FALLBACK_GATEWAY_PORT,
   gatewayOrigin,
+  LOGIN_LIMIT_PER_EMAIL,
   REPO_ROOT,
   runDatabasePrefix,
   STACK_DIR,
@@ -238,6 +239,10 @@ const probeGateway = async (origin: string) => {
 
 // ------------------------------------------------------------------ apps ----
 
+/** The gateway origins of this run: port 3000 and, when it differs, the test gateway's. */
+const corsOrigins = () =>
+  [...new Set([`https://localhost:${APP_GATEWAY_PORT}`, gatewayOrigin()])].join(",");
+
 const databaseUri = (name: string) =>
   `mongodb://${TEST_DATABASE.host}:${TEST_DATABASE.port}/${name}?authSource=admin`;
 
@@ -267,9 +272,25 @@ export const appEnvironment = (
     USER_PASSWORD: TEST_ADMIN.password,
     BASE_URL: `https://localhost:${APP_GATEWAY_PORT}`,
     NEXT_PUBLIC_BASE_URL: `https://localhost:${APP_GATEWAY_PORT}`,
-    // apps/client/.env.example
-    NEXT_PUBLIC_JWT_SECRET_KEY: TEST_JWT_SECRET,
+    // Browsers call the APIs through the gateway the tests use, on the same
+    // origin as the pages (the SDK uses the relative /api in the browser), so
+    // the suite needs no CORS header; both gateway origins are listed anyway,
+    // so the allow-list matches the stack. Server-to-server calls (port 3000)
+    // and the tests' own API calls send no Origin.
+    CORS_ORIGINS: corsOrigins(),
+    TRUSTED_PROXIES: "loopback,172.16.0.0/12",
+    // apps/client/.env.example: the client reads JWT_SECRET_KEY, set above.
     NEXT_PUBLIC_JWT_EXPIRES_IN: "1",
+    // apps/APIs/auth/.env.example. One run signs up and logs in many accounts
+    // from one address (the host, as the gateway sees it), so the
+    // address-wide limits are set out of reach. The per-email limit keeps its
+    // default: every test account is unique, and the rate limit test relies
+    // on it.
+    RATE_LIMIT_LOGIN_PER_EMAIL: String(LOGIN_LIMIT_PER_EMAIL),
+    RATE_LIMIT_LOGIN_PER_ADDRESS: "1000000",
+    RATE_LIMIT_LOGIN_WINDOW_MINUTES: "15",
+    RATE_LIMIT_SIGN_UP_PER_ADDRESS: "1000000",
+    RATE_LIMIT_SIGN_UP_WINDOW_MINUTES: "60",
     // apps/dashboard/.env.example
     VITE_JWT_EXPIRES_IN: "1",
     // apps/APIs/*/.env.example

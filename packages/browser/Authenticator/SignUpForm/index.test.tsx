@@ -36,6 +36,14 @@ const setup = (onSubmit = vi.fn(), loading = false) => {
 };
 
 describe("SignUpForm", () => {
+  it("keeps phones from capitalising, correcting or spell-checking the email", () => {
+    render(<SignUpForm loading={false} onSubmit={vi.fn()} />);
+    const email = screen.getByLabelText(/Email Address/);
+    expect(email).toHaveAttribute("autocapitalize", "none");
+    expect(email).toHaveAttribute("autocorrect", "off");
+    expect(email).toHaveAttribute("spellcheck", "false");
+  });
+
   it("shows a labelled field for each value", () => {
     setup();
     for (const label of [/Username/, /Email Address/, /^Password/, /Confirm Password/]) {

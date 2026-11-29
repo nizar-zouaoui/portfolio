@@ -55,8 +55,15 @@ export const TEST_COMPOSE = {
   gatewayContainer: "dental-clinic-test-gateway",
 } as const;
 
-/** Shared by the APIs (JWT_SECRET_KEY) and the Next app (NEXT_PUBLIC_JWT_SECRET_KEY). */
+/** JWT_SECRET_KEY of the APIs and of the Next app (the same variable in both). */
 export const TEST_JWT_SECRET = "e2e-test-only-jwt-secret-NOT-A-REAL-SECRET";
+
+/**
+ * RATE_LIMIT_LOGIN_PER_EMAIL of the stack under test: the auth API's default
+ * (failed logins per email and address in 15 minutes). The address-wide
+ * limits are raised in stack.ts.
+ */
+export const LOGIN_LIMIT_PER_EMAIL = 5;
 
 /** The root (GOD) account the auth API seeds at its first boot. */
 export const TEST_ADMIN = {

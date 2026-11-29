@@ -47,6 +47,11 @@ const LoginForm: React.FC<ILoginForm> = ({ onSubmit, loading }) => {
             displayName="Email"
             placeholder="Enter your email address"
             autoComplete="email"
+            // Account emails are case-insensitive; phones must not capitalise
+            // or "correct" them.
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             leftIcon={<Icons.Mail className="w-4 h-4" />}
             size="lg"
             rules={{

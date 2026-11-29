@@ -72,6 +72,9 @@ Common API variables are inherited from repository root `.env` and service `.env
 | `USER_EMAIL`        | auth seed               | seeded root auth email                                   | `email@example.com`                                         |
 | `USER_PASSWORD`     | auth seed               | seeded root auth password                                | `password`                                                  |
 | `USER_USERNAME`     | auth seed               | seeded root user username                                | `root`                                                      |
+| `CORS_ORIGINS`      | all APIs                | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000`; other origins get no CORS headers | `https://localhost:3000` |
+| `TRUSTED_PROXIES`   | all APIs                | connection addresses trusted to set `X-Forwarded-For` (the gateway); only its last entry is used; default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |
+| `RATE_LIMIT_*`      | auth                    | login and sign-up rate limits, see the [auth README](auth/README.md#rate-limits) | `5`, `30`, `15`, `10`, `60` |
 
 ## Scripts
 
