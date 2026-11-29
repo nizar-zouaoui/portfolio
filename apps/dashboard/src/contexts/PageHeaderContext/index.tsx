@@ -19,7 +19,7 @@ export const PageHeaderContext = createContext<
 export const PageHeaderProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const [title, setTitle] = useState<PageName>("Simple Deliver");
+  const [title, setTitle] = useState<PageName>("Home");
   const [description, setDescription] = useState<string>("");
   const [buttons, setButtons] = useState<ReactNode>();
   const [icon, setIcon] = useState<ReactNode>();
