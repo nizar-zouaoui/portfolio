@@ -1,12 +1,16 @@
-import { useAuth } from "Contexts/AuthContext";
-import { useState } from "react";
+import { AuthContext } from "Contexts/AuthContext";
+import { useContext, useState } from "react";
 
 const useUserIcon = () => {
-  const { logout, userData } = useAuth();
+  const authContext = useContext(AuthContext);
+  const logout = authContext?.logout;
+  const userData = authContext?.userData ?? null;
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const handleLogout = () => {
-    logout();
+    if (logout) {
+      logout();
+    }
     setDropdownOpen(false);
   };
 
