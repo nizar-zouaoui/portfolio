@@ -4,9 +4,10 @@ import {
   MedicalHistoryRouteTypes,
 } from "@nizar-repo/medical-histories-types";
 import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
-import getAppointmentsPaginationPipeline from "helpers/findPaginatedAppointments";
 import createHttpError from "http-errors";
 import MedicalHistories from "models/medical-histories";
+
+import getAppointmentsPaginationPipeline from "helpers/findPaginatedAppointments";
 
 export const getMedicalHistoryDataById = async (
   id: string,

@@ -1,5 +1,6 @@
-import { ClassicLoginBodyType } from "../types";
 import { SubmitHandler, useForm } from "react-hook-form";
+
+import { ClassicLoginBodyType } from "../types";
 
 type LoginForm = {
   onSubmit: SubmitHandler<ClassicLoginBodyType>;

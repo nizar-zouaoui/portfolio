@@ -15,7 +15,12 @@ async function verifyJwt(token: string, secret: string): Promise<boolean> {
   const [header, payload, signature] = token.split(".");
 
   const data = `${header}.${payload}`;
-  const signatureBuffer = Uint8Array.from(atob(signature), (c) =>
+  // The proxy runs on Node.js, whose atob() rejects the base64url alphabet
+  // ("-", "_") that JWT signatures use. The Edge runtime of the former
+  // middleware accepted it, so map it to standard base64 to keep the same
+  // result.
+  const base64Signature = signature.replace(/-/g, "+").replace(/_/g, "/");
+  const signatureBuffer = Uint8Array.from(atob(base64Signature), (c) =>
     c.charCodeAt(0)
   );
 

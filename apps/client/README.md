@@ -27,7 +27,7 @@ The dashboard is a different app behind the same gateway, so links to it use a p
    - `AUTH_STATUS`: the value `authenticated`, readable by client code, same expiry as `AUTH_SESSION`.
 3. `GET /api/session` returns the `AUTH_SESSION` token. `PUT /api/session` refreshes the token through the auth SDK and rewrites the cookies. `DELETE /api/session` clears all three.
 4. `AuthProvider` refreshes the session on load. `useAuthStatus` polls the `AUTH_STATUS` cookie every 5 seconds to drive the UI state.
-5. `src/middleware.ts` lets `/`, `/about-us` and `/api/session` through. For every other path it verifies the `AUTH_SESSION` JWT with `NEXT_PUBLIC_JWT_SECRET_KEY`: unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
+5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us` and `/api/session` through. For every other path it verifies the `AUTH_SESSION` JWT with `NEXT_PUBLIC_JWT_SECRET_KEY`: unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
 
 ## Environment variables
 
@@ -35,7 +35,7 @@ Copy `.env.example` to `.env`.
 
 | Variable                     | Required | Purpose                                                         |
 | ---------------------------- | -------- | --------------------------------------------------------------- |
-| `NEXT_PUBLIC_JWT_SECRET_KEY` | yes      | Secret used by the middleware to verify the `AUTH_SESSION` JWT  |
+| `NEXT_PUBLIC_JWT_SECRET_KEY` | yes      | Secret used by the proxy to verify the `AUTH_SESSION` JWT       |
 | `NEXT_PUBLIC_JWT_EXPIRES_IN` | no       | Session cookie lifetime in days (default `1`)                   |
 
 ## Scripts
@@ -45,13 +45,14 @@ Copy `.env.example` to `.env`.
 | `start`      | `next dev --port 3001`      | Starts the dev server on port 3001     |
 | `build`      | `next build`                | Creates a production build             |
 | `start:prod` | `next start`                | Runs the production build              |
-| `lint`       | `eslint . --max-warnings 0` | Lints with a zero-warning policy       |
+| `lint`       | `eslint .`                  | Lints with `@nizar-repo/eslint-config/next` (warnings allowed, errors fail) |
+| `typecheck`  | `tsc --noEmit`              | Type-checks the app                    |
 
 Run them from this folder with `pnpm <script>`, for example `pnpm start`.
 
 ## Stack
 
-Next.js 14 (App Router), React 18, TypeScript, React Query, react-hook-form, Tailwind CSS (shared config package) and the workspace packages `@nizar-repo/ui`, `@nizar-repo/toast`, `@nizar-repo/auth-sdk`, `@nizar-repo/authenticator` and `@nizar-repo/server-sdk`.
+Next.js 16 (App Router, Turbopack), React 19, TypeScript, TanStack Query 5, react-hook-form, Tailwind CSS 4 (through `@tailwindcss/postcss` in `postcss.config.mjs`; `src/app/globals.css` imports the shared `@nizar-repo/tailwindcss-config` stylesheet and adds this app as a source) and the workspace packages `@nizar-repo/ui`, `@nizar-repo/toast`, `@nizar-repo/auth-sdk`, `@nizar-repo/authenticator` and `@nizar-repo/server-sdk`.
 
 ## Deployment
 

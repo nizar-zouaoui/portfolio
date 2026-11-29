@@ -6,7 +6,7 @@ per-patient appointments (date, acts performed with tooth numbers, confirmed
 price, payment status PAID / PENDING / FREE, notes). It also serves a public
 Home page, an About page and the login page.
 
-It is a single-page app built with Vite, React 18 and React Router 6, served at the base
+It is a single-page app built with Vite 8, React 19 and React Router 8, served at the base
 path `/dashboard` (Vite `base` and router `basename`). The product name comes
 from `APP_NAME` in `@nizar-repo/ui` (`packages/browser/ui/src/brand.ts`);
 `index.html` is static, so its title and description are hard-coded and must be
@@ -71,14 +71,23 @@ certificate from `../../nginx/cert/localhost3000.crt` and `.key`.
 | --------- | ---------------------- | --------------------------------------------- |
 | `start`   | `vite --host`          | Dev server on port `3002` (HTTPS outside production) |
 | `build`   | `tsc -b && vite build` | Type-checks and builds into `build/`          |
-| `lint`    | `eslint .`             | Lints the project                             |
+| `lint`    | `eslint .`             | Lints with `@nizar-repo/eslint-config/vite`   |
+| `typecheck` | `tsc --noEmit`       | Type-checks without building                  |
 | `preview` | `vite preview`         | Serves the built output locally               |
 
 ## Configuration
 
-A single `vite.config.ts` holds the build (terser minification, manual chunks,
-`build/` output), the dev server and the `process.env` definition loaded with
-`loadEnv`. `tsconfig.json` extends `@nizar-repo/typescript-config`.
+A single `vite.config.ts` holds the build (Oxc minification with `console`
+and `debugger` dropped in production, Rolldown `codeSplitting` groups, `build/`
+output), tsconfig `paths` resolution, Tailwind CSS 4 through the
+`@tailwindcss/vite` plugin and the HTTPS dev server. `src/index.css` imports the
+shared `@nizar-repo/tailwindcss-config` stylesheet and adds `src` as a Tailwind
+source; there is no PostCSS or Tailwind config file. ESLint uses
+`eslint.config.mjs` with the shared `vite` preset. The only
+environment variable the bundle reads is `VITE_JWT_EXPIRES_IN`, through
+`import.meta.env`; Vite inlines only the `VITE_` variables the code
+references. Page titles and descriptions are rendered as React 19 `<title>`
+and `<meta>` elements (`src/components/SEO`). `tsconfig.json` extends `@nizar-repo/typescript-config`.
 
 ## Internal packages
 

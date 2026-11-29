@@ -1,7 +1,9 @@
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { FaEdit } from "react-icons/fa";
-import ActForm from "../Forms/ActForm";
+
+import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+
 import useAddAct from "./useAddAct";
+import ActForm from "../Forms/ActForm";
 
 const AddAct = () => {
   const { onSubmit, isLoading } = useAddAct();

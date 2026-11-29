@@ -30,7 +30,7 @@ export const addAct = async (data: IAct) => {
 export const updateAct = async (id: string, data: Partial<IAct>) => {
   try {
     const actData = await Acts.findOneAndUpdate({ _id: id }, data, {
-      new: true,
+      returnDocument: "after",
     });
     if (!actData) {
       throw createHttpError(404, "Act not found");

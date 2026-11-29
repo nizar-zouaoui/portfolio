@@ -1,4 +1,3 @@
-import logger from "@edonec/logger";
 import { AuthMethods, IAuth, IUser } from "@nizar-repo/auth-types";
 import {
   DEFAULT_ROLES_NAMES,
@@ -10,6 +9,8 @@ import Role from "models/roles";
 import User from "models/users";
 import { mongo } from "mongoose";
 import { getRoleByName } from "services/roles";
+
+import logger from "helpers/logger";
 
 const rootAuth: IAuth = {
   email: process.env.USER_EMAIL!,

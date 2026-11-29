@@ -1,8 +1,9 @@
 import { AuthRouteTypes } from "@nizar-repo/auth-types";
 import { NextFunction, Request, Response } from "express";
 import { body, validationResult } from "express-validator";
-import { formatValidationErrors } from "helpers/formatValidationErrors";
 import createHttpError from "http-errors";
+
+import { formatValidationErrors } from "helpers/formatValidationErrors";
 
 export const classicSignInValidation = (
   req: Request<

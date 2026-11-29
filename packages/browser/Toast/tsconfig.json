@@ -6,9 +6,10 @@
     "declarationMap": false,
     "module": "esnext",
     "target": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "strict": true
+    "strict": true,
+    "types": ["node"]
   },
   "include": ["."],
   "exclude": ["node_modules", "dist", "build"]

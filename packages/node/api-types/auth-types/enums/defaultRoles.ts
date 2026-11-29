@@ -1,5 +1,5 @@
-import { IRole } from "../models/roles";
 import { ACCESS_PRIVILEGE, RESOURCE } from "./access-resource";
+import { IRole } from "../models/roles";
 
 export enum DEFAULT_ROLES_NAMES {
   GOD = "GOD",

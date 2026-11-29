@@ -1,4 +1,14 @@
 "use client";
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import { AuthMethods } from "@nizar-repo/auth-types";
 import {
   ClassicLoginBodyType,
@@ -7,26 +17,21 @@ import {
 } from "@nizar-repo/authenticator";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { APP_NAME, Loader } from "@nizar-repo/ui";
-import generateApiMessage from "helpers/generateApiMessage";
-import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
-import { useAuthStatus } from "hooks/useAuthStatus";
-import { useRouter } from "next/navigation";
-import {
-  createContext,
-  ReactNode,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
 import {
   UseMutateFunction,
   useMutation,
   useQuery,
   useQueryClient,
-} from "react-query";
-import Api from "../../sdks";
+} from "@tanstack/react-query";
+
+import { useRouter } from "next/navigation";
+
+import { useAuthStatus } from "hooks/useAuthStatus";
+import generateApiMessage from "helpers/generateApiMessage";
+import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
+
 import { createSession, deleteSession, updateSession } from "./sessionHandlers";
+import Api from "../../sdks";
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -70,21 +75,71 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
 
-  const { isLoading: sessionLoading } = useQuery(
-    "refreshSession",
-    updateSession,
-    {
+  const {
+    isPending: sessionLoading,
+    status: sessionStatus,
+    data: sessionData,
+    error: sessionError,
+    dataUpdatedAt: sessionUpdatedAt,
+    errorUpdatedAt: sessionErrorUpdatedAt,
+  } = useQuery({
+    queryKey: ["refreshSession"],
+    queryFn: updateSession,
+    refetchOnWindowFocus: false,
+  });
+
+  // TanStack Query v5 removed onSuccess/onError from useQuery. These effects
+  // run the former callbacks once per settled fetch: dataUpdatedAt changes on
+  // every successful fetch (even with unchanged data) and errorUpdatedAt on
+  // every failed one, which is when react-query 3 called them (initial load
+  // and every refetch, for example after invalidateQueries on login).
+  const [sessionHandled, setSessionHandled] = useState(false);
+  useEffect(() => {
+    if (sessionUpdatedAt === 0) return;
+    const res = sessionData;
+    if (res?.sessionStatus === SESSION_STATUS.SESSION_UPDATED) {
+      setUserData(res.userData);
+      toast({
+        type: "success",
+        message: `Welcome to ${APP_NAME}`,
+        timer: 2000,
+      });
+    } else {
+      setUserData(null);
+    }
+    setSessionHandled(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per fetch
+  }, [sessionUpdatedAt]);
+  useEffect(() => {
+    if (sessionErrorUpdatedAt === 0 || sessionStatus !== "error") return;
+    toast({
+      type: "error",
+      message: generateApiMessage(sessionError),
+      timer: 2000,
+    });
+    setSessionHandled(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per fetch
+  }, [sessionErrorUpdatedAt]);
+  const router = useRouter();
+
+  const { mutate: classicLoginMutation, isPending: classicLoginLoading } =
+    useMutation({
+      mutationFn: async (data: ClassicLoginBodyType) => {
+        return Api.authSDK.classicSignIn({
+          body: {
+            ...data,
+            password: await hashPassword(data.password),
+          },
+        });
+      },
       onSuccess: async (res) => {
-        if (res?.sessionStatus === SESSION_STATUS.SESSION_UPDATED) {
-          setUserData(res.userData);
-          toast({
-            type: "success",
-            message: `Welcome to ${APP_NAME}`,
-            timer: 2000,
-          });
-        } else {
-          setUserData(null);
-        }
+        await createSession(res.accessToken);
+        setUserData({
+          email: res.email,
+          username: res.username,
+        });
+        queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
+        router.push("/");
       },
       onError: (error) => {
         toast({
@@ -93,40 +148,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           timer: 2000,
         });
       },
-      refetchOnWindowFocus: false,
-    }
-  );
-  const router = useRouter();
-
-  const { mutate: classicLoginMutation, isLoading: classicLoginLoading } =
-    useMutation(
-      async (data: ClassicLoginBodyType) => {
-        return Api.authSDK.classicSignIn({
-          body: {
-            ...data,
-            password: await hashPassword(data.password),
-          },
-        });
-      },
-      {
-        onSuccess: async (res) => {
-          await createSession(res.accessToken);
-          setUserData({
-            email: res.email,
-            username: res.username,
-          });
-          queryClient.invalidateQueries("refreshSession");
-          router.push("/");
-        },
-        onError: (error) => {
-          toast({
-            type: "error",
-            message: generateApiMessage(error),
-            timer: 2000,
-          });
-        },
-      }
-    );
+    });
   const login = useCallback(
     ({ authMethod, data }: LoginProps) => {
       switch (authMethod) {
@@ -138,9 +160,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [classicLoginMutation]
   );
 
-  const { mutate: classicSignUpMutation, isLoading: classicSignUpLoading } =
-    useMutation(
-      async (data: ClassicSignUpBodyType) => {
+  const { mutate: classicSignUpMutation, isPending: classicSignUpLoading } =
+    useMutation({
+      mutationFn: async (data: ClassicSignUpBodyType) => {
         return Api.authSDK.classicSignUp({
           body: {
             username: data.username,
@@ -149,30 +171,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           },
         });
       },
-      {
-        onSuccess: async (res) => {
-          await createSession(res.accessToken);
-          setUserData({
-            email: res.email,
-            username: res.username,
-          });
-          queryClient.invalidateQueries("refreshSession");
-          router.push("/");
-        },
-        onError: (error) => {
-          toast({
-            type: "error",
-            message: generateApiMessage(error),
-            timer: 2000,
-          });
-        },
-      }
-    );
+      onSuccess: async (res) => {
+        await createSession(res.accessToken);
+        setUserData({
+          email: res.email,
+          username: res.username,
+        });
+        queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
+        router.push("/");
+      },
+      onError: (error) => {
+        toast({
+          type: "error",
+          message: generateApiMessage(error),
+          timer: 2000,
+        });
+      },
+    });
 
   const logout = useCallback(async () => {
     await deleteSession();
     setUserData(null);
-    queryClient.removeQueries("refreshSession");
+    queryClient.removeQueries({ queryKey: ["refreshSession"] });
     router.push("/");
   }, [queryClient, router]);
 
@@ -199,7 +219,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider value={value}>
-      {!sessionLoading ? children : <Loader />}
+      {/* Children wait until the first session result has been applied to
+          the state above, as they did when onSuccess ran before render. */}
+      {!sessionLoading && sessionHandled ? children : <Loader />}
     </AuthContext.Provider>
   );
 };

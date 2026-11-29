@@ -1,5 +1,7 @@
-import { LoginForm } from "@nizar-repo/authenticator";
 import React from "react";
+
+import { LoginForm } from "@nizar-repo/authenticator";
+
 import useClassicLogin from "./useClassicLogin";
 
 const Login: React.FC = () => {

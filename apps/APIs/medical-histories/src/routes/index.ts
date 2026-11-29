@@ -1,4 +1,5 @@
 import { router } from "init";
+
 import actsRoute from "./acts";
 import appointmentsRoute from "./appointments";
 import medicalHistoriesRoute from "./medical-histories";

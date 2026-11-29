@@ -7,16 +7,19 @@ import {
 } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { handleDuplicateFieldsError } from "@nizar-repo/custom-router/errors";
-import getFullUserAggregation from "helpers/getFullUserAggregation";
-import getUserWithRoleAggregation from "helpers/getUserWithRoleAggregation";
 import createHttpError from "http-errors";
 import User from "models/users";
-import { FilterQuery } from "mongoose";
+import { QueryFilter } from "mongoose";
 import * as rolesServices from "services/roles";
+
+import getFullUserAggregation from "helpers/getFullUserAggregation";
+import getUserWithRoleAggregation from "helpers/getUserWithRoleAggregation";
 
 export const getUsers = async () => {
   const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-  const users = await User.find({ roleId: { $ne: godRole._id } }).lean();
+  const users = await User.find({
+    roleId: { $ne: godRole._id.toString() },
+  }).lean();
   return users;
 };
 
@@ -49,7 +52,7 @@ export const getUserById = async (userId: string) => {
   const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
   const user = await User.findOne({
     _id: userId,
-    roleId: { $ne: godRole._id },
+    roleId: { $ne: godRole._id.toString() },
   });
   if (!user) throw createHttpError(404, "User not found!");
   return user;
@@ -92,11 +95,11 @@ export const updateUser = async (
   let user;
   try {
     const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-    const match: FilterQuery<LeanUserDocument> = {
+    const match: QueryFilter<LeanUserDocument> = {
       _id: id,
     };
     if (roleName !== DEFAULT_ROLES_NAMES.GOD) {
-      match.roleId = { $ne: godRole._id };
+      match.roleId = { $ne: godRole._id.toString() };
     }
     user = await User.updateOne(match, { ...userData });
   } catch (error) {
@@ -107,7 +110,10 @@ export const updateUser = async (
 
 export const deleteUser = async (id: string) => {
   const godRole = await rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.GOD);
-  const user = await User.deleteOne({ _id: id, roleId: { $ne: godRole._id } });
+  const user = await User.deleteOne({
+    _id: id,
+    roleId: { $ne: godRole._id.toString() },
+  });
 
   if (!user.acknowledged) throw createHttpError(404, "User Not Found!");
 };

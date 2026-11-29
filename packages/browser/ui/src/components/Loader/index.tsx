@@ -1,5 +1,6 @@
 // Loader.tsx
 import React from "react";
+
 import Icons from "../Icons";
 
 const Loader: React.FC = () => {

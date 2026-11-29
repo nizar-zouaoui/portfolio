@@ -7,6 +7,7 @@ import {
   RegisterOptions,
   useFormContext,
 } from "react-hook-form";
+
 import { ISelectOption } from "../Select";
 
 interface IMultiSelect<TFieldValues extends FieldValues> {
@@ -80,7 +81,7 @@ const MultiSelect = <TFieldValues extends FieldValues>({
   // Enhanced dropdown styles to match unified theme
   const dropdownStyles = `
     relative block w-full rounded-lg transition-all duration-200 cursor-pointer border
-    focus:outline-none focus:ring-2 focus:ring-offset-1
+    focus:outline-hidden focus:ring-2 focus:ring-offset-1
     ${sizeStyles[size]}
     ${
       hasError
@@ -103,7 +104,7 @@ const MultiSelect = <TFieldValues extends FieldValues>({
         <Controller
           name={name}
           control={control}
-          // @ts-expect-error
+          // @ts-expect-error -- a string[] default is not assignable to PathValue<TFieldValues, Path<TFieldValues>> for a generic form (TS2322).
           defaultValue={defaultValue}
           rules={rules}
           render={({ field }) => (
@@ -148,7 +149,7 @@ const MultiSelect = <TFieldValues extends FieldValues>({
                     </span>
                   )}
                 </div>
-                <span className="ml-2 flex-shrink-0">{isOpen ? "▲" : "▼"}</span>
+                <span className="ml-2 shrink-0">{isOpen ? "▲" : "▼"}</span>
               </div>
               {isOpen && (
                 <ul
@@ -170,7 +171,7 @@ const MultiSelect = <TFieldValues extends FieldValues>({
                           : [...field.value, option.value];
                         field.onChange(newValue);
                       }}
-                      className={`mx-1 my-1 px-3 py-2 cursor-pointer rounded transition-colors duration-200 text-sm
+                      className={`mx-1 my-1 px-3 py-2 cursor-pointer rounded-sm transition-colors duration-200 text-sm
                       ${
                         field.value.includes(option.value)
                           ? "bg-primary-100 text-primary-800 dark:bg-primary-800 dark:text-primary-100"

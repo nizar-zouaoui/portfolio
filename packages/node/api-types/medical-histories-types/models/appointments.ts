@@ -3,6 +3,7 @@ import {
   PaginationQuery,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import { FlattenMaps, HydratedDocument, Model, Types } from "mongoose";
+
 import { PAYMENT_STATUS } from "../enums";
 
 export interface IAppointment {

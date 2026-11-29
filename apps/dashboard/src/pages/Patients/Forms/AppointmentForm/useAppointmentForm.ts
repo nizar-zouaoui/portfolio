@@ -1,6 +1,8 @@
-import { AppointmentRouteTypes } from "@nizar-repo/medical-histories-types";
-import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
 import { SubmitHandler, useForm } from "react-hook-form";
+
+import { AppointmentRouteTypes } from "@nizar-repo/medical-histories-types";
+
+import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
 
 export type AddAppointmentType =
   AppointmentRouteTypes["/appointments/:medicalHistoryId"]["POST"]["body"];

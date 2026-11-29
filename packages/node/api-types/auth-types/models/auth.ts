@@ -1,4 +1,5 @@
-import { HydratedDocument, FlattenMaps } from "mongoose";
+import { FlattenMaps, HydratedDocument } from "mongoose";
+
 import { AuthMethods } from "../enums/auth-methods";
 
 export interface IAuth {

@@ -1,13 +1,15 @@
+import { useCallback, useEffect, useState } from "react";
+
 import {
   PaginationQuery,
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
-import { useCallback, useEffect, useState } from "react";
+
+import { DataTableColumn } from "../DataTableColumnInterface";
 import {
   safeGetValueByPath,
   safeRenderContent,
 } from "../../../utils/safeDataAccess";
-import { DataTableColumn } from "../DataTableColumnInterface";
 
 const useControlledDataTable = <T>(
   setQuery: React.Dispatch<React.SetStateAction<PaginationQuery>>

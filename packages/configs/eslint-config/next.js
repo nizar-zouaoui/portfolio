@@ -1,35 +1,28 @@
-const { resolve } = require("node:path");
+// Next.js app preset (client): the official eslint-config-next flat configs
+// (Next, React, React Hooks, JSX a11y and typescript-eslint recommended rules)
+// plus the shared import, unused-import and Turbo rules.
+import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
-const project = resolve(process.cwd(), "tsconfig.json");
+import {
+  ignores,
+  imports,
+  prettier,
+  reactAdjustments,
+  turboEnv,
+  typescriptAdjustments,
+} from "./shared.js";
 
-/** @type {import("eslint").Linter.Config} */
-module.exports = {
-  extends: [
-    "eslint:recommended",
-    "prettier",
-    require.resolve("@vercel/style-guide/eslint/next"),
-    "eslint-config-turbo",
-  ],
-  globals: {
-    React: true,
-    JSX: true,
-  },
-  env: {
-    node: true,
-    browser: true,
-  },
-  plugins: ["only-warn"],
-  settings: {
-    "import/resolver": {
-      typescript: {
-        project,
-      },
-    },
-  },
-  ignorePatterns: [
-    // Ignore dotfiles
-    ".*.js",
-    "node_modules/",
-  ],
-  overrides: [{ files: ["*.js?(x)", "*.ts?(x)"] }],
-};
+export default defineConfig([
+  ignores,
+  js.configs.recommended,
+  nextVitals,
+  nextTs,
+  typescriptAdjustments,
+  reactAdjustments,
+  imports,
+  turboEnv,
+  prettier,
+]);

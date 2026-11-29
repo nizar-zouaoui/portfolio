@@ -34,11 +34,13 @@ No environment variables are referenced in this package.
 
 | Script        | Command                                | What it does             |
 | ------------- | -------------------------------------- | ------------------------ |
-| `clean`       | `rimraf build`                         | clears build artifacts   |
+| `clean`       | `node -e "fs.rmSync('build', …)"`                         | clears build artifacts   |
 | `build`       | `pnpm run clean && pnpm run build:cjs` | package build entrypoint |
 | `build:esm`   | `tsc -p tsconfig.esm.json`             | emits ESM output         |
 | `build:cjs`   | `tsc -p tsconfig.cjs.json`             | emits CJS output         |
 | `build:types` | `tsc --p tsconfig.types.prod.json`     | emits declarations       |
+| `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/node` |
+| `typecheck` | `tsc --noEmit` | type-checks without emitting |
 
 ## Infrastructure & Deployment
 

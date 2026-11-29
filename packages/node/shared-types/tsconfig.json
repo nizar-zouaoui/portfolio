@@ -1,10 +1,10 @@
 {
   "extends": "@nizar-repo/typescript-config/server.json",
-
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "build",
-    "sourceMap": false
+    "sourceMap": false,
+    "lib": ["ESNext"]
   },
   "include": ["."],
   "exclude": ["build", "node_modules", ".turbo", "coverage", "dist", "scripts"]

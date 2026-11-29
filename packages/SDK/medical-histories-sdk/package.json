@@ -2,21 +2,24 @@
   "version": "0.0.1",
   "name": "@nizar-repo/medical-histories-sdk",
   "scripts": {
-    "clean": "rimraf dist",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "pnpm run clean && pnpm run build:cjs",
     "build:esm": "tsc -p tsconfig.esm.json",
     "build:cjs": "tsc -p tsconfig.cjs.json",
-    "build:types": "tsc --p tsconfig.types.prod.json"
+    "build:types": "tsc --p tsconfig.types.prod.json",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "axios": "1.4.0",
     "@nizar-repo/medical-histories-types": "workspace:*",
     "@nizar-repo/server-sdk": "workspace:*",
-    "@nizar-repo/shared-types": "workspace:*"
+    "@nizar-repo/shared-types": "workspace:*",
+    "axios": "1.21.1"
   },
   "devDependencies": {
     "@nizar-repo/typescript-config": "workspace:*",
-    "rimraf": "5.0.7",
-    "typescript": "5.5.3"
+    "typescript": "6.0.3",
+    "@nizar-repo/eslint-config": "workspace:*",
+    "eslint": "10.15.0"
   }
 }

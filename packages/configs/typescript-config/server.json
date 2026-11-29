@@ -5,11 +5,8 @@
     "target": "ESNext",
     "noEmit": false,
     "module": "CommonJS",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "declaration": true,
     "sourceMap": true
-  },
-  "ts-node": {
-    "require": ["tsconfig-paths/register"]
   }
 }

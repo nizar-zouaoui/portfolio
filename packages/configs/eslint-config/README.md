@@ -2,21 +2,42 @@
 
 ## Title & Description
 
-Central ESLint rules package for monorepo applications and libraries. It provides reusable config entrypoints for generic libraries, Next.js apps, and internal React bundles.
+Shared ESLint 10 flat-config presets for every workspace in the monorepo (ES modules).
 
-## Capabilities & Exports
+## Presets
 
-- Exports `library`, `next`, and `react-internal` ESLint profiles that standardize linting behavior across workspace types.
-- Exports rule baselines for import ordering, unused-import cleanup, and TypeScript lint consistency.
-- Enforces monorepo-wide code quality defaults so apps and packages avoid drift in style and static-analysis behavior.
+| Import                            | For                                                         | Contents                                                                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@nizar-repo/eslint-config/base`  | any TypeScript package                                      | `@eslint/js` recommended, `typescript-eslint` recommended (not type-aware), import sorting, unused-import removal, Turbo env check, `eslint-config-prettier` |
+| `@nizar-repo/eslint-config/node`  | the APIs, `packages/node/*`, `packages/SDK/*`, this package | `base` plus Node globals                                                                                                                                     |
+| `@nizar-repo/eslint-config/react` | `packages/browser/*`                                        | `base` plus `eslint-plugin-react-hooks` recommended (including its React Compiler rules), `eslint-plugin-jsx-a11y` recommended and browser globals           |
+| `@nizar-repo/eslint-config/vite`  | `apps/dashboard`                                            | `react` plus `eslint-plugin-react-refresh` (Vite)                                                                                                            |
+| `@nizar-repo/eslint-config/next`  | `apps/client`                                               | `eslint-config-next` (`core-web-vitals` and `typescript`) plus the shared import, unused-import and Turbo rules                                              |
+
+A workspace uses a preset from its own `eslint.config.mjs`:
+
+```js
+import config from "@nizar-repo/eslint-config/node";
+
+export default config;
+```
+
+and declares `eslint` and `@nizar-repo/eslint-config` as dev dependencies. The plugins are dependencies of this package, so consumers do not declare them.
+
+## Rule choices
+
+- Import order (`simple-import-sort`) and unused imports/variables (`unused-imports`, `_`-prefixed names allowed) are errors; `eslint --fix` resolves them.
+- Kept visible as warnings, each with a comment in `shared.js`: `@typescript-eslint/no-explicit-any`, `turbo/no-undeclared-env-vars`, the React Compiler rules `react-hooks/set-state-in-effect`, `refs` and `static-components`, and the JSX a11y rules whose fix is a markup change (`label-has-associated-control`, `click-events-have-key-events`, `no-static-element-interactions`, `no-noninteractive-element-interactions`, `role-has-required-aria-props`).
+- `@typescript-eslint/no-empty-object-type` allows an empty interface that extends one type (the model packages' `IXDocument` pattern).
+- Build output, caches and `next-env.d.ts` are ignored.
+
+`eslint-plugin-jsx-a11y`, `eslint-plugin-react` and `eslint-plugin-import` (the last two through `eslint-config-next`) do not list ESLint 10 in their peer ranges yet; pnpm reports this as a peer warning. Next.js documents `eslint-config-next` 16.4+ as compatible with ESLint 10.
 
 ## Tech Stack
 
-- ESLint 9
-- `eslint-config-turbo`
-- `@vercel/style-guide` (for Next profile)
-- TypeScript ESLint parser/plugins
-- Import sorting + unused import cleanup plugins
+- ESLint 10 (flat config only), `@eslint/js`, `typescript-eslint`
+- `eslint-config-next`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `eslint-plugin-jsx-a11y`
+- `eslint-plugin-simple-import-sort`, `eslint-plugin-unused-imports`, `eslint-plugin-turbo`, `eslint-config-prettier`, `globals`
 
 ## Internal Dependencies
 
@@ -34,15 +55,11 @@ No environment variables are required.
 
 ## Available Scripts
 
-No scripts are defined in this package `package.json`.
-
-## Exported Config Files
-
-- `library.js`: generic library profile (import sort + unused import rules).
-- `next.js`: Next.js profile extending Vercel style guide.
-- `react-internal.js`: React internal-library profile.
+| Script | Command    | What it does                             |
+| ------ | ---------- | ---------------------------------------- |
+| `lint` | `eslint .` | lints the presets with the `node` preset |
 
 ## Infrastructure & Deployment
 
 - No Dockerfile/Nginx config.
-- Consumed by workspace packages/apps through dev dependency `@nizar-repo/eslint-config`.
+- Consumed by workspace packages/apps through the dev dependency `@nizar-repo/eslint-config`.

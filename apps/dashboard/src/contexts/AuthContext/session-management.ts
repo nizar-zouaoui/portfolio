@@ -1,7 +1,7 @@
 import Api from "sdks";
 
-const expiresIn = process.env.VITE_JWT_EXPIRES_IN
-  ? Number(process.env.VITE_JWT_EXPIRES_IN)
+const expiresIn = import.meta.env.VITE_JWT_EXPIRES_IN
+  ? Number(import.meta.env.VITE_JWT_EXPIRES_IN)
   : 1;
 
 // Helper function to set a cookie with enhanced security - matching client app

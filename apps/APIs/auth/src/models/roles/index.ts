@@ -1,10 +1,10 @@
-import { Schema, Model, model } from "mongoose";
 import {
   ACCESS_PRIVILEGE,
   IAccessResource,
   IRole,
   RESOURCE,
 } from "@nizar-repo/auth-types";
+import { Model, model, Schema } from "mongoose";
 
 const AccessResourceSchema = new Schema<
   IAccessResource,

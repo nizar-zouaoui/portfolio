@@ -39,7 +39,7 @@ export const useDarkMode = () => {
   const { theme, changeTheme } = useContext(DarkModeContext);
 
   const toggleDarkMode = useCallback(() => {
-    let newTheme = theme;
+    let newTheme: typeof theme;
 
     switch (theme) {
       case "light":

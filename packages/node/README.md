@@ -7,6 +7,7 @@ Backend-focused shared packages:
 - `custom-router`: async-safe express router wrapper
 - `route-protection`: JWT and role-protection middleware
 - `shared-types`: shared cross-service types
+- `logger`: dependency-free console logger (`createLogger("<service>")`) used by the three APIs
 - `api-types/*`: route/model contracts per domain
 
 ## Capabilities & Exports

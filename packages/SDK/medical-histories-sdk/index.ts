@@ -5,11 +5,12 @@ import {
 } from "@nizar-repo/medical-histories-types";
 import ApiSDK from "@nizar-repo/server-sdk";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
+import type { AxiosResponse } from "axios";
 
 const isClientRequest = typeof window !== "undefined";
 
 const suffix = "/v1/medical-histories";
-// eslint-disable-next-line @typescript-eslint/naming-convention
+
 const _baseUrl = !isClientRequest
   ? `http://medical-histories:3000/api${suffix}`
   : `/api${suffix}`;
@@ -47,7 +48,11 @@ export class MedicalHistoriesSDK extends ServerSDK {
     return response.data;
   }
 
-  async addAct({ body }: { body: ActRouteTypes["/acts/"]["POST"]["body"] }) {
+  async addAct({
+    body,
+  }: {
+    body: ActRouteTypes["/acts/"]["POST"]["body"];
+  }): Promise<AxiosResponse<ActRouteTypes["/acts/"]["POST"]["response"]>> {
     return this.api.post<ActRouteTypes["/acts/"]["POST"]["response"]>(
       `${baseUrl}/acts`,
       body

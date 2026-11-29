@@ -117,7 +117,7 @@ export const validatePaginationQuery = (
 export const sanitizeString = (input: string): string => {
   return input
     .trim()
-    .replace(/[<>\"'&]/g, "") // Remove potentially dangerous characters
+    .replace(/[<>"'&]/g, "") // Remove potentially dangerous characters
     .replace(/\s+/g, " "); // Normalize whitespace
 };
 

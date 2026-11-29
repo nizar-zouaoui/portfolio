@@ -1,19 +1,21 @@
+import { useLoaderData, useNavigate, useParams } from "react-router";
+
 import { LeanActDocument } from "@nizar-repo/medical-histories-types";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import generateApiMessage from "helpers/generateApiMessage";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AddAppointmentType } from "pages/Patients/Forms/AppointmentForm/useAppointmentForm";
-import { useMutation, useQueryClient } from "react-query";
-import { useLoaderData, useNavigate, useParams } from "react-router-dom";
 import Api from "sdks";
+
+import generateApiMessage from "helpers/generateApiMessage";
 
 const useAddAppointment = () => {
   const queryClient = useQueryClient();
   const { medicalHistoryId } = useParams<"medicalHistoryId">();
   const navigate = useNavigate();
   const { toast } = useToastContext();
-  const { mutate: addAppointment, isLoading } = useMutation(
-    async (data: AddAppointmentType) => {
+  const { mutate: addAppointment, isPending: isLoading } = useMutation({
+    mutationFn: async (data: AddAppointmentType) => {
       const body = {
         ...data,
         date: new Date(data.date),
@@ -25,25 +27,23 @@ const useAddAppointment = () => {
         },
       });
     },
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries("appointments");
-        navigate(-1);
-        toast({
-          type: "success",
-          message: "Successfully added the appointment",
-          timer: 2000,
-        });
-      },
-      onError: (error) => {
-        toast({
-          type: "error",
-          message: generateApiMessage(error),
-          timer: 2000,
-        });
-      },
-    }
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      navigate(-1);
+      toast({
+        type: "success",
+        message: "Successfully added the appointment",
+        timer: 2000,
+      });
+    },
+    onError: (error) => {
+      toast({
+        type: "error",
+        message: generateApiMessage(error),
+        timer: 2000,
+      });
+    },
+  });
 
   const { acts } = useLoaderData() as {
     acts: PaginatedResult<LeanActDocument>;

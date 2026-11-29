@@ -1,6 +1,8 @@
 import { BiSolidEdit } from "react-icons/bi";
-import { RouteObject } from "react-router-dom";
+import { RouteObject } from "react-router";
+
 import Api from "sdks";
+
 import ActsList from "./ActsList";
 import AddAct from "./AddAct";
 import EditAct from "./EditAct";

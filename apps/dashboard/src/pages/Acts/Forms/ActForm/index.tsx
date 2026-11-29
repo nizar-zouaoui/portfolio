@@ -1,8 +1,10 @@
+import React from "react";
+import { FormProvider } from "react-hook-form";
+
 import { ActRouteTypes } from "@nizar-repo/medical-histories-types";
 import { Button, IBasicForm, Input } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import React from "react";
-import { FormProvider } from "react-hook-form";
+
 import useActForm from "./useActForm";
 
 export type AddActType = ActRouteTypes["/acts/"]["POST"]["body"];
@@ -193,7 +195,7 @@ const ActForm: React.FC<IActFormProps> = ({
 
         {/* Form Help */}
         <div className="unified-form-help">
-          <Icons.InformationCircle className="w-5 h-5 text-info-500 flex-shrink-0" />
+          <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
           <div className="text-sm text-gray-600 dark:text-gray-400">
             <p className="font-medium mb-1">Medical Act Guidelines:</p>
             <ul className="list-disc list-inside space-y-1">

@@ -1,7 +1,7 @@
-import { useDarkMode } from "@nizar-repo/ui";
 import DarkModeIcon from "./DarkModeIcon";
 import LighModeIcon from "./LightModeIcon";
 import SystemModeIcon from "./SystemModeIcon";
+import { useDarkMode } from "../useDarkMode";
 
 const DarkMode = () => {
   const { theme, toggleDarkMode } = useDarkMode();

@@ -1,6 +1,7 @@
 import { SortDirection } from "@nizar-repo/shared-types/PaginationTypes";
-import Icons from "../../../Icons";
+
 import { DataTableColumn } from "../../DataTableColumnInterface";
+import Icons from "../../../Icons";
 
 interface ITableHeader<T> {
   columns: DataTableColumn<T>[];

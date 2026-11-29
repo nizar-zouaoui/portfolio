@@ -2,6 +2,7 @@ import {
   PaginatedResult,
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
+
 import { LeanActDocument } from "../models/acts";
 import { LeanAppointmentDocument } from "../models/appointments";
 import { IMedicalHistory } from "../models/medical-histories";

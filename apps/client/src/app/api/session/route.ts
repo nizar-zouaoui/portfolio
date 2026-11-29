@@ -1,11 +1,12 @@
 // pages/api/session.ts
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+
 import {
   createSession,
   deleteSession,
   updateSession,
 } from "helpers/session-management";
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   if (req.method === "POST") {
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Token not provided" });
     }
     try {
-      createSession(token);
+      await createSession(token);
       return NextResponse.json({ success: true });
     } catch (error) {
       return NextResponse.json({ error: "Failed to create session" });
@@ -26,12 +27,12 @@ export async function POST(req: Request) {
 }
 
 export async function GET(_: Request) {
-  const token = cookies().get("AUTH_SESSION")?.value;
+  const token = (await cookies()).get("AUTH_SESSION")?.value;
   return NextResponse.json({ token });
 }
 
 export async function PUT(_: Request) {
-  const token = cookies().get("AUTH_SESSION")?.value;
+  const token = (await cookies()).get("AUTH_SESSION")?.value;
   if (!token) {
     return NextResponse.json({ success: false, userData: null });
   }
@@ -39,7 +40,7 @@ export async function PUT(_: Request) {
   return NextResponse.json(sessionUpdate);
 }
 
-export async function DELETE(req: Request) {
+export async function DELETE(_req: Request) {
   await deleteSession();
   return NextResponse.json({ success: true });
 }

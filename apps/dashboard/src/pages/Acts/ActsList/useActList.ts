@@ -1,14 +1,21 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+
 import {
   PaginationQuery,
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import Api from "sdks";
+
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
-import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "react-query";
-import { useSearchParams } from "react-router-dom";
-import Api from "sdks";
 
 const fetchFunction = (query: PaginationQuery) =>
   Api.medicalHistoriesSDK.getActsPaginated({ query });
@@ -37,37 +44,35 @@ const useActsList = () => {
     );
   }, [query, setSearchParams]);
 
-  const { data, isLoading } = useQuery(
-    ["acts", query],
-    () => fetchFunction(query),
-    {
-      keepPreviousData: true,
-      refetchOnWindowFocus: false,
-    }
-  );
+  // v5: keepPreviousData became placeholderData; the v3 "loading" status
+  // (no data yet) is now "pending".
+  const { data, isPending: isLoading } = useQuery({
+    queryKey: ["acts", query],
+    queryFn: () => fetchFunction(query),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
   const { toast } = useToastContext();
 
-  const { mutate: deleteAct, isLoading: isDeleteLoading } = useMutation(
-    async (id: string) =>
+  const { mutate: deleteAct, isPending: isDeleteLoading } = useMutation({
+    mutationFn: async (id: string) =>
       Api.medicalHistoriesSDK.deleteActData({ params: { id } }),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries("acts");
-        toast({
-          type: "success",
-          message: "Successfully deleted the act",
-          timer: 2000,
-        });
-      },
-      onError: (error) => {
-        toast({
-          type: "error",
-          message: generateApiMessage(error),
-          timer: 2000,
-        });
-      },
-    }
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["acts"] });
+      toast({
+        type: "success",
+        message: "Successfully deleted the act",
+        timer: 2000,
+      });
+    },
+    onError: (error) => {
+      toast({
+        type: "error",
+        message: generateApiMessage(error),
+        timer: 2000,
+      });
+    },
+  });
 
   return {
     data,

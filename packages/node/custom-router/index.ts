@@ -1,7 +1,7 @@
 import { Router, RouterOptions } from "express";
 
-import middlewareWithTryCatch from "./middlewareWithTryCatch";
 import { IMiddleware } from "./IMiddleware";
+import middlewareWithTryCatch from "./middlewareWithTryCatch";
 
 const CustomRouter = () => (options?: RouterOptions | undefined) => {
   const thisRouter: Router = Router(options);

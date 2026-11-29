@@ -1,6 +1,7 @@
-import {  HydratedDocument, FlattenMaps } from "mongoose";
-import {  LeanRoleDocument } from "./roles";
+import {  FlattenMaps,HydratedDocument } from "mongoose";
+
 import { LeanAuthDocument } from "./auth";
+import {  LeanRoleDocument } from "./roles";
 
 export interface IUser {
   username: string;

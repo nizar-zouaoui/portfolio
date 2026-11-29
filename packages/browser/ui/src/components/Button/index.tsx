@@ -32,7 +32,7 @@ const Button: React.FC<IButton> = ({
   // Enhanced base styles with better accessibility and animations
   const baseStyles =
     "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 " +
-    "focus:outline-none focus:ring-2 focus:ring-offset-2 " +
+    "focus:outline-hidden focus:ring-2 focus:ring-offset-2 " +
     "disabled:opacity-50 disabled:cursor-not-allowed " +
     "active:scale-95 transform " +
     "gap-2 whitespace-nowrap";
@@ -50,27 +50,27 @@ const Button: React.FC<IButton> = ({
     primary:
       "bg-primary-500 hover:bg-primary-600 active:bg-primary-700 " +
       "text-white focus:ring-primary-500 " +
-      "shadow-sm hover:shadow-md " +
+      "shadow-xs hover:shadow-md " +
       "dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-400",
     secondary:
       "bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 " +
       "text-white focus:ring-secondary-500 " +
-      "shadow-sm hover:shadow-md " +
+      "shadow-xs hover:shadow-md " +
       "dark:bg-secondary-600 dark:hover:bg-secondary-700 dark:focus:ring-secondary-400",
     success:
       "bg-success-500 hover:bg-success-600 active:bg-success-700 " +
       "text-white focus:ring-success-500 " +
-      "shadow-sm hover:shadow-md " +
+      "shadow-xs hover:shadow-md " +
       "dark:bg-success-600 dark:hover:bg-success-700 dark:focus:ring-success-400",
     warning:
       "bg-warning-500 hover:bg-warning-600 active:bg-warning-700 " +
       "text-white focus:ring-warning-500 " +
-      "shadow-sm hover:shadow-md " +
+      "shadow-xs hover:shadow-md " +
       "dark:bg-warning-600 dark:hover:bg-warning-700 dark:focus:ring-warning-400",
     error:
       "bg-error-500 hover:bg-error-600 active:bg-error-700 " +
       "text-white focus:ring-error-500 " +
-      "shadow-sm hover:shadow-md " +
+      "shadow-xs hover:shadow-md " +
       "dark:bg-error-600 dark:hover:bg-error-700 dark:focus:ring-error-400",
     outline:
       "border-2 border-primary-500 text-primary-500 " +
@@ -118,7 +118,7 @@ const Button: React.FC<IButton> = ({
     >
       {loading && <LoadingSpinner />}
       {!loading && leftIcon && (
-        <span className="flex items-center flex-shrink-0">{leftIcon}</span>
+        <span className="flex items-center shrink-0">{leftIcon}</span>
       )}
       <span
         className={`flex items-center gap-2 ${loading ? "opacity-70" : ""}`}
@@ -126,7 +126,7 @@ const Button: React.FC<IButton> = ({
         {children}
       </span>
       {!loading && rightIcon && (
-        <span className="flex items-center flex-shrink-0">{rightIcon}</span>
+        <span className="flex items-center shrink-0">{rightIcon}</span>
       )}
     </button>
   );

@@ -20,6 +20,7 @@ export const generateSecureId = (): string => {
     // Use crypto.randomBytes if available (Node.js environment)
     if (typeof require !== "undefined") {
       try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports -- guarded runtime fallback for Node; a static import would pull crypto into the browser bundle.
         const crypto = require("crypto");
         return crypto.randomBytes(16).toString("hex");
       } catch (e) {

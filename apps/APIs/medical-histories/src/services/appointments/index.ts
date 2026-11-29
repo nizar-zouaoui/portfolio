@@ -22,10 +22,13 @@ export const addAppointmentData = async (
   medicalHistoryId: string,
   data: IAppointment
 ) => {
+  // Mongoose 9 types reject keys missing from the schema. medicalHistoryId is
+  // not a schema path, so strict mode drops it on save exactly as before; the
+  // cast keeps the call unchanged.
   const appointmentData = await Appointments.create({
     ...data,
     medicalHistoryId,
-  });
+  } as IAppointment);
 
   await MedicalHistories.updateOne(
     { _id: medicalHistoryId },

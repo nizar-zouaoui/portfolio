@@ -1,18 +1,22 @@
-import { AuthMethods } from "@nizar-repo/auth-types";
-import { ClassicLoginBodyType, UserData } from "@nizar-repo/authenticator";
-import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { APP_NAME, Loader } from "@nizar-repo/ui";
-import generateApiMessage from "helpers/generateApiMessage";
-import hashPassword from "helpers/hashPassword";
 import {
   createContext,
   ReactNode,
   useCallback,
+  useEffect,
   useMemo,
   useState,
 } from "react";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+
+import { AuthMethods } from "@nizar-repo/auth-types";
+import { ClassicLoginBodyType, UserData } from "@nizar-repo/authenticator";
+import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { APP_NAME, Loader } from "@nizar-repo/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api, { updateApiToken } from "sdks";
+
+import generateApiMessage from "helpers/generateApiMessage";
+import hashPassword from "helpers/hashPassword";
+
 import {
   createSession,
   deleteSession,
@@ -29,6 +33,7 @@ export interface AuthContextType {
   userData: UserData | null;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the context and its provider share this module; splitting them is a refactor, not a lint fix.
 export const AuthContext = createContext<AuthContextType | undefined>(
   undefined
 );
@@ -45,34 +50,51 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
 
-  const { isLoading: refreshSessionLoading, isSuccess: refreshSessionSuccess } =
-    useQuery("refreshSession", updateSession, {
-      onSuccess: async (res) => {
-        if (res?.sessionStatus === SESSION_STATUS.SESSION_UPDATED) {
-          updateApiToken(); // Update the API SDK with the refreshed token
-          setUserData(res.userData);
-          setIsAuthenticated(true);
-          toast({
-            type: "success",
-            message: `Welcome to ${APP_NAME}`,
-            timer: 2000,
-          });
-        } else {
-          setUserData(null);
-          setIsAuthenticated(false);
-          toast({
-            type: "warning",
-            message: "Please sign in to continue",
-            timer: 2000,
-          });
-        }
-      },
-      refetchOnWindowFocus: false,
-    });
+  const {
+    isPending: refreshSessionLoading,
+    isSuccess: refreshSessionSuccess,
+    data: refreshSessionData,
+    dataUpdatedAt: refreshSessionUpdatedAt,
+  } = useQuery({
+    queryKey: ["refreshSession"],
+    queryFn: updateSession,
+    refetchOnWindowFocus: false,
+  });
 
-  const { mutate: classicLoginMutation, isLoading: classicLoginLoading } =
-    useMutation(
-      async ({ data }: LoginProps) => {
+  // TanStack Query v5 removed onSuccess from useQuery. This effect runs the
+  // former onSuccess logic once per successful fetch: dataUpdatedAt changes on
+  // every successful fetch, even when the data is unchanged, which matches
+  // when react-query 3 called onSuccess (initial load and every refetch, for
+  // example after invalidateQueries on login).
+  const [handledSessionAt, setHandledSessionAt] = useState(0);
+  useEffect(() => {
+    if (!refreshSessionSuccess || refreshSessionUpdatedAt === 0) return;
+    const res = refreshSessionData;
+    if (res?.sessionStatus === SESSION_STATUS.SESSION_UPDATED) {
+      updateApiToken(); // Update the API SDK with the refreshed token
+      setUserData(res.userData);
+      setIsAuthenticated(true);
+      toast({
+        type: "success",
+        message: `Welcome to ${APP_NAME}`,
+        timer: 2000,
+      });
+    } else {
+      setUserData(null);
+      setIsAuthenticated(false);
+      toast({
+        type: "warning",
+        message: "Please sign in to continue",
+        timer: 2000,
+      });
+    }
+    setHandledSessionAt(refreshSessionUpdatedAt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per fetch
+  }, [refreshSessionUpdatedAt, refreshSessionSuccess]);
+
+  const { mutate: classicLoginMutation, isPending: classicLoginLoading } =
+    useMutation({
+      mutationFn: async ({ data }: LoginProps) => {
         return Api.authSDK.classicSignIn({
           body: {
             ...data,
@@ -80,34 +102,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           },
         });
       },
-      {
-        onSuccess: async (res) => {
-          await createSession(res.accessToken);
-          updateApiToken(); // Update the API SDK with the new token
-          setToken(res.accessToken);
-          setUserData({
-            email: res.email,
-            username: res.username,
-          });
-          setIsAuthenticated(true);
-          queryClient.invalidateQueries("refreshSession");
-        },
-        onError: (error) => {
-          toast({
-            type: "error",
-            message: generateApiMessage(error),
-            timer: 2000,
-          });
-        },
-      }
-    );
+      onSuccess: async (res) => {
+        await createSession(res.accessToken);
+        updateApiToken(); // Update the API SDK with the new token
+        setToken(res.accessToken);
+        setUserData({
+          email: res.email,
+          username: res.username,
+        });
+        setIsAuthenticated(true);
+        queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
+      },
+      onError: (error) => {
+        toast({
+          type: "error",
+          message: generateApiMessage(error),
+          timer: 2000,
+        });
+      },
+    });
 
   const logout = useCallback(async () => {
     await deleteSession();
     setToken(null);
     setUserData(null);
     setIsAuthenticated(false);
-    queryClient.removeQueries("refreshSession");
+    queryClient.removeQueries({ queryKey: ["refreshSession"] });
   }, [queryClient]);
 
   const login = useCallback(
@@ -131,7 +151,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider value={value}>
-      {!refreshSessionLoading && refreshSessionSuccess ? children : <Loader />}
+      {/* Children wait until the first session result has been applied to
+          the state above, as they did when onSuccess ran before render. */}
+      {!refreshSessionLoading &&
+      refreshSessionSuccess &&
+      handledSessionAt !== 0 ? (
+        children
+      ) : (
+        <Loader />
+      )}
     </AuthContext.Provider>
   );
 };

@@ -1,4 +1,5 @@
 import { APP_DESCRIPTION, APP_NAME } from "@nizar-repo/ui/src/brand";
+
 import { Metadata } from "next";
 import Link from "next/link";
 
@@ -7,20 +8,20 @@ export const metadata: Metadata = {
   description: APP_DESCRIPTION,
 };
 
-export default function Page(): JSX.Element {
+export default function Page(): React.JSX.Element {
   return (
-    <main className="min-h-screen bg-gradient-to-br from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
+    <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       {/* Hero Section */}
       <section className="pt-32 pb-20 px-6">
         <div className="max-w-7xl mx-auto text-center">
           <div className="mb-8">
-            <h1 className="text-5xl md:text-7xl font-bold text-gray-900 dark:text-white mb-6 leading-tight">
+            <h1 className="text-5xl md:text-7xl font-bold text-gray-900 dark:text-white mb-6 leading-tight md:leading-none">
               Welcome to{" "}
-              <span className="bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent">
+              <span className="bg-linear-to-r/srgb from-primary-600 to-secondary-600 bg-clip-text text-transparent">
                 {APP_NAME}
               </span>
             </h1>
-            <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed md:leading-8">
               {APP_DESCRIPTION}
             </p>
           </div>
@@ -136,7 +137,7 @@ export default function Page(): JSX.Element {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div className="space-y-8">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900 rounded-lg flex items-center justify-center flex-shrink-0">
+                <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900 rounded-lg flex items-center justify-center shrink-0">
                   <svg
                     className="w-6 h-6 text-primary-600"
                     fill="none"
@@ -163,7 +164,7 @@ export default function Page(): JSX.Element {
               </div>
 
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-secondary-100 dark:bg-secondary-900 rounded-lg flex items-center justify-center flex-shrink-0">
+                <div className="w-12 h-12 bg-secondary-100 dark:bg-secondary-900 rounded-lg flex items-center justify-center shrink-0">
                   <svg
                     className="w-6 h-6 text-secondary-600"
                     fill="none"
@@ -190,7 +191,7 @@ export default function Page(): JSX.Element {
               </div>
 
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-success-100 dark:bg-success-900 rounded-lg flex items-center justify-center flex-shrink-0">
+                <div className="w-12 h-12 bg-success-100 dark:bg-success-900 rounded-lg flex items-center justify-center shrink-0">
                   <svg
                     className="w-6 h-6 text-success-600"
                     fill="none"

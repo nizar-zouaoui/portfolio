@@ -1,7 +1,10 @@
-import { Button, IBasicForm, Input } from "@nizar-repo/ui";
-import { isValidNumber } from "libphonenumber-js";
 import React from "react";
 import { FormProvider } from "react-hook-form";
+
+import { Button, IBasicForm, Input } from "@nizar-repo/ui";
+
+import { isValidNumber } from "libphonenumber-js";
+
 import usePatientForm, { AddPatientType } from "./usePatientForm";
 
 type IPatientFormProps = IBasicForm<AddPatientType>;

@@ -4,14 +4,14 @@
 
 Shared tooling/configuration packages used across monorepo workspaces:
 
-- `config`: Tailwind preset and global CSS
-- `eslint-config`: reusable lint profiles
+- `config`: Tailwind CSS 4 theme, base styles and `unified-*` classes (CSS-first)
+- `eslint-config`: ESLint 10 flat-config presets (`base`, `node`, `react`, `vite`, `next`)
 - `typescript-config`: reusable tsconfig presets
 
 ## Capabilities & Exports
 
-- Styling: shared Tailwind preset and global CSS.
-- Code-quality standardization exports: reusable ESLint configurations for libraries, React apps, and Next.js apps.
+- Styling: one shared Tailwind CSS 4 stylesheet that both apps import.
+- Code-quality standardization exports: ESLint flat configs for Node packages, React packages, the Vite app and the Next.js app.
 - Type-system standardization exports: shared TypeScript presets for server, React library, and Next.js build contexts.
 
 ## Documentation Links

@@ -62,7 +62,7 @@ const Select = <TFieldValues extends FieldValues>({
   // Enhanced select styles to match unified theme
   const selectStyles = `
     block w-full rounded-lg transition-all duration-200 border
-    focus:outline-none focus:ring-2 focus:ring-offset-1
+    focus:outline-hidden focus:ring-2 focus:ring-offset-1
     ${sizeStyles[size]}
     ${
       hasError

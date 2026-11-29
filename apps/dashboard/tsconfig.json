@@ -2,7 +2,9 @@
   "files": [],
   "extends": "@nizar-repo/typescript-config/react-library.json",
   "compilerOptions": {
-    "baseUrl": "./src",
+    "paths": {
+      "*": ["./src/*"]
+    },
     "sourceMap": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -13,8 +15,6 @@
     "src",
     "vite.config.ts",
     "**/*.ts",
-    "**/*.tsx",
-    ".eslintrc.cjs",
-    "../../packages/browser/ui/src/DarkModeProvider/DarkMode"
+    "**/*.tsx"
   ]
 }

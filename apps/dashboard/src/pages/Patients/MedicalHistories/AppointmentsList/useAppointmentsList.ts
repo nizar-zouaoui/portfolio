@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { useLoaderData, useNavigate, useSearchParams } from "react-router";
+
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
 import { LeanPatientDocument } from "@nizar-repo/patients-types";
 import {
@@ -5,12 +8,11 @@ import {
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Api from "sdks";
+
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
-import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "react-query";
-import { useLoaderData, useNavigate, useSearchParams } from "react-router-dom";
-import Api from "sdks";
 
 const useAppointmentsList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -43,17 +45,17 @@ const useAppointmentsList = () => {
   const navigate = useNavigate();
   const { toast } = useToastContext();
 
-  const { mutate: deleteAppointment, isLoading: isDeleteLoading } = useMutation(
-    async (id: string) => {
-      await Api.medicalHistoriesSDK.deleteAppointmentData({
-        params: {
-          id,
-        },
-      });
-    },
+  const { mutate: deleteAppointment, isPending: isDeleteLoading } = useMutation(
     {
+      mutationFn: async (id: string) => {
+        await Api.medicalHistoriesSDK.deleteAppointmentData({
+          params: {
+            id,
+          },
+        });
+      },
       onSuccess: () => {
-        queryClient.invalidateQueries("appointments");
+        queryClient.invalidateQueries({ queryKey: ["appointments"] });
         navigate(-1);
         toast({
           type: "success",

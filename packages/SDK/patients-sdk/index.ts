@@ -1,11 +1,12 @@
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
 import ApiSDK from "@nizar-repo/server-sdk";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
+import type { AxiosResponse } from "axios";
 
 const isClientRequest = typeof window !== "undefined";
 
 const suffix = "/v1/patients";
-// eslint-disable-next-line @typescript-eslint/naming-convention
+
 const _baseUrl = !isClientRequest
   ? `http://patients:3000/api${suffix}`
   : `/api${suffix}`;
@@ -47,7 +48,9 @@ export class PatientsSDK extends ServerSDK {
     body,
   }: {
     body: PatientRouteTypes["/patients/"]["POST"]["body"];
-  }) {
+  }): Promise<
+    AxiosResponse<PatientRouteTypes["/patients/"]["POST"]["response"]>
+  > {
     return this.api.post<PatientRouteTypes["/patients/"]["POST"]["response"]>(
       `${baseUrl}/patients`,
       body

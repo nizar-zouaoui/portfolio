@@ -47,7 +47,7 @@ export const updatePatientData = async (
 ) => {
   try {
     const patientData = await Patients.findOneAndUpdate({ _id: id }, data, {
-      new: true,
+      returnDocument: "after",
     });
     if (!patientData) {
       throw createHttpError(404, "Patient not found");

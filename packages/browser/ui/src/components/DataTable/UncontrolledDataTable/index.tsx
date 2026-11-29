@@ -1,14 +1,16 @@
 import React from "react";
+
 import {
   PaginatedResult,
   PaginationQuery,
 } from "@nizar-repo/shared-types/PaginationTypes";
+
 import useDataTable from "./useDataTable";
+import TableBody from "../Components/TableBody";
 import TableFooter from "../Components/TableFooter";
 import TableHeader from "../Components/TableHeader";
-import TableBody from "../Components/TableBody";
-import SearchInput from "../../forms/SearchInput";
 import { DataTableColumn } from "../DataTableColumnInterface";
+import SearchInput from "../../forms/SearchInput";
 
 interface DataTableProps<T> {
   fetchFunction: (query: PaginationQuery) => Promise<PaginatedResult<T>>;
@@ -18,6 +20,7 @@ interface DataTableProps<T> {
   initialQuery?: PaginationQuery;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- `{}` (any non-nullish row) is the intended constraint; `object` would reject rows that callers type differently.
 const DataTable = <T extends {}>({
   fetchFunction,
   columns,

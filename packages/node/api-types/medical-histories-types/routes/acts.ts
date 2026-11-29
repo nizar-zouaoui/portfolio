@@ -1,9 +1,9 @@
-import { IAct, LeanActDocument } from "../models/acts";
-
 import {
   PaginatedResult,
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
+
+import { IAct, LeanActDocument } from "../models/acts";
 export type ActRouteTypes = {
   "/acts/": {
     POST: {

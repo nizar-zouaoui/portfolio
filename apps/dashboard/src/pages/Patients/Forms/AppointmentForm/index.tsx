@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { FormProvider, useFieldArray } from "react-hook-form";
+
 import { LeanActDocument } from "@nizar-repo/medical-histories-types";
 import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
@@ -9,8 +12,7 @@ import {
   RadioInput,
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import { useEffect, useState } from "react";
-import { FormProvider, useFieldArray } from "react-hook-form";
+
 import useAppointmentForm, { AddAppointmentType } from "./useAppointmentForm";
 
 type IAppointmentFormProps = IBasicForm<AddAppointmentType> & {
@@ -254,7 +256,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                 {fields.map((field, index) => (
                   <div
                     key={field.id}
-                    className="p-6 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 transition-all duration-200 hover:shadow-sm"
+                    className="p-6 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 transition-all duration-200 hover:shadow-xs"
                   >
                     <div className="flex justify-between items-center mb-4">
                       <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
@@ -370,7 +372,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
 
         {/* Form Help */}
         <div className="unified-form-help">
-          <Icons.InformationCircle className="w-5 h-5 text-info-500 flex-shrink-0" />
+          <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
           <div className="text-sm text-gray-600 dark:text-gray-400">
             <p className="font-medium mb-1">Appointment Guidelines:</p>
             <ul className="list-disc list-inside space-y-1">

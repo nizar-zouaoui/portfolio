@@ -1,7 +1,9 @@
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { FaUsers } from "react-icons/fa";
-import PatientForm from "../Forms/PatientForm";
+
+import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+
 import useEditPatient from "./useEditPatient";
+import PatientForm from "../Forms/PatientForm";
 
 const EditPatient = () => {
   const { defaultValues, onSubmit, isLoading } = useEditPatient();
