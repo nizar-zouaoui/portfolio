@@ -62,3 +62,8 @@ services:
     # maps it to the host, where the apps under test listen.
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # The generated development certificate (`pnpm certs`; the e2e set-up and CI
+    # create it first), mounted read-only: the image contains no key. Relative
+    # paths resolve against this file's folder, whatever the working directory.
+    volumes:
+      - ../nginx/cert:/etc/nginx/cert:ro
