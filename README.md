@@ -119,10 +119,11 @@ Each API connects to its own MongoDB database through Mongoose (database names c
 Root scripts:
 
 - `pnpm build` -> `turbo build`
-- `pnpm start` -> `node --env-file-if-exists=.env node_modules/turbo/bin/turbo run start` (Node loads the root `.env`, then Turbo starts every persistent `start` task)
+- `pnpm start` -> `node scripts/dev-cert.mjs && node --env-file-if-exists=.env node_modules/turbo/bin/turbo run start` (makes sure the development certificate exists, then Node loads the root `.env` and Turbo starts every persistent `start` task)
 - `pnpm lint` -> `turbo lint`
 - `pnpm typecheck` -> `turbo typecheck`
 - `pnpm test` -> `turbo test` (unit and integration tests, see [Testing](#testing)); `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
+- `pnpm certs` -> `node scripts/dev-cert.mjs` (generates this machine's development TLS certificate in `nginx/cert/` unless a valid one exists; `--force` regenerates it; see [step 3](#3-generate-the-development-tls-certificate)). `pnpm start`, `make compose-dev` and `pnpm test:e2e` run it first by themselves
 - `pnpm test:db:up` / `pnpm test:db:down` -> start / delete the disposable test database
 - `pnpm test:e2e` -> end-to-end tests (`playwright test` in `e2e/`, not run through Turbo; see [End-to-end tests](#end-to-end-tests))
 - `pnpm format` -> `prettier --write "**/*.{ts,tsx,md}"`
@@ -166,8 +167,8 @@ e2e/                      # Playwright end-to-end tests on the full stack
 .github/workflows/ci.yml  # CI: checks, unit/integration and end-to-end tests
 dev-env/                  # docker-compose for nginx + mongo; docker-compose.test.yml: test database and gateway
 dockerfiles/              # proxy container Dockerfile
-nginx/                    # reverse proxy, TLS, and h5bp includes
-scripts/                  # init_env.js: creates missing .env files
+nginx/                    # reverse proxy, TLS, and h5bp includes (nginx/cert/ is generated per machine and ignored by git)
+scripts/                  # init_env.js: creates missing .env files; dev-cert.mjs: generates the development TLS certificate
 ```
 
 ## Global Setup & Installation
@@ -177,6 +178,7 @@ scripts/                  # init_env.js: creates missing .env files
 - Node.js `>=24.15.0` (root `package.json` `engines`); `.nvmrc` selects Node 26, the version the repo is developed on
 - pnpm `12.23.0`. The root `packageManager` field pins this version together with its sha512 hash; when the installed pnpm is a different version, it downloads and runs the pinned one (pnpm's default `pmOnFail: download` behaviour). Install pnpm with `npm install -g pnpm@12.23.0` or the standalone installer from [pnpm.io/installation](https://pnpm.io/installation). Corepack 0.32 (bundled with Node 23) cannot launch pnpm 12, so `corepack enable` does not work for this repo with that Corepack version.
 - Docker + Docker Compose (for the Nginx gateway and MongoDB)
+- `openssl` on the PATH, or Docker (which runs openssl inside the gateway's Nginx image): needed once, to generate the development TLS certificate
 
 ### 1) Clone and install
 
@@ -208,7 +210,17 @@ Upgrading an existing checkout: rename `NEXT_PUBLIC_JWT_SECRET_KEY` to `JWT_SECR
 
 Keep `DATABASE_USER` and `DATABASE_PASSWORD` in `dev-env/.env` consistent with the root `.env`; Docker Compose uses them to create the Mongo root user.
 
-### 3) Start the infrastructure
+### 3) Generate the development TLS certificate
+
+```bash
+pnpm certs
+```
+
+No certificate or key is stored in the repository. This command writes a self-signed certificate for `localhost`, `127.0.0.1` and `::1` (EC P-256, valid for 365 days) and its private key to `nginx/cert/localhost3000.crt` and `.key`; the folder is ignored by git. It does nothing while a certificate that is valid for at least 30 more days exists, and regenerates it when it is missing, expired or about to expire. `pnpm certs --force` regenerates it on demand. It uses the `openssl` on your PATH, or runs openssl inside the Nginx image of the gateway when there is none (`DEV_CERT_USE_DOCKER=1` forces that).
+
+You rarely need to run it yourself: `pnpm start`, `make compose-dev` and `pnpm test:e2e` call it first, and so does the CI workflow. The certificate is self-signed, so a browser warns about `https://localhost:3000` until you trust it; trusting it is optional and your own choice (see [nginx/README.md](nginx/README.md#trusting-the-certificate-optional)). Details, and what to do about the keys that used to be committed: [nginx/README.md](nginx/README.md#development-tls-certificate).
+
+### 4) Start the infrastructure
 
 ```bash
 make compose-dev
@@ -217,8 +229,11 @@ make compose-dev
 This executes:
 
 ```bash
+node scripts/dev-cert.mjs
 cd dev-env && docker compose up --build --force-recreate -d --remove-orphans
 ```
+
+The gateway container mounts `nginx/cert` read-only; the image itself contains no key.
 
 Exposed ports:
 
@@ -226,7 +241,7 @@ Exposed ports:
 - `http://localhost:3007` -> Nginx HTTP listener (`80` in container), redirects to `https://<host>:3000`
 - `127.0.0.1:27017` -> MongoDB (this machine only; data in the `dev-env_mongo-data` volume, kept when the container is recreated)
 
-### 4) Start the apps and APIs
+### 5) Start the apps and APIs
 
 ```bash
 pnpm start
@@ -305,16 +320,16 @@ Each integration test file gets its own uniquely named database on that server (
 pnpm test:e2e
 ```
 
-Playwright drives a real browser (the installed Microsoft Edge on Windows, Playwright's Chromium in CI) through the Nginx gateway against the whole stack. The command needs only Docker: it starts the test database and a test gateway when they are missing, starts the five apps on their usual ports with a test-only configuration and their own databases (`e2e_<runId>_*` on port 27018), proves that the apps use them before any test runs, and afterwards stops everything it started and drops those databases. It refuses to run while your own `pnpm start` holds the ports, and it never touches the development containers or the database on 27017. Details, options and the list of tests: [e2e/README.md](e2e/README.md).
+Playwright drives a real browser (the installed Microsoft Edge on Windows, Playwright's Chromium in CI) through the Nginx gateway against the whole stack. The command needs only Docker: it starts the test database and a test gateway when they are missing, starts the five apps on their usual ports with a test-only configuration and their own databases (`e2e_<runId>_*` on port 27018), proves that the apps use them before any test runs, and afterwards stops everything it started and drops those databases. It generates the development TLS certificate first when none is valid (`pnpm certs`, a no-op otherwise). It refuses to run while your own `pnpm start` holds the ports, and it never touches the development containers or the database on 27017. Details, options and the list of tests: [e2e/README.md](e2e/README.md).
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`: one job type-checks, lints, builds, runs `pnpm test` on the test database and runs `pnpm audit --audit-level high`; a second job starts the test database and gateway, installs Playwright's Chromium and runs `pnpm test:e2e`, uploading the report, traces and logs when it fails.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`: one job type-checks, lints, builds, runs `pnpm test` on the test database and runs `pnpm audit --audit-level high`; a second job generates the development TLS certificate (`pnpm certs`), starts the test database and gateway, installs Playwright's Chromium and runs `pnpm test:e2e`, uploading the report, traces and logs when it fails.
 
 ## Known limitations
 
-- Only a proof test of each kind exists so far (shared-types, the medical-histories Acts model, the UI Button, and one helper in each app); the feature tests are still to be written.
-- The dev TLS certificate and its private keys in `nginx/cert` are committed for local development only and must never be used outside it.
+- The development TLS certificate is self-signed and generated per machine (`pnpm certs`), so browsers warn about it until you choose to trust it. It is for local development only. The keys that earlier versions of this repository committed in `nginx/cert` (expired in 2024) remain in git history; never trust them (see [nginx/README.md](nginx/README.md#the-old-committed-keys)).
+- Tests run in Chromium only (Edge locally, Playwright's Chromium in CI). Coverage is broad: about 1,700 unit and integration tests (Vitest, with a disposable MongoDB) cover the APIs, the shared packages and both frontends, and a Playwright end-to-end suite drives the whole stack through the gateway (see [Testing](#testing)).
 - The APIs run from TypeScript source with tsx (watch mode) and have no production build.
 
 ## Component Documentation Index

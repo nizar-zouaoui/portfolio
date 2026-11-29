@@ -93,6 +93,12 @@ jobs:
       - name: Raise the file-watch limits
         run: sudo sysctl -w fs.inotify.max_user_watches=524288 fs.inotify.max_user_instances=1024
 
+      # No certificate or key is committed. This generates the development
+      # certificate (nginx/cert, ignored by git) that the gateway mounts and
+      # the dashboard's Vite server reads, with the runner's openssl.
+      - name: Generate the development TLS certificate
+        run: pnpm certs
+
       # The test compose project: the disposable database (127.0.0.1:27018)
       # and the gateway (Nginx, built from the repo's config, on 3000). On
       # Linux the gateway reaches the apps on the host through

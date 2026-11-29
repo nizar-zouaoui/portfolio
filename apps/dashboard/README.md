@@ -62,8 +62,13 @@ Copy `.env.example` to `.env`.
 | --------------------- | -------- | -------------------------------------------------------------------- |
 | `VITE_JWT_EXPIRES_IN` | no       | Cookie lifetime in days for the fallback cookies (defaults to `1`)   |
 
-`NODE_ENV` also matters: outside production the dev server reads an HTTPS
-certificate from `../../nginx/cert/localhost3000.crt` and `.key`.
+`NODE_ENV` also matters: outside production the dev server (`vite`, and
+`vite preview`) serves HTTPS with the development certificate in
+`../../nginx/cert/localhost3000.crt` and `.key`. That certificate is generated
+per machine and not in git: run `pnpm certs` from the repository root (the
+root `pnpm start` does it for you). When the files are missing, the dev server
+stops with a message that says so. `build`, `test`, `typecheck` and `lint` never
+read it and work on a checkout with no certificate.
 
 ## Scripts
 

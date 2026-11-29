@@ -15,6 +15,11 @@ services:
     ports:
       - "3007:80"
       - "3000:443"
+    # The development TLS certificate is not part of the image: it is generated
+    # per machine (`pnpm certs`, run by `make compose-dev` and `pnpm start`) and
+    # mounted read-only. Relative paths resolve against this file's folder.
+    volumes:
+      - ../nginx/cert:/etc/nginx/cert:ro
   database:
     # MongoDB 8.0: the newest server line Mongoose 9 lists as supported.
     image: mongo:8.0.38-noble@sha256:52afee5c058069f3b4c1517eaf65a8326d9f58ce4ef4fd076043b8eab6905112

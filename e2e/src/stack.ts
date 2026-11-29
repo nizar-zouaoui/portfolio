@@ -430,11 +430,29 @@ const recoverInterruptedRun = async () => {
   await stopStack(stale, { interrupted: true });
 };
 
+/**
+ * The gateway mounts the development certificate and the dashboard's Vite
+ * server reads it, so it has to exist before either starts. scripts/dev-cert.mjs
+ * (`pnpm certs`) does nothing when a valid one is already there, and
+ * otherwise generates one (openssl, or openssl inside the gateway's Nginx image).
+ */
+const ensureDevCertificate = () => {
+  log("making sure the development TLS certificate exists (pnpm certs)");
+  try {
+    execFileSync(process.execPath, [path.join(REPO_ROOT, "scripts", "dev-cert.mjs")], {
+      stdio: "inherit",
+    });
+  } catch {
+    throw new Error("Could not create the development TLS certificate; see the message above.");
+  }
+};
+
 export const startStack = async (runId: string): Promise<RunState> => {
   assertDockerRunning();
   await recoverInterruptedRun();
   await assertPortsFree();
   assertConfiguration(runId);
+  ensureDevCertificate();
 
   const state: RunState = {
     runId,

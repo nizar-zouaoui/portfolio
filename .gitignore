@@ -38,3 +38,7 @@ pnpm-debug.log*
 # Misc
 .DS_Store
 *.pem
+
+# Development TLS certificate and key, generated per machine by `pnpm certs`
+# (scripts/dev-cert.mjs). Never commit them.
+nginx/cert/
