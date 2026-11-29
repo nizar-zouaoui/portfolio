@@ -35,13 +35,13 @@ Typed SDK wrapper around auth API endpoints. Provides login/sign-up/token refres
 
 ## Available Scripts
 
-| Script        | Command                            | What it does              |
-| ------------- | ---------------------------------- | ------------------------- |
-| `clean`       | `rimraf dist`                      | clears build output       |
-| `build`       | `yarn clean && yarn build:cjs`     | builds package (CJS path) |
-| `build:esm`   | `tsc -p tsconfig.esm.json`         | emits ESM output          |
-| `build:cjs`   | `tsc -p tsconfig.cjs.json`         | emits CJS output          |
-| `build:types` | `tsc --p tsconfig.types.prod.json` | emits declarations        |
+| Script        | Command                                | What it does              |
+| ------------- | -------------------------------------- | ------------------------- |
+| `clean`       | `rimraf dist`                          | clears build output       |
+| `build`       | `pnpm run clean && pnpm run build:cjs` | builds package (CJS path) |
+| `build:esm`   | `tsc -p tsconfig.esm.json`             | emits ESM output          |
+| `build:cjs`   | `tsc -p tsconfig.cjs.json`             | emits CJS output          |
+| `build:types` | `tsc --p tsconfig.types.prod.json`     | emits declarations        |
 
 ## Infrastructure & Deployment
 

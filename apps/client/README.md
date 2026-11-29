@@ -47,7 +47,7 @@ Copy `.env.example` to `.env`.
 | `start:prod` | `next start`                | Runs the production build              |
 | `lint`       | `eslint . --max-warnings 0` | Lints with a zero-warning policy       |
 
-Run them from this folder with `yarn <script>`, for example `yarn start`.
+Run them from this folder with `pnpm <script>`, for example `pnpm start`.
 
 ## Stack
 

@@ -6,7 +6,7 @@ Dental clinic management application. Clinic staff sign in, manage patients, mai
 
 The product is named "Dental Clinic". The display name is defined once in `packages/browser/ui/src/brand.ts`.
 
-This repository is a Yarn 1 workspaces + Turborepo monorepo. The package scope is `@nizar-repo/*`.
+This repository is a pnpm workspace + Turborepo monorepo. The package scope is `@nizar-repo/*`.
 
 - Public site ([apps/client/README.md](apps/client/README.md)): Next.js app with the public pages, the login flow and the `/api/session` cookie bridge.
 - Staff workspace ([apps/dashboard/README.md](apps/dashboard/README.md)): Vite React app served at `/dashboard`, used by authenticated staff for patients, acts and appointments.
@@ -110,11 +110,11 @@ Each API connects to its own MongoDB database through Mongoose (database names c
 
 Root scripts:
 
-- `yarn build` -> `turbo build`
-- `yarn start` -> `dotenv -- turbo run start --parallel`
-- `yarn lint` -> `turbo lint`
-- `yarn format` -> `prettier --write "**/*.{ts,tsx,md}"`
-- `yarn init:env` -> `node ./scripts/init_env.js` (creates missing `.env` files from the `.env.example` files)
+- `pnpm build` -> `turbo build`
+- `pnpm start` -> `dotenv -- turbo run start --parallel`
+- `pnpm lint` -> `turbo lint`
+- `pnpm format` -> `prettier --write "**/*.{ts,tsx,md}"`
+- `pnpm run init:env` -> `node ./scripts/init_env.js` (creates missing `.env` files from the `.env.example` files)
 
 ## Repository Structure
 
@@ -161,7 +161,7 @@ scripts/                  # init_env.js: creates missing .env files
 ### Prerequisites
 
 - Node.js `>=18` (enforced in root `package.json`)
-- Yarn `1.22.19` (root `packageManager`)
+- pnpm `12.23.0`. The root `packageManager` field pins this version together with its sha512 hash; when the installed pnpm is a different version, it downloads and runs the pinned one (pnpm's default `pmOnFail: download` behaviour). Install pnpm with `npm install -g pnpm@12.23.0` or the standalone installer from [pnpm.io/installation](https://pnpm.io/installation). Corepack 0.32 (bundled with Node 23) cannot launch pnpm 12, so `corepack enable` does not work for this repo with that Corepack version.
 - Docker + Docker Compose (for the Nginx gateway and MongoDB)
 
 ### 1) Clone and install
@@ -169,13 +169,15 @@ scripts/                  # init_env.js: creates missing .env files
 ```bash
 git clone <repo-url>
 cd portfolio
-yarn install
+pnpm install --frozen-lockfile
 ```
+
+`--frozen-lockfile` installs exactly what `pnpm-lock.yaml` records and fails instead of changing it. Read [Dependency safety](#dependency-safety) before adding or updating a dependency.
 
 ### 2) Configure environment
 
 ```bash
-yarn init:env
+pnpm run init:env
 ```
 
 This copies `.env.example` to `.env` for the repo root, `dev-env/`, `apps/*` and `apps/APIs/*`. It never overwrites an existing `.env`. Then review the root `.env` and set at least:
@@ -209,18 +211,54 @@ Exposed ports:
 ### 4) Start the apps and APIs
 
 ```bash
-yarn start
+pnpm start
 ```
 
-This runs every workspace `start` script through Turbo. You can also run a single app or service from its own folder with `yarn start`.
+This runs every workspace `start` script through Turbo. You can also run a single app or service from its own folder with `pnpm start`, or from the root with `pnpm --filter <package-name> start` (for example `pnpm --filter @nizar-repo/auth start`).
 
 The Nginx container proxies to `host.docker.internal`, so the Node processes run on the host and must be listening on `3001`, `3002`, `4001`, `4005` and `4006` for full end-to-end behavior.
+
+## Dependency safety
+
+pnpm is configured to make it hard for a malicious npm package to reach this repo. The settings live in `pnpm-workspace.yaml`, except the registry guard, which lives in `.npmrc`.
+
+- **7-day release delay.** pnpm never installs a version published less than 7 days ago (`minimumReleaseAge: 10080`). If no version in the requested range is old enough, the install fails instead of quietly picking another one (`minimumReleaseAgeStrict: true`). A package whose publish time is unknown is refused (`minimumReleaseAgeIgnoreMissingTime: false`).
+- **No dependency install scripts.** The `preinstall`, `install` and `postinstall` scripts of dependencies do not run. Every dependency that has one must be listed under `allowBuilds`, with `true` to let it run or `false` to keep it blocked; an unlisted one makes the install fail (`strictDepBuilds: true`). Today there are two: `esbuild` and the macOS-only `fsevents`. Both are blocked because the repo works without their scripts.
+- **No git or tarball sub-dependencies.** A dependency of a dependency must come from the npm registry (`blockExoticSubdeps: true`).
+- **No trust downgrades.** pnpm refuses a version that was published with weaker provenance than earlier releases of the same package, a common sign of a hijacked account (`trustPolicy: no-downgrade`). Reviewed exceptions are listed by exact version under `trustPolicyExclude`.
+- **The lockfile is checked again on every install** against all of the rules above (`trustLockfile: false`).
+- **Internal packages never come from a registry.** Every `@nizar-repo/*` dependency uses `workspace:*`. No `@nizar-repo` package is published on npmjs.com, so anyone could publish one. `.npmrc` therefore points the scope at an address that never resolves, and an accidental registry lookup fails instead of downloading someone else's package.
+- **pnpm itself is pinned** by version and sha512 hash in the root `packageManager` field.
+- The `overrides` block at the end of `pnpm-workspace.yaml` is temporary. It pins a few transitive dependencies to the versions Yarn 1 resolved, so that the switch from Yarn changed no versions. Remove it when the dependencies are upgraded.
+
+### Adding a dependency
+
+1. Pick an exact version that is at least 7 days old and add it to the workspace that imports it:
+
+   ```bash
+   pnpm --filter @nizar-repo/dashboard add -E some-package@1.2.3
+   pnpm --filter @nizar-repo/dashboard add -D -E some-tool@1.2.3
+   ```
+
+   Internal packages are added with the workspace protocol written out:
+
+   ```bash
+   pnpm --filter @nizar-repo/dashboard add "@nizar-repo/ui@workspace:*"
+   ```
+
+   Declare every package a workspace imports in that workspace's own `package.json`. pnpm does not let code use packages that another workspace or the root happens to install.
+
+2. If the install stops with `ERR_PNPM_IGNORED_BUILDS`, read the package's install script before deciding. Set it to `false` under `allowBuilds` unless the package cannot work without the script, and write down why in a comment either way.
+3. If the install stops because a version is newer than the 7-day window, use an older version or wait. Do not approve the pick interactively and do not lower `minimumReleaseAge`. When a release really cannot wait (for example a security fix), review it and add that exact version to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, for example `- some-package@1.2.4`, with a comment. Remove the entry once the version is older than 7 days.
+4. If the install stops with a trust downgrade, check who published that version and why provenance is missing before adding the exact version to `trustPolicyExclude`.
+5. Review the changes to `package.json` and `pnpm-lock.yaml` before committing. A new entry under `allowBuilds`, `minimumReleaseAgeExclude` or `trustPolicyExclude` needs a second reviewer.
 
 ## Known limitations
 
 - There are no automated tests yet.
 - The dev TLS certificate and its private keys in `nginx/cert` are committed for local development only and must never be used outside it.
 - The APIs run from TypeScript source with ts-node and have no production build.
+- Turbo 2.0.6 cannot read the two-document `pnpm-lock.yaml` that pnpm 12 writes and prints `Issues occurred when constructing package graph ... more than one document is not supported`. Builds, lint and start still run; lockfile-aware Turbo features (for example `turbo prune`) are unavailable until Turbo is upgraded.
 
 ## Component Documentation Index
 
