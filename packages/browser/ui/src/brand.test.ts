@@ -5,7 +5,7 @@ import * as ui from "../index";
 
 describe("brand", () => {
   it("names the product", () => {
-    expect(APP_NAME).toBe("Dental Clinic");
+    expect(APP_NAME).toBe("Dentini");
     expect(APP_DESCRIPTION).not.toBe("");
   });
 

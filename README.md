@@ -1,10 +1,10 @@
-# Dental Clinic (portfolio monorepo)
+# Dentini (portfolio monorepo)
 
 ## Overview
 
 Dental clinic management application. Clinic staff sign in, manage patients, maintain a catalog of acts (treatments) and record per-patient appointments with the acts performed and their payment status.
 
-The product is named "Dental Clinic". The display name is defined once in `packages/browser/ui/src/brand.ts`.
+The product is named "Dentini". The display name is defined once in `packages/browser/ui/src/brand.ts`.
 
 This repository is a pnpm workspace + Turborepo monorepo. The package scope is `@nizar-repo/*`.
 

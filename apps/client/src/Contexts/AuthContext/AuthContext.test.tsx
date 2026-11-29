@@ -114,7 +114,7 @@ describe("AuthProvider", () => {
     vi.mocked(updateSession).mockResolvedValue(signedIn);
     setup();
     await waitFor(() => expect(email()).toBe("ann@example.com"));
-    expect(await screen.findByText("Welcome to Dental Clinic")).toBeInTheDocument();
+    expect(await screen.findByText("Welcome to Dentini")).toBeInTheDocument();
   });
 
   it("has no user when there is no session", async () => {

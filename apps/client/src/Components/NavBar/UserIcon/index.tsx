@@ -9,8 +9,14 @@ import Link from "next/link";
 import useUserIcon from "./useUserIcon";
 
 const UserIcon: React.FC = () => {
-  const { dropdownOpen, setDropdownOpen, userData, handleLogout, hasSession } =
-    useUserIcon();
+  const {
+    dropdownOpen,
+    setDropdownOpen,
+    userData,
+    handleLogout,
+    hasSession,
+    loggingOut,
+  } = useUserIcon();
   return userData ? (
     <div className="relative">
       <button
@@ -40,7 +46,7 @@ const UserIcon: React.FC = () => {
             <hr className="my-2 border-neutral-200 dark:border-neutral-600" />
             <Button
               onClick={() => {
-                handleLogout();
+                void handleLogout();
               }}
             >
               Logout
@@ -50,10 +56,22 @@ const UserIcon: React.FC = () => {
       )}
     </div>
   ) : hasSession ? (
-    // Signed in, but this page has no user data: link to the dashboard.
-    <Link href="/dashboard">
-      <Button variant="primary">Dashboard</Button>
-    </Link>
+    // Signed in, but this page has no user data: link to the dashboard and
+    // offer to log out.
+    <div className="flex items-center gap-2">
+      <Link href="/dashboard">
+        <Button variant="primary">Dashboard</Button>
+      </Link>
+      <Button
+        variant="outline"
+        disabled={loggingOut}
+        onClick={() => {
+          void handleLogout();
+        }}
+      >
+        Logout
+      </Button>
+    </div>
   ) : (
     <Link href="/login">
       <Button variant="primary">Login</Button>

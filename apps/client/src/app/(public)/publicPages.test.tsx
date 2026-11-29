@@ -8,7 +8,7 @@ describe("public pages", () => {
   it("the home page has a main heading and sets the page metadata", () => {
     render(<HomePage />);
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-    expect(homeMetadata.title).toBe("Dental Clinic");
+    expect(homeMetadata.title).toBe("Dentini");
   });
 
   it("the home page links to the login or sign-up pages", () => {

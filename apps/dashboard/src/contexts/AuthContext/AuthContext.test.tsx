@@ -163,7 +163,7 @@ describe("AuthProvider session refresh", () => {
     vi.mocked(updateSession).mockResolvedValue(signedIn());
     vi.mocked(getCookie).mockReturnValue(doctorToken);
     setup();
-    expect(await screen.findByText("Welcome to Dental Clinic")).toBeInTheDocument();
+    expect(await screen.findByText("Welcome to Dentini")).toBeInTheDocument();
   });
 
   it("stays signed out and asks to sign in when there is no session", async () => {
