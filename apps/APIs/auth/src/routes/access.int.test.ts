@@ -23,7 +23,7 @@ const id = fakeObjectId();
 
 // [method, path, roles allowed]
 const routes: [Method, string, string[]][] = [
-  ["get", "/auth/refresh-access-token", EVERYONE],
+  ["post", "/auth/logout-all", EVERYONE],
   ["get", "/users/me", EVERYONE],
   ["patch", "/users/me", EVERYONE],
   ["get", "/users", ADMIN],
@@ -84,4 +84,17 @@ describe("public routes", () => {
       expect(response.status).toBe(422);
     }
   );
+
+  it("POST /auth/refresh needs no access token: the refresh token is the credential", async () => {
+    const response = await request(app).post(`${BASE}/auth/refresh`).send({});
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Session expired. Please sign in again.");
+  });
+
+  it("POST /auth/logout needs no access token (it works after the access token expired)", async () => {
+    const response = await request(app).post(`${BASE}/auth/logout`).send({});
+
+    expect(response.status).toBe(204);
+  });
 });

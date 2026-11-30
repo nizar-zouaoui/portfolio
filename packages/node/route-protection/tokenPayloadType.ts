@@ -10,6 +10,13 @@ export type TokenPayloadType = {
    * the caller's practice from here only, never from the request.
    */
   practiceId?: string;
+  /**
+   * The id of the server-side session (auth API) the token was issued for.
+   * Every token issued at login, sign-up or refresh carries it; service
+   * tokens do not. The APIs do not look the session up: a revoked session's
+   * access token stays valid until it expires (15 minutes by default).
+   */
+  sid?: string;
 };
 
 export interface IAccessResource {

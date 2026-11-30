@@ -1,23 +1,34 @@
-import Api from "sdks";
+/**
+ * The dashboard's side of the session. The session is the Next client's
+ * (both apps share one origin behind the gateway): its /api/session route
+ * keeps the tokens in cookies, the refresh token in an httpOnly one that no
+ * script, this one included, can read. The dashboard only ever reads the
+ * readable API_TOKEN cookie (the access token, sent as a Bearer header) and
+ * asks /api/session to renew, never the auth API itself.
+ */
+import type { NewSessionTokens } from "@nizar-repo/auth-types";
 
-/** Session lifetime in days: the setting when it is a positive number, else one day. */
-export const parseLifetimeDays = (value: string | undefined): number => {
-  const days = Number(value);
-  return value && Number.isFinite(days) && days > 0 ? days : 1;
-};
-
-const expiresIn = parseLifetimeDays(import.meta.env.VITE_JWT_EXPIRES_IN);
-
-// Helper function to set a cookie with enhanced security - matching client app
-function setCookie(name: string, value: string, days: number) {
-  const date = new Date();
-  date.setTime(date.getTime() + days * 24 * 60 * 60 * 1000);
-  const expires = `expires=${date.toUTCString()}`;
-  // Match client app settings: Secure, SameSite=Lax for same-domain sharing
-  document.cookie = `${name}=${value}; ${expires}; path=/; Secure; SameSite=Lax`;
+export enum SESSION_STATUS {
+  SESSION_UPDATED = "SESSION_UPDATED",
+  SESSION_DELETED = "SESSION_DELETED",
+  /** The auth API could not be asked: the session was not renewed, nor ended. */
+  SESSION_UNAVAILABLE = "SESSION_UNAVAILABLE",
 }
 
-// Helper function to get a cookie
+export type UpdateSessionResult =
+  | {
+      sessionStatus: SESSION_STATUS.SESSION_UPDATED;
+      userData: {
+        email: string;
+        username: string;
+      };
+    }
+  | {
+      sessionStatus: SESSION_STATUS.SESSION_DELETED | SESSION_STATUS.SESSION_UNAVAILABLE;
+      userData: null;
+    };
+
+/** A readable cookie by name, or null. */
 export function getCookie(name: string) {
   const nameEQ = name + "=";
   const cookies = document.cookie.split(";");
@@ -31,118 +42,69 @@ export function getCookie(name: string) {
   return null;
 }
 
-// Helper function to delete a cookie
 function deleteCookie(name: string) {
   document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure; SameSite=Lax`;
 }
 
-// Create a session by calling the client app's session API (shared domain)
-export const createSession = async (token: string) => {
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+/**
+ * Hands the tokens of a login to /api/session, which sets the session
+ * cookies. Resolves to whether the session exists now. The refresh token
+ * is not kept anywhere on this side.
+ */
+export const createSession = async (tokens: NewSessionTokens): Promise<boolean> => {
   try {
-    // Since both apps are behind Nginx on https://localhost:3000,
-    // we can make requests to the client app's API endpoints
     const response = await fetch("/api/session", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ token }),
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        token: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+        refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
+      }),
     });
-
-    if (!response.ok) {
-      throw new Error("Failed to create session");
-    }
-
-    // The client app's API will set the httpOnly cookies,
-    // and they'll be shared across the domain
-    return response.json();
+    return response.ok;
   } catch (error) {
     console.error("Failed to create session:", error);
-    // Fallback: set status cookie manually
-    setCookie("AUTH_STATUS", "authenticated", expiresIn);
+    return false;
   }
 };
 
-// Update session by calling the client app's session API (shared domain)
-export const updateSession = async (): Promise<
-  | {
-      sessionStatus: SESSION_STATUS.SESSION_UPDATED;
-      userData: {
-        email: string;
-        username: string;
-      };
-    }
-  | {
-      sessionStatus: SESSION_STATUS.SESSION_DELETED;
-      userData: null;
-    }
-  | null
-> => {
+/**
+ * Asks /api/session to renew the session from its refresh cookie: the
+ * account as it is now (a new role or practice) and a new API_TOKEN cookie.
+ */
+export const updateSession = async (): Promise<UpdateSessionResult> => {
   try {
-    // Use the client app's session API for consistency
     const response = await fetch("/api/session", {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: JSON_HEADERS,
     });
-
-    if (!response.ok) {
-      throw new Error("Failed to update session");
-    }
-
-    return response.json();
+    const body = (await response.json()) as UpdateSessionResult | null;
+    if (body && Object.values(SESSION_STATUS).includes(body.sessionStatus)) return body;
   } catch (error) {
     console.error("Failed to update session:", error);
-    // Fallback to local token refresh
-    const oldToken = getCookie("API_TOKEN"); // Use API_TOKEN instead of AUTH_SESSION
-    if (!oldToken) {
-      return null;
-    }
-
-    try {
-      const res = await Api.authSDK.refreshAccessToken();
-      setCookie("API_TOKEN", res.accessToken, expiresIn / 48); // 30 minutes (1/48 of a day)
-      setCookie("AUTH_STATUS", "authenticated", expiresIn);
-
-      return {
-        sessionStatus: SESSION_STATUS.SESSION_UPDATED,
-        userData: {
-          email: res.email,
-          username: res.username,
-        },
-      };
-    } catch {
-      deleteSession();
-      return {
-        sessionStatus: SESSION_STATUS.SESSION_DELETED,
-        userData: null,
-      };
-    }
   }
+  return { sessionStatus: SESSION_STATUS.SESSION_UNAVAILABLE, userData: null };
 };
 
-// Delete session by calling the client app's session API (shared domain)
+/**
+ * Ends the session at the auth API (through /api/session, which holds the
+ * refresh token) and clears the cookies; the readable ones are cleared here
+ * too in case the route could not be reached.
+ */
 export const deleteSession = async () => {
   try {
-    // Use the client app's session API for consistency
     await fetch("/api/session", {
       method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: JSON_HEADERS,
     });
   } catch (error) {
     console.error("Failed to delete session via API:", error);
   }
 
-  // Also clear local cookies as fallback
-  deleteCookie("AUTH_SESSION");
   deleteCookie("API_TOKEN");
   deleteCookie("AUTH_STATUS");
 };
-
-export enum SESSION_STATUS {
-  SESSION_UPDATED = "SESSION_UPDATED",
-  SESSION_DELETED = "SESSION_DELETED",
-}

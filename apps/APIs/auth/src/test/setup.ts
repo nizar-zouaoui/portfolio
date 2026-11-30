@@ -11,6 +11,9 @@ delete process.env.TRUSTED_PROXIES;
 // limit keeps its default. The rate limit tests set their own values.
 process.env.RATE_LIMIT_LOGIN_PER_ADDRESS = "100000";
 process.env.RATE_LIMIT_SIGN_UP_PER_ADDRESS = "100000";
+process.env.RATE_LIMIT_REFRESH_PER_ADDRESS = "100000";
+delete process.env.RATE_LIMIT_REFRESH_WINDOW_MINUTES;
+delete process.env.SESSION_LIFETIME_DAYS;
 delete process.env.RATE_LIMIT_LOGIN_PER_EMAIL;
 delete process.env.RATE_LIMIT_LOGIN_WINDOW_MINUTES;
 delete process.env.RATE_LIMIT_SIGN_UP_WINDOW_MINUTES;

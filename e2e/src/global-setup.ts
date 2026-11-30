@@ -13,7 +13,8 @@ export default async function globalSetup() {
   process.env.E2E_RUN_ID = runId;
   const state = await startStack(runId);
   try {
-    process.env.E2E_ADMIN_TOKEN = await runIsolationGuard(runId);
+    // Each worker logs the administrator in itself (tests/support/fixtures.ts).
+    await runIsolationGuard(runId);
     console.log(`[e2e stack] isolation guard passed for run ${runId}`);
   } catch (error) {
     await stopStack(state).catch(() => undefined);

@@ -113,6 +113,7 @@ describe("exposedSecretReferences", () => {
           "process.env.NEXT_PUBLIC_BASE_URL",
           "process.env.NEXT_PUBLIC_JWT_EXPIRES_IN",
           "import.meta.env.VITE_JWT_EXPIRES_IN",
+          "process.env.ACCESS_TOKEN_LIFETIME_SECONDS",
           "process.env.JWT_SECRET_KEY",
           'const message = "rename NEXT_PUBLIC_JWT_SECRET_KEY to JWT_SECRET_KEY";',
         ].join("\n")

@@ -1,15 +1,14 @@
-// Server code only: reads the httpOnly session cookie and the token-signing
-// secret, and calls the practices API with the session's token. The browser
-// never sends a token for these calls; it calls /api/application and this
-// code adds the token from the cookie, as updateSession does for the refresh.
+// Server code only: reads the httpOnly session cookies and calls the
+// practices API with the session's token. The browser never sends a token
+// for these calls; it calls /api/application and this code adds the token
+// from the cookie (renewed from the refresh cookie when it expired).
 import ApiSDK, { isApiError } from "@nizar-repo/server-sdk";
 import { createApi } from "sdks";
 import "server-only";
 
-import { cookies } from "next/headers";
+import { renewFromCookie, sessionToken } from "./session-management";
 
-import { jwtSecret } from "./authStatus.server";
-import verifyJwt from "./verify-jwt";
+export { sessionToken };
 
 const SUFFIX = "/v1/practices";
 
@@ -22,14 +21,6 @@ export const practicesBaseUrl = (api: ApiSDK) =>
   api.baseURL.force
     ? `${api.baseURL.hostname}${SUFFIX}`
     : `http://practices:3000/api${SUFFIX}`;
-
-/** The session's token when its signature and expiry are valid, else null. */
-export const sessionToken = async (): Promise<string | null> => {
-  const secret = jwtSecret();
-  const token = (await cookies()).get("AUTH_SESSION")?.value;
-  if (!secret || !token) return null;
-  return (await verifyJwt(token, secret)) ? token : null;
-};
 
 type TokenRole = {
   name?: string;
@@ -67,9 +58,22 @@ export const UNREACHABLE_MESSAGE =
 /**
  * Calls the practices API as the session's account, with a new SDK per call
  * so a token is never shared between requests. Any answer of the API is
- * passed on with its status; a failed connection is a 502.
+ * passed on with its status; a failed connection is a 502. A 401 (the token
+ * expired on the way) renews the session once and retries once.
  */
 export const callPracticesApi = async (
+  token: string,
+  method: "get" | "post",
+  path: string,
+  body?: unknown
+): Promise<PracticesAnswer> => {
+  const answer = await callPracticesApiOnce(token, method, path, body);
+  if (answer.status !== 401) return answer;
+  const renewed = await renewFromCookie();
+  return renewed ? callPracticesApiOnce(renewed, method, path, body) : answer;
+};
+
+const callPracticesApiOnce = async (
   token: string,
   method: "get" | "post",
   path: string,

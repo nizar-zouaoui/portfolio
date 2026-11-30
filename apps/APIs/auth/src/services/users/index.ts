@@ -17,6 +17,7 @@ import User from "models/users";
 import { isValidObjectId, QueryFilter } from "mongoose";
 import * as rolesServices from "services/roles";
 import { Caller } from "services/roles";
+import { revokeUserSessions } from "services/sessions/revoke";
 
 import { isAccountEmailTaken, normaliseEmail } from "helpers/email";
 import getFullUserAggregation from "helpers/getFullUserAggregation";
@@ -229,7 +230,11 @@ export const setPracticeMembership = async (id: string, practiceId: string) => {
   throw createHttpError(409, "The account already belongs to another practice");
 };
 
-/** Deletes a user and its auths. Nobody deletes their own account here. */
+/**
+ * Deletes a user and its auths, and ends its sessions at once (their
+ * refresh tokens stop working; an access token already issued stays valid
+ * until it expires). Nobody deletes their own account here.
+ */
 export const deleteUser = async (id: string, caller: Caller) => {
   if (id === caller.userId)
     throw createHttpError(409, "You cannot delete your own account");
@@ -239,4 +244,5 @@ export const deleteUser = async (id: string, caller: Caller) => {
   const { deletedCount } = await User.deleteOne(match);
   if (!deletedCount) throw createHttpError(404, "User Not Found!");
   await Auth.deleteMany({ userId: id });
+  await revokeUserSessions(id, "user-deleted");
 };

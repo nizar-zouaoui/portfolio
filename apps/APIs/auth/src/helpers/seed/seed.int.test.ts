@@ -12,9 +12,9 @@ import User from "models/users";
 import { app, BASE, request, unique, useTestDatabase } from "test/helpers";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { verifyPassword } from "helpers/password";
+import { browserDigest, verifyPassword } from "helpers/password";
 
-import { clientPasswordDigest, seed, seedDefaultRoles } from ".";
+import { seed, seedDefaultRoles } from ".";
 
 useTestDatabase({ seedRoles: false });
 
@@ -44,7 +44,7 @@ const legacyUserRole = {
 const login = (email: string, password: string) =>
   request(app)
     .post(`${BASE}/auth/classic/login`)
-    .send({ email, password: clientPasswordDigest(password) });
+    .send({ email, password });
 
 // Every test starts from an empty database (this file only).
 beforeEach(async () => {
@@ -181,7 +181,7 @@ describe("seedDefaultRoles", () => {
 });
 
 describe("seed (root account)", () => {
-  it("creates a GOD root account storing a scrypt hash of the browser digest", async () => {
+  it("creates a GOD root account storing a scrypt hash of USER_PASSWORD as typed", async () => {
     const env = rootEnv();
 
     await seed(env);
@@ -192,12 +192,9 @@ describe("seed (root account)", () => {
     expect(user!.roleId).toBe(god!._id.toString());
     expect(user!.practiceId).toBe(FIRST_PRACTICE_ID);
     expect(user!.auths).toEqual([auth!._id.toString()]);
-    expect(auth!.password).toMatch(/^scrypt\$/);
-    const check = await verifyPassword(
-      clientPasswordDigest(env.USER_PASSWORD),
-      auth!.password
-    );
-    expect(check.valid).toBe(true);
+    expect(auth!.password).toMatch(/^scrypt-typed\$N=16384,r=8,p=5\$/);
+    const check = await verifyPassword(env.USER_PASSWORD, auth!.password);
+    expect(check).toEqual({ valid: true, needsRehash: false });
   });
 
   it("lets the root account log in with what the browser sends", async () => {
@@ -246,7 +243,7 @@ describe("seed (root account)", () => {
     });
     const auth = await Auth.create({
       email: env.USER_EMAIL,
-      password: clientPasswordDigest(env.USER_PASSWORD),
+      password: browserDigest(env.USER_PASSWORD),
       userId: user._id.toString(),
     });
     await User.updateOne({ _id: user._id }, { auths: [auth._id.toString()] });
@@ -256,7 +253,7 @@ describe("seed (root account)", () => {
 
     expect(response.status).toBe(200);
     const stored = await Auth.findById(auth._id).lean();
-    expect(stored!.password).toMatch(/^scrypt\$/);
+    expect(stored!.password).toMatch(/^scrypt-typed\$/);
   });
 
   it("seeds no account when the root variables are missing", async () => {

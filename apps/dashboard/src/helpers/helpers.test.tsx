@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import confirmDelete from "helpers/confirmDelete";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
-import hashPassword from "helpers/hashPassword";
 import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
 
 // A stand-in for an error the SDK recognises as an API error.
@@ -47,19 +46,6 @@ describe("getInitalQueryParams", () => {
 
   it("falls back to the first page for a page that is not a number", () => {
     expect(getInitalQueryParams(new URLSearchParams("page=abc")).page).toBe(1);
-  });
-});
-
-describe("hashPassword", () => {
-  it("returns the SHA-256 of the UTF-8 password in hexadecimal", async () => {
-    expect(await hashPassword("abc")).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    );
-  });
-
-  it("hashes non-ASCII passwords as UTF-8", async () => {
-    expect(await hashPassword("é")).toHaveLength(64);
-    expect(await hashPassword("é")).not.toBe(await hashPassword("e"));
   });
 });
 

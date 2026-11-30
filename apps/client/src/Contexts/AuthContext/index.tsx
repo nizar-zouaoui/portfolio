@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 
-import { AuthMethods } from "@nizar-repo/auth-types";
+import { AuthMethods, NewSessionTokens } from "@nizar-repo/auth-types";
 import {
   ClassicLoginBodyType,
   ClassicSignUpBodyType,
@@ -43,11 +43,7 @@ interface AuthContextType {
   classicLoginLoading: boolean;
   userData: UserData | null;
   classicSignUp: UseMutateFunction<
-    {
-      accessToken: string;
-      email: string;
-      username: string;
-    },
+    NewSessionTokens,
     unknown,
     SignUpVariables,
     unknown
@@ -70,8 +66,8 @@ export const useAuth = () => {
 /**
  * What the sign-up page submits: the account, and for a dentist the
  * application to send once the account exists. Only username, email and the
- * password digest go to the sign-up call; the application goes to the
- * practices API afterwards, with the new session.
+ * password (as typed, over TLS) go to the sign-up call; the application goes
+ * to the practices API afterwards, with the new session.
  */
 export type SignUpVariables = ClassicSignUpBodyType & {
   application?: ApplicationBody;
@@ -137,16 +133,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const { mutate: classicLoginMutation, isPending: classicLoginLoading } =
     useMutation({
-      mutationFn: async (data: ClassicLoginBodyType) => {
-        return Api.authSDK.classicSignIn({
-          body: {
-            ...data,
-            password: await hashPassword(data.password),
-          },
-        });
-      },
+      // The password goes as typed, over TLS: the auth API hashes it.
+      mutationFn: (data: ClassicLoginBodyType) =>
+        Api.authSDK.classicSignIn({ body: data }),
       onSuccess: async (res) => {
-        await createSession(res.accessToken);
+        await createSession(res);
         setUserData({
           email: res.email,
           username: res.username,
@@ -176,17 +167,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const { mutate: classicSignUpMutation, isPending: classicSignUpLoading } =
     useMutation({
-      mutationFn: async (data: SignUpVariables) => {
-        return Api.authSDK.classicSignUp({
+      mutationFn: (data: SignUpVariables) =>
+        Api.authSDK.classicSignUp({
           body: {
             username: data.username,
             email: data.email,
-            password: await hashPassword(data.password),
+            password: data.password,
           },
-        });
-      },
+        }),
       onSuccess: async (res, variables) => {
-        await createSession(res.accessToken);
+        await createSession(res);
         setUserData({
           email: res.email,
           username: res.username,
@@ -253,14 +243,3 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     </AuthContext.Provider>
   );
 };
-
-async function hashPassword(password: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-}

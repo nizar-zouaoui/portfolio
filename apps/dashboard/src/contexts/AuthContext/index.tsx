@@ -13,10 +13,10 @@ import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { APP_NAME, Loader } from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api, { updateApiToken } from "sdks";
+import { setSessionLostListener } from "sdks/sessionRenewal";
 
 import { tokenHasClinicAccess } from "helpers/clinicAccess";
 import generateApiMessage from "helpers/generateApiMessage";
-import hashPassword from "helpers/hashPassword";
 
 import {
   createSession,
@@ -109,18 +109,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per fetch
   }, [refreshSessionUpdatedAt, refreshSessionSuccess]);
 
+  // A 401 that a renewal could not fix (sdks): the session is over.
+  useEffect(() => {
+    setSessionLostListener(() => {
+      setToken(null);
+      setUserData(null);
+      setIsAuthenticated(false);
+      setHasClinicAccess(false);
+      toast({
+        type: "warning",
+        message: "Your session has ended. Please sign in again.",
+        timer: 3000,
+      });
+    });
+    return () => setSessionLostListener(() => {});
+  }, [toast]);
+
   const { mutate: classicLoginMutation, isPending: classicLoginLoading } =
     useMutation({
+      // The password goes as typed, over TLS: the auth API hashes it.
       mutationFn: async ({ data }: LoginProps) => {
-        return Api.authSDK.classicSignIn({
-          body: {
-            ...data,
-            password: await hashPassword(data.password),
-          },
-        });
+        const tokens = await Api.authSDK.classicSignIn({ body: data });
+        // /api/session keeps the tokens in cookies (the refresh token in an
+        // httpOnly one); without it there is no session to renew.
+        if (!(await createSession(tokens)))
+          throw new Error("The session could not be started. Please try again.");
+        return tokens;
       },
       onSuccess: async (res) => {
-        await createSession(res.accessToken);
         updateApiToken(); // Update the API SDK with the new token
         setToken(res.accessToken);
         setHasClinicAccess(tokenHasClinicAccess(res.accessToken));

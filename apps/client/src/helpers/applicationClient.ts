@@ -1,6 +1,7 @@
 /**
  * The browser's side of doctor applications: it only ever calls this app's
- * own /api/application route, which adds the session's token on the server.
+ * own /api/application route, which adds the session's token on the server
+ * (a 401 is retried once after a renewal, helpers/sessionFetch).
  */
 import {
   ApplicationBody,
@@ -8,6 +9,7 @@ import {
   DoctorApplication,
   MyApplications,
 } from "./applications";
+import { fetchWithSession } from "./sessionFetch";
 
 export const APPLICATION_ROUTE = "/api/application";
 
@@ -43,7 +45,7 @@ export class ApplicationRequestError extends Error {
 
 /** The signed-in account's applications, newest first. */
 export const fetchMyApplications = async (): Promise<MyApplications> => {
-  const response = await fetch(APPLICATION_ROUTE, { method: "GET" });
+  const response = await fetchWithSession(APPLICATION_ROUTE, { method: "GET" });
   const body = await readJson(response);
   if (!response.ok)
     throw new ApplicationRequestError(errorMessage(body), response.status);
@@ -57,7 +59,7 @@ export type SendResult =
 /** Sends an application; never throws, so a failure can be shown and retried. */
 export const sendApplication = async (body: ApplicationBody): Promise<SendResult> => {
   try {
-    const response = await fetch(APPLICATION_ROUTE, {
+    const response = await fetchWithSession(APPLICATION_ROUTE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

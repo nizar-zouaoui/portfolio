@@ -55,7 +55,6 @@ This service records treatment activity over time. It links clinical procedures,
 | `DATABASE_PASSWORD` | yes                        | MongoDB password used in connect options                      | `password`                                                               |
 | `PORT`              | optional                   | service listen port (defaults `4000`, project example `4006`) | `4006`                                                                   |
 | `JWT_SECRET_KEY`    | yes (via route-protection) | validates bearer token on protected routes                    | secure string                                                            |
-| `JWT_EXPIRES_IN`    | optional                   | JWT expiry configuration                                      | `24h`                                                                    |
 | `JWT_ISSUER`        | optional                   | issuer claim                                                  | `medical-app`                                                            |
 | `CORS_ORIGINS`      | optional                   | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |
 | `TRUSTED_PROXIES`   | optional                   | addresses trusted to set `X-Forwarded-For` (the gateway); default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |

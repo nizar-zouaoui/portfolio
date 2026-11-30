@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Authentication and authorization API for the Dentini application. It owns classic sign-in/sign-up, role management, user management, refresh-access-token issuance, and startup seeding of the initial root account.
+Authentication and authorization API for the Dentini application. It owns classic sign-in/sign-up, server-side sessions with rotating refresh tokens, role management, user management, and startup seeding of the initial root account.
 
 ## Features & Capabilities
 
@@ -13,7 +13,7 @@ This service is the access layer of the application. It decides who can sign in,
 ### Key Features
 
 - Classic account authentication: users can sign up and sign in with email/password and receive JWT access tokens for authenticated API usage.
-- Token continuity: authenticated users can request refreshed access tokens without re-entering credentials.
+- Sessions: a login creates a server-side session; access tokens live 15 minutes and are renewed from a rotating refresh token for 30 days after the session's last use. Logout, sign out everywhere and deleting a user end sessions at once.
 - Role-based authorization model: roles carry granular `accessResources` privileges, enabling controlled access by resource and action.
 - User lifecycle management: supports user creation, self-profile retrieval/update (`/users/me`), and admin-level user updates/deletions.
 - Role lifecycle management: supports role creation, retrieval, updates, deletion, and explicit role assignment to users.
@@ -27,7 +27,7 @@ This service is the access layer of the application. It decides who can sign in,
   - `Role` permission container (`name`, `accessResources`)
 - Primary endpoints:
   - `POST /auth/classic/login`, `POST /auth/classic/sign-up`
-  - `GET /auth/refresh-access-token`
+  - `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`
   - `GET/POST/PATCH/DELETE /roles/*` and `POST /roles/assign-role`
   - `GET/POST/PATCH/DELETE /users/*` and `GET/PATCH /users/me`
 
@@ -55,21 +55,24 @@ This service is the access layer of the application. It decides who can sign in,
 | `DATABASE_PASSWORD` | yes             | MongoDB password used in connect options                  | `password`                                                  |
 | `PORT`              | optional        | service listen port (defaults `4001`)                     | `4001`                                                      |
 | `JWT_SECRET_KEY`    | yes             | required signing secret for token generation/verification | secure string, >= 32 chars                                  |
-| `JWT_EXPIRES_IN`    | optional        | JWT TTL from route-protection                             | `24h`                                                       |
+| `ACCESS_TOKEN_LIFETIME_SECONDS` | optional | access token lifetime in seconds, 10 to 3600 (route-protection); `JWT_EXPIRES_IN` is no longer read | `900` |
+| `SESSION_LIFETIME_DAYS` | optional | how long a session lasts after its last use, 1 to 365 days | `30` |
 | `JWT_ISSUER`        | optional        | issuer claim                                              | `medical-app`                                               |
 | `JWT_AUDIENCE`      | optional        | audience claim                                            | `medical-app-users`                                         |
 | `USER_EMAIL`        | yes for seeding | root seeded auth email                                    | `email@example.com`                                         |
-| `USER_PASSWORD`     | yes for seeding | root password as typed; stored as scrypt of its SHA-256    | `password`                                                  |
+| `USER_PASSWORD`     | yes for seeding | root password as typed; stored as scrypt of it (current scheme) | `password`                                             |
 | `USER_USERNAME`     | yes for seeding | root seeded username                                      | `root`                                                      |
 | `RATE_LIMIT_LOGIN_PER_EMAIL` | optional | failed logins per email and client address in the login window (default `5`) | `5` |
 | `RATE_LIMIT_LOGIN_PER_ADDRESS` | optional | failed logins per client address, any email, in the login window (default `30`) | `30` |
 | `RATE_LIMIT_LOGIN_WINDOW_MINUTES` | optional | login window (default `15`) | `15` |
 | `RATE_LIMIT_SIGN_UP_PER_ADDRESS` | optional | sign-up attempts per client address in the sign-up window (default `10`) | `10` |
 | `RATE_LIMIT_SIGN_UP_WINDOW_MINUTES` | optional | sign-up window (default `60`) | `60` |
+| `RATE_LIMIT_REFRESH_PER_ADDRESS` | optional | failed refreshes per client address in the refresh window (default `60`) | `60` |
+| `RATE_LIMIT_REFRESH_WINDOW_MINUTES` | optional | refresh window (default `15`) | `15` |
 | `CORS_ORIGINS`      | optional        | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |
 | `TRUSTED_PROXIES`   | optional        | addresses trusted to set `X-Forwarded-For` (the gateway); default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |
 
-The `RATE_LIMIT_*` variables are listed in this API's `.env.example`; `CORS_ORIGINS` and `TRUSTED_PROXIES` in the root `.env.example`, since all four APIs read them.
+The `RATE_LIMIT_*` variables and `SESSION_LIFETIME_DAYS` are listed in this API's `.env.example`, `ACCESS_TOKEN_LIFETIME_SECONDS` in the root one; `CORS_ORIGINS` and `TRUSTED_PROXIES` in the root `.env.example`, since all four APIs read them.
 
 ## Available Scripts
 
@@ -88,7 +91,9 @@ The `RATE_LIMIT_*` variables are listed in this API's `.env.example`; `CORS_ORIG
 | --- | --- | --- | --- | --- |
 | `POST /auth/classic/login` | nothing | yes | yes | yes |
 | `POST /auth/classic/sign-up` | nothing | yes | yes | yes |
-| `GET /auth/refresh-access-token` | token | yes | yes | yes |
+| `POST /auth/refresh` | refresh token in the body (no access token) | yes | yes | yes |
+| `POST /auth/logout` | refresh token in the body (no access token) | yes | yes | yes |
+| `POST /auth/logout-all` | token | yes | yes | yes |
 | `GET /users/me` | token | yes | yes | yes |
 | `PATCH /users/me` | token | yes | yes | yes |
 | `GET /users` | `READ_ALL` on `USERS` | yes | 403 | 403 |
@@ -120,38 +125,108 @@ Rules:
 
 - Privileges are literal: `READ_ALL` does not imply `READ`, so a role lists every privilege it needs.
 - Wildcards in `accessResources` (`*` as resource or privilege) are honoured **only for the role named `GOD`**; on any other role they are ignored. Role names are unique, so no other role can be called `GOD`.
-- Self-service routes (`/users/me`, token refresh) need only a valid token; every other protected route needs an explicit privilege. Every route meant for administrators needs an `*_ALL` privilege on `USERS` or `ROLES`, which only `GOD` holds among the default roles.
+- Self-service routes (`/users/me`, `POST /auth/logout-all`) need only a valid token; every other protected route needs an explicit privilege. Every route meant for administrators needs an `*_ALL` privilege on `USERS` or `ROLES`, which only `GOD` holds among the default roles.
 - `PATCH /users/me` and `PATCH /users/:id` write only `username` and `email` (a new email also becomes the login email). Roles change only through `POST /roles/assign-role`.
 - Patient profile (build step 5b): `PATCH /users/me` also writes `fullName` (trimmed, inner spaces joined, 2 to 100 letters, spaces, hyphens, apostrophes or dots), `birthDate` (a real `YYYY-MM-DD` from 1900-01-01, before today in UTC) and `phoneNumber` (digits, spaces and `+ ( ) - .`, 3 to 30, the practices' format); `null` or `""` clears a field, an invalid value is a 422 naming it and nothing changes. The rules live in `@nizar-repo/shared-types/profile`, shared with the online booking. `GET /users/me`, `GET /users` and `GET /users/:id` answer them; `PATCH /users/:id` (admin) ignores them; no token ever carries them.
 - Practice membership: a user may carry `practiceId` (the 24-hex id of a practice in the practices API). Two routes change it. On `PATCH /users/:id` (`WRITE_ALL` on `USERS`), a 24-hex id sets it (stored lower-cased), `null` removes it, absent leaves it; anything else is a 422 naming `practiceId`. The auth API does not check that the practice exists (it never calls the practices API). `PATCH /users/me`, sign-up and `POST /users` ignore `practiceId`. `GET /users`, `GET /users/:id` and `GET /users/me` include it when set. The other route is the service route below.
-- `POST /users/:id/practice-membership` (200, `"OK"`), body `{ practiceId }` (a 24-hex id, required; 422 naming `practiceId` otherwise; 422 naming `id` for a bad user id): makes the account a `DOCTOR` of that practice in one update, role and practice together, stored lower-cased. It is the practices API's route for an approved doctor application. It passes only `protectRoute(WRITE_ALL, PRACTICE_MEMBERSHIPS)`, which no role holds, and then `requireService("practices")` (route-protection), which accepts only a token whose role is `SERVICE` and whose subject is `service:practices`, as `createServiceToken("practices", ...)` mints it. GOD's wildcard passes the first check but not the second, so GOD, any account with a custom role holding the privilege, and other services' tokens all get 403 `Only a service may call this route`. The update only matches an account that is not `GOD` and has no `practiceId` or already this one, so it is repeatable (the same practice again: 200, nothing changes) and never overwrites a concurrent change; otherwise 404 `User Not Found!` for an unknown account, 409 `A GOD account cannot be made a doctor of a practice`, 409 `The account already belongs to another practice`. Nothing else is written. The account's next token (login or refresh) carries `DOCTOR` and the practice.
+- `POST /users/:id/practice-membership` (200, `"OK"`), body `{ practiceId }` (a 24-hex id, required; 422 naming `practiceId` otherwise; 422 naming `id` for a bad user id): makes the account a `DOCTOR` of that practice in one update, role and practice together, stored lower-cased. It is the practices API's route for an approved doctor application. It passes only `protectRoute(WRITE_ALL, PRACTICE_MEMBERSHIPS)`, which no role holds, and then `requireService("practices")` (route-protection), which accepts only a token whose role is `SERVICE` and whose subject is `service:practices`, as `createServiceToken("practices", ...)` mints it. GOD's wildcard passes the first check but not the second, so GOD, any account with a custom role holding the privilege, and other services' tokens all get 403 `Only a service may call this route`. The update only matches an account that is not `GOD` and has no `practiceId` or already this one, so it is repeatable (the same practice again: 200, nothing changes) and never overwrites a concurrent change; otherwise 404 `User Not Found!` for an unknown account, 409 `A GOD account cannot be made a doctor of a practice`, 409 `The account already belongs to another practice`. Nothing else is written. The account's next token (login or renewal) carries `DOCTOR` and the practice.
 - Only `GOD` may give the `GOD` role (`POST /roles/assign-role`, or `roleId` in `POST /users`): anyone else gets 403. GOD accounts are invisible (404) to a non-GOD administrator. Nobody can change their own role or delete their own account (409).
 - Default roles cannot be deleted or renamed, and the `GOD` role cannot be changed (409). A role still assigned to a user cannot be deleted (409). An administrator may change the permissions of `DOCTOR` and `USER`.
-- A role change takes effect when the token is next issued: at login or at `GET /auth/refresh-access-token`, which re-reads the role from the database. Tokens already issued keep their role until they expire (24 hours by default). The same holds for `practiceId`.
-- Token payload: `{ userId, email, role: { _id, name, accessResources: [{ resource, accessPrivilege, _id }] }, practiceId? }`; `practiceId` is the account's practice when it has one (login, sign-up and refresh all read it from the database, so a sign-up token never has one). The dashboard lets an account in when `role.name` is `GOD` or `accessResources` include `READ_ALL` on `PATIENTS` (so `DOCTOR` gets in, `USER` does not).
+- A role change takes effect when the token is next issued: at login or at the next renewal (`POST /auth/refresh`), which re-reads the role from the database, so nobody is signed out. Tokens already issued keep their role until they expire (15 minutes by default). The same holds for `practiceId`.
+- Token payload: `{ userId, email, role: { _id, name, accessResources: [{ resource, accessPrivilege, _id }] }, practiceId?, sid }` (`sid`: the session's id); `practiceId` is the account's practice when it has one (login, sign-up and refresh all read it from the database, so a sign-up token never has one). The dashboard lets an account in when `role.name` is `GOD` or `accessResources` include `READ_ALL` on `PATIENTS` (so `DOCTOR` gets in, `USER` does not).
 - Seed on an existing database: missing default roles are created; a `USER` role still holding the old `*` / `READ` entry gets the current (empty) permissions; a `GOD` role that lost `*` / `*` gets it back. Other changes to roles are kept.
 - One-off start-up migrations (`helpers/seed/practiceMigrations.ts`), each run once per database and then recorded by name in the `appliedmigrations` collection (`{ _id: <name>, appliedAt }`; `helpers/seed/runOnce.ts`): `doctor-role-practices-access` adds `READ` and `WRITE` on `PRACTICES` to an existing `DOCTOR` role (entries an admin added are kept, nothing is removed); `assign-first-practice` gives `FIRST_PRACTICE_ID` (`@nizar-repo/shared-types/practices`) to every existing `GOD` or `DOCTOR` account without a `practiceId` (`USER` accounts and accounts that already have one are skipped). Because they never run again, a `PRACTICES` entry an admin later removes from `DOCTOR`, or a `practiceId` an admin clears, does not come back. A failed migration is not recorded and runs again at the next start. The seeded root account gets `FIRST_PRACTICE_ID` when it is created.
 - One-off start-up migration of build step 5a (`helpers/seed/availabilityMigrations.ts`, same `runOnce` and `appliedmigrations`): `doctor-role-availability-access` adds `READ` and `WRITE` on `AVAILABILITY` to an existing `DOCTOR` role (entries an admin added are kept, nothing is removed; it runs once, so an entry an admin later removes does not come back). Doctors see the new pages after their next token (reload or login).
 
+## Sessions
+
+A login (or sign-up) creates a session (`services/sessions`, collection `sessions`) and answers:
+
+```json
+{
+  "accessToken": "<JWT, 15 minutes>",
+  "accessTokenExpiresAt": "2026-12-01T10:15:00.000Z",
+  "refreshToken": "<session id>.<256 random bits, base64url>",
+  "refreshTokenExpiresAt": "2026-12-31T10:00:00.000Z",
+  "email": "ann@example.com",
+  "username": "ann"
+}
+```
+
+- The access token is signed as before (HS256, issuer and audience) and lives `ACCESS_TOKEN_LIFETIME_SECONDS` (900 by default). Its payload adds `sid`, the session's id. The APIs never look sessions up: an access token stays valid until it expires, also after its session was revoked (at most 15 minutes by default).
+- The refresh token is `<session id>.<secret>`: the 24-hex session id only selects the session; the secret is 32 random bytes from `node:crypto`. The database stores only the SHA-256 of the whole token, never the token, and compares hashes with `timingSafeEqual`.
+- A session lasts `SESSION_LIFETIME_DAYS` (30) after its last use: every successful renewal moves its end (`expiresAt`).
+
+### The session document
+
+| Field | Meaning |
+| --- | --- |
+| `_id` | the session id (also `sid` in its access tokens) |
+| `userId` | the account |
+| `refreshTokenHash` | SHA-256 (hex) of the current refresh token |
+| `refreshTokenIssuedAt` | when the current refresh token was issued (login or its rotation) |
+| `previousRefreshTokenHash` | SHA-256 of the token the last rotation replaced |
+| `createdAt`, `lastUsedAt`, `expiresAt` | login time, last renewal, end of the session (sliding) |
+| `revokedAt`, `revokedReason` | when and why it was ended early: `logout`, `logout-all`, `reuse`, `user-deleted` |
+| `userAgent` | the browser's User-Agent at login, cut to 200 characters, for the owner's information |
+
+No IP address is stored. Indexes: `{ userId: 1 }` (sign out everywhere, deleting a user) and a TTL index on `expiresAt` that deletes a session 7 days after it ended; revoking sets `expiresAt` to the time of the revocation, so revoked sessions go 7 days later too.
+
+### `POST /auth/refresh`
+
+Body `{ refreshToken }`, no access token needed. Answer 200 with the shape above, with the role and practice read from the database now; `refreshToken` is left out when the token was not rotated (keep the one you have). Any token that renews nothing (missing, malformed, unknown, expired, revoked, reused, or its user deleted) answers the same `401 { "message": "Session expired. Please sign in again." }`. Rate limited per client address (failed refreshes; see below), before the token is looked at.
+
+The algorithm:
+
+1. Parse the token (`<24 hex>.<43 base64url>`); anything else is the 401.
+2. Load the session by its id; none: 401.
+3. Hash the token and compare it, in constant time, with the current and the previous hash (both comparisons always run). Neither matches: 401.
+4. Revoked or past `expiresAt`: 401.
+5. The previous token, more than 30 seconds after the rotation that replaced it: it was copied. The session is revoked (`reuse`, a warning is logged naming the session, never a token) and the answer is 401.
+6. The user no longer exists: the session is revoked (`user-deleted`), 401.
+7. The previous token within 30 seconds of its rotation, or the current token within 30 seconds of its issue: a new access token for the session as it is now, without rotating; `lastUsedAt` and `expiresAt` move.
+8. Otherwise the current token is rotated in one conditional update that matches only while it is still the current one: the new token's hash becomes current, the presented one previous, with the time; `lastUsedAt` and `expiresAt` move. If the update matched nothing (a parallel request rotated first), the session is read again and step 3 runs again, where the token is now the previous one within 30 seconds (step 7).
+
+### Parallel renewals
+
+Two tabs, or several requests of one page load, often renew with the same refresh token at the same moment. The conditional update lets exactly one of them rotate; every other one gets a new access token without a refresh token, so it does not undo the rotation. In a browser all tabs share one cookie jar: the response that rotated sets the new refresh cookie, the others leave it alone, so every tab ends up with the rotated token. Because a token is not rotated again within 30 seconds of its own issue (step 7), a session rotates at most once per 30 seconds, and a slow request always carries the current or the previous token, never one two rotations old.
+
+A copied token is still caught: its first use after the 30 seconds that follow a rotation, by whichever side is late, revokes the session, which ends the copy's session too. A token two rotations old is simply unknown (401 without revocation).
+
+### Logout and sign out everywhere
+
+- `POST /auth/logout`, body `{ refreshToken }`, no access token needed (it works after the access token expired): revokes the session of that token (current or previous). Always `204`, also for an unknown or malformed token, and again for the same token (idempotent). A guess changes nothing: the secret must match.
+- `POST /auth/logout-all`, a valid access token: revokes every session of the account (`logout-all`). `204`.
+- Deleting a user (`DELETE /users/:id`) revokes its sessions (`user-deleted`).
+- A revoked session's refresh token is useless at once; the access tokens issued for it stay valid until they expire (15 minutes by default), since the APIs check tokens by signature only.
+- `GET /auth/refresh-access-token` is gone (404): an access token alone can no longer be renewed.
+
 ## Password storage
 
-- The client sends what it sends today as `password` (the browser sends the SHA-256 hex digest of what the user typed). The API treats that value as the password.
-- Stored value: `scrypt$N=16384,r=8,p=5$<salt, base64>$<hash, base64>`: Node's `crypto.scrypt`, a random 16-byte salt per password, a 64-byte key, compared with `timingSafeEqual`. The parameters are part of the stored string, so they can be raised later; a password stored with older parameters is re-hashed at its next successful login.
-- Migration: a stored value that is a bare 64-character hex digest is a legacy value (stored as sent before scrypt). At login it is compared in constant time; on a match the user is logged in and the value is replaced by a scrypt hash. Sign-up and the seed write scrypt hashes from the start; the root account stores the scrypt hash of `SHA-256(USER_PASSWORD)`, which is what the browser sends. A root account created by an older seed keeps working and is upgraded at its first login.
-- Login answers `401 Invalid email or password` for an unknown email and for a wrong password alike, and runs a full scrypt check in both cases (unless the rate limit refuses the attempt first, see below).
-- No response contains a password or a hash (users and `/users/me` list auths without `password`), validation errors never echo a submitted password, and nothing logs it.
+- The browsers send the password **as typed**, over TLS; they no longer hash it.
+- Stored value (current scheme): `scrypt-typed$N=16384,r=8,p=5$<salt, base64>$<hash, base64>`: Node's `crypto.scrypt` of the typed password, a random 16-byte salt per password, a 64-byte key, compared with `timingSafeEqual`. The parameters are part of the stored string, so they can be raised later; a password stored with older parameters is re-hashed at its next successful login.
+- Older accounts hold one of two earlier forms, from when the browser sent the SHA-256 hex digest of the typed password: `scrypt$N=...$<salt>$<hash>` (scrypt of that digest) or the bare 64-character digest (before scrypt). At login the API computes the digest of the typed password itself for these, checks it, and on success stores the current scheme (`helpers/password.ts`, `verifyPassword` answers `needsRehash`). A wrong password never changes the stored value. No account is locked out: every form logs in with the typed password.
+- Every check costs one scrypt with the current parameters, whatever the stored form (the bare digest runs a throwaway one), and a login for an unknown email runs one against a throwaway hash, so the time does not tell whether the email exists or which form its password has.
+- A browser tab loaded before this change still sends the digest. It is treated like any typed password: digested again, it matches nothing, and the login fails with the usual `401 Invalid email or password` (after a reload the tab sends the password). Accepting the digest would have made it a lasting password equivalent; it never is. Sign-up refuses a password that looks like such a digest (64 hex characters) with 422 `This page is out of date. Reload it and try again.`, so an account can never store a digest as its password.
+- Sign-up requires 8 to 1024 characters (the sign-up form's length rule, now checked on the typed password); login accepts 1 to 1024, so an older account with a shorter password still signs in. Passwords are compared exactly as typed (no Unicode normalisation; the older forms were digests of the exact UTF-8 bytes).
+- The root account (`USER_PASSWORD`) is seeded in the current scheme; a root account seeded by an older version keeps working and is moved at its first login.
+- Login answers `401 Invalid email or password` for an unknown email and for a wrong password alike (unless the rate limit refuses the attempt first, see below).
+- No response contains a password, a hash or a refresh token hash (users and `/users/me` list auths without `password`), validation errors never echo a submitted password or refresh token, and nothing logs them.
 - Sign-up always creates a new account with the `USER` role. An email that already belongs to any user, with or without a password, answers 400 naming `email` and changes nothing.
 - A user created by an administrator through `POST /users` has no password and cannot log in yet (there is no invitation or password-set flow); sign-up cannot be used to take such an account over.
 
 ## Rate limits
 
-Login and sign-up are rate limited (`src/helpers/rateLimit`), so passwords cannot be tried without limit and a flood of requests cannot keep the API busy computing scrypt hashes.
+Login, sign-up and refresh are rate limited (`src/helpers/rateLimit`), so passwords and refresh tokens cannot be tried without limit and a flood of requests cannot keep the API busy computing scrypt hashes.
+
+The Next client renews sessions from its server, so all its renewals reach this API from one address (the client's server, through the gateway). Only failed refreshes count, but someone who sends many invalid refresh cookies to the client could use up that address's allowance and delay renewals for everyone until the window ends (the pages then treat visitors as signed out without clearing their cookies). The default leaves room for that; forwarding the visitor's own address from the client to this API is left for later.
 
 | Limit | Counts | Default | Variables |
 | --- | --- | --- | --- |
 | login, per email and client address | failed logins (401) | 5 in 15 minutes | `RATE_LIMIT_LOGIN_PER_EMAIL`, `RATE_LIMIT_LOGIN_WINDOW_MINUTES` |
 | login, per client address | failed logins for any email | 30 in 15 minutes | `RATE_LIMIT_LOGIN_PER_ADDRESS`, `RATE_LIMIT_LOGIN_WINDOW_MINUTES` |
 | sign-up, per client address | sign-up requests that pass validation (also refused ones, such as a taken email) | 10 in 60 minutes | `RATE_LIMIT_SIGN_UP_PER_ADDRESS`, `RATE_LIMIT_SIGN_UP_WINDOW_MINUTES` |
+| refresh, per client address | refreshes that renewed nothing (401) | 60 in 15 minutes | `RATE_LIMIT_REFRESH_PER_ADDRESS`, `RATE_LIMIT_REFRESH_WINDOW_MINUTES` |
 
 - A refused request answers `429` with `Retry-After` (seconds) and `{ "message": "Too many attempts. Try again in N minutes.", "timestamp": ... }`. It is refused before the password is looked at: no scrypt hash, no throwaway check. A known and an unknown email get the same answer.
 - Each window is fixed: it starts at its first count and lasts the configured time. A successful login clears the email and address counter. Requests the validators refuse (422) are not counted.

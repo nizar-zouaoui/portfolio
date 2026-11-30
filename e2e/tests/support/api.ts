@@ -3,15 +3,83 @@
  * Used for set-up that is not the subject of a test (an administrator
  * granting a role, data a list needs) and for checking server-side effects.
  */
-import { APIRequestContext, expect, request } from "@playwright/test";
+import { APIRequestContext, APIResponse, expect, request } from "@playwright/test";
 import { createHash } from "node:crypto";
 
 import { Account } from "./data";
 import { apiUrl } from "../../src/config";
 
-/** The browser sends the SHA-256 hex digest of the typed password (D11). */
+/**
+ * What a browser tab loaded before batch 3a sent as the password: the
+ * SHA-256 hex digest of the typed password. The browsers now send the
+ * password as typed; this is only for the legacy-account and stale-tab tests.
+ */
 export const passwordDigest = (password: string) =>
   createHash("sha256").update(password).digest("hex");
+
+/** What logs in: an email and the password as typed. */
+export type Credentials = { email: string; password: string };
+
+/** What login and sign-up answer. */
+export type SessionTokens = {
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: string;
+};
+
+/**
+ * An API session of one account, made by a login or sign-up: its access
+ * token, which lives 60 seconds in the test stack
+ * (ACCESS_TOKEN_LIFETIME_SECONDS, src/stack.ts), and its refresh token. An
+ * `Api` made from it renews it after a 401 (POST /auth/refresh). It also
+ * keeps the account's credentials, so `signIn` can give a browser its own
+ * login: a browser and this session never share a refresh token (the one
+ * that rotated it would make the other's look copied).
+ */
+export class Session {
+  private renewing?: Promise<void>;
+
+  constructor(
+    private tokens: SessionTokens,
+    readonly credentials: Credentials
+  ) {}
+
+  /** The current access token. */
+  get accessToken() {
+    return this.tokens.accessToken;
+  }
+
+  /** Renews the access token (rotating the refresh token); parallel callers share one renewal. */
+  renew(): Promise<void> {
+    this.renewing ??= (async () => {
+      const context = await request.newContext({ ignoreHTTPSErrors: true });
+      try {
+        const response = await context.post(`${apiUrl()}/auth/auth/refresh`, {
+          data: { refreshToken: this.tokens.refreshToken },
+        });
+        expect(response.status(), `POST /auth/refresh answered ${response.status()}`).toBe(200);
+        const renewed = (await response.json()) as Partial<SessionTokens>;
+        this.tokens = {
+          ...this.tokens,
+          ...renewed,
+          // Absent when the API did not rotate: the current one stays.
+          refreshToken: renewed.refreshToken ?? this.tokens.refreshToken,
+        } as SessionTokens;
+      } finally {
+        await context.dispose();
+      }
+    })().finally(() => {
+      this.renewing = undefined;
+    });
+    return this.renewing;
+  }
+}
+
+/** An access token as text (fixed), or a session (renewed after a 401). */
+export type Token = string | Session;
+
+const accessTokenOf = (token: Token) => (typeof token === "string" ? token : token.accessToken);
 
 export type TokenPayload = {
   userId: string;
@@ -20,8 +88,10 @@ export type TokenPayload = {
   practiceId?: string;
 };
 
-export const decodeToken = (token: string): TokenPayload =>
-  JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")) as TokenPayload;
+export const decodeToken = (token: Token): TokenPayload =>
+  JSON.parse(
+    Buffer.from(accessTokenOf(token).split(".")[1], "base64url").toString("utf8")
+  ) as TokenPayload;
 
 export type Patient = {
   _id: string;
@@ -89,38 +159,60 @@ export type PublicDoctor = {
 type Page<T> = { items: T[]; totalCount: number };
 
 export class Api {
-  private constructor(private readonly context: APIRequestContext) {}
+  private constructor(
+    private readonly context: APIRequestContext,
+    private readonly token?: Token
+  ) {}
 
-  static async create(token?: string) {
-    const context = await request.newContext({
-      ignoreHTTPSErrors: true,
-      extraHTTPHeaders: token ? { authorization: `Bearer ${token}` } : {},
-    });
-    return new Api(context);
+  /**
+   * The API as the account of `token`: a fixed access token as text, or a
+   * Session, which is renewed once after a 401 and the request sent again.
+   */
+  static async create(token?: Token) {
+    const context = await request.newContext({ ignoreHTTPSErrors: true });
+    return new Api(context, token);
   }
 
   dispose() {
     return this.context.dispose();
   }
 
+  private headers() {
+    return this.token ? { authorization: `Bearer ${accessTokenOf(this.token)}` } : undefined;
+  }
+
+  private async send(
+    method: "get" | "post" | "put" | "patch" | "delete",
+    path: string,
+    options: { params?: Record<string, string | number>; data?: unknown } = {}
+  ): Promise<APIResponse> {
+    const call = () =>
+      this.context[method](`${apiUrl()}${path}`, { ...options, headers: this.headers() });
+    const response = await call();
+    if (response.status() !== 401 || !(this.token instanceof Session)) return response;
+    // The access token expired (it lives 60 seconds in the test stack).
+    await this.token.renew();
+    return call();
+  }
+
   get(path: string, params?: Record<string, string | number>) {
-    return this.context.get(`${apiUrl()}${path}`, { params });
+    return this.send("get", path, { params });
   }
 
   post(path: string, data?: unknown) {
-    return this.context.post(`${apiUrl()}${path}`, { data });
+    return this.send("post", path, { data });
   }
 
   put(path: string, data?: unknown) {
-    return this.context.put(`${apiUrl()}${path}`, { data });
+    return this.send("put", path, { data });
   }
 
   patch(path: string, data?: unknown) {
-    return this.context.patch(`${apiUrl()}${path}`, { data });
+    return this.send("patch", path, { data });
   }
 
   delete(path: string) {
-    return this.context.delete(`${apiUrl()}${path}`);
+    return this.send("delete", path);
   }
 
   private async ok<T>(responsePromise: ReturnType<APIRequestContext["get"]>): Promise<T> {
@@ -136,22 +228,30 @@ export class Api {
 
   // ------------------------------------------------------------ accounts ---
 
+  /** Signs the account up (the password as typed); its session is `token`. */
   async signUp(account: Account) {
-    const { accessToken } = await this.ok<{ accessToken: string }>(
+    const tokens = await this.ok<SessionTokens>(
       this.post("/auth/auth/classic/sign-up", {
         email: account.email,
         username: account.username,
-        password: passwordDigest(account.password),
+        password: account.password,
       })
     );
-    return { token: accessToken, userId: decodeToken(accessToken).userId };
+    const token = new Session(tokens, { email: account.email, password: account.password });
+    return { token, userId: decodeToken(token).userId };
   }
 
+  /** Logs in with the password as typed: a new session. */
   async login(email: string, password: string) {
-    const { accessToken } = await this.ok<{ accessToken: string }>(
-      this.post("/auth/auth/classic/login", { email, password: passwordDigest(password) })
+    return new Session(
+      await this.ok<SessionTokens>(this.post("/auth/auth/classic/login", { email, password })),
+      { email, password }
     );
-    return accessToken;
+  }
+
+  /** The raw tokens of a new login (for tests of the session itself). */
+  async loginTokens(email: string, password: string) {
+    return this.ok<SessionTokens>(this.post("/auth/auth/classic/login", { email, password }));
   }
 
   /** As an administrator: gives a user one of the seeded roles. */

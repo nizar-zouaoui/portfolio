@@ -1,26 +1,31 @@
-import Api from "sdks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createSession,
   deleteSession,
   getCookie,
-  parseLifetimeDays,
   SESSION_STATUS,
   updateSession,
 } from "./session-management";
 
-vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
-
 const fetchMock = vi.fn();
 
-const jsonResponse = (body: unknown, ok = true) =>
-  ({ ok, json: async () => body }) as Response;
+const jsonResponse = (body: unknown, ok = true, status = ok ? 200 : 500) =>
+  ({ ok, status, json: async () => body }) as Response;
 
 const clearCookies = () => {
   for (const name of ["API_TOKEN", "AUTH_STATUS", "AUTH_SESSION"]) {
     document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure`;
   }
+};
+
+const TOKENS = {
+  accessToken: "a.b.c",
+  accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
+  refreshToken: "0123456789abcdef01234567.refresh-secret",
+  refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
+  email: "a@b.co",
+  username: "ann",
 };
 
 beforeEach(() => {
@@ -33,7 +38,6 @@ afterEach(() => {
   fetchMock.mockReset();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  vi.mocked(Api.authSDK.refreshAccessToken).mockReset();
 });
 
 describe("getCookie", () => {
@@ -54,97 +58,85 @@ describe("getCookie", () => {
   });
 });
 
-describe("parseLifetimeDays", () => {
-  it.each([undefined, "", "abc", "0", "-3", "NaN", "Infinity"])(
-    "falls back to one day for %j",
-    (value) => {
-      expect(parseLifetimeDays(value)).toBe(1);
-    }
-  );
-
-  it("uses a positive number", () => {
-    expect(parseLifetimeDays("7")).toBe(7);
-    expect(parseLifetimeDays("0.5")).toBe(0.5);
-  });
-});
-
 describe("createSession", () => {
-  it("posts the token to the session route", async () => {
+  it("posts the tokens and their expiry times to the session route", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ success: true }));
-    await expect(createSession("tok")).resolves.toEqual({ success: true });
+    await expect(createSession(TOKENS)).resolves.toBe(true);
     expect(fetchMock).toHaveBeenCalledWith("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: "tok" }),
+      body: JSON.stringify({
+        token: TOKENS.accessToken,
+        refreshToken: TOKENS.refreshToken,
+        accessTokenExpiresAt: TOKENS.accessTokenExpiresAt,
+        refreshTokenExpiresAt: TOKENS.refreshTokenExpiresAt,
+      }),
     });
   });
 
-  it("marks the browser as signed in when the route is not reachable", async () => {
-    fetchMock.mockRejectedValue(new Error("offline"));
-    await createSession("tok");
-    expect(getCookie("AUTH_STATUS")).toBe("authenticated");
+  it.each([
+    ["the route is not reachable", () => fetchMock.mockRejectedValue(new Error("offline"))],
+    ["the route answers an error", () => fetchMock.mockResolvedValue(jsonResponse({}, false))],
+  ])("answers false and sets no cookie itself when %s", async (_case, arrange) => {
+    arrange();
+    await expect(createSession(TOKENS)).resolves.toBe(false);
+    // No readable fallback cookie: a status without a session would lie.
+    expect(getCookie("AUTH_STATUS")).toBeNull();
   });
 
-  it("marks the browser as signed in when the route answers an error", async () => {
-    fetchMock.mockResolvedValue(jsonResponse({}, false));
-    await createSession("tok");
-    expect(getCookie("AUTH_STATUS")).toBe("authenticated");
+  it("never writes the refresh token into a readable cookie or storage", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true }));
+    await createSession(TOKENS);
+    expect(document.cookie).not.toContain(TOKENS.refreshToken);
+    expect(JSON.stringify({ ...window.localStorage })).not.toContain(TOKENS.refreshToken);
+    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain(TOKENS.refreshToken);
   });
 });
 
 describe("updateSession", () => {
-  it("returns the answer of the session route", async () => {
+  it("returns the answer of the session route (PUT), which renews with the refresh cookie", async () => {
     const answer = {
       sessionStatus: SESSION_STATUS.SESSION_UPDATED,
       userData: { email: "a@b.co", username: "ann" },
     };
     fetchMock.mockResolvedValue(jsonResponse(answer));
     await expect(updateSession()).resolves.toEqual(answer);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/session");
     expect(fetchMock.mock.calls[0][1].method).toBe("PUT");
   });
 
-  it("returns null when the route fails and there is no token cookie", async () => {
-    fetchMock.mockRejectedValue(new Error("offline"));
-    await expect(updateSession()).resolves.toBeNull();
-    expect(Api.authSDK.refreshAccessToken).not.toHaveBeenCalled();
+  it("returns that the session is over", async () => {
+    const answer = { sessionStatus: SESSION_STATUS.SESSION_DELETED, userData: null };
+    fetchMock.mockResolvedValue(jsonResponse(answer));
+    await expect(updateSession()).resolves.toEqual(answer);
   });
 
-  it("refreshes through the auth API when the route fails but a token cookie exists", async () => {
-    document.cookie = "API_TOKEN=old; path=/; Secure";
-    fetchMock.mockRejectedValue(new Error("offline"));
-    vi.mocked(Api.authSDK.refreshAccessToken).mockResolvedValue({
-      accessToken: "new",
-      email: "a@b.co",
-      username: "ann",
-    });
-    await expect(updateSession()).resolves.toEqual({
-      sessionStatus: SESSION_STATUS.SESSION_UPDATED,
-      userData: { email: "a@b.co", username: "ann" },
-    });
-    expect(getCookie("API_TOKEN")).toBe("new");
-    expect(getCookie("AUTH_STATUS")).toBe("authenticated");
+  it("passes on a 503 SESSION_UNAVAILABLE answer", async () => {
+    const answer = { sessionStatus: SESSION_STATUS.SESSION_UNAVAILABLE, userData: null };
+    fetchMock.mockResolvedValue(jsonResponse(answer, false, 503));
+    await expect(updateSession()).resolves.toEqual(answer);
   });
 
-  it("deletes the session when the refresh through the auth API fails", async () => {
-    document.cookie = "API_TOKEN=old; path=/; Secure";
-    fetchMock.mockRejectedValue(new Error("offline"));
-    vi.mocked(Api.authSDK.refreshAccessToken).mockRejectedValue(
-      new Error("expired")
-    );
+  it.each([
+    ["the route is not reachable", () => fetchMock.mockRejectedValue(new Error("offline"))],
+    ["the answer is not a session answer", () => fetchMock.mockResolvedValue(jsonResponse({ x: 1 }))],
+  ])("answers SESSION_UNAVAILABLE when %s, and never asks the auth API itself", async (_case, arrange) => {
+    arrange();
     await expect(updateSession()).resolves.toEqual({
-      sessionStatus: SESSION_STATUS.SESSION_DELETED,
+      sessionStatus: SESSION_STATUS.SESSION_UNAVAILABLE,
       userData: null,
     });
-    expect(getCookie("API_TOKEN")).toBeNull();
+    expect(fetchMock.mock.calls.every(([url]) => url === "/api/session")).toBe(true);
   });
 });
 
 describe("deleteSession", () => {
-  it("calls the session route and clears the readable cookies", async () => {
+  it("calls the session route (which ends the session at the auth API) and clears the readable cookies", async () => {
     document.cookie = "API_TOKEN=abc; path=/; Secure";
     document.cookie = "AUTH_STATUS=authenticated; path=/; Secure";
     fetchMock.mockResolvedValue(jsonResponse({ success: true }));
     await deleteSession();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/session");
     expect(fetchMock.mock.calls[0][1].method).toBe("DELETE");
     expect(getCookie("API_TOKEN")).toBeNull();
     expect(getCookie("AUTH_STATUS")).toBeNull();

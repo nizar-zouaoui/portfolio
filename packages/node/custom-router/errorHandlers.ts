@@ -52,11 +52,11 @@ export const notFoundHandler: RequestHandler = (_req, _res, next) => {
 };
 
 /** Request body fields whose submitted value is never echoed back in a 422. */
-export const REDACTED_FIELDS = ["password"];
+export const REDACTED_FIELDS = ["password", "refreshToken"];
 
 /**
  * Ends a chain of express-validator checks: 422 with the failing fields, or
- * next. Values of sensitive fields (passwords) are not echoed.
+ * next. Values of sensitive fields (passwords, refresh tokens) are not echoed.
  */
 export const validateRequest: RequestHandler = (req, _res, next) => {
   const errors = validationResult(req);

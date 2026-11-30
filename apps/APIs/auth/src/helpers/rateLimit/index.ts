@@ -8,11 +8,13 @@
  * | login per email + address | failed logins for that email        | 5 in 15 min    |
  * | login per address         | failed logins for any email         | 30 in 15 min   |
  * | sign-up per address       | sign-up attempts (valid requests)   | 10 in 60 min   |
+ * | refresh per address       | refresh requests that renew nothing | 60 in 15 min   |
  *
  * Configuration (whole numbers > 0; anything else logs a warning and uses
  * the default): RATE_LIMIT_LOGIN_PER_EMAIL, RATE_LIMIT_LOGIN_PER_ADDRESS,
  * RATE_LIMIT_LOGIN_WINDOW_MINUTES, RATE_LIMIT_SIGN_UP_PER_ADDRESS,
- * RATE_LIMIT_SIGN_UP_WINDOW_MINUTES. They are read on every request.
+ * RATE_LIMIT_SIGN_UP_WINDOW_MINUTES, RATE_LIMIT_REFRESH_PER_ADDRESS,
+ * RATE_LIMIT_REFRESH_WINDOW_MINUTES. They are read on every request.
  *
  * How a counter works: a fixed window that starts at its first count and
  * ends `window` later. The counters live in MongoDB (models/rateLimits), so
@@ -30,7 +32,10 @@
  * settles the counts: a failed login (401) keeps them; a successful login
  * deletes its email + address counter and gives back its address count;
  * any other outcome (a 500, for example) gives both back. Sign-up attempts
- * are kept whatever their outcome, because each one costs a hash.
+ * are kept whatever their outcome, because each one costs a hash. Refresh
+ * attempts settle like logins without the email: a refresh that renewed a
+ * session gives its count back, so only failed ones (unknown, expired or
+ * revoked tokens) use up the limit.
  *
  * The answer to a refused request is the same whether the email exists or
  * not: 429 `{ message: "Too many attempts. Try again in N minutes.", ... }`
@@ -48,6 +53,8 @@ export const RATE_LIMIT_DEFAULTS = {
   RATE_LIMIT_LOGIN_WINDOW_MINUTES: 15,
   RATE_LIMIT_SIGN_UP_PER_ADDRESS: 10,
   RATE_LIMIT_SIGN_UP_WINDOW_MINUTES: 60,
+  RATE_LIMIT_REFRESH_PER_ADDRESS: 60,
+  RATE_LIMIT_REFRESH_WINDOW_MINUTES: 15,
 } as const;
 
 export type RateLimitSetting = keyof typeof RATE_LIMIT_DEFAULTS;
@@ -104,6 +111,12 @@ export const signUpLimit = (env: NodeJS.ProcessEnv = process.env): Limit => ({
   name: "sign-up:address",
   max: readSetting(env, "RATE_LIMIT_SIGN_UP_PER_ADDRESS"),
   windowMs: readSetting(env, "RATE_LIMIT_SIGN_UP_WINDOW_MINUTES") * MINUTE,
+});
+
+export const refreshLimit = (env: NodeJS.ProcessEnv = process.env): Limit => ({
+  name: "refresh:address",
+  max: readSetting(env, "RATE_LIMIT_REFRESH_PER_ADDRESS"),
+  windowMs: readSetting(env, "RATE_LIMIT_REFRESH_WINDOW_MINUTES") * MINUTE,
 });
 
 /** The counter `_id`: SHA-256 hex of the limit name and the subject parts. */
@@ -267,4 +280,31 @@ export const beginSignUpAttempt = async (
   const limit = signUpLimit(env);
   const result = await take([{ limit, key: counterKey(limit, address) }], now);
   return result.allowed ? { allowed: true } : result;
+};
+
+export interface RefreshAttempt {
+  allowed: true;
+  /** Call once with how the refresh ended ("succeeded" gives the count back). */
+  settle: (outcome: LoginOutcome) => Promise<void>;
+}
+
+/**
+ * Counts a refresh attempt from `address` before the token is looked at.
+ * Refused: nothing else may run. Allowed: call `settle` afterwards; only a
+ * failed refresh keeps its count.
+ */
+export const beginRefreshAttempt = async (
+  address: string,
+  { env = process.env, now = new Date() }: { env?: NodeJS.ProcessEnv; now?: Date } = {}
+): Promise<RefreshAttempt | Refusal> => {
+  const limit = refreshLimit(env);
+  const result = await take([{ limit, key: counterKey(limit, address) }], now);
+  if (!result.allowed) return result;
+  const [count] = result.counts;
+  return {
+    allowed: true,
+    settle: async (outcome) => {
+      if (outcome !== "failed") await giveBack(count);
+    },
+  };
 };

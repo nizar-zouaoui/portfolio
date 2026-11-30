@@ -64,7 +64,6 @@ One call to another service: approving a doctor application calls the auth API's
 | `DATABASE_PASSWORD` | yes                        | MongoDB password used in connect options                      | `password`                                                       |
 | `PORT`              | optional                   | service listen port (defaults `4007`, project example `4007`) | `4007`                                                           |
 | `JWT_SECRET_KEY`    | yes (via route-protection) | validates bearer token on protected routes                    | secure string                                                    |
-| `JWT_EXPIRES_IN`    | optional                   | JWT expiry configuration                                      | `24h`                                                            |
 | `JWT_ISSUER`        | optional                   | issuer claim                                                  | `medical-app`                                                    |
 | `JWT_AUDIENCE`      | optional                   | audience claim                                                | `medical-app-users`                                              |
 | `CORS_ORIGINS`      | optional                   | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |

@@ -254,6 +254,27 @@ describe("validateRequest", () => {
     expect(password).not.toHaveProperty("value");
     expect(JSON.stringify(response.body)).not.toContain("short");
   });
+
+  it("never echoes a refresh token either", async () => {
+    const { app: refreshApp } = appWith((router) =>
+      router.post(
+        "/",
+        body("refreshToken", "Invalid refresh token").isLength({ min: 100 }),
+        validateRequest,
+        (_req, res) => {
+          res.status(204).end();
+        }
+      )
+    );
+
+    const response = await request(refreshApp)
+      .post("/")
+      .send({ refreshToken: "session.secret-value" });
+
+    expect(response.status).toBe(422);
+    expect(response.body.fields[0]).not.toHaveProperty("value");
+    expect(JSON.stringify(response.body)).not.toContain("secret-value");
+  });
 });
 
 describe("pick", () => {

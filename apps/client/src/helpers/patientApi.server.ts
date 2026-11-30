@@ -1,6 +1,6 @@
 // Server code only: calls the auth and medical-histories APIs for the
 // signed-in account with the token read from the httpOnly session cookie
-// (helpers/applications.server sessionToken), and the public booking
+// (helpers/session-management sessionToken), and the public booking
 // information without any token. The browser never sends a token for these
 // calls: it calls this app's /api/profile and /api/bookings routes.
 import { cache } from "react";
@@ -11,6 +11,7 @@ import "server-only";
 
 import { BookingInfo, toBookingInfo } from "./booking";
 import { PUBLIC_API_TIMEOUT_MS } from "./doctors.server";
+import { renewFromCookie } from "./session-management";
 
 export type ApiService = "auth" | "medical-histories";
 
@@ -34,17 +35,33 @@ export type ApiAnswer = { status: number; body: unknown };
 
 export const SERVICE_UNREACHABLE_MESSAGE = "The service could not be reached. Please try again.";
 
+type CallOptions = { body?: unknown; params?: Record<string, string | number> };
+
 /**
  * Calls `service` as the session's account (a new SDK per call, so a token
  * is never shared between requests). Any answer of the API is passed on with
- * its status; a failed connection is a 502.
+ * its status; a failed connection is a 502. A 401 (the token expired on the
+ * way) renews the session from the refresh cookie once and retries once.
  */
 export const callApi = async (
   token: string,
   service: ApiService,
   method: "get" | "post" | "patch",
   path: string,
-  { body, params }: { body?: unknown; params?: Record<string, string | number> } = {}
+  options: CallOptions = {}
+): Promise<ApiAnswer> => {
+  const answer = await callApiOnce(token, service, method, path, options);
+  if (answer.status !== 401) return answer;
+  const renewed = await renewFromCookie();
+  return renewed ? callApiOnce(renewed, service, method, path, options) : answer;
+};
+
+const callApiOnce = async (
+  token: string,
+  service: ApiService,
+  method: "get" | "post" | "patch",
+  path: string,
+  { body, params }: CallOptions
 ): Promise<ApiAnswer> => {
   const { mainApi } = createApi(token);
   try {

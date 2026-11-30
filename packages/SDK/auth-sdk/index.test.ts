@@ -68,10 +68,36 @@ describe("AuthSDK requests", () => {
     expect(lastRequest().headers.Authorization).toBe("Bearer token-1");
   });
 
-  it("refreshAccessToken gets /auth/refresh-access-token", async () => {
-    await sdk.refreshAccessToken();
-    expect(lastRequest().method).toBe("get");
-    expect(lastRequest().url).toBe(`${BASE}/auth/refresh-access-token`);
+  it("has no way to renew from an access token alone any more", () => {
+    expect(sdk).not.toHaveProperty("refreshAccessToken");
+  });
+
+  it("refresh posts the refresh token to /auth/refresh", async () => {
+    await sdk.refresh({ body: { refreshToken: "sid.secret" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/auth/refresh`);
+    expect(bodyOf(lastRequest())).toEqual({ refreshToken: "sid.secret" });
+  });
+
+  it("refresh uses the new access token as bearer token afterwards", async () => {
+    await sdk.refresh({ body: { refreshToken: "sid.secret" } });
+    await sdk.getMe();
+    expect(lastRequest().headers.Authorization).toBe("Bearer token-1");
+  });
+
+  it("logout posts the refresh token to /auth/logout", async () => {
+    await sdk.logout({ body: { refreshToken: "sid.secret" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/auth/logout`);
+    expect(bodyOf(lastRequest())).toEqual({ refreshToken: "sid.secret" });
+  });
+
+  it("logoutAll posts to /auth/logout-all with the bearer token", async () => {
+    api.setBearerToken("access-1");
+    await sdk.logoutAll();
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/auth/logout-all`);
+    expect(lastRequest().headers.Authorization).toBe("Bearer access-1");
   });
 
   it("getRoles gets the roles under the auth base URL", async () => {

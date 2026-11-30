@@ -7,21 +7,28 @@ import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { createSecureToken } from "@nizar-repo/route-protection/secureJWT";
 import { bearer } from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
+import app from "app";
 import AppliedMigration from "models/appliedMigrations";
 import Auth from "models/auth";
 import RateLimit from "models/rateLimits";
 import Role from "models/roles";
+import Session from "models/sessions";
 import User from "models/users";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
+import { createSession } from "services/sessions";
 import { findUserWithRole } from "services/users";
+import request from "supertest";
 import { afterAll, beforeAll } from "vitest";
 
-import { hashPassword } from "helpers/password";
-import { clientPasswordDigest, seedDefaultRoles } from "helpers/seed";
+import {
+  browserDigest,
+  hashBrowserDigestForTests,
+  hashPassword,
+} from "helpers/password";
+import { seedDefaultRoles } from "helpers/seed";
 
-export { default as app } from "app";
-export { default as request } from "supertest";
+export { app, request };
 export { bearer };
 
 export const BASE = "/api/v1/auth";
@@ -36,6 +43,7 @@ export const useTestDatabase = ({ seedRoles = true } = {}) => {
       Role.init(),
       User.init(),
       RateLimit.init(),
+      Session.init(),
     ]);
     if (seedRoles) await seedDefaultRoles();
   });
@@ -97,31 +105,67 @@ export const actAs = async (roleName: string = DEFAULT_ROLES_NAMES.USER) => {
   return { user, token, auth: bearer(token) };
 };
 
-/** What the browser sends for `password`. */
-export const browserPassword = clientPasswordDigest;
+/**
+ * What a browser tab loaded before the password was sent as typed sends:
+ * the SHA-256 hex digest of the typed password.
+ */
+export const staleTabPassword = browserDigest;
 
 /**
- * An account that can log in: user + classic auth. `storedPassword` is what
- * is written to the database (a scrypt hash by default, or a legacy digest).
+ * How an account's password is stored: the current scheme (scrypt of the
+ * typed password), or one of the two older ones (scrypt of the browser's
+ * SHA-256 digest; the bare digest).
+ */
+export type StoredPasswordScheme = "typed" | "digest-scrypt" | "digest";
+
+const storedPassword = (password: string, scheme: StoredPasswordScheme) => {
+  if (scheme === "digest") return Promise.resolve(browserDigest(password));
+  if (scheme === "digest-scrypt") return hashBrowserDigestForTests(password);
+  return hashPassword(password);
+};
+
+/**
+ * An account that can log in: user + classic auth. `password` is the
+ * password as typed (what the browsers send and what `login` takes);
+ * `scheme` is how it is stored (the current scheme by default).
  */
 export const createAccount = async ({
   roleName = DEFAULT_ROLES_NAMES.USER,
   password = `pw-${unique()}`,
-  legacy = false,
-}: { roleName?: string; password?: string; legacy?: boolean } = {}) => {
+  scheme = "typed",
+}: {
+  roleName?: string;
+  password?: string;
+  scheme?: StoredPasswordScheme;
+} = {}) => {
   const user = await createUser(roleName);
-  const sent = browserPassword(password);
   const auth = await Auth.create({
     email: user.email,
-    password: legacy ? sent : await hashPassword(sent),
+    password: await storedPassword(password, scheme),
     userId: user._id.toString(),
   });
   user.auths.push(auth._id.toString());
   await user.save();
-  return { user, auth, email: user.email, password: sent };
+  return { user, auth, email: user.email, password };
 };
 
 export const customRole = async (role: Partial<IRole> = {}) =>
   Role.create({ name: `custom-${unique()}`, accessResources: [], ...role });
 
 export const DEFAULT_ROLE_NAMES = Object.values(DEFAULT_ROLES_NAMES);
+
+/**
+ * A session for `userId`, as login would create it, without a password
+ * check: its first refresh token and its id.
+ */
+export const sessionFor = async (userId: string) => {
+  const { session, refreshToken } = await createSession(userId);
+  return { sessionId: session._id.toString(), refreshToken };
+};
+
+/** POST /auth/refresh with `refreshToken` in the body. */
+export const refreshWith = (refreshToken: unknown, address?: string) => {
+  const call = request(app).post(`${BASE}/auth/refresh`);
+  if (address) call.set("X-Forwarded-For", address);
+  return call.send({ refreshToken });
+};

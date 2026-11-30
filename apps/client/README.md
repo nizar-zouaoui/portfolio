@@ -30,14 +30,24 @@ The dashboard is a different app behind the same gateway, so links to it use a p
 
 ## Session and cookie flow
 
-1. The login and sign-up forms call the auth SDK, receive an access token, then `POST /api/session` with `{ token }`.
-2. `createSession` sets three cookies (all `secure`, `sameSite=lax`, `path=/`):
-   - `AUTH_SESSION`: the token, `httpOnly`, expires after `NEXT_PUBLIC_JWT_EXPIRES_IN` days (default 1).
-   - `API_TOKEN`: the same token, readable by client code, expires after 30 minutes.
-   - `AUTH_STATUS`: the value `authenticated`, readable by client code, same expiry as `AUTH_SESSION`.
-3. `GET /api/session` returns the `AUTH_SESSION` token. `PUT /api/session` refreshes the token through the auth SDK and rewrites the cookies. `DELETE /api/session` clears all three.
-4. `AuthProvider` refreshes the session on load. `useAuthStatus` polls the `AUTH_STATUS` cookie every 5 seconds to drive the UI state.
-5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us`, `/doctors` and every path under `/doctors/`, `/api/session`, `/api/application`, `/api/profile`, `/api/bookings` and every path under `/api/bookings/` through (these routes check the session themselves and answer JSON). For every other path it verifies the `AUTH_SESSION` JWT with `JWT_SECRET_KEY` (read in `src/helpers/authStatus.server.ts`, which imports `server-only`, so no Client Component can bundle it): unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
+Sessions live in the auth API (`apps/APIs/auth/README.md`, "Sessions"): a login gives a 15-minute access token and a refresh token that renews it for 30 days after the last use. This app keeps both in cookies; no script can read the refresh token.
+
+1. The login and sign-up forms send the password **as typed** (over TLS; the browser no longer hashes it) to the auth API, receive the tokens, then `POST /api/session` with `{ token, refreshToken, accessTokenExpiresAt, refreshTokenExpiresAt }`. The answer is `{ success: true }`, never a token. The page keeps no reference to the refresh token afterwards.
+2. The session cookies (all `Secure`, `SameSite=Lax`, `Path=/`; `src/helpers/session-management/cookies.ts`):
+
+   | Cookie | Holds | Readable by scripts | Expires |
+   | --- | --- | --- | --- |
+   | `AUTH_SESSION` | the access token | no (`httpOnly`) | with the access token (15 minutes by default) |
+   | `API_TOKEN` | the same access token | yes (the dashboard sends it as a Bearer header; the next package removes it) | with the access token |
+   | `AUTH_STATUS` | `authenticated` | yes (UI state) | with the session (30 days after the last renewal) |
+   | `AUTH_REFRESH` | the refresh token | no (`httpOnly`) | with the session |
+
+3. `GET /api/session` answers `{ authenticated }` (a refresh or access cookie exists), never a token. `PUT /api/session` renews the session with the refresh cookie (the auth API rotates the refresh token, re-reads the role and practice) and rewrites the cookies; it answers `{ sessionStatus: "SESSION_UPDATED", userData: { email, username } }`, `SESSION_DELETED` (no refresh cookie, or the auth API refused it: the cookies are cleared) or 503 `SESSION_UNAVAILABLE` (the auth API could not be asked: the cookies stay). `DELETE /api/session` ends the session at the auth API (`POST /auth/logout` with the refresh cookie) and clears all four cookies. `POST /api/session/everywhere` ("Sign out everywhere" on the profile page) calls `POST /auth/logout-all` with the session's access token (renewed first if needed) and clears the cookies: 200, 401 without a session, 502 when the auth API did not do it (the cookies stay). Other browsers are signed out at their next renewal, at the latest when their access token expires.
+4. `AuthProvider` renews the session on load (`PUT`). `useAuthStatus` polls the `AUTH_STATUS` cookie every 5 seconds to drive the UI state.
+5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us`, `/doctors` and every path under `/doctors/`, `/api/session` and every path under `/api/session/`, `/api/application`, `/api/profile`, `/api/bookings` and every path under `/api/bookings/` through (these routes check and renew the session themselves and answer JSON). For every other path it verifies the `AUTH_SESSION` JWT with `JWT_SECRET_KEY` (read in `src/helpers/authStatus.server.ts`, which imports `server-only`, so no Client Component can bundle it). An access token that expired or has less than 10 seconds left is renewed from the `AUTH_REFRESH` cookie (`resolveProxySession`): the new cookies go on the response and on the request the page sees, so a page keeps working for as long as the session lasts. A refused refresh token clears the cookies; when the auth API cannot be asked, a still valid access token is kept. Unauthenticated users are sent to `/login` (with `?next=`), and authenticated users who open `/login` or `/sign-up` are sent on.
+6. Server routes (`/api/profile`, `/api/bookings*`, `/api/application`) take the access token from `sessionToken()` (`src/helpers/session-management`), which renews it the same way; an API answer of 401 renews once more and retries once (`callApi`, `callPracticesApi`).
+7. In the browser, calls to those routes go through `fetchWithSession` (`src/helpers/sessionFetch.ts`): a 401 renews once (`PUT /api/session`, shared by the calls waiting at the same time) and retries once; if that does not help, the visitor goes to `/login?next=<this page>`.
+8. Several renewals at the same moment (the requests of one page load, two tabs) are safe: the auth API rotates the refresh token for one of them and answers the others with an access token only, and the browser's cookie jar keeps the rotated refresh token (`apps/APIs/auth/README.md`, "Parallel renewals").
 
 ## Booking (build step 5b)
 
@@ -45,7 +55,7 @@ The dashboard is a different app behind the same gateway, so links to it use a p
 - A signed-out visitor is sent to `/login?next=` or `/sign-up?next=` with the `/book` address of the choice; a signed-in account goes to `/book`. The proxy also adds `?next=` when it sends a signed-out visitor from a private page to `/login`, and sends a signed-in visitor on `/login?next=` there. A return path is followed only when `safeReturnPath` (`src/helpers/returnPath.ts`) accepts it: one leading `/` (never `//`), no backslash, no control character or space, the same origin once parsed, never `/login` or `/sign-up`.
 - `/book` checks the profile first (an incomplete one goes to `/profile?next=<this /book address>`), then shows the doctor, practice, reason, time and price with an optional note, and books through `/api/bookings`. A 409 shows the message and the day's free times again.
 - `/appointments` lists the account's appointments, names the doctor and practice from the practices API's public `GET /public/doctors-by-id` (read by the browser, no token) or "Your dentist" when the doctor is no longer public, and cancels after an inline confirmation.
-- The session token never reaches the browser for these calls: `/api/profile` and `/api/bookings` read the httpOnly `AUTH_SESSION` cookie on the server (`src/helpers/patientApi.server.ts`).
+- The session token never reaches the browser for these calls: `/api/profile` and `/api/bookings` read the httpOnly `AUTH_SESSION` cookie on the server, renewed from `AUTH_REFRESH` when it expired (`src/helpers/session-management`, `src/helpers/patientApi.server.ts`).
 - The navbar links a signed-in account to "My appointments" and "Profile".
 - Linked records (build step 6a): appointments the practice entered in its patient record of this account (shown because the practice linked the account to that record; `linkedRecord` in the answer) are marked "From your record at this practice", are never cancellable online, and offer "Remove my connection to this practice". After an inline confirmation that explains what disappears (those appointments, not the account's own bookings), the browser calls `POST /api/bookings/:id/unlink`, which reads the session cookie on the server and calls the medical-histories API's `POST /bookings/:id/unlink`; the list is then loaded again.
 
@@ -55,7 +65,7 @@ My appointments shows, for each appointment, the acts with the name and price th
 
 ## Sign-up as patient or dentist, and the application page
 
-- `/sign-up` starts with a choice: "I am a patient" or "I am a dentist". Both create the same account with the same sign-up call (username, email, password digest); the server never receives which one was chosen, and every new account is a `USER`.
+- `/sign-up` starts with a choice: "I am a patient" or "I am a dentist". Both create the same account with the same sign-up call (username, email, the password as typed); the server never receives which one was chosen, and every new account is a `USER`.
 - A patient lands on `/`, as before.
 - A dentist's form also has the practice fields (practice name, city, street, postal code, country, phone, licence number), checked with the practices API's rules (`src/helpers/applications.ts`). Once the account exists and its session cookies are set, the browser posts the application to `/api/application` without any token; that route reads the httpOnly `AUTH_SESSION` cookie on the server, verifies it and calls the practices API (`POST /applications`) with it. The dentist then lands on `/application`. If that call fails, the values and the reason are kept in this tab's `sessionStorage` (`dentini.applicationDraft`, practice details only), and `/application` shows the form pre-filled with the message, to send again.
 - `/application` (the proxy sends a signed-out visitor to `/login`) shows the latest application: none (the form, also for a patient who wants to apply later), PENDING ("under review" with the details), REJECTED (the reason and the form pre-filled to apply again), APPROVED with the role granted ("Open the dashboard": refreshes the session through `PUT /api/session`, then opens `/dashboard`), APPROVED without it yet ("being finalised", with Check again).
@@ -71,7 +81,8 @@ Copy `.env.example` to `.env`.
 | Variable                     | Required | Purpose                                                         |
 | ---------------------------- | -------- | --------------------------------------------------------------- |
 | `JWT_SECRET_KEY`             | yes      | Secret used by the proxy to verify the `AUTH_SESSION` JWT; the same value as the APIs. Server code only. |
-| `NEXT_PUBLIC_JWT_EXPIRES_IN` | no       | Session cookie lifetime in days (default `1`)                   |
+
+`NEXT_PUBLIC_JWT_EXPIRES_IN` is no longer read: the cookies follow the expiry times the auth API answers (the access token's, and the session's).
 
 The secret used to be read from `NEXT_PUBLIC_JWT_SECRET_KEY`. Next inlines every `NEXT_PUBLIC_` variable that client code references into the browser bundles, so a secret must never carry that prefix. The old name is no longer read: if it is set and `JWT_SECRET_KEY` is not, the server logs one error asking you to rename it in `apps/client/.env`, and every visitor is treated as signed out until you do. When the app runs through `pnpm start` from the root, `JWT_SECRET_KEY` from the root `.env` also reaches it (Turbo passes it, see `turbo.json`). A test in `packages/configs/vitest-config` fails when any source file under `apps/` or `packages/` references a `NEXT_PUBLIC_` or `VITE_` variable whose name contains `SECRET`, `KEY`, `TOKEN` or `PASSWORD`.
 

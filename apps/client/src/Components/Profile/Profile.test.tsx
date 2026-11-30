@@ -148,10 +148,10 @@ describe("/profile", () => {
   });
 
   it("says when the profile cannot be loaded", async () => {
-    serve({ get: { status: 401, body: { message: "Sign in to see your profile" } } });
+    serve({ get: { status: 502, body: { message: "The service could not be reached. Please try again." } } });
 
     render(<ProfilePage />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Sign in to see your profile");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The service could not be reached");
   });
 });

@@ -8,7 +8,6 @@ import User from "models/users";
 import {
   app,
   BASE,
-  browserPassword,
   createAccount,
   request,
   unique,
@@ -34,7 +33,7 @@ useTestDatabase();
 
 const LOGIN = `${BASE}/auth/classic/login`;
 const SIGN_UP = `${BASE}/auth/classic/sign-up`;
-const WRONG = browserPassword("not-the-password");
+const WRONG = "not-the-password";
 
 const login = (address: string, email: string, password: string) =>
   request(app)
@@ -50,7 +49,7 @@ const signUp = (address: string) => {
     .send({
       email: `new-${id}@example.test`,
       username: `new-${id}`,
-      password: browserPassword(`secret-${id}`),
+      password: `secret-${id}`,
     });
 };
 

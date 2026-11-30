@@ -51,12 +51,36 @@ export class AuthSDK extends ServerSDK {
     return data;
   }
 
-  async refreshAccessToken() {
-    const { data } = await this.api.get<
-      AuthRouteTypes["/auth/refresh-access-token/"]["GET"]["response"]
-    >(`${this.baseUrl}/auth/refresh-access-token`);
+  /**
+   * Renews a session from its refresh token: a new access token, and a new
+   * refresh token when the API rotated it (`refreshToken` is absent
+   * otherwise: keep the one you have). Server code only: no browser code
+   * ever holds a refresh token.
+   */
+  async refresh({
+    body,
+  }: {
+    body: AuthRouteTypes["/auth/refresh/"]["POST"]["body"];
+  }) {
+    const { data } = await this.api.post<
+      AuthRouteTypes["/auth/refresh/"]["POST"]["response"]
+    >(`${this.baseUrl}/auth/refresh`, body);
     this.handleAuthResponse(data);
     return data;
+  }
+
+  /** Ends the session of a refresh token (204 whether there was one or not). */
+  async logout({
+    body,
+  }: {
+    body: AuthRouteTypes["/auth/logout/"]["POST"]["body"];
+  }) {
+    await this.api.post(`${this.baseUrl}/auth/logout`, body);
+  }
+
+  /** Ends every session of the account of the bearer token. */
+  async logoutAll() {
+    await this.api.post(`${this.baseUrl}/auth/logout-all`);
   }
 
   async getRoles() {

@@ -2,11 +2,11 @@
 
 ## Title & Description
 
-Typed SDK wrapper around auth API endpoints. Provides login/sign-up/token refresh calls plus role/user endpoints on top of the shared `ApiSDK` transport.
+Typed SDK wrapper around auth API endpoints. Provides login, sign-up, session renewal (`refresh` with a refresh token), `logout` and `logoutAll` plus role/user endpoints on top of the shared `ApiSDK` transport. `refresh` and `logout` take a refresh token and are for server code only (the Next client's session routes): no browser code holds a refresh token. `refreshAccessToken` (renewal from an access token alone) is gone with its route.
 
 ## Capabilities & Exports
 
-- Exports typed methods for login, sign-up, and refresh-token flows.
+- Exports typed methods for login, sign-up, refresh, logout and logout-all.
 - Exports typed user and role client operations that align with auth service RBAC workflows.
 - Wraps auth endpoints behind a stable client API to simplify frontend integration and reduce transport duplication.
 

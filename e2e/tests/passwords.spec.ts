@@ -1,6 +1,10 @@
 /**
- * Password storage (D11): an account whose stored password is still a legacy
- * SHA-256 digest signs in through the UI and is upgraded to scrypt.
+ * Password storage (D11, batch 3a): the browsers send the password as typed.
+ * An account whose stored password is still the oldest form, the bare
+ * SHA-256 digest the browser used to send, signs in through the dashboard
+ * with the password as typed and is moved to the current scheme (scrypt of
+ * the typed password). The other older form, scrypt of that digest, is
+ * covered by sessions.spec.ts through the client.
  */
 import { Api, passwordDigest } from "./support/api";
 import { newAccount } from "./support/data";
@@ -8,13 +12,15 @@ import { expect, test } from "./support/fixtures";
 import { signInThroughDashboard } from "./support/ui";
 import { runCollection, withTestServer } from "../src/db";
 
-test("a legacy SHA-256 password signs in and is replaced by a scrypt hash", async ({ page }) => {
+test("a legacy SHA-256 digest signs in with the typed password and is replaced by the current scheme", async ({
+  page,
+}) => {
   const account = newAccount("legacy");
   const api = await Api.create();
   await api.signUp(account);
 
   // Set-up with no UI or API: store the password the way accounts made
-  // before D11 have it, the bare hex digest the browser sends.
+  // before D11 have it, the bare hex digest the browser used to send.
   const legacy = passwordDigest(account.password);
   const stored = () =>
     withTestServer(async (connection) => {
@@ -34,10 +40,15 @@ test("a legacy SHA-256 password signs in and is replaced by a scrypt hash", asyn
   await expect(page.getByTestId("awaiting-access-email")).toHaveText(account.email);
 
   const upgraded = await stored();
-  expect(upgraded).toMatch(/^scrypt\$N=16384,r=8,p=5\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
+  expect(upgraded).toMatch(/^scrypt-typed\$N=16384,r=8,p=5\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
   expect(upgraded).not.toContain(legacy);
 
-  // The same password still works against the new hash.
+  // The same password still works against the new hash; the digest does not.
   await expect(api.login(account.email, account.password)).resolves.toBeTruthy();
+  const digestLogin = await api.post("/auth/auth/classic/login", {
+    email: account.email,
+    password: legacy,
+  });
+  expect(digestLogin.status()).toBe(401);
   await api.dispose();
 });

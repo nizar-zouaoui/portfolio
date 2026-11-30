@@ -30,10 +30,10 @@ const readDevCertificate = () => {
 export default defineConfig(({ command, mode }) => ({
   base: "/dashboard",
 
-  // Environment: the source reads only import.meta.env.VITE_JWT_EXPIRES_IN.
-  // Vite exposes VITE_-prefixed variables (from the shell and the .env files
-  // in this folder) and inlines only the ones the code references, so no other
-  // variable of the build machine reaches the bundle.
+  // Environment: the source reads no import.meta.env variable. Vite exposes
+  // VITE_-prefixed variables (from the shell and the .env files in this
+  // folder) and inlines only the ones the code references, so no variable of
+  // the build machine reaches the bundle.
 
   resolve: {
     // Bare imports such as "contexts/AuthContext" resolve through the

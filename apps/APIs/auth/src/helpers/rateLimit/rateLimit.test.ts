@@ -7,19 +7,27 @@ import {
   loginLimits,
   RATE_LIMIT_DEFAULTS,
   readSetting,
+  refreshLimit,
   retryAfterSeconds,
   signUpLimit,
   tooManyAttemptsMessage,
 } from ".";
 
 describe("rate limit settings", () => {
-  it("defaults to 5 per email and address and 30 per address in 15 minutes, 10 sign-ups per hour", () => {
+  it("defaults to 5 per email and address and 30 per address in 15 minutes, 10 sign-ups per hour, 60 failed refreshes in 15 minutes", () => {
     expect(RATE_LIMIT_DEFAULTS).toEqual({
       RATE_LIMIT_LOGIN_PER_EMAIL: 5,
       RATE_LIMIT_LOGIN_PER_ADDRESS: 30,
       RATE_LIMIT_LOGIN_WINDOW_MINUTES: 15,
       RATE_LIMIT_SIGN_UP_PER_ADDRESS: 10,
       RATE_LIMIT_SIGN_UP_WINDOW_MINUTES: 60,
+      RATE_LIMIT_REFRESH_PER_ADDRESS: 60,
+      RATE_LIMIT_REFRESH_WINDOW_MINUTES: 15,
+    });
+    expect(refreshLimit({})).toEqual({
+      name: "refresh:address",
+      max: 60,
+      windowMs: 15 * 60_000,
     });
     expect(loginLimits({})).toEqual({
       perEmail: { name: "login:email+address", max: 5, windowMs: 15 * 60_000 },
