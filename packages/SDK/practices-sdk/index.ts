@@ -198,4 +198,15 @@ export class PracticesSDK extends ServerSDK {
     >(`${this.baseUrl}/public/doctors/${encodeURIComponent(params.slug)}`);
     return response.data;
   }
+
+  /**
+   * Public, no token needed: the visible doctors among these account ids
+   * (at most 20), in the order asked; the others are left out.
+   */
+  async getPublicDoctorsById({ ids }: { ids: string[] }) {
+    const response = await this.api.get<
+      DoctorProfileRouteTypes["/public/doctors-by-id"]["GET"]["response"]
+    >(`${this.baseUrl}/public/doctors-by-id`, { params: { ids: ids.join(",") } });
+    return response.data;
+  }
 }

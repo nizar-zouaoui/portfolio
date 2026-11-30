@@ -244,3 +244,25 @@ describe("Layout working hours links", () => {
     expect(availabilityLinks()).toEqual([]);
   });
 });
+
+describe("Layout online bookings link", () => {
+  const tokenWith = (entries: [string, string][]) =>
+    makeToken({
+      userId: "u",
+      email: "a@b.co",
+      role: {
+        name: "DOCTOR",
+        accessResources: entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege })),
+      },
+    });
+
+  it("shows Online bookings with READ on APPOINTMENTS", () => {
+    renderLayout({ token: tokenWith([["PATIENTS", "READ_ALL"], ["APPOINTMENTS", "READ"]]) });
+    expect(screen.getByRole("link", { name: "Online bookings" })).toHaveAttribute("href", "/online-bookings");
+  });
+
+  it("hides it without that privilege", () => {
+    renderLayout({ token: tokenWith([["PATIENTS", "READ_ALL"]]) });
+    expect(screen.queryByRole("link", { name: "Online bookings" })).not.toBeInTheDocument();
+  });
+});

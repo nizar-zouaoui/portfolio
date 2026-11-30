@@ -28,6 +28,12 @@ const LINKS: LinkProp[] = [
   },
 ];
 
+/** Shown to every signed-in account: its appointments and its profile. */
+export const SIGNED_IN_LINKS: LinkProp[] = [
+  { pageName: "My appointments", path: "/appointments" },
+  { pageName: "Profile", path: "/profile" },
+];
+
 /** Shown to a signed-in account that has an application and no dashboard access. */
 export const APPLICATION_LINK: LinkProp = {
   pageName: "My application",
@@ -37,8 +43,13 @@ export const APPLICATION_LINK: LinkProp = {
 export default function Navbar() {
   const toastContext = useContext(ToastContext);
   const toasts = toastContext?.toasts ?? [];
-  const showApplication = useApplicationLink(useAuthStatus());
-  const links = showApplication ? [...LINKS, APPLICATION_LINK] : LINKS;
+  const hasSession = useAuthStatus();
+  const showApplication = useApplicationLink(hasSession);
+  const links = [
+    ...LINKS,
+    ...(hasSession ? SIGNED_IN_LINKS : []),
+    ...(showApplication ? [APPLICATION_LINK] : []),
+  ];
   return (
     <>
       <Toasts toasts={toasts} />

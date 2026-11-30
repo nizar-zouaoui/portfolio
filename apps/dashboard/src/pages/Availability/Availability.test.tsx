@@ -12,7 +12,7 @@ import {
   gridTimes,
   nextRange,
   ONLINE_BOOKING_EXPLANATION,
-  ONLINE_BOOKING_NOT_YET,
+  ONLINE_BOOKING_WHERE,
   timeZoneGroups,
   toRules,
   toSettingsBody,
@@ -335,8 +335,9 @@ describe("Booking settings page", () => {
     expect(screen.getByRole("spinbutton", { name: "Minimum notice (minutes)" })).toHaveValue(120);
     expect(screen.getByRole("spinbutton", { name: "Cancellation deadline (hours)" })).toHaveValue(24);
     expect(screen.getByRole("switch", { name: "Online booking" })).not.toBeChecked();
-    expect(screen.getByText(`${ONLINE_BOOKING_EXPLANATION} ${ONLINE_BOOKING_NOT_YET}`)).toBeInTheDocument();
-    expect(ONLINE_BOOKING_NOT_YET).toMatch(/cannot book online yet/);
+    expect(screen.getByText(`${ONLINE_BOOKING_EXPLANATION} ${ONLINE_BOOKING_WHERE}`)).toBeInTheDocument();
+    expect(ONLINE_BOOKING_WHERE).toMatch(/Online bookings/);
+    expect(screen.queryByText(/cannot book online yet/)).not.toBeInTheDocument();
   });
 
   it("saves every field with numbers and shows a toast", async () => {

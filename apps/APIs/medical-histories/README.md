@@ -142,6 +142,20 @@ All of these are scoped to the practice of the token, and "the doctor" is always
 - **One 404 `Booking not available`** for both routes when: the doctor id is not 24 lower-case hex, the doctor has no stored hours or an empty week, the practice of those hours has not switched online booking on, or is suspended; and on the slots route when `actId` is missing, malformed, unknown, not `bookableOnline`, or of another practice. The doctor's practice is the `practiceId` of its stored hours; no other service is asked.
 - Nothing about patients, appointments, notes, reasons or practice ids is ever in an answer.
 
+## Online booking (build step 5b)
+
+Routes for any signed-in account (`authenticate()`, never `requirePractice`; service tokens get 403); the patient is always the token's account:
+
+- `POST /bookings` `{ doctorId, actId, startsAt, patient: { fullName, birthDate, phoneNumber }, patientNote? }`: resolves the doctor as the public routes do (same 404 `Booking not available`), checks the act is a bookable act of that practice (same 404), allows at most 5 upcoming BOOKED online bookings per account (409), recomputes the free slots of that act on the local date of `startsAt` and books only one of them (409 `This time is no longer available`). Stores `practiceId`, `doctorId`, `patientUserId`, `patientSnapshot` (the details and the token's email), `status: BOOKED`, `source: ONLINE`, `reasonActId`, `acts: [{ id, name, price }]`, `confirmedPrice`, `paymentStatus: PENDING`, `patientNote?` and `slots` (the start of every slot-grid unit the appointment occupies). 201 with the patient's view.
+- `GET /bookings/mine?page=&limit=` (limit at most 50): the caller's appointments, upcoming (soonest first) then past (latest first).
+- `POST /bookings/:id/cancel`: own booking only (404 otherwise), while BOOKED and online, until `cancellationDeadlineHours` before the start (409 telling to call the practice); already cancelled is answered as it is.
+
+The patient's view is built from an explicit allow-list: exactly `id, startsAt, endsAt, status, source, doctorId, acts[{ name, price }], confirmedPrice, paymentStatus, patientNote, cancelledBy, cancelledAt, canCancel, cancelUntil, timezone`.
+
+For the practice (`protectRoute` + `requirePractice`): `GET /appointments/online?page=&limit=&status=` (READ on APPOINTMENTS) lists its online bookings with the snapshot and the note. `PATCH /appointments/:id` setting `status: CANCELLED` records `cancelledBy: PRACTICE` and `cancelledAt`; it never writes `patientUserId`, `patientSnapshot`, `source` or `slots`; moving an online booking recomputes `endsAt` and `slots` (on the practice's grid, units touched by an off-grid time included).
+
+**No double booking** without transactions: the unique partial index `online_booking_slots_unique` on `{ doctorId, slots }` over `{ status: BOOKED, source: ONLINE }`. Two BOOKED online bookings of one doctor can never share a unit; the losing insert, move or re-booking gets a duplicate key, answered 409. A cancelled booking leaves the index. Created by the start-up migration `helpers/migrateBookingIndex.ts` (repeatable) and declared on the schema.
+
 ## Free slots (`src/helpers/slots.ts`)
 
 A pure function (`computeFreeSlots`), no database or clock, unit-tested in `slots.test.ts`. It uses `Temporal` (Node 26, typed by TypeScript's `esnext` lib) for the time zone's offsets and their changes. Rules:
@@ -185,6 +199,10 @@ It never deletes a document, and a second run changes nothing:
 3. the appointment index `{ practiceId, medicalHistoryId, startsAt }` is created unless it exists, then the old `{ medicalHistoryId, startsAt }` is dropped if it is still there.
 
 Indexes are replaced by `src/helpers/replaceIndex.ts` (Mongoose's `autoIndex` only creates, never drops). It logs one line, for example `Practice migration: 3 acts, 4 appointments and 2 medical histories placed in 000000000000000000000001; unique index on practiceId, name created, 1 old unique index on name dropped; appointment index on practiceId, medicalHistoryId, startsAt created, 1 old index on medicalHistoryId, startsAt dropped`.
+
+### Online booking index (build step 5b)
+
+`migrateBookingIndex()` runs after the act migration: when the index `online_booking_slots_unique` is missing or differs (key, uniqueness, partial filter), it drops the differing one and creates it; otherwise it changes nothing. No document is changed.
 
 ### Act booking migration (build step 5a)
 

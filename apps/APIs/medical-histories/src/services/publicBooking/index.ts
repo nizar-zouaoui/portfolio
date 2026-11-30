@@ -52,7 +52,7 @@ const DAY = 24 * 60 * MINUTE;
 const OFFSET_MARGIN = 15 * 60 * MINUTE;
 
 /** The doctor's practice, hours and settings, or the 404. */
-const bookableDoctor = async (doctorId: string) => {
+export const bookableDoctor = async (doctorId: string) => {
   if (typeof doctorId !== "string" || !OBJECT_ID.test(doctorId)) throw notAvailable();
   const week = await AvailabilityRules.findOne({ doctorId }).lean();
   if (!week || !Array.isArray(week.rules) || week.rules.length === 0) throw notAvailable();
@@ -92,25 +92,44 @@ export const getPublicBookingInfo = async (doctorId: string): Promise<PublicBook
 
 export type PublicSlotsQuery = { actId?: unknown; from?: string; days?: string };
 
-export const getPublicSlots = async (
-  doctorId: string,
-  query: PublicSlotsQuery,
-  now: Date = new Date()
-): Promise<PublicSlots> => {
-  const { practiceId, rules, settings } = await bookableDoctor(doctorId);
-  const { actId } = query;
+/** A bookable act of the practice (name, price, duration), or the 404. */
+export const bookableAct = async (practiceId: string, actId: unknown) => {
   if (typeof actId !== "string" || !OBJECT_ID.test(actId)) throw notAvailable();
   const act = await Acts.findOne(
     { _id: actId, ...bookableActFilter(practiceId) },
-    { durationMinutes: 1 }
+    { name: 1, price: 1, durationMinutes: 1 }
   ).lean();
   if (!act) throw notAvailable();
+  return {
+    id: act._id.toString(),
+    name: act.name,
+    price: act.price,
+    durationMinutes: act.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT,
+  };
+};
 
-  const fromDate = query.from ?? localDateOf(now, settings.timezone);
-  const days = query.days ? Number(query.days) : BOOKING_LIMITS.PUBLIC_SLOT_DAYS_DEFAULT;
+type BookableDoctor = Awaited<ReturnType<typeof bookableDoctor>>;
+
+/**
+ * The free start times (UTC ISO strings) of `doctorId` for an act of
+ * `durationMinutes` on `days` local dates from `fromDate`: the doctor's hours
+ * minus closed days, minus the practice's BOOKED appointments that block the
+ * doctor, within notice and horizon (helpers/slots computeFreeSlots). Used by
+ * the public slots route and, again, by every booking. Throws a
+ * SlotInputError for stored data the computation refuses.
+ */
+export const freeSlotsOf = async (
+  { practiceId, rules, settings }: BookableDoctor,
+  {
+    doctorId,
+    durationMinutes,
+    fromDate,
+    days,
+    now,
+  }: { doctorId: string; durationMinutes: number; fromDate: string; days: number; now: Date }
+) => {
   const fromDay = parseLocalDate(fromDate)!;
   const lastDate = formatLocalDate(fromDay + days - 1);
-  const durationMinutes = act.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT;
   // Every real instant of the asked local dates lies in this window.
   const windowStart = new Date(fromDay * DAY - OFFSET_MARGIN);
   const windowEnd = new Date(
@@ -136,22 +155,41 @@ export const getPublicSlots = async (
     ).lean(),
   ]);
 
+  return computeFreeSlots({
+    timezone: settings.timezone,
+    slotMinutes: settings.slotMinutes,
+    minNoticeMinutes: settings.minNoticeMinutes,
+    horizonDays: settings.horizonDays,
+    rules,
+    exceptions,
+    appointments,
+    doctorId,
+    durationMinutes,
+    fromDate,
+    days,
+    now,
+  });
+};
+
+export const getPublicSlots = async (
+  doctorId: string,
+  query: PublicSlotsQuery,
+  now: Date = new Date()
+): Promise<PublicSlots> => {
+  const doctor = await bookableDoctor(doctorId);
+  const act = await bookableAct(doctor.practiceId, query.actId);
+  const fromDate = query.from ?? localDateOf(now, doctor.settings.timezone);
+  const days = query.days ? Number(query.days) : BOOKING_LIMITS.PUBLIC_SLOT_DAYS_DEFAULT;
+
   try {
-    const slots = computeFreeSlots({
-      timezone: settings.timezone,
-      slotMinutes: settings.slotMinutes,
-      minNoticeMinutes: settings.minNoticeMinutes,
-      horizonDays: settings.horizonDays,
-      rules,
-      exceptions,
-      appointments,
+    const slots = await freeSlotsOf(doctor, {
       doctorId,
-      durationMinutes,
+      durationMinutes: act.durationMinutes,
       fromDate,
       days,
       now,
     });
-    return { timezone: settings.timezone, slots };
+    return { timezone: doctor.settings.timezone, slots };
   } catch (error) {
     // Stored data the computation refuses (for example hours left off a new
     // slot grid by a race): nothing is offered rather than a guess.

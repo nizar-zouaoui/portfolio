@@ -2,6 +2,7 @@ import {
   ActRouteTypes,
   AppointmentRouteTypes,
   AvailabilityRouteTypes,
+  BookingRouteTypes,
   MedicalHistoryRouteTypes,
 } from "@nizar-repo/medical-histories-types";
 import ApiSDK from "@nizar-repo/server-sdk";
@@ -257,6 +258,51 @@ export class MedicalHistoriesSDK extends ServerSDK {
     >(`${this.baseUrl}/public/doctors/${encodeURIComponent(params.doctorId)}/slots`, {
       params: query,
     });
+    return response.data;
+  }
+
+  /** The practice's online bookings (READ on APPOINTMENTS), upcoming first. */
+  async getOnlineAppointments({
+    query,
+  }: {
+    query: BookingRouteTypes["/appointments/online"]["GET"]["query"];
+  }) {
+    const response = await this.api.get<
+      BookingRouteTypes["/appointments/online"]["GET"]["response"]
+    >(`${this.baseUrl}/appointments/online`, { params: query });
+    return response.data;
+  }
+
+  /** Books a free time for the signed-in account. */
+  async createBooking({ body }: { body: BookingRouteTypes["/bookings"]["POST"]["body"] }) {
+    const response = await this.api.post<BookingRouteTypes["/bookings"]["POST"]["response"]>(
+      `${this.baseUrl}/bookings`,
+      body
+    );
+    return response.data;
+  }
+
+  /** The signed-in account's own appointments. */
+  async getMyBookings({
+    query = {},
+  }: {
+    query?: BookingRouteTypes["/bookings/mine"]["GET"]["query"];
+  } = {}) {
+    const response = await this.api.get<
+      BookingRouteTypes["/bookings/mine"]["GET"]["response"]
+    >(`${this.baseUrl}/bookings/mine`, { params: query });
+    return response.data;
+  }
+
+  /** Cancels one of the signed-in account's own bookings. */
+  async cancelMyBooking({
+    params,
+  }: {
+    params: BookingRouteTypes["/bookings/:id/cancel"]["POST"]["params"];
+  }) {
+    const response = await this.api.post<
+      BookingRouteTypes["/bookings/:id/cancel"]["POST"]["response"]
+    >(`${this.baseUrl}/bookings/${encodeURIComponent(params.id)}/cancel`);
     return response.data;
   }
 }

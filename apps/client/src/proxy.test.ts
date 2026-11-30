@@ -92,6 +92,28 @@ describe("proxy for a signed-out visitor", () => {
   it("redirects the application page to the login page", async () => {
     expect(outcome(await proxy(request("/application")))).toBe("/login");
   });
+
+  it.each(["/api/profile", "/api/bookings", "/api/bookings/65f0000000000000000000b1/cancel"])(
+    "lets %s through: it answers 401 itself",
+    async (path) => {
+      expect(outcome(await proxy(request(path)))).toBe("next");
+    }
+  );
+
+  it.each(["/profile", "/appointments", "/book"])("redirects %s to the login page", async (path) => {
+    expect(outcome(await proxy(request(path)))).toBe("/login");
+  });
+
+  it("sends a private page to the login page with the page as the return path", async () => {
+    const response = await proxy(
+      request("/book?doctor=amira&act=65f0000000000000000000a1&at=2026-12-01T08%3A00%3A00.000Z")
+    );
+    const location = new URL(response.headers.get("location")!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("next")).toBe(
+      "/book?doctor=amira&act=65f0000000000000000000a1&at=2026-12-01T08%3A00%3A00.000Z"
+    );
+  });
 });
 
 describe("proxy for a signed-in visitor", () => {
@@ -103,6 +125,20 @@ describe("proxy for a signed-in visitor", () => {
 
   it.each(["/login", "/sign-up"])("redirects %s to the home page", async (path) => {
     expect(outcome(await proxy(request(path)))).toBe("/");
+  });
+
+  it("redirects the login page to a same-site return path, never to another site", async () => {
+    const back = await proxy(request("/login?next=%2Fbook%3Fdoctor%3Damira"));
+    const away = await proxy(request("/login?next=https%3A%2F%2Fevil.example%2F"));
+    const sneaky = await proxy(request("/sign-up?next=%2F%2Fevil.example"));
+
+    expect(back.headers.get("location")).toBe("https://localhost:3000/book?doctor=amira");
+    expect(away.headers.get("location")).toBe("https://localhost:3000/");
+    expect(sneaky.headers.get("location")).toBe("https://localhost:3000/");
+  });
+
+  it.each(["/profile", "/appointments", "/book?doctor=a"])("lets %s through", async (path) => {
+    expect(outcome(await proxy(request(path)))).toBe("next");
   });
 
   it.each(["/dashboard", "/dashboard/patients", "/anything-else", "/application"])(

@@ -52,6 +52,9 @@ const getFullUserAggregation = (
       username: 1,
       email: 1,
       practiceId: 1,
+      fullName: 1,
+      birthDate: 1,
+      phoneNumber: 1,
       createdAt: 1,
       auths: 1,
       role: {

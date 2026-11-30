@@ -53,8 +53,10 @@ export const updateMe = async (
   >,
   res: Response<UserRouteTypes["/users/me"]["PATCH"]["response"], Locals>
 ) => {
+  // Username, email and the profile fields only: never the role or practice.
   await usersServices.updateUser(res.locals.token.userId, req.body, {
     includeGod: true,
+    allowProfile: true,
   });
   res.status(200).send("OK");
 };

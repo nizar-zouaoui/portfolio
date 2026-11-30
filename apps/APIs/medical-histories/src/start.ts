@@ -4,12 +4,13 @@ import { connect, ConnectOptions } from "mongoose";
 import logger from "helpers/logger";
 import { migrateActBookingFields } from "helpers/migrateActBooking";
 import { migrateAppointments } from "helpers/migrateAppointments";
+import { migrateBookingIndex } from "helpers/migrateBookingIndex";
 import { migrateClinicalDataToPractices } from "helpers/migratePractice";
 
 /**
  * Connects to the database, migrates the stored appointments, places the
  * stored clinical data in a practice, gives existing acts their booking
- * fields, then listens. When the connection or a
+ * fields, ensures the online booking index, then listens. When the connection or a
  * migration fails, the returned promise rejects and the server never listens.
  */
 export const start = async () => {
@@ -23,6 +24,7 @@ export const start = async () => {
   await migrateAppointments();
   await migrateClinicalDataToPractices();
   await migrateActBookingFields();
+  await migrateBookingIndex();
   app.listen(PORT, (error) => {
     // Express 5 passes listen errors (e.g. EADDRINUSE) here instead of throwing.
     if (error) throw error;

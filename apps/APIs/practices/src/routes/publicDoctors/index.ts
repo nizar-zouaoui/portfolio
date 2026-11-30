@@ -17,5 +17,11 @@ router.get(
   publicController.searchDoctors
 );
 router.get(`${BASE_ROUTE}/:slug`, publicController.getDoctor);
+// Not /public/doctors/by-id: "by-id" is a possible doctor slug.
+router.get(
+  "/public/doctors-by-id",
+  profilesValidator.doctorsByIdQueryValidator,
+  publicController.getDoctorsById
+);
 
 export default router;

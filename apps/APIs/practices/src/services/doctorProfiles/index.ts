@@ -15,6 +15,7 @@ import Practices from "models/practices";
 import {
   PUBLIC_DOCTORS_COLLATION,
   publicDoctorPipeline,
+  publicDoctorsByIdPipeline,
   PublicDoctorsFilters,
   publicDoctorsPipeline,
 } from "helpers/publicDoctors";
@@ -172,6 +173,21 @@ export const searchPublicDoctors = async (
     publicDoctorsPipeline(filters, page, limit)
   ).collation(PUBLIC_DOCTORS_COLLATION);
   return result ?? emptyPage(page);
+};
+
+/**
+ * GET /public/doctors-by-id: the visible doctors among `doctorIds` (already
+ * validated, lower-case, unique), in the order asked; the others are left out.
+ */
+export const getPublicDoctorsById = async (doctorIds: string[]): Promise<PublicDoctor[]> => {
+  const found = await DoctorProfiles.aggregate<PublicDoctor>(
+    publicDoctorsByIdPipeline(doctorIds)
+  );
+  const byId = new Map(found.map((doctor) => [doctor.doctorId, doctor]));
+  return doctorIds.flatMap((id) => {
+    const doctor = byId.get(id);
+    return doctor ? [doctor] : [];
+  });
 };
 
 /**

@@ -6,14 +6,14 @@ import {
 } from "@nizar-repo/medical-histories-types";
 
 /**
- * What the Online booking switch does, in one sentence. Patients cannot book
- * yet in this version; when booking arrives (build step 5b), change only the
- * second sentence.
+ * What the Online booking switch does, in two sentences: patients book free
+ * times at once (build step 5b), and the practice finds those bookings on the
+ * Online bookings page.
  */
 export const ONLINE_BOOKING_EXPLANATION =
   "When this is on, patients see the free times of your practice's doctors on their public pages and can pick one to be booked at once.";
-export const ONLINE_BOOKING_NOT_YET =
-  "Patients cannot book online yet in this version of Dentini; this setting is ready for when booking arrives.";
+export const ONLINE_BOOKING_WHERE =
+  "Their bookings appear under Online bookings with the patient's name, birth date and phone number, and you can cancel them there.";
 
 /** The weekdays in the order the page shows them (Monday first); 0 = Sunday. */
 export const WEEKDAYS = [

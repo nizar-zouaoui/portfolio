@@ -101,7 +101,9 @@ One call to another service: approving a doctor application calls the auth API's
 | `GET /public/doctors` | nothing (public) | yes | yes | yes |
 | `GET /public/doctors/:slug` | nothing (public) | yes | yes | yes |
 
-Every route except the two `/public/doctors` routes needs a valid token (401 otherwise). There is no practice create route; a practice other than the first is created only by approving an application.
+`GET /public/doctors-by-id?ids=a,b,c` (public, build step 5b): the visible doctors among 1 to 20 comma-separated doctor (account) ids, in the order asked, in the same public shape; the others are left out; anything else in `ids` is a 422 naming `ids`. Not `/public/doctors/by-id`, which could be a doctor's slug. Rate-limited with the other public routes at the gateway.
+
+Every route except the public routes (`/public/doctors`, `/public/doctors/:slug`, `/public/doctors-by-id`) needs a valid token (401 otherwise). There is no practice create route; a practice other than the first is created only by approving an application.
 
 - `GET /practices/mine`: the practice whose id is the token's `practiceId`. 404 `Practice not found` when the token has no `practiceId` (or one that is not an id) or that practice does not exist. A suspended practice is shown to its member with `status: "SUSPENDED"`.
 - `PATCH /practices/mine` (200, body `"OK"`): writes only `name` (text, trimmed, 1 to 100 characters), `phoneNumber` (digits, spaces and `+ ( ) - .`, 3 to 30 characters) and `address.street`, `address.postalCode`, `address.city`, `address.country` (text, at most 200 characters each). An empty `phoneNumber` or address part removes it; an address part not sent stays as it is. Everything else is ignored, in particular `slug`, `status`, `_id` and timestamps; the slug does not change with the name. Invalid fields: 422 naming each one. 404 as above.

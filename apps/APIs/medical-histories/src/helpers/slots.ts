@@ -396,3 +396,50 @@ export const rangesOffGrid = (rules: SlotRule[], slotMinutes: number) =>
       (rule) =>
         `${WEEKDAY_NAMES[rule.weekday] ?? `weekday ${rule.weekday}`} ${rule.startTime}-${rule.endTime}`
     );
+
+/** At most this many grid units for one appointment (24 hours of 15-minute units, and more). */
+export const OCCUPIED_UNITS_MAX = 200;
+
+/**
+ * The start of every slot-grid unit that the appointment [startsAt, endsAt)
+ * occupies, ascending: the grid of `slotMinutes` counted from local midnight
+ * in `timezone` (the grid the free slots are on), from the unit that holds
+ * `startsAt` to the last unit that starts before `endsAt`.
+ *
+ * For an online booking (always on the grid) that is `startsAt`, `startsAt`
+ * + slotMinutes, ... for ceil(duration / slotMinutes) units; a practice may
+ * move a booking off the grid, and then the units it touches are counted, so
+ * the unique index still sees every overlap with another online booking.
+ * Two appointments that share a unit overlap; back-to-back ones share none.
+ *
+ * Throws a SlotInputError for an unknown zone, a slot length not offered, an
+ * invalid date, an end not after the start, or more than OCCUPIED_UNITS_MAX
+ * units.
+ */
+export const occupiedSlotStarts = (
+  startsAt: Date,
+  endsAt: Date,
+  slotMinutes: number,
+  timezone: string
+): Date[] => {
+  if (!isSupportedTimeZone(timezone)) throw new SlotInputError(`Unknown time zone ${timezone}`);
+  if (!(SLOT_MINUTES_CHOICES as readonly number[]).includes(slotMinutes))
+    throw new SlotInputError(`Slot length ${slotMinutes} is not offered`);
+  const start = startsAt.getTime();
+  const end = endsAt.getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end)) throw new SlotInputError("Invalid date");
+  if (end <= start) throw new SlotInputError("The end must be after the start");
+
+  const local = Temporal.Instant.fromEpochMilliseconds(start).toZonedDateTimeISO(timezone);
+  const intoUnit =
+    ((local.hour * 60 + local.minute) % slotMinutes) * MINUTE +
+    local.second * 1000 +
+    local.millisecond;
+  const units: Date[] = [];
+  for (let unit = start - intoUnit; unit < end; unit += slotMinutes * MINUTE) {
+    if (units.length >= OCCUPIED_UNITS_MAX)
+      throw new SlotInputError(`More than ${OCCUPIED_UNITS_MAX} slot units`);
+    units.push(new Date(unit));
+  }
+  return units;
+};

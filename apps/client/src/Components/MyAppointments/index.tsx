@@ -1,0 +1,239 @@
+"use client";
+import { useEffect, useState } from "react";
+
+import { Button } from "@nizar-repo/ui";
+
+import Link from "next/link";
+
+import {
+  formatDateTime,
+  formatPrice,
+  PatientAppointment,
+  PatientAppointmentsPage,
+  PAYMENT_LABELS,
+  STATUS_LABELS,
+  zoneLabel,
+} from "helpers/booking";
+import { doctorName, PublicDoctor } from "helpers/doctors";
+import { cancelAppointment, fetchDoctorsById, fetchMyAppointments } from "helpers/patientClient";
+
+/** Shown instead of the doctor's name when the doctor is no longer public. */
+export const UNKNOWN_DOCTOR_LABEL = "Your dentist";
+
+type Props = { now?: Date };
+
+const Detail = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div>
+    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
+    <dd className="text-gray-900 dark:text-white">{children}</dd>
+  </div>
+);
+
+const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
+
+const AppointmentCard = ({
+  appointment,
+  doctor,
+  isUpcoming,
+  onCancelled,
+}: {
+  appointment: PatientAppointment;
+  doctor: PublicDoctor | undefined;
+  isUpcoming: boolean;
+  onCancelled: (updated: PatientAppointment) => void;
+}) => {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { timezone } = appointment;
+  const name = doctor ? doctorName(doctor) : UNKNOWN_DOCTOR_LABEL;
+  const phone = doctor?.practice.phoneNumber;
+  const reason = appointment.acts.map((act) => act.name).filter(Boolean).join(", ");
+
+  const cancel = async () => {
+    setBusy(true);
+    setError(null);
+    const result = await cancelAppointment(appointment.id);
+    setBusy(false);
+    setConfirming(false);
+    if (result.ok) onCancelled(result.value);
+    else setError(result.message);
+  };
+
+  return (
+    <article aria-label={`Appointment with ${name}`} className="unified-card p-6 space-y-4">
+      <header>
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{name}</h3>
+        {doctor && (
+          <p className="text-gray-700 dark:text-gray-300">
+            {doctor.practice.name}
+            {phone && (
+              <>
+                {" · "}
+                <a href={telHref(phone)} className="text-primary-600 dark:text-primary-400">
+                  {phone}
+                </a>
+              </>
+            )}
+          </p>
+        )}
+      </header>
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Detail label="Time">
+          {formatDateTime(appointment.startsAt, timezone)}
+          <span className="block text-sm text-gray-600 dark:text-gray-400">
+            {zoneLabel(timezone, new Date(appointment.startsAt))}
+          </span>
+        </Detail>
+        {reason && <Detail label="Reason">{reason}</Detail>}
+        <Detail label="Status">
+          {STATUS_LABELS[appointment.status]}
+          {appointment.cancelledBy === "PATIENT" && " (by you)"}
+          {appointment.cancelledBy === "PRACTICE" && " (by the practice)"}
+        </Detail>
+        <Detail label="Price">
+          {formatPrice(appointment.confirmedPrice)} · {PAYMENT_LABELS[appointment.paymentStatus]}
+        </Detail>
+        {appointment.patientNote && <Detail label="Your note">{appointment.patientNote}</Detail>}
+      </dl>
+
+      {appointment.canCancel && !confirming && (
+        <Button variant="outline" onClick={() => setConfirming(true)}>
+          Cancel appointment
+        </Button>
+      )}
+      {appointment.canCancel && confirming && (
+        <div role="group" aria-label="Confirm the cancellation" className="space-y-2">
+          <p className="text-gray-900 dark:text-white">Cancel this appointment? The time is freed for others.</p>
+          <div className="flex gap-3">
+            <Button variant="primary" disabled={busy} onClick={() => void cancel()}>
+              {busy ? "Cancelling..." : "Yes, cancel it"}
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>
+              Keep it
+            </Button>
+          </div>
+        </div>
+      )}
+      {!appointment.canCancel && isUpcoming && appointment.status === "BOOKED" && (
+        <p className="text-sm text-gray-700 dark:text-gray-300">
+          {appointment.cancelUntil
+            ? `Cancelling online was possible until ${formatDateTime(appointment.cancelUntil, timezone)}. `
+            : ""}
+          To cancel now, call the practice{phone ? ` on ${phone}` : ""}.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+          {error}
+        </p>
+      )}
+    </article>
+  );
+};
+
+/**
+ * "My appointments": the account's appointments, upcoming first (soonest
+ * first) then past, each with the doctor and practice when they are still
+ * public ("Your dentist" otherwise), the reason, the time in the practice's
+ * time zone, the status, the price and the payment. Upcoming bookings can be
+ * cancelled online until the practice's deadline.
+ */
+const MyAppointments = ({ now }: Props) => {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<PatientAppointmentsPage | null>(null);
+  const [doctors, setDoctors] = useState<Map<string, PublicDoctor>>(new Map());
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchMyAppointments(page).then(async (result) => {
+      if (cancelled) return;
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setError(null);
+      setData(result.value);
+      const ids = result.value.items.map((item) => item.doctorId).filter((id): id is string => !!id);
+      const found = await fetchDoctorsById(ids);
+      if (!cancelled) setDoctors(found);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [page]);
+
+  if (error)
+    return (
+      <p role="alert" className="text-error-600 dark:text-error-400">
+        Your appointments could not be loaded: {error}
+      </p>
+    );
+  if (!data) return <p>Loading your appointments...</p>;
+  if (data.totalCount === 0)
+    return (
+      <div className="unified-card p-8 space-y-4">
+        <p className="text-gray-900 dark:text-white">You have no appointments yet.</p>
+        <Link href="/doctors" className="text-primary-600 dark:text-primary-400 font-medium">
+          Find a dentist
+        </Link>
+      </div>
+    );
+
+  const instant = (now ?? new Date()).getTime();
+  const upcoming = data.items.filter((item) => Date.parse(item.startsAt) >= instant);
+  const past = data.items.filter((item) => Date.parse(item.startsAt) < instant);
+  const replace = (updated: PatientAppointment) =>
+    setData({
+      ...data,
+      items: data.items.map((item) => (item.id === updated.id ? updated : item)),
+    });
+
+  const list = (items: PatientAppointment[], isUpcoming: boolean) =>
+    items.map((appointment) => (
+      <AppointmentCard
+        key={appointment.id}
+        appointment={appointment}
+        doctor={appointment.doctorId ? doctors.get(appointment.doctorId) : undefined}
+        isUpcoming={isUpcoming}
+        onCancelled={replace}
+      />
+    ));
+
+  return (
+    <div className="space-y-10">
+      {upcoming.length > 0 && (
+        <section aria-labelledby="upcoming-heading" className="space-y-4">
+          <h2 id="upcoming-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+            Upcoming
+          </h2>
+          {list(upcoming, true)}
+        </section>
+      )}
+      {past.length > 0 && (
+        <section aria-labelledby="past-heading" className="space-y-4">
+          <h2 id="past-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+            Past
+          </h2>
+          {list(past, false)}
+        </section>
+      )}
+      {data.totalPages > 1 && (
+        <nav aria-label="Pages" className="flex items-center justify-between">
+          <Button variant="outline" disabled={!data.hasPreviousPage} onClick={() => setPage(page - 1)}>
+            Previous
+          </Button>
+          <span>
+            Page {data.currentPage} of {data.totalPages}
+          </span>
+          <Button variant="outline" disabled={!data.hasNextPage} onClick={() => setPage(page + 1)}>
+            Next
+          </Button>
+        </nav>
+      )}
+    </div>
+  );
+};
+
+export default MyAppointments;

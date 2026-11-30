@@ -8,6 +8,7 @@ import {
 } from "pages/Availability";
 import { applicationLinks, applicationsRoutes } from "pages/DoctorApplications";
 import { publicProfileLinks, publicProfileRoutes } from "pages/DoctorProfile";
+import { onlineBookingsLinks, onlineBookingsRoutes } from "pages/OnlineBookings";
 import patientRoutes, { patientsLinks } from "pages/Patients";
 import {
   myPracticeRoutes,
@@ -28,10 +29,12 @@ const clinicalRoutes = (hasPractice: boolean): RouteObject[] =>
     ? [
         { path: "/patients", children: patientRoutes },
         { path: "/acts", children: actsRoutes },
+        { path: "/online-bookings", children: onlineBookingsRoutes },
       ]
     : [
         { path: "/patients/*", element: <NoPractice /> },
         { path: "/acts/*", element: <NoPractice /> },
+        { path: "/online-bookings/*", element: <NoPractice /> },
       ];
 
 /** The pages of an account with clinic access. */
@@ -74,6 +77,7 @@ export const getPrivateRoutes = ({
 export const privateLinks = [
   ...patientsLinks,
   ...actsLinks,
+  ...onlineBookingsLinks,
   ...practiceLinks,
   ...publicProfileLinks,
   ...availabilityLinks,

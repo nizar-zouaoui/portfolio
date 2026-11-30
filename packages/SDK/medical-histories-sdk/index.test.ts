@@ -221,3 +221,39 @@ describe("MedicalHistoriesSDK working hours and booking settings", () => {
     expect(lastRequest().params).toEqual({ actId: "a1", from: "2027-01-04", days: 7 });
   });
 });
+
+describe("MedicalHistoriesSDK online bookings", () => {
+  it("getOnlineAppointments gets /appointments/online with the query", async () => {
+    await sdk.getOnlineAppointments({ query: { page: 2, limit: 20, status: "BOOKED" as never } });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/appointments/online`);
+    expect(lastRequest().params).toEqual({ page: 2, limit: 20, status: "BOOKED" });
+  });
+
+  it("createBooking posts the booking to /bookings", async () => {
+    const body = {
+      doctorId: "d1",
+      actId: "a1",
+      startsAt: "2027-01-04T08:00:00.000Z",
+      patient: { fullName: "Amira Ben Salah", birthDate: "1990-04-17", phoneNumber: "+216 71" },
+      patientNote: "n",
+    };
+    await sdk.createBooking({ body });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/bookings`);
+    expect(bodyOf()).toEqual(body);
+  });
+
+  it("getMyBookings gets /bookings/mine, with or without a page", async () => {
+    await sdk.getMyBookings();
+    expect(lastRequest().url).toBe(`${BASE}/bookings/mine`);
+    await sdk.getMyBookings({ query: { page: 3 } });
+    expect(lastRequest().params).toEqual({ page: 3 });
+  });
+
+  it("cancelMyBooking posts to /bookings/:id/cancel with the id encoded", async () => {
+    await sdk.cancelMyBooking({ params: { id: "b/1" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/bookings/b%2F1/cancel`);
+  });
+});

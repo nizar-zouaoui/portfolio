@@ -1,4 +1,9 @@
-import { FullUserType, UserRouteTypes } from "@nizar-repo/auth-types";
+import {
+  FullUserType,
+  USER_PROFILE_FIELDS,
+  UserProfileUpdate,
+  UserRouteTypes,
+} from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import {
   getDuplicateFieldsError,
@@ -96,6 +101,23 @@ export const createUser = async (
 };
 
 /**
+ * The profile change the account asked for (PATCH /users/me only), after the
+ * validators normalised it: a text sets a field, null clears it; anything
+ * else is ignored.
+ */
+const profileChange = (userData: UserProfileUpdate) => {
+  const set: Record<string, string> = {};
+  const unset: Record<string, ""> = {};
+  for (const field of USER_PROFILE_FIELDS) {
+    if (!Object.prototype.hasOwnProperty.call(userData, field)) continue;
+    const value = userData[field];
+    if (value === null) unset[field] = "";
+    else if (typeof value === "string") set[field] = value;
+  }
+  return { set, unset };
+};
+
+/**
  * The practice change an admin asked for: a lower-cased id to set, null to
  * clear, undefined to leave as it is.
  */
@@ -111,21 +133,29 @@ const practiceChange = (
 /**
  * Updates username and/or email; nothing else in `userData` is written,
  * except `practiceId` when `allowPracticeId` is set (the admin route only:
- * an id sets it, null removes it). A new email also becomes the login email
+ * an id sets it, null removes it) and the profile fields when `allowProfile`
+ * is set (PATCH /users/me only: a value sets one, null clears it). A new email also becomes the login email
  * of the user's auths. GOD accounts can only be changed by GOD (or by
  * themselves through /users/me).
  */
 export const updateUser = async (
   id: string,
-  userData: UserRouteTypes["/users/:id"]["PATCH"]["body"],
+  userData: UserRouteTypes["/users/:id"]["PATCH"]["body"] & UserProfileUpdate,
   {
     includeGod,
     allowPracticeId = false,
-  }: { includeGod: boolean; allowPracticeId?: boolean }
+    allowProfile = false,
+  }: { includeGod: boolean; allowPracticeId?: boolean; allowProfile?: boolean }
 ) => {
   const update: Record<string, string> = userFields(userData);
   const practiceId = allowPracticeId ? practiceChange(userData) : undefined;
   if (typeof practiceId === "string") update.practiceId = practiceId;
+  const profile = allowProfile ? profileChange(userData) : { set: {}, unset: {} };
+  Object.assign(update, profile.set);
+  const unset: Record<string, ""> = {
+    ...profile.unset,
+    ...(practiceId === null && { practiceId: "" as const }),
+  };
   const match: QueryFilter<{ _id: string; roleId: string }> = { _id: id };
   if (!includeGod) match.roleId = { $ne: await godRoleId() };
 
@@ -143,7 +173,7 @@ export const updateUser = async (
       { _id: id },
       {
         $set: update,
-        ...(practiceId === null && { $unset: { practiceId: "" } }),
+        ...(Object.keys(unset).length > 0 && { $unset: unset }),
       },
       { runValidators: true }
     );
