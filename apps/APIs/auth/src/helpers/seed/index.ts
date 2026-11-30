@@ -8,7 +8,6 @@ import { FIRST_PRACTICE_ID } from "@nizar-repo/shared-types/practices";
 import Auth from "models/auth";
 import Role from "models/roles";
 import User from "models/users";
-import { createHash } from "node:crypto";
 
 import { normaliseEmail } from "helpers/email";
 import logger from "helpers/logger";
@@ -72,10 +71,6 @@ export const seedDefaultRoles = async () => {
   }
 };
 
-/** What the browser sends for a password: its SHA-256 hex digest. */
-export const clientPasswordDigest = (password: string) =>
-  createHash("sha256").update(password).digest("hex");
-
 export interface RootAccount {
   email?: string;
   password?: string;
@@ -85,8 +80,9 @@ export interface RootAccount {
 /**
  * Creates the root (GOD) account from USER_EMAIL, USER_PASSWORD and
  * USER_USERNAME when no auth exists for that email, in the first practice
- * (FIRST_PRACTICE_ID). An existing account is left as it is (a legacy
- * password is upgraded at its next login).
+ * (FIRST_PRACTICE_ID). The password is stored in the current scheme (scrypt
+ * of USER_PASSWORD as typed). An existing account is left as it is (a
+ * password in an older scheme is moved to the current one at its next login).
  */
 export const seedRootAccount = async ({
   email: rawEmail,
@@ -119,9 +115,8 @@ export const seedRootAccount = async ({
   }
   const auth = await Auth.create({
     email,
-    // The browser hashes the password before sending it, so the root
-    // account stores the scrypt hash of that digest.
-    password: await hashPassword(clientPasswordDigest(password)),
+    // The browsers send the password as typed.
+    password: await hashPassword(password),
     authMethod: AuthMethods.CLASSIC,
     userId: user._id.toString(),
   });

@@ -1,29 +1,57 @@
 // @vitest-environment node
-import { FakeCookieStore } from "testing/cookies";
 import { signToken } from "testing/jwt";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 
 import { authPaths, proxy, publicPaths, publicPrefixes } from "./proxy";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
+/** The fake auth API's answer to POST /auth/refresh, and the tokens it was given. */
+const authApi = vi.hoisted(() => ({
+  answer: "renew" as "renew" | 401 | 500,
+  asked: [] as string[],
+}));
+vi.mock("@nizar-repo/auth-sdk", () => ({
+  AuthSDK: class {
+    async refresh({ body }: { body: { refreshToken: string } }) {
+      authApi.asked.push(body.refreshToken);
+      if (authApi.answer !== "renew")
+        throw Object.assign(new Error("refused"), { response: { status: authApi.answer } });
+      return {
+        accessToken: "renewed.access.token",
+        accessTokenExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+        refreshToken: "rotated-refresh-token",
+        refreshTokenExpiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+        email: "a@b.co",
+        username: "ann",
+      };
+    }
+  },
+}));
+
 const SECRET = "proxy-secret";
 
+/** The cookies the next request sends. */
+let jar: Record<string, string> = {};
+
 const request = (path: string) =>
-  new NextRequest(`https://localhost:3000${path}`);
+  new NextRequest(`https://localhost:3000${path}`, {
+    headers: {
+      cookie: Object.entries(jar)
+        .map(([name, value]) => `${name}=${value}`)
+        .join("; "),
+    },
+  });
 
-const signedInAs = async (secret = SECRET, exp?: number) =>
-  vi.mocked(cookies).mockResolvedValue(
-    new FakeCookieStore({
-      AUTH_SESSION: await signToken({ secret, exp }),
-    }) as never
-  );
+const signedInAs = async (secret = SECRET, exp?: number) => {
+  jar = { AUTH_SESSION: await signToken({ secret, exp }) };
+};
 
-const signedOut = () =>
-  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore() as never);
+const signedOut = () => {
+  jar = {};
+};
 
 const outcome = (response: Response) =>
   response.headers.get("location")
@@ -34,12 +62,20 @@ const outcome = (response: Response) =>
 
 beforeEach(() => {
   process.env.JWT_SECRET_KEY = SECRET;
+  authApi.answer = "renew";
+  authApi.asked = [];
+  jar = {};
 });
 
 afterEach(() => {
-  vi.mocked(cookies).mockReset();
   delete process.env.JWT_SECRET_KEY;
 });
+
+/** The Set-Cookie headers of a response, by cookie name. */
+const setCookies = (response: Response) =>
+  Object.fromEntries(
+    response.headers.getSetCookie().map((line) => [line.split("=")[0], line])
+  );
 
 describe("proxy paths", () => {
   it("knows the public and the auth paths", () => {
@@ -161,9 +197,7 @@ describe("proxy with a session that is not valid", () => {
   });
 
   it("treats a malformed cookie as signed out", async () => {
-    vi.mocked(cookies).mockResolvedValue(
-      new FakeCookieStore({ AUTH_SESSION: "garbage" }) as never
-    );
+    jar = { AUTH_SESSION: "garbage" };
     expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
   });
 
@@ -174,8 +208,98 @@ describe("proxy with a session that is not valid", () => {
     expect(outcome(await proxy(request("/login")))).toBe("next");
   });
 
-  it("redirects to the login page when reading the cookies fails", async () => {
-    vi.mocked(cookies).mockRejectedValue(new Error("no store"));
-    expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
+  it("treats a refresh token the auth API refuses as signed out, and clears the cookies", async () => {
+    authApi.answer = 401;
+    jar = { AUTH_REFRESH: "revoked", AUTH_STATUS: "authenticated" };
+
+    const response = await proxy(request("/profile"));
+
+    expect(outcome(response)).toBe("/login");
+    const cleared = setCookies(response);
+    for (const name of ["AUTH_SESSION", "API_TOKEN", "AUTH_STATUS", "AUTH_REFRESH"])
+      expect(cleared[name]).toMatch(/Expires=Thu, 01 Jan 1970|Max-Age=0/i);
+  });
+
+  it("keeps the cookies when the auth API cannot be asked", async () => {
+    authApi.answer = 500;
+    jar = { AUTH_REFRESH: "refresh-1" };
+
+    const response = await proxy(request("/profile"));
+
+    expect(outcome(response)).toBe("/login");
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+});
+
+describe("proxy renewing an expired access token", () => {
+  const expiredAccess = async () =>
+    signToken({ secret: SECRET, exp: Math.floor(Date.now() / 1000) - 60 });
+
+  it.each(["/profile", "/appointments", "/application"])(
+    "lets %s through with the renewed session instead of sending to login",
+    async (path) => {
+      jar = { AUTH_SESSION: await expiredAccess(), AUTH_REFRESH: "refresh-1" };
+
+      const response = await proxy(request(path));
+
+      expect(outcome(response)).toBe("next");
+      expect(authApi.asked).toEqual(["refresh-1"]);
+      const written = setCookies(response);
+      expect(written.AUTH_SESSION).toMatch(/^AUTH_SESSION=renewed\.access\.token;/);
+      expect(written.AUTH_REFRESH).toMatch(/^AUTH_REFRESH=rotated-refresh-token;/);
+      expect(written.AUTH_REFRESH).toMatch(/HttpOnly/i);
+      expect(written.AUTH_REFRESH).toMatch(/Secure/i);
+      expect(written.AUTH_REFRESH).toMatch(/SameSite=lax/i);
+      expect(written.API_TOKEN).not.toMatch(/HttpOnly/i);
+    }
+  );
+
+  it("renews when only the refresh cookie is left (the access cookie expired with its token)", async () => {
+    jar = { AUTH_REFRESH: "refresh-1", AUTH_STATUS: "authenticated" };
+
+    expect(outcome(await proxy(request("/profile")))).toBe("next");
+  });
+
+  it("passes the renewed cookies on to the page's own request", async () => {
+    jar = { AUTH_SESSION: await expiredAccess(), AUTH_REFRESH: "refresh-1", THEME: "dark" };
+
+    const response = await proxy(request("/profile"));
+
+    const forwarded = response.headers.get("x-middleware-request-cookie") ?? "";
+    expect(forwarded).toContain("AUTH_SESSION=renewed.access.token");
+    expect(forwarded).toContain("AUTH_REFRESH=rotated-refresh-token");
+    expect(forwarded).toContain("THEME=dark");
+  });
+
+  it("renews on the login page too, and sends the signed-in visitor on", async () => {
+    jar = { AUTH_REFRESH: "refresh-1" };
+
+    const response = await proxy(request("/login?next=%2Fprofile"));
+
+    expect(outcome(response)).toBe("/profile");
+    expect(setCookies(response).AUTH_SESSION).toMatch(/^AUTH_SESSION=renewed/);
+  });
+
+  it("does not ask the auth API while the access token has time left", async () => {
+    await signedInAs();
+    jar.AUTH_REFRESH = "refresh-1";
+
+    expect(outcome(await proxy(request("/profile")))).toBe("next");
+    expect(authApi.asked).toEqual([]);
+  });
+
+  it("does not renew on public pages", async () => {
+    jar = { AUTH_REFRESH: "refresh-1" };
+
+    expect(outcome(await proxy(request("/doctors")))).toBe("next");
+    expect(authApi.asked).toEqual([]);
+  });
+
+  it("leaves the session routes to renew by themselves", async () => {
+    jar = { AUTH_REFRESH: "refresh-1" };
+
+    for (const path of ["/api/session", "/api/session/everywhere", "/api/profile"])
+      expect(outcome(await proxy(request(path)))).toBe("next");
+    expect(authApi.asked).toEqual([]);
   });
 });

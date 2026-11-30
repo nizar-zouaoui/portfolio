@@ -20,6 +20,8 @@ import {
 } from "helpers/profile";
 import { returnPathFrom } from "helpers/returnPath";
 
+import SignOutEverywhere from "./SignOutEverywhere";
+
 type Errors = Partial<Record<ProfileField, string>>;
 
 const INPUTS: Record<ProfileField, { type: string; autoComplete: string; help?: string }> = {
@@ -183,6 +185,8 @@ const Profile = () => {
           {saving ? "Saving..." : required ? "Save and continue" : "Save profile"}
         </Button>
       </form>
+
+      <SignOutEverywhere />
     </div>
   );
 };

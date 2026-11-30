@@ -2,7 +2,6 @@ import Role from "models/roles";
 import {
   app,
   BASE,
-  browserPassword,
   request,
   unique,
   useTestDatabase,
@@ -22,7 +21,7 @@ describe("server errors", () => {
       .send({
         email: `x-${id}@example.test`,
         username: `x-${id}`,
-        password: browserPassword("x"),
+        password: "x-password",
       });
 
     expect(response.status).toBe(500);

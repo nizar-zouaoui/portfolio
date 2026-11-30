@@ -78,23 +78,35 @@ back.
 
 ## Authentication and session
 
-- On startup the app calls `PUT /api/session` to refresh the session; the
-  Loader is shown until that query finishes.
-- Login (`classicSignIn`, password hashed client-side) is followed by
-  `POST /api/session`; logout calls `DELETE /api/session`. These endpoints are
-  served by the client app on the same domain, which sets the shared cookies.
-- If the session API fails, a fallback in
-  `src/contexts/AuthContext/session-management.ts` uses the `API_TOKEN` cookie
-  to refresh the token through the auth SDK and sets the `AUTH_STATUS` cookie.
+- The session is the Next client's (same origin behind the gateway): its
+  `/api/session` route keeps the tokens in cookies, the refresh token in the
+  httpOnly `AUTH_REFRESH` cookie that no script, this app included, can read
+  (see `apps/client/README.md`). The dashboard reads only the `API_TOKEN`
+  cookie (the access token, 15 minutes by default) and sends it as a Bearer
+  header.
+- On startup the app calls `PUT /api/session`, which renews the session from
+  the refresh cookie (a new role or practice shows here); the Loader is shown
+  until that query finishes. `SESSION_DELETED` or `SESSION_UNAVAILABLE`: the
+  login page.
+- Login (`classicSignIn`, the password as typed, over TLS) is followed by
+  `POST /api/session` with the tokens; if that fails, the login fails with an
+  error (no readable fallback cookie). Logout calls `DELETE /api/session`,
+  which ends the session at the auth API too.
+- Renewal (`src/sdks`): before each API call, an access token that expired or
+  has less than 10 seconds left is renewed through `PUT /api/session` (one
+  renewal shared by every call waiting at the same time), so a dashboard left
+  open keeps working. A call that still gets a 401 renews once and is retried
+  once; if that does not help, the AuthProvider shows the login page ("Your
+  session has ended"). A refused login's 401 is left alone. The dashboard
+  never calls the auth API to renew: only `/api/session`, which holds the
+  refresh cookie.
 - `updateApiToken()` passes the current token to the SDK clients.
 
 ## Environment variables
 
-Copy `.env.example` to `.env`.
-
-| Variable              | Required | Purpose                                                              |
-| --------------------- | -------- | -------------------------------------------------------------------- |
-| `VITE_JWT_EXPIRES_IN` | no       | Cookie lifetime in days for the fallback cookies (defaults to `1`)   |
+The dashboard reads no variable of its own (`VITE_JWT_EXPIRES_IN` is gone
+with the fallback cookies): the cookies follow the expiry times of the auth
+API, set by the client's `/api/session`.
 
 `NODE_ENV` also matters: outside production the dev server (`vite`, and
 `vite preview`) serves HTTPS with the development certificate in
@@ -122,10 +134,9 @@ output), tsconfig `paths` resolution, Tailwind CSS 4 through the
 `@tailwindcss/vite` plugin and the HTTPS dev server. `src/index.css` imports the
 shared `@nizar-repo/tailwindcss-config` stylesheet and adds `src` as a Tailwind
 source; there is no PostCSS or Tailwind config file. ESLint uses
-`eslint.config.mjs` with the shared `vite` preset. The only
-environment variable the bundle reads is `VITE_JWT_EXPIRES_IN`, through
-`import.meta.env`; Vite inlines only the `VITE_` variables the code
-references. Page titles and descriptions are rendered as React 19 `<title>`
+`eslint.config.mjs` with the shared `vite` preset. The bundle
+reads no environment variable through `import.meta.env`; Vite inlines only the
+`VITE_` variables the code references. Page titles and descriptions are rendered as React 19 `<title>`
 and `<meta>` elements (`src/components/SEO`). `tsconfig.json` extends `@nizar-repo/typescript-config`.
 
 ## Internal packages

@@ -1,15 +1,21 @@
-import { AuthMethods, AuthRouteTypes } from "@nizar-repo/auth-types";
+import {
+  AuthMethods,
+  AuthRouteTypes,
+  SessionTokens,
+} from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import {
   getDuplicateFieldsError,
   handleDuplicateFieldsError,
 } from "@nizar-repo/custom-router/errors";
-import { createSecureToken } from "@nizar-repo/route-protection/secureJWT";
+import { createAccessToken } from "@nizar-repo/route-protection/secureJWT";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import createHttpError from "http-errors";
 import Auth from "models/auth";
 import User from "models/users";
 import * as rolesServices from "services/roles";
+import * as sessionsServices from "services/sessions";
+import { LeanSession } from "services/sessions";
 import * as usersServices from "services/users";
 import { UserWithRole } from "services/users";
 
@@ -27,24 +33,55 @@ export const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
 const invalidCredentials = () =>
   createHttpError(401, INVALID_CREDENTIALS_MESSAGE);
 
+/** The one answer of POST /auth/refresh to any token that does not renew a session. */
+export const INVALID_SESSION_MESSAGE = "Session expired. Please sign in again.";
+export const invalidSession = () => createHttpError(401, INVALID_SESSION_MESSAGE);
+
+/** What the caller of login, sign-up or refresh is told about its client. */
+export interface ClientInfo {
+  userAgent?: string;
+}
+
 /**
  * Issues an access token from the user and role as they are in the database
  * now, so a role or practice change takes effect at the next login or
  * refresh. Payload: `{ userId, email, role: { _id, name, accessResources[] },
- * practiceId? }`; `practiceId` is there only when the account has one.
+ * practiceId?, sid }`; `practiceId` is there only when the account has one,
+ * `sid` is the session's id.
  */
-const issueToken = (user: UserWithRole): TokenResponse => {
+const issueTokens = (
+  user: UserWithRole,
+  session: LeanSession,
+  refreshToken?: string
+): SessionTokens => {
   const payload: TokenPayloadType = {
     userId: user._id.toString(),
     email: user.email,
     role: user.role,
     ...(user.practiceId && { practiceId: user.practiceId }),
+    sid: session._id.toString(),
   };
+  const access = createAccessToken(payload);
   return {
-    accessToken: createSecureToken(payload),
+    accessToken: access.token,
+    accessTokenExpiresAt: access.expiresAt.toISOString(),
+    ...(refreshToken && { refreshToken }),
+    refreshTokenExpiresAt: session.expiresAt.toISOString(),
     email: user.email,
     username: user.username,
   };
+};
+
+/** A new session for `user`, and its tokens. */
+const startSession = async (
+  user: UserWithRole,
+  client: ClientInfo
+): Promise<TokenResponse> => {
+  const { session, refreshToken } = await sessionsServices.createSession(
+    user._id.toString(),
+    { userAgent: client.userAgent }
+  );
+  return { ...issueTokens(user, session), refreshToken };
 };
 
 type ClassicAuth = { _id: unknown; password: string; userId: string };
@@ -77,10 +114,10 @@ export const findClassicAuth = async (
   ).lean<ClassicAuth>();
 };
 
-export const classicSignIn = async ({
-  email,
-  password,
-}: AuthRouteTypes["/auth/classic/login/"]["POST"]["body"]): Promise<TokenResponse> => {
+export const classicSignIn = async (
+  { email, password }: AuthRouteTypes["/auth/classic/login/"]["POST"]["body"],
+  client: ClientInfo = {}
+): Promise<TokenResponse> => {
   const auth = await findClassicAuth(email);
   if (!auth) {
     // Same work as a wrong password, so timing does not tell the email exists.
@@ -95,15 +132,16 @@ export const classicSignIn = async ({
   if (!user) throw invalidCredentials();
 
   if (needsRehash) {
-    // Legacy digest (or old scrypt parameters): replace it now that the
-    // password is known. The filter keeps a concurrent change intact.
+    // An older scheme (or old scrypt parameters): store the current scheme
+    // now that the typed password is known. The filter keeps a concurrent
+    // change intact.
     await Auth.updateOne(
       { _id: auth._id, password: auth.password },
       { $set: { password: await hashPassword(password) } }
     );
   }
 
-  return issueToken(user);
+  return startSession(user, client);
 };
 
 /**
@@ -112,11 +150,14 @@ export const classicSignIn = async ({
  * through POST /users) is refused like a duplicate: sign-up never attaches
  * to, or takes over, an existing user.
  */
-export const classicSignUp = async ({
-  email,
-  password,
-  username,
-}: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"]): Promise<TokenResponse> => {
+export const classicSignUp = async (
+  {
+    email,
+    password,
+    username,
+  }: AuthRouteTypes["/auth/classic/sign-up/"]["POST"]["body"],
+  client: ClientInfo = {}
+): Promise<TokenResponse> => {
   const accountEmail = normaliseEmail(email);
   const emailTaken = () =>
     getDuplicateFieldsError(["email"], { keyValue: { email: accountEmail } });
@@ -158,14 +199,32 @@ export const classicSignUp = async ({
 
   const userWithRole = await usersServices.findUserWithRole(userId);
   if (!userWithRole) throw createHttpError(500, "Account was not created");
-  return issueToken(userWithRole);
+  return startSession(userWithRole, client);
 };
 
-/** A fresh token for the caller, with the role re-read from the database. */
-export const refreshAccessToken = async (
-  userId: string
-): Promise<TokenResponse> => {
-  const user = await usersServices.findUserWithRole(userId);
-  if (!user) throw createHttpError(401, "Account not found");
-  return issueToken(user);
+/**
+ * Renews a session from its refresh token (services/sessions): a new access
+ * token with the role and practice re-read from the database, and the
+ * rotated refresh token when this renewal rotated it. Any token that does
+ * not renew a session is the same 401.
+ */
+export const refresh = async (refreshToken: unknown): Promise<SessionTokens> => {
+  try {
+    const renewal = await sessionsServices.refreshSession(refreshToken);
+    return issueTokens(renewal.user, renewal.session, renewal.refreshToken);
+  } catch (error) {
+    if (error instanceof sessionsServices.InvalidRefreshToken)
+      throw invalidSession();
+    throw error;
+  }
+};
+
+/** Ends the session of a refresh token; anything else changes nothing. */
+export const logout = async (refreshToken: unknown) => {
+  await sessionsServices.revokeByRefreshToken(refreshToken);
+};
+
+/** Ends every session of the account. */
+export const logoutAll = async (userId: string) => {
+  await sessionsServices.revokeUserSessions(userId, "logout-all");
 };

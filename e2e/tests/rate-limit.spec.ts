@@ -8,7 +8,7 @@
  * (the per-email counter is per email and address), and the stack raises
  * the address-wide limits out of reach (appEnvironment in src/stack.ts).
  */
-import { Api, passwordDigest } from "./support/api";
+import { Api } from "./support/api";
 import { newAccount } from "./support/data";
 import { expect, test } from "./support/fixtures";
 import { fillLoginForm, toast } from "./support/ui";
@@ -77,7 +77,7 @@ test("after 5 wrong passwords the next login is refused with Too many attempts, 
           body: (await response.json()) as { message?: string; accessToken?: string },
         };
       },
-      { path: LOGIN_PATH, email: account.email, password: passwordDigest(account.password) }
+      { path: LOGIN_PATH, email: account.email, password: account.password }
     );
     expect(answer.status).toBe(429);
     expect(Number(answer.retryAfter)).toBeGreaterThan(0);

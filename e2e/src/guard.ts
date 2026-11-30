@@ -20,7 +20,7 @@ import {
   TEST_ADMIN,
 } from "./config";
 import { withTestServer } from "./db";
-import { clientPasswordDigest, httpRequest } from "./http";
+import { httpRequest } from "./http";
 
 const fail = (message: string): never => {
   throw new Error(
@@ -42,17 +42,20 @@ const findById = async (connection: Connection, database: string, id: string) =>
   return undefined;
 };
 
-export const adminLogin = async (): Promise<string> => {
+type LoginTokens = { accessToken: string; refreshToken: string };
+
+/** The seeded administrator's login (the password as typed). */
+export const adminLogin = async (): Promise<LoginTokens> => {
   const res = await httpRequest(`${apiUrl()}/auth/auth/classic/login`, {
     method: "POST",
-    body: { email: TEST_ADMIN.email, password: clientPasswordDigest(TEST_ADMIN.password) },
+    body: { email: TEST_ADMIN.email, password: TEST_ADMIN.password },
   });
   if (res.status !== 200)
     return fail(
       `the seeded test administrator cannot log in (HTTP ${res.status}). The auth API did not seed ` +
         "it, so it is not running on the run's empty auth database."
     );
-  return res.json<{ accessToken: string }>().accessToken;
+  return res.json<LoginTokens>();
 };
 
 const expectIn = async (
@@ -69,9 +72,9 @@ const expectIn = async (
   return found!;
 };
 
-export const runIsolationGuard = async (runId: string): Promise<string> => {
-  const adminToken = await adminLogin();
-  const auth = { authorization: `Bearer ${adminToken}` };
+export const runIsolationGuard = async (runId: string): Promise<void> => {
+  const admin = await adminLogin();
+  const auth = { authorization: `Bearer ${admin.accessToken}` };
   const marker = `e2e-guard-${runId}`;
 
   // Auth API: a sign-up lands in the run's auth database.
@@ -80,7 +83,7 @@ export const runIsolationGuard = async (runId: string): Promise<string> => {
     body: {
       email: `${marker}@example.test`,
       username: marker,
-      password: clientPasswordDigest(marker),
+      password: marker,
     },
   });
   if (signUp.status !== 200 && signUp.status !== 201)
@@ -165,7 +168,7 @@ export const runIsolationGuard = async (runId: string): Promise<string> => {
   // accepted, so visiting /login redirects to the home page.
   const session = await httpRequest(`${gatewayOrigin()}/api/session`, {
     method: "POST",
-    body: { token: adminToken },
+    body: { token: admin.accessToken, refreshToken: admin.refreshToken },
   });
   const cookies = ([] as string[])
     .concat(session.headers["set-cookie"] ?? [])
@@ -178,5 +181,9 @@ export const runIsolationGuard = async (runId: string): Promise<string> => {
         `HTTP ${login.status}); its JWT_SECRET_KEY is not the test value`
     );
 
-  return adminToken;
+  // This guard session is not used again: end it.
+  await httpRequest(`${apiUrl()}/auth/auth/logout`, {
+    method: "POST",
+    body: { refreshToken: admin.refreshToken },
+  });
 };

@@ -21,8 +21,10 @@ import {
   createAccount,
   createUser,
   customRole,
+  refreshWith,
   request,
   roleByName,
+  sessionFor,
   tokenFor,
   useTestDatabase,
 } from "test/helpers";
@@ -33,7 +35,6 @@ useTestDatabase();
 const { GOD, DOCTOR, USER } = DEFAULT_ROLES_NAMES;
 const USERS = `${BASE}/users`;
 const LOGIN = `${BASE}/auth/classic/login`;
-const REFRESH = `${BASE}/auth/refresh-access-token`;
 
 const MEMBERSHIPS = {
   accessPrivilege: ACCESS_PRIVILEGE.WRITE_ALL,
@@ -316,10 +317,11 @@ describe("the account's next token", () => {
   it("carries DOCTOR and the practice at the next refresh of a token issued before", async () => {
     const account = await createAccount();
     const before = await tokenFor(account.user._id.toString());
+    const { refreshToken } = await sessionFor(account.user._id.toString());
     const practiceId = fakeObjectId();
 
     await grant(account.user._id, { practiceId });
-    const refresh = await request(app).get(REFRESH).set("Authorization", bearer(before));
+    const refresh = await refreshWith(refreshToken);
 
     expect(refresh.status).toBe(200);
     const payload = validateTokenSecure(bearer(refresh.body.accessToken));

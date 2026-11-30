@@ -4,7 +4,9 @@
  * - Calls for the signed-in account go to this app's own routes
  *   (/api/profile, /api/bookings, /api/bookings/:id/cancel,
  *   /api/bookings/:id/unlink), which add the
- *   session's token on the server: the browser never holds it.
+ *   session's token on the server: the browser never holds it. A 401 is
+ *   retried once after a renewal, then the visitor goes to the login page
+ *   (helpers/sessionFetch).
  * - Public data (free times, doctor names) is read straight from the
  *   gateway's public routes, without any token, so the gateway's per-visitor
  *   rate limit applies to each visitor.
@@ -17,6 +19,7 @@ import {
 } from "./booking";
 import { PublicDoctor, toPublicDoctor } from "./doctors";
 import { Profile, toProfile } from "./profile";
+import { fetchWithSession } from "./sessionFetch";
 
 export const PROFILE_ROUTE = "/api/profile";
 export const BOOKINGS_ROUTE = "/api/bookings";
@@ -74,7 +77,10 @@ const call = async <T>(
   convert: (body: unknown) => T
 ): Promise<Result<T>> => {
   try {
-    const response = await fetch(url, init);
+    // Public routes (credentials omitted) never answer 401 for a session;
+    // the account's own routes get one renewal and one retry on a 401.
+    const response =
+      init.credentials === "omit" ? await fetch(url, init) : await fetchWithSession(url, init);
     const body = await readJson(response);
     if (response.ok) return { ok: true, value: convert(body) };
     return toFailure(response.status, body);

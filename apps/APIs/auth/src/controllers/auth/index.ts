@@ -7,10 +7,22 @@ import * as authServices from "services/auth";
 
 import {
   beginLoginAttempt,
+  beginRefreshAttempt,
   beginSignUpAttempt,
   Refusal,
   tooManyAttemptsMessage,
 } from "helpers/rateLimit";
+
+/** What the session keeps about the client: its User-Agent, truncated later. */
+const clientInfo = (req: Request<unknown, unknown, unknown, unknown>) => ({
+  userAgent: req.get("User-Agent"),
+});
+
+/** The refresh token of a request body, whatever the body is. */
+const bodyRefreshToken = (body: unknown): unknown =>
+  body && typeof body === "object"
+    ? (body as { refreshToken?: unknown }).refreshToken
+    : undefined;
 
 /**
  * The client address the rate limits count by: req.ip, which the trust proxy
@@ -44,7 +56,7 @@ export const classicSignIn = async (
 
   let token;
   try {
-    token = await authServices.classicSignIn(req.body);
+    token = await authServices.classicSignIn(req.body, clientInfo(req));
   } catch (error) {
     await attempt.settle(isStatus(error, 401) ? "failed" : "cancelled");
     throw error;
@@ -65,20 +77,52 @@ export const classicSignUp = async (
   const attempt = await beginSignUpAttempt(clientAddress(req));
   if (!attempt.allowed) throw tooManyAttempts(res, attempt);
 
-  const token = await authServices.classicSignUp(req.body);
+  const token = await authServices.classicSignUp(req.body, clientInfo(req));
   res.status(201).send(token);
 };
 
-export const refreshAccessToken = async (
-  _: Request<unknown, unknown, unknown, unknown>,
-  res: Response<
-    AuthRouteTypes["/auth/refresh-access-token/"]["GET"]["response"],
-    { token: TokenPayloadType }
-  >
+/**
+ * POST /auth/refresh: a new access token (and, when rotated, a new refresh
+ * token) for the refresh token in the body. Rate limited per address before
+ * the token is looked at; any token that renews nothing is the same 401.
+ */
+export const refresh = async (
+  req: Request<unknown, unknown, unknown, unknown>,
+  res: Response<AuthRouteTypes["/auth/refresh/"]["POST"]["response"]>
 ) => {
-  // authenticate() validated the token and put its payload on res.locals.
-  const newToken = await authServices.refreshAccessToken(
-    res.locals.token.userId
-  );
-  res.status(200).send(newToken);
+  const attempt = await beginRefreshAttempt(clientAddress(req));
+  if (!attempt.allowed) throw tooManyAttempts(res, attempt);
+
+  let tokens;
+  try {
+    tokens = await authServices.refresh(bodyRefreshToken(req.body));
+  } catch (error) {
+    await attempt.settle(isStatus(error, 401) ? "failed" : "cancelled");
+    throw error;
+  }
+  await attempt.settle("succeeded");
+  res.status(200).send(tokens);
+};
+
+/**
+ * POST /auth/logout: ends the session of the refresh token in the body.
+ * Always 204, whether there was such a session or not (idempotent, and it
+ * tells nothing about the token); no access token needed.
+ */
+export const logout = async (
+  req: Request<unknown, unknown, unknown, unknown>,
+  res: Response
+) => {
+  await authServices.logout(bodyRefreshToken(req.body));
+  res.status(204).end();
+};
+
+/** POST /auth/logout-all: ends every session of the caller's account. 204. */
+export const logoutAll = async (
+  _: Request<unknown, unknown, unknown, unknown>,
+  res: Response<void, { token: TokenPayloadType }>
+) => {
+  // authenticate() validated the access token and put its payload here.
+  await authServices.logoutAll(res.locals.token.userId);
+  res.status(204).end();
 };

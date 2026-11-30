@@ -55,6 +55,14 @@ export const TEST_COMPOSE = {
   gatewayContainer: "dental-clinic-test-gateway",
 } as const;
 
+/**
+ * ACCESS_TOKEN_LIFETIME_SECONDS of the stack under test: one minute instead
+ * of the default 15, so expiry and renewal happen during the run. It must
+ * stay well above the auth API's 30-second grace period and the apps'
+ * 10-second renewal margin.
+ */
+export const ACCESS_TOKEN_LIFETIME_SECONDS = 60;
+
 /** JWT_SECRET_KEY of the APIs and of the Next app (the same variable in both). */
 export const TEST_JWT_SECRET = "e2e-test-only-jwt-secret-NOT-A-REAL-SECRET";
 

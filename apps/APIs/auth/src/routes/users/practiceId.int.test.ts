@@ -13,10 +13,11 @@ import {
   app,
   BASE,
   bearer,
-  browserPassword,
   createAccount,
   createUser,
+  refreshWith,
   request,
+  sessionFor,
   tokenFor,
   unique,
   useTestDatabase,
@@ -28,7 +29,6 @@ useTestDatabase();
 const USERS = `${BASE}/users`;
 const LOGIN = `${BASE}/auth/classic/login`;
 const SIGN_UP = `${BASE}/auth/classic/sign-up`;
-const REFRESH = `${BASE}/auth/refresh-access-token`;
 const { GOD, DOCTOR, USER } = DEFAULT_ROLES_NAMES;
 
 const decode = (accessToken: string) => validateTokenSecure(bearer(accessToken));
@@ -222,7 +222,7 @@ describe("practiceId in access tokens", () => {
       .send({
         email: `new-${id}@example.test`,
         username: `new-${id}`,
-        password: browserPassword(`secret-${id}`),
+        password: `secret-${id}`,
         practiceId: FIRST_PRACTICE_ID,
       });
 
@@ -235,11 +235,12 @@ describe("practiceId in access tokens", () => {
   it("refresh picks up a practice an admin set, and drops one an admin cleared", async () => {
     const { user, auth } = await actAs(DOCTOR);
     const before = decode(auth.replace("Bearer ", ""));
+    const { refreshToken } = await sessionFor(user._id.toString());
 
     await adminPatch(user._id, { practiceId: FIRST_PRACTICE_ID });
-    const set = await request(app).get(REFRESH).set("Authorization", auth);
+    const set = await refreshWith(refreshToken);
     await adminPatch(user._id, { practiceId: null });
-    const cleared = await request(app).get(REFRESH).set("Authorization", auth);
+    const cleared = await refreshWith(set.body.refreshToken ?? refreshToken);
 
     expect(before).not.toHaveProperty("practiceId");
     expect(decode(set.body.accessToken).practiceId).toBe(FIRST_PRACTICE_ID);

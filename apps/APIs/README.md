@@ -21,7 +21,7 @@ This workspace holds the backend of the Dentini application. It handles identity
 
 - Identity flow endpoints (`/api/v1/auth`):
   - sign-in / sign-up (`/auth/classic/login`, `/auth/classic/sign-up`)
-  - token renewal (`/auth/refresh-access-token`)
+  - server-side sessions: rotating refresh tokens (`POST /auth/refresh`), logout (`POST /auth/logout`) and sign out everywhere (`POST /auth/logout-all`)
   - user and role administration (`/users/*`, `/roles/*`)
 - Patient flow endpoints (`/api/v1/patients`):
   - patient listing, retrieval, creation, updates, deletion, and bulk ingest.
@@ -68,7 +68,7 @@ Common API variables are inherited from repository root `.env` and service `.env
 | `DATABASE_URI`      | each API                | MongoDB connection string for that service DB            | `mongodb://127.0.0.1:27017/portfolio-auth?authSource=admin` |
 | `PORT`              | each API                | HTTP listen port                                         | `4001` (auth), `4005` (patients), `4006` (medical-histories), `4007` (practices)                              |
 | `JWT_SECRET_KEY`    | auth + route-protection | signing/verifying JWTs (required, >= 32 chars)           | long secret string                                          |
-| `JWT_EXPIRES_IN`    | route-protection        | token expiry override                                    | `24h`                                                       |
+| `ACCESS_TOKEN_LIFETIME_SECONDS` | route-protection (auth API) | access token lifetime in seconds, 10 to 3600 | `900` (15 minutes) |
 | `JWT_ISSUER`        | route-protection        | token issuer claim                                       | `medical-app`                                               |
 | `JWT_AUDIENCE`      | route-protection        | token audience claim                                     | `medical-app-users`                                         |
 | `USER_EMAIL`        | auth seed               | seeded root auth email                                   | `email@example.com`                                         |

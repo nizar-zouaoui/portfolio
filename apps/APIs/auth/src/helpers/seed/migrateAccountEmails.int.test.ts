@@ -5,7 +5,6 @@ import { Types } from "mongoose";
 import {
   app,
   BASE,
-  browserPassword,
   request,
   roleByName,
   unique,
@@ -38,7 +37,7 @@ const oldAccount = async (email: string, password = `pw-${unique()}`) => {
   await Auth.collection.insertOne({
     _id: authId,
     email,
-    password: await hashPassword(browserPassword(password)),
+    password: await hashPassword(password),
     authMethod: "CLASSIC",
     userId: userId.toString(),
   });
@@ -58,7 +57,7 @@ const snapshot = async () => ({
 const loginAs = async (email: string, password: string) => {
   const response = await request(app)
     .post(`${BASE}/auth/classic/login`)
-    .send({ email, password: browserPassword(password) });
+    .send({ email, password });
   if (response.status !== 200) return { status: response.status };
   const payload = JSON.parse(
     Buffer.from(response.body.accessToken.split(".")[1], "base64url").toString()

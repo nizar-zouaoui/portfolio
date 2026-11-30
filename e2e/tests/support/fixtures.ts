@@ -6,8 +6,9 @@
  * - `doctor`: an account with the DOCTOR role in the first practice (the
  *   seeded administrator's, so it sees what `admin` creates), made once per
  *   worker,
- * - `signIn`: puts a token's session into the browser context through the
- *   client's own session endpoint, so a test can start signed in,
+ * - `signIn`: logs an account in (its own new session) and puts that
+ *   session into the browser context through the client's own session
+ *   endpoint, so a test can start signed in,
  * - `newContext`: another browser context (another visitor), also guarded.
  */
 import {
@@ -17,7 +18,7 @@ import {
   test as base,
 } from "@playwright/test";
 
-import { Api } from "./api";
+import { Api, Credentials, Session } from "./api";
 import { Account, newAccount } from "./data";
 import { FIRST_PRACTICE_ID, gatewayOrigin, TEST_ADMIN } from "../../src/config";
 
@@ -37,18 +38,25 @@ type ConsoleErrors = {
   allow: (pattern: RegExp) => void;
 };
 
-export type Doctor = Account & { token: string; userId: string };
+/** The worker's doctor: its account and an API session (renewed after a 401). */
+export type Doctor = Account & { token: Session; userId: string };
 
 type TestFixtures = {
   problems: string[];
   consoleErrors: ConsoleErrors;
-  signIn: (token: string, context?: BrowserContext) => Promise<void>;
+  /**
+   * Signs the account of `who` in to a browser context (the test's own by
+   * default) with a new login of its own: a browser never shares a refresh
+   * token with an API session.
+   */
+  signIn: (who: Credentials | Session, context?: BrowserContext) => Promise<void>;
   newContext: () => Promise<{ context: BrowserContext; page: Page }>;
   admin: Api;
 };
 
 type WorkerFixtures = {
-  adminToken: string;
+  /** The seeded administrator's API session, one per worker. */
+  adminToken: Session;
   doctor: Doctor;
 };
 
@@ -64,10 +72,23 @@ const watch = (context: BrowserContext, problems: string[]) => {
   context.on("page", watchPage);
 };
 
-/** Makes a token's session in a browser context, as the apps do after a login. */
-export const createSession = async (context: BrowserContext, token: string) => {
+/**
+ * Logs the account in and makes that session in a browser context, as the
+ * apps do after a login: the tokens go to /api/session, which keeps the
+ * refresh token in its httpOnly cookie.
+ */
+export const createSession = async (context: BrowserContext, who: Credentials | Session) => {
+  const { email, password } = who instanceof Session ? who.credentials : who;
+  const api = await Api.create();
+  const tokens = await api.loginTokens(email, password);
+  await api.dispose();
   const response = await context.request.post(`${gatewayOrigin()}/api/session`, {
-    data: { token },
+    data: {
+      token: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+      refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
+    },
   });
   expect(response.status()).toBe(200);
 };
@@ -76,11 +97,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   adminToken: [
     // eslint-disable-next-line no-empty-pattern -- Playwright fixture with no dependencies
     async ({}, use) => {
-      const token = process.env.E2E_ADMIN_TOKEN;
-      if (token) return use(token);
+      // One login per worker: a session shared by several workers would be
+      // rotated by one and look copied to the others.
       const api = await Api.create();
-      await use(await api.login(TEST_ADMIN.email, TEST_ADMIN.password));
+      const session = await api.login(TEST_ADMIN.email, TEST_ADMIN.password);
       await api.dispose();
+      await use(session);
     },
     { scope: "worker" },
   ],
@@ -122,7 +144,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   ],
 
   signIn: async ({ context }, use) => {
-    await use((token, target = context) => createSession(target, token));
+    await use((who, target = context) => createSession(target, who));
   },
 
   newContext: async ({ browser, contextOptions, baseURL, problems }, use) => {

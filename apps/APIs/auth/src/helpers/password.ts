@@ -1,21 +1,30 @@
 /**
  * Password storage.
  *
- * The API receives what the client sends as the password (today the SHA-256
- * hex digest of what the user typed, computed in the browser) and treats it
- * as the password. It stores a salted scrypt hash of it:
+ * The browsers send the password as the user typed it, over TLS. The API
+ * stores a salted scrypt hash of it, in the current scheme:
  *
- *   scrypt$N=16384,r=8,p=5$<salt, base64>$<hash, base64>
+ *   scrypt-typed$N=16384,r=8,p=5$<salt, base64>$<hash, base64>
  *
- * The parameters and the salt are part of the stored string, so they can be
- * raised later: `verifyPassword` reads them from the stored value and says
- * when the value should be re-hashed with the current ones.
+ * Older accounts hold one of two earlier forms, from when the browser sent
+ * the SHA-256 hex digest of the typed password instead of the password:
  *
- * Legacy values (before scrypt) are the bare 64-character hex digest the
- * client sent. They are still accepted, and `needsRehash` asks the caller to
- * replace them with a scrypt hash after a successful login.
+ *   scrypt$N=...,r=...,p=...$<salt>$<hash>   scrypt of that digest
+ *   <64 hex characters>                       the digest itself (before scrypt)
+ *
+ * `verifyPassword` takes the typed password and checks it against whichever
+ * form the account has, computing the digest itself for the two older ones.
+ * On a match against an older form (or older scrypt parameters) it asks the
+ * caller to store the current form (`needsRehash`), so each account moves to
+ * the current scheme at its first successful login.
+ *
+ * What a browser tab loaded before this change sends (the digest instead of
+ * the password) is checked like any other typed password: the API digests it
+ * again, so it matches no stored form and the login fails with the usual
+ * "Invalid email or password". The digest is never accepted as a password.
  */
 import {
+  createHash,
   randomBytes,
   scrypt as scryptCallback,
   ScryptOptions,
@@ -29,6 +38,11 @@ import {
 export const SCRYPT_PARAMS = { N: 16384, r: 8, p: 5 } as const;
 export const SALT_BYTES = 16;
 export const KEY_LENGTH = 64;
+
+/** The marker of the current scheme: scrypt of the password as typed. */
+export const TYPED_SCHEME = "scrypt-typed";
+/** The marker of the previous scheme: scrypt of the browser's SHA-256 hex digest. */
+export const DIGEST_SCHEME = "scrypt";
 
 // Upper bounds for parameters read back from the database, so a corrupted or
 // tampered value cannot make one login burn gigabytes of memory.
@@ -58,28 +72,68 @@ const scryptOptions = ({ N, r, p }: ScryptParams): ScryptOptions => ({
   maxmem: 256 * N * r + 1024 * 1024,
 });
 
+/**
+ * The SHA-256 hex digest of the typed password: what the browsers sent as
+ * the password before this scheme (crypto.subtle over the UTF-8 bytes).
+ */
+export const browserDigest = (typed: string) =>
+  createHash("sha256").update(typed, "utf8").digest("hex");
+
 /** A value stored before scrypt: the bare SHA-256 hex digest. */
 export const isLegacyPasswordHash = (stored: string) =>
   /^[0-9a-f]{64}$/i.test(stored);
 
-/**
- * Hashes `password` with a new random salt and the current parameters
- * (`params` exists for tests of the re-hash rule).
- */
-export const hashPassword = async (
-  password: string,
-  params: ScryptParams = SCRYPT_PARAMS
-): Promise<string> => {
-  const salt = randomBytes(SALT_BYTES);
-  const hash = await scrypt(password, salt, KEY_LENGTH, scryptOptions(params));
-  const { N, r, p } = params;
-  return `scrypt$N=${N},r=${r},p=${p}$${salt.toString("base64")}$${hash.toString("base64")}`;
+/** Which form a stored value has. */
+export type StoredScheme = "typed" | "digest-scrypt" | "digest" | "unknown";
+
+export const storedScheme = (stored: string): StoredScheme => {
+  if (stored.startsWith(`${TYPED_SCHEME}$`)) return "typed";
+  if (stored.startsWith(`${DIGEST_SCHEME}$`)) return "digest-scrypt";
+  if (isLegacyPasswordHash(stored)) return "digest";
+  return "unknown";
 };
 
-const parseScryptHash = (stored: string) => {
-  const match = stored.match(
-    /^scrypt\$N=(\d+),r=(\d+),p=(\d+)\$([A-Za-z0-9+/]+={0,2})\$([A-Za-z0-9+/]+={0,2})$/
-  );
+const encode = (scheme: string, params: ScryptParams, salt: Buffer, hash: Buffer) =>
+  `${scheme}$N=${params.N},r=${params.r},p=${params.p}$${salt.toString("base64")}$${hash.toString("base64")}`;
+
+const scryptWithNewSalt = async (
+  scheme: string,
+  value: string,
+  params: ScryptParams
+) => {
+  const salt = randomBytes(SALT_BYTES);
+  const hash = await scrypt(value, salt, KEY_LENGTH, scryptOptions(params));
+  return encode(scheme, params, salt, hash);
+};
+
+/**
+ * Hashes the typed `password` with a new random salt and the current
+ * parameters, in the current scheme (`params` exists for tests of the
+ * re-hash rule).
+ */
+export const hashPassword = (
+  password: string,
+  params: ScryptParams = SCRYPT_PARAMS
+): Promise<string> => scryptWithNewSalt(TYPED_SCHEME, password, params);
+
+/**
+ * The previous stored form of a typed password: scrypt of its SHA-256 hex
+ * digest. Nothing writes it any more; tests and fixtures use it to build
+ * accounts as they were stored before the current scheme.
+ */
+export const hashBrowserDigestForTests = (
+  typed: string,
+  params: ScryptParams = SCRYPT_PARAMS
+): Promise<string> => scryptWithNewSalt(DIGEST_SCHEME, browserDigest(typed), params);
+
+const parseScryptHash = (stored: string, scheme: string) => {
+  const prefix = `${scheme}$`;
+  if (!stored.startsWith(prefix)) return undefined;
+  const match = stored
+    .slice(prefix.length)
+    .match(
+      /^N=(\d+),r=(\d+),p=(\d+)\$([A-Za-z0-9+/]+={0,2})\$([A-Za-z0-9+/]+={0,2})$/
+    );
   if (!match) return undefined;
   const [, n, r, p, salt, hash] = match;
   const params = { N: Number(n), r: Number(r), p: Number(p) };
@@ -105,7 +159,10 @@ const sameParams = (a: ScryptParams, b: ScryptParams) =>
 
 export interface PasswordCheck {
   valid: boolean;
-  /** True when the password matched a value that should be re-hashed now. */
+  /**
+   * True when the password matched a value that should be stored again now
+   * (an older scheme or older scrypt parameters).
+   */
   needsRehash: boolean;
 }
 
@@ -121,40 +178,73 @@ const safeEqualStrings = (a: string, b: string) => {
   return timingSafeEqual(left, right);
 };
 
-/** Checks `password` against a stored value (scrypt or legacy digest). */
-export const verifyPassword = async (
-  password: string,
-  stored: string
-): Promise<PasswordCheck> => {
-  if (isLegacyPasswordHash(stored)) {
-    // The browser sends a lowercase digest; the legacy value is that digest.
-    const valid = safeEqualStrings(password, stored);
-    return { valid, needsRehash: valid };
-  }
-
-  const parsed = parseScryptHash(stored);
-  if (!parsed) return { valid: false, needsRehash: false };
-
+const checkScrypt = async (
+  value: string,
+  parsed: NonNullable<ReturnType<typeof parseScryptHash>>
+) => {
   const candidate = await scrypt(
-    password,
+    value,
     parsed.salt,
     parsed.hash.length,
     scryptOptions(parsed.params)
   );
-  const valid = timingSafeEqual(candidate, parsed.hash);
-  return {
-    valid,
-    needsRehash: valid && !sameParams(parsed.params, SCRYPT_PARAMS),
-  };
+  return timingSafeEqual(candidate, parsed.hash);
 };
 
 let dummyHash: Promise<string> | undefined;
+const throwawayHash = () =>
+  (dummyHash ??= hashPassword(randomBytes(32).toString("hex")));
 
 /**
- * Does the work of one password check against a throwaway hash, so a login
- * for an unknown email takes about as long as one with a wrong password.
+ * Does the work of one password check against a throwaway hash in the
+ * current scheme: one scrypt with the current parameters, the cost of a real
+ * check. Used for an unknown email, so its login takes about as long as one
+ * with a wrong password.
  */
 export const burnPasswordCheck = async (password: string) => {
-  dummyHash ??= hashPassword(randomBytes(32).toString("hex"));
-  await verifyPassword(password, await dummyHash);
+  await verifyPassword(password, await throwawayHash());
+};
+
+/**
+ * Checks the typed `password` against a stored value of any scheme. Every
+ * path costs one scrypt with the stored (or, for the bare digest, the
+ * current) parameters, so the time does not tell which scheme an account
+ * has.
+ */
+export const verifyPassword = async (
+  password: string,
+  stored: string
+): Promise<PasswordCheck> => {
+  switch (storedScheme(stored)) {
+    case "typed": {
+      const parsed = parseScryptHash(stored, TYPED_SCHEME);
+      if (!parsed) return { valid: false, needsRehash: false };
+      const valid = await checkScrypt(password, parsed);
+      return {
+        valid,
+        needsRehash: valid && !sameParams(parsed.params, SCRYPT_PARAMS),
+      };
+    }
+    case "digest-scrypt": {
+      const parsed = parseScryptHash(stored, DIGEST_SCHEME);
+      if (!parsed) return { valid: false, needsRehash: false };
+      const valid = await checkScrypt(browserDigest(password), parsed);
+      return { valid, needsRehash: valid };
+    }
+    case "digest": {
+      // The stored digest needs no scrypt to check; the throwaway one keeps
+      // the time of this path equal to the others.
+      const valid = safeEqualStrings(
+        browserDigest(password),
+        stored.toLowerCase()
+      );
+      await checkScrypt(
+        password,
+        parseScryptHash(await throwawayHash(), TYPED_SCHEME)!
+      );
+      return { valid, needsRehash: valid };
+    }
+    default:
+      return { valid: false, needsRehash: false };
+  }
 };

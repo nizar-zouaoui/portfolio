@@ -3,9 +3,10 @@ import { useContext } from "react";
 import { ToastContext, ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { sessionLost } from "sdks/sessionRenewal";
 import { makeQueryClient } from "testing/render";
 import {
   DOCTOR_PAYLOAD,
@@ -54,8 +55,19 @@ vi.mock("./session-management", () => ({
   SESSION_STATUS: {
     SESSION_UPDATED: "SESSION_UPDATED",
     SESSION_DELETED: "SESSION_DELETED",
+    SESSION_UNAVAILABLE: "SESSION_UNAVAILABLE",
   },
 }));
+
+const REFRESH = "0123456789abcdef01234567.refresh-secret";
+const tokensFor = (accessToken: string, email: string) => ({
+  accessToken,
+  accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
+  refreshToken: REFRESH,
+  refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
+  email,
+  username: email.split("@")[0],
+});
 
 const doctorToken = makeToken(DOCTOR_PAYLOAD);
 const userToken = makeToken(USER_PAYLOAD);
@@ -116,7 +128,7 @@ const setup = () => {
 const state = (id: string) => screen.getByTestId(id).textContent;
 
 beforeEach(() => {
-  vi.mocked(createSession).mockResolvedValue(undefined);
+  vi.mocked(createSession).mockResolvedValue(true);
   vi.mocked(deleteSession).mockResolvedValue(undefined);
 });
 
@@ -196,7 +208,7 @@ describe("AuthProvider session refresh", () => {
   });
 
   it("stays signed out when the session answer is empty", async () => {
-    vi.mocked(updateSession).mockResolvedValue(null);
+    vi.mocked(updateSession).mockResolvedValue(null as never);
     setup();
     await waitFor(() => expect(state("authenticated")).toBe("false"));
     expect(state("email")).toBe("none");
@@ -220,24 +232,20 @@ describe("AuthProvider login", () => {
     vi.mocked(updateSession).mockResolvedValue(signedOut);
   });
 
-  it("sends the SHA-256 of the password, not the password", async () => {
+  it("sends the password as typed (over TLS), never a digest of it", async () => {
+    const digest = vi.spyOn(crypto.subtle, "digest");
     vi.mocked(Api.authSDK.classicSignIn).mockRejectedValue(new Error("x"));
     const user = setup();
     await waitFor(() => expect(state("authenticated")).toBe("false"));
     await user.click(screen.getByRole("button", { name: "login" }));
     await waitFor(() => expect(Api.authSDK.classicSignIn).toHaveBeenCalled());
     const body = vi.mocked(Api.authSDK.classicSignIn).mock.calls[0][0].body;
-    expect(body.email).toBe("doctor@example.com");
-    expect(body.password).toMatch(/^[0-9a-f]{64}$/);
-    expect(body.password).not.toBe("secret");
+    expect(body).toEqual({ email: "doctor@example.com", password: "secret" });
+    expect(digest).not.toHaveBeenCalled();
   });
 
   it("creates the session and signs in on success", async () => {
-    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue({
-      accessToken: doctorToken,
-      email: "doctor@example.com",
-      username: "doctor",
-    });
+    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue(tokensFor(doctorToken, "doctor@example.com"));
     // after the login the server finds the new session cookies
     vi.mocked(updateSession)
       .mockResolvedValueOnce(signedOut)
@@ -247,17 +255,28 @@ describe("AuthProvider login", () => {
     await waitFor(() => expect(state("authenticated")).toBe("false"));
     await user.click(screen.getByRole("button", { name: "login" }));
     await waitFor(() => expect(state("authenticated")).toBe("true"));
-    expect(createSession).toHaveBeenCalledWith(doctorToken);
+    expect(createSession).toHaveBeenCalledWith(tokensFor(doctorToken, "doctor@example.com"));
     expect(state("access")).toBe("true");
     expect(state("email")).toBe("doctor@example.com");
+    // Nothing a script can read keeps the refresh token.
+    expect(document.cookie).not.toContain(REFRESH);
+    expect(JSON.stringify({ ...window.localStorage })).not.toContain(REFRESH);
+    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain(REFRESH);
+    expect(document.body.innerHTML).not.toContain(REFRESH);
+  });
+
+  it("stays signed out with an error when the session cannot be started", async () => {
+    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue(tokensFor(doctorToken, "doctor@example.com"));
+    vi.mocked(createSession).mockResolvedValue(false);
+    const user = setup();
+    await waitFor(() => expect(state("authenticated")).toBe("false"));
+    await user.click(screen.getByRole("button", { name: "login" }));
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(state("authenticated")).toBe("false");
   });
 
   it("signs in without clinic access when the token has no clinic role", async () => {
-    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue({
-      accessToken: userToken,
-      email: "new@example.com",
-      username: "new",
-    });
+    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue(tokensFor(userToken, "new@example.com"));
     vi.mocked(updateSession)
       .mockResolvedValueOnce(signedOut)
       .mockResolvedValue(signedIn("new@example.com"));
@@ -303,6 +322,31 @@ describe("AuthProvider logout", () => {
     expect(deleteSession).toHaveBeenCalledOnce();
     expect(state("access")).toBe("false");
     expect(state("email")).toBe("none");
+  });
+});
+
+describe("AuthProvider when the session ends", () => {
+  it("signs out when an API call's 401 could not be fixed by a renewal", async () => {
+    vi.mocked(updateSession).mockResolvedValue(signedIn());
+    vi.mocked(getCookie).mockReturnValue(doctorToken);
+    setup();
+    await waitFor(() => expect(state("authenticated")).toBe("true"));
+
+    act(() => sessionLost());
+
+    await waitFor(() => expect(state("authenticated")).toBe("false"));
+    expect(state("access")).toBe("false");
+    expect(await screen.findByText("Your session has ended. Please sign in again.")).toBeInTheDocument();
+  });
+
+  it("treats a renewal the auth API could not answer as signed out, without ending the session", async () => {
+    vi.mocked(updateSession).mockResolvedValue({
+      sessionStatus: "SESSION_UNAVAILABLE" as never,
+      userData: null,
+    });
+    setup();
+    await waitFor(() => expect(state("authenticated")).toBe("false"));
+    expect(deleteSession).not.toHaveBeenCalled();
   });
 });
 

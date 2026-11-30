@@ -10,7 +10,6 @@ import {
   actAs,
   app,
   BASE,
-  browserPassword,
   createAccount,
   createUser,
   request,
@@ -73,7 +72,7 @@ describe("sign-up", () => {
 
     const response = await request(app)
       .post(SIGN_UP)
-      .send({ email, username: `ann-${id}`, password: browserPassword("pw") });
+      .send({ email, username: `ann-${id}`, password: "pw-long-enough" });
 
     expect(response.status).toBe(201);
     expect(response.body.email).toBe(normaliseEmail(email));
@@ -92,7 +91,7 @@ describe("sign-up", () => {
       .send({
         email: account.email.toUpperCase(),
         username: `other-${unique()}`,
-        password: browserPassword("pw"),
+        password: "pw-long-enough",
       });
 
     expect(response.status).toBe(400);
@@ -115,7 +114,7 @@ describe("sign-up", () => {
     for (const attempt of [email, normaliseEmail(email), email.toUpperCase()]) {
       const response = await request(app)
         .post(SIGN_UP)
-        .send({ email: attempt, username: `n-${unique()}`, password: browserPassword("pw") });
+        .send({ email: attempt, username: `n-${unique()}`, password: "pw-long-enough" });
       expect(response.status, attempt).toBe(400);
     }
   });
@@ -139,7 +138,7 @@ describe("login", () => {
   it("still refuses a wrong password in any capitalisation", async () => {
     const account = await createAccount();
 
-    const response = await login(account.email.toUpperCase(), browserPassword("wrong"));
+    const response = await login(account.email.toUpperCase(), "wrong-password");
 
     expect(response.status).toBe(401);
   });

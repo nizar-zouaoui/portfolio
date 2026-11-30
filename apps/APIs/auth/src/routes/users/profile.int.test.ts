@@ -14,6 +14,7 @@ import {
   bearer,
   createAccount,
   createUser,
+  refreshWith,
   request,
   roleByName,
   tokenFor,
@@ -167,9 +168,7 @@ describe("the profile is never part of a token", () => {
     const login = await request(app)
       .post(`${BASE}/auth/classic/login`)
       .send({ email: account.email, password: account.password });
-    const refresh = await request(app)
-      .get(`${BASE}/auth/refresh-access-token`)
-      .set("Authorization", auth);
+    const refresh = await refreshWith(login.body.refreshToken);
 
     expect([login.status, refresh.status]).toEqual([200, 200]);
     for (const token of [login.body.accessToken, refresh.body.accessToken]) {

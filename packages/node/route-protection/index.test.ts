@@ -224,6 +224,19 @@ describe("createServiceToken", () => {
     expect(payload.exp - payload.iat).toBe(60);
   });
 
+  it.each(["10", "3600"])(
+    "lives 60 seconds whatever ACCESS_TOKEN_LIFETIME_SECONDS says (%s)",
+    (lifetime) => {
+      process.env.ACCESS_TOKEN_LIFETIME_SECONDS = lifetime;
+      const payload = validateTokenSecure(
+        bearer(createServiceToken("patients", grants))
+      ) as unknown as { iat: number; exp: number; sid?: string };
+
+      expect(payload.exp - payload.iat).toBe(60);
+      expect(payload).not.toHaveProperty("sid");
+    }
+  );
+
   it("works in production (unlike the old createFakeToken)", () => {
     process.env.NODE_ENV = "production";
 

@@ -10,7 +10,6 @@ export const createApiMock = () => ({
   authSDK: {
     classicSignIn: vi.fn(),
     classicSignUp: vi.fn(),
-    refreshAccessToken: vi.fn(),
   },
   patientsSDK: {
     getPatientData: vi.fn(),

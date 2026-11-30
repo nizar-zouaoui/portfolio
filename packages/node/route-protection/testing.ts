@@ -17,7 +17,7 @@ export const TEST_JWT_SECRET = "test-only-jwt-secret-0123456789abcdef";
 /** Sets the JWT environment the APIs read to known test values. */
 export const useTestJwtSecret = () => {
   process.env.JWT_SECRET_KEY = TEST_JWT_SECRET;
-  delete process.env.JWT_EXPIRES_IN;
+  delete process.env.ACCESS_TOKEN_LIFETIME_SECONDS;
   delete process.env.JWT_ISSUER;
   delete process.env.JWT_AUDIENCE;
 };

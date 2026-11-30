@@ -3,7 +3,6 @@
  * request fixture is not available. It only ever talks to localhost, whose
  * development certificate is self-signed, so certificate checks are off.
  */
-import { createHash } from "node:crypto";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
@@ -89,10 +88,6 @@ export const isListening = (port: number, host: string, timeoutMs = 1000) =>
 /** Listening on IPv4 or IPv6 loopback. */
 export const isPortInUse = async (port: number) =>
   (await isListening(port, "127.0.0.1")) || (await isListening(port, "::1"));
-
-/** The browser sends the SHA-256 hex digest of the typed password (D11). */
-export const clientPasswordDigest = (password: string) =>
-  createHash("sha256").update(password).digest("hex");
 
 /** Polls `check` until it returns a value other than undefined, or times out. */
 export const waitFor = async <T>(

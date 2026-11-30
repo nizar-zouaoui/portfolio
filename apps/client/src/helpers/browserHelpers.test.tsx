@@ -2,6 +2,7 @@ import { act, render, renderHook, screen } from "@testing-library/react";
 import {
   createSession,
   deleteSession,
+  signOutEverywhere,
   updateSession,
 } from "Contexts/AuthContext/sessionHandlers";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -137,14 +138,26 @@ describe("generateApiMessage", () => {
 describe("session handlers", () => {
   const fetchMock = vi.fn();
 
-  it("createSession posts the token as JSON", async () => {
+  it("createSession posts the tokens and their expiry times as JSON", async () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue({ ok: true });
-    await createSession("a.b.c");
+    await createSession({
+      accessToken: "a.b.c",
+      accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
+      refreshToken: "r.t",
+      refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
+      email: "a@b.co",
+      username: "ann",
+    });
     expect(fetchMock).toHaveBeenCalledWith("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: "a.b.c" }),
+      body: JSON.stringify({
+        token: "a.b.c",
+        refreshToken: "r.t",
+        accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
+        refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
+      }),
     });
   });
 
@@ -161,5 +174,17 @@ describe("session handlers", () => {
     fetchMock.mockResolvedValue({ ok: true });
     await deleteSession();
     expect(fetchMock.mock.calls.at(-1)![1].method).toBe("DELETE");
+  });
+
+  it("signOutEverywhere posts to /api/session/everywhere and says whether it was done", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue({ ok: true });
+    await expect(signOutEverywhere()).resolves.toBe(true);
+    expect(fetchMock.mock.calls.at(-1)![0]).toBe("/api/session/everywhere");
+    expect(fetchMock.mock.calls.at(-1)![1].method).toBe("POST");
+    fetchMock.mockResolvedValue({ ok: false });
+    await expect(signOutEverywhere()).resolves.toBe(false);
+    fetchMock.mockRejectedValue(new Error("offline"));
+    await expect(signOutEverywhere()).resolves.toBe(false);
   });
 });

@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
+  ACCESS_TOKEN_LIFETIME_SECONDS,
   APP_GATEWAY_PORT,
   APPS,
   databaseName,
@@ -269,7 +270,10 @@ export const appEnvironment = (
     FORCE_COLOR: "0",
     // Root .env.example
     JWT_SECRET_KEY: TEST_JWT_SECRET,
-    JWT_EXPIRES_IN: "24h",
+    // Access tokens live one minute here (15 minutes by default), so the
+    // suite runs through renewals all the time: pages, the dashboard and the
+    // tests' API sessions keep working after their access token expired.
+    ACCESS_TOKEN_LIFETIME_SECONDS: String(ACCESS_TOKEN_LIFETIME_SECONDS),
     JWT_ISSUER: "medical-app",
     JWT_AUDIENCE: "medical-app-users",
     DATABASE_USER: TEST_DATABASE.user,
@@ -287,7 +291,6 @@ export const appEnvironment = (
     CORS_ORIGINS: corsOrigins(),
     TRUSTED_PROXIES: "loopback,172.16.0.0/12",
     // apps/client/.env.example: the client reads JWT_SECRET_KEY, set above.
-    NEXT_PUBLIC_JWT_EXPIRES_IN: "1",
     // apps/APIs/auth/.env.example. One run signs up and logs in many accounts
     // from one address (the host, as the gateway sees it), so the
     // address-wide limits are set out of reach. The per-email limit keeps its
@@ -298,8 +301,11 @@ export const appEnvironment = (
     RATE_LIMIT_LOGIN_WINDOW_MINUTES: "15",
     RATE_LIMIT_SIGN_UP_PER_ADDRESS: "1000000",
     RATE_LIMIT_SIGN_UP_WINDOW_MINUTES: "60",
-    // apps/dashboard/.env.example
-    VITE_JWT_EXPIRES_IN: "1",
+    // Failed refreshes per address: every server-side renewal of the Next
+    // app reaches the auth API from the same address, so out of reach too.
+    RATE_LIMIT_REFRESH_PER_ADDRESS: "1000000",
+    RATE_LIMIT_REFRESH_WINDOW_MINUTES: "15",
+    SESSION_LIFETIME_DAYS: "30",
     // apps/APIs/*/.env.example
     PORT: String(app.port),
     // Not a database URI for the frontends: a value that cannot connect.

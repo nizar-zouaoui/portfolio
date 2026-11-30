@@ -1,8 +1,11 @@
 import { sign } from "jsonwebtoken";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  accessTokenLifetimeSeconds,
+  createAccessToken,
   createSecureToken,
+  DEFAULT_ACCESS_TOKEN_LIFETIME_SECONDS,
   isTokenPayload,
   validateAuthHeader,
   validateJWTConfig,
@@ -53,25 +56,83 @@ describe("validateJWTConfig", () => {
     expect(statusOf(validateJWTConfig)?.status).toBe(500);
   });
 
-  it("uses the default lifetime, issuer and audience", () => {
+  it("uses the default lifetime (15 minutes), issuer and audience", () => {
     expect(validateJWTConfig()).toEqual({
       secret: TEST_JWT_SECRET,
-      expiresIn: "24h",
+      expiresIn: 15 * 60,
       issuer: "medical-app",
       audience: "medical-app-users",
     });
   });
 
   it("reads the lifetime, issuer and audience from the environment", () => {
-    process.env.JWT_EXPIRES_IN = "1h";
+    process.env.ACCESS_TOKEN_LIFETIME_SECONDS = "60";
     process.env.JWT_ISSUER = "issuer";
     process.env.JWT_AUDIENCE = "audience";
 
     expect(validateJWTConfig()).toMatchObject({
-      expiresIn: "1h",
+      expiresIn: 60,
       issuer: "issuer",
       audience: "audience",
     });
+  });
+
+  it("no longer reads JWT_EXPIRES_IN (the old 24-hour setting)", () => {
+    process.env.JWT_EXPIRES_IN = "24h";
+
+    expect(validateJWTConfig().expiresIn).toBe(15 * 60);
+  });
+});
+
+describe("accessTokenLifetimeSeconds", () => {
+  it("is 15 minutes by default", () => {
+    expect(accessTokenLifetimeSeconds({})).toBe(900);
+    expect(DEFAULT_ACCESS_TOKEN_LIFETIME_SECONDS).toBe(900);
+  });
+
+  it.each([
+    ["10", 10],
+    [" 60 ", 60],
+    ["3600", 3600],
+  ])("accepts %j", (raw, seconds) => {
+    expect(accessTokenLifetimeSeconds({ ACCESS_TOKEN_LIFETIME_SECONDS: raw })).toBe(seconds);
+  });
+
+  it.each(["9", "0", "-60", "3601", "86400", "15m", "1.5", "abc", "1e3"])(
+    "falls back to 15 minutes for %j, with a warning",
+    (raw) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect(accessTokenLifetimeSeconds({ ACCESS_TOKEN_LIFETIME_SECONDS: raw })).toBe(900);
+      warn.mockRestore();
+    }
+  );
+});
+
+describe("createAccessToken", () => {
+  it("signs a token that lives ACCESS_TOKEN_LIFETIME_SECONDS and reports its expiry", () => {
+    process.env.ACCESS_TOKEN_LIFETIME_SECONDS = "120";
+    const before = Math.floor(Date.now() / 1000);
+
+    const { token, expiresAt } = createAccessToken({ ...payload, sid: "session-1" });
+
+    const decoded = validateTokenSecure(bearer(token)) as unknown as {
+      iat: number;
+      exp: number;
+      sid: string;
+    };
+    expect(decoded.exp - decoded.iat).toBe(120);
+    expect(decoded.sid).toBe("session-1");
+    expect(expiresAt.getTime()).toBe(decoded.exp * 1000);
+    expect(decoded.exp).toBeGreaterThanOrEqual(before + 120);
+  });
+
+  it("lives 15 minutes by default", () => {
+    const { token } = createAccessToken(payload);
+    const decoded = validateTokenSecure(bearer(token)) as unknown as {
+      iat: number;
+      exp: number;
+    };
+    expect(decoded.exp - decoded.iat).toBe(15 * 60);
   });
 });
 
@@ -111,7 +172,7 @@ describe("createSecureToken and validateTokenSecure", () => {
       aud: "medical-app-users",
     });
     const { iat, exp } = decoded as unknown as { iat: number; exp: number };
-    expect(exp - iat).toBe(24 * 60 * 60);
+    expect(exp - iat).toBe(15 * 60);
   });
 
   it("signs with HS256", () => {
@@ -240,6 +301,23 @@ describe("isTokenPayload", () => {
       ).toBe(false);
     }
   );
+});
+
+describe("sid in tokens", () => {
+  it("is accepted as a non-empty string and survives signing", () => {
+    const decoded = validateTokenSecure(
+      bearer(createSecureToken({ ...payload, sid: "0123456789abcdef01234567" }))
+    );
+    expect(decoded.sid).toBe("0123456789abcdef01234567");
+  });
+
+  it("is optional (service tokens and older tokens have none)", () => {
+    expect(isTokenPayload({ ...payload })).toBe(true);
+  });
+
+  it.each([42, "", null, { id: "x" }])("rejects a payload whose sid is %j", (sid) => {
+    expect(isTokenPayload({ ...payload, sid })).toBe(false);
+  });
 });
 
 describe("practiceId in tokens", () => {

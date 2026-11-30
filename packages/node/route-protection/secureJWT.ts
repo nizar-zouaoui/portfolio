@@ -15,12 +15,50 @@ import { TokenPayloadType } from "./tokenPayloadType";
 
 export interface JWTConfig {
   secret: string;
-  expiresIn?: string;
+  /** Lifetime of an access token, in seconds (ACCESS_TOKEN_LIFETIME_SECONDS). */
+  expiresIn: number;
   issuer?: string;
   audience?: string;
 }
 
 export const MIN_SECRET_LENGTH = 32;
+
+/**
+ * Access token lifetime: ACCESS_TOKEN_LIFETIME_SECONDS, a whole number of
+ * seconds from 10 seconds to one hour; 15 minutes when unset. Anything else
+ * (not a whole number, out of range) logs one warning and uses the default.
+ * The short bound exists for end-to-end tests; the long one keeps a stolen
+ * access token, which cannot be revoked, short-lived.
+ */
+export const ACCESS_TOKEN_LIFETIME_VARIABLE = "ACCESS_TOKEN_LIFETIME_SECONDS";
+export const DEFAULT_ACCESS_TOKEN_LIFETIME_SECONDS = 15 * 60;
+export const MIN_ACCESS_TOKEN_LIFETIME_SECONDS = 10;
+export const MAX_ACCESS_TOKEN_LIFETIME_SECONDS = 60 * 60;
+
+const warnedLifetimes = new Set<string>();
+
+export const accessTokenLifetimeSeconds = (
+  env: NodeJS.ProcessEnv = process.env
+): number => {
+  const raw = env[ACCESS_TOKEN_LIFETIME_VARIABLE]?.trim();
+  if (!raw) return DEFAULT_ACCESS_TOKEN_LIFETIME_SECONDS;
+  const value = Number(raw);
+  if (
+    /^\d+$/.test(raw) &&
+    value >= MIN_ACCESS_TOKEN_LIFETIME_SECONDS &&
+    value <= MAX_ACCESS_TOKEN_LIFETIME_SECONDS
+  )
+    return value;
+  if (!warnedLifetimes.has(raw)) {
+    warnedLifetimes.add(raw);
+    console.warn(
+      `${ACCESS_TOKEN_LIFETIME_VARIABLE} must be a whole number of seconds from ` +
+        `${MIN_ACCESS_TOKEN_LIFETIME_SECONDS} to ${MAX_ACCESS_TOKEN_LIFETIME_SECONDS} ` +
+        `(got "${raw}"); using ${DEFAULT_ACCESS_TOKEN_LIFETIME_SECONDS}`
+    );
+  }
+  return DEFAULT_ACCESS_TOKEN_LIFETIME_SECONDS;
+};
 
 /**
  * Securely validates JWT configuration
@@ -42,7 +80,7 @@ export const validateJWTConfig = (): JWTConfig => {
 
   return {
     secret,
-    expiresIn: process.env.JWT_EXPIRES_IN || "24h",
+    expiresIn: accessTokenLifetimeSeconds(),
     issuer: process.env.JWT_ISSUER || "medical-app",
     audience: process.env.JWT_AUDIENCE || "medical-app-users",
   };
@@ -74,7 +112,8 @@ export const validateAuthHeader = (authHeader: string | undefined): string => {
 /** True when `payload` has the claims every API relies on. */
 export const isTokenPayload = (payload: unknown): payload is TokenPayloadType => {
   if (!payload || typeof payload !== "object") return false;
-  const { userId, email, role, practiceId } = payload as Partial<TokenPayloadType>;
+  const { userId, email, role, practiceId, sid } =
+    payload as Partial<TokenPayloadType>;
   return (
     typeof userId === "string" &&
     userId.length > 0 &&
@@ -86,7 +125,9 @@ export const isTokenPayload = (payload: unknown): payload is TokenPayloadType =>
     Array.isArray(role.accessResources) &&
     // Optional; when present it is a non-empty string.
     (practiceId === undefined ||
-      (typeof practiceId === "string" && practiceId.length > 0))
+      (typeof practiceId === "string" && practiceId.length > 0)) &&
+    // Optional (service tokens have none); when present a non-empty string.
+    (sid === undefined || (typeof sid === "string" && sid.length > 0))
   );
 };
 
@@ -123,7 +164,10 @@ export const validateTokenSecure = (
 };
 
 export interface CreateTokenOptions {
-  /** Overrides JWT_EXPIRES_IN, e.g. "60s" or a number of seconds. */
+  /**
+   * Overrides the access token lifetime (ACCESS_TOKEN_LIFETIME_SECONDS),
+   * e.g. "60s" or a number of seconds.
+   */
   expiresIn?: string | number;
 }
 
@@ -138,11 +182,27 @@ export const createSecureToken = (
 
   return sign(payload, config.secret, {
     // @types/jsonwebtoken 9.0.10 types expiresIn as a number or an ms-style
-    // literal; the runtime value is still a string such as "24h".
+    // literal; an override may be a string such as "60s".
     expiresIn: (options.expiresIn ??
       config.expiresIn) as SignOptions["expiresIn"],
     issuer: config.issuer,
     audience: config.audience,
     algorithm: "HS256",
   });
+};
+
+/**
+ * An access token for an account's session, with its expiry: the lifetime
+ * is ACCESS_TOKEN_LIFETIME_SECONDS (15 minutes by default). `expiresAt` is
+ * read back from the signed token's `exp`, so it is exactly what the APIs
+ * will enforce.
+ */
+export const createAccessToken = (
+  payload: Omit<TokenPayloadType, "iat" | "exp">
+): { token: string; expiresAt: Date } => {
+  const token = createSecureToken(payload);
+  const { exp } = JSON.parse(
+    Buffer.from(token.split(".")[1], "base64url").toString("utf8")
+  ) as { exp: number };
+  return { token, expiresAt: new Date(exp * 1000) };
 };

@@ -1,14 +1,13 @@
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
-import { createServiceToken } from "@nizar-repo/route-protection";
 import { validateTokenSecure } from "@nizar-repo/route-protection/secureJWT";
 import Auth from "models/auth";
+import Session from "models/sessions";
 import User from "models/users";
 import {
   actAs,
   app,
   BASE,
   bearer,
-  browserPassword,
   createAccount,
   createUser,
   request,
@@ -19,11 +18,7 @@ import {
 } from "test/helpers";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  burnPasswordCheck,
-  hashPassword,
-  verifyPassword,
-} from "helpers/password";
+import { burnPasswordCheck, verifyPassword } from "helpers/password";
 
 vi.mock("helpers/password", { spy: true });
 
@@ -31,7 +26,8 @@ useTestDatabase();
 
 const LOGIN = `${BASE}/auth/classic/login`;
 const SIGN_UP = `${BASE}/auth/classic/sign-up`;
-const REFRESH = `${BASE}/auth/refresh-access-token`;
+const REFRESH = `${BASE}/auth/refresh`;
+const OLD_REFRESH = `${BASE}/auth/refresh-access-token`;
 const ME = `${BASE}/users/me`;
 
 const decode = (accessToken: string) =>
@@ -45,12 +41,23 @@ const newSignUp = () => {
   return {
     email: `new-${id}@example.test`,
     username: `new-${id}`,
-    password: browserPassword(`secret-${id}`),
+    password: `Secret-${id}-9!`,
   };
 };
 
 describe("POST /auth/classic/login", () => {
-  it("answers a token, the email and the username", async () => {
+  it("creates a session and puts its id in the access token (sid)", async () => {
+    const account = await createAccount();
+
+    const response = await login(account.email, account.password);
+
+    const payload = decode(response.body.accessToken);
+    const session = await Session.findById(payload.sid).lean();
+    expect(session).toMatchObject({ userId: account.user._id.toString() });
+    expect(response.body.refreshToken.startsWith(`${payload.sid}.`)).toBe(true);
+  });
+
+  it("answers both tokens, their expiry times, the email and the username", async () => {
     const account = await createAccount();
 
     const response = await login(account.email, account.password);
@@ -58,6 +65,9 @@ describe("POST /auth/classic/login", () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       accessToken: expect.any(String),
+      accessTokenExpiresAt: expect.any(String),
+      refreshToken: expect.stringMatching(/^[0-9a-f]{24}\.[A-Za-z0-9_-]{43}$/),
+      refreshTokenExpiresAt: expect.any(String),
       email: account.email,
       username: account.user.username,
     });
@@ -89,7 +99,7 @@ describe("POST /auth/classic/login", () => {
   it("answers 401 with a generic message for a wrong password", async () => {
     const account = await createAccount();
 
-    const response = await login(account.email, browserPassword("wrong"));
+    const response = await login(account.email, "wrong-password");
 
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Invalid email or password");
@@ -98,7 +108,7 @@ describe("POST /auth/classic/login", () => {
   it("answers an unknown email exactly like a wrong password", async () => {
     const account = await createAccount();
 
-    const wrongPassword = await login(account.email, browserPassword("wrong"));
+    const wrongPassword = await login(account.email, "wrong-password");
     const unknownEmail = await login(
       `nobody-${unique()}@example.test`,
       account.password
@@ -113,7 +123,7 @@ describe("POST /auth/classic/login", () => {
 
   it("runs a throwaway password check when the email is unknown", async () => {
     vi.mocked(burnPasswordCheck).mockClear();
-    const password = browserPassword("x");
+    const password = "x-password";
 
     await login(`nobody-${unique()}@example.test`, password);
 
@@ -124,57 +134,9 @@ describe("POST /auth/classic/login", () => {
     const account = await createAccount();
     vi.mocked(burnPasswordCheck).mockClear();
 
-    await login(account.email, browserPassword("wrong"));
+    await login(account.email, "wrong-password");
 
     expect(burnPasswordCheck).not.toHaveBeenCalled();
-  });
-
-  it("logs in with a legacy digest and replaces it with a scrypt hash", async () => {
-    const account = await createAccount({ legacy: true });
-    expect(account.auth.password).toBe(account.password);
-
-    const response = await login(account.email, account.password);
-
-    expect(response.status).toBe(200);
-    const stored = (await Auth.findById(account.auth._id).lean())!.password;
-    expect(stored).toMatch(/^scrypt\$N=16384,r=8,p=5\$/);
-    expect(await verifyPassword(account.password, stored)).toEqual({
-      valid: true,
-      needsRehash: false,
-    });
-  });
-
-  it("keeps working after the legacy digest was upgraded", async () => {
-    const account = await createAccount({ legacy: true });
-    await login(account.email, account.password);
-
-    const response = await login(account.email, account.password);
-
-    expect(response.status).toBe(200);
-  });
-
-  it("does not upgrade a legacy digest when the password is wrong", async () => {
-    const account = await createAccount({ legacy: true });
-
-    const response = await login(account.email, browserPassword("wrong"));
-
-    expect(response.status).toBe(401);
-    const stored = (await Auth.findById(account.auth._id).lean())!.password;
-    expect(stored).toBe(account.password);
-  });
-
-  it("re-hashes a scrypt hash made with older parameters", async () => {
-    const account = await createAccount();
-    await Auth.updateOne(
-      { _id: account.auth._id },
-      { password: await hashPassword(account.password, { N: 1024, r: 8, p: 1 }) }
-    );
-
-    const response = await login(account.email, account.password);
-
-    expect(response.status).toBe(200);
-    const stored = (await Auth.findById(account.auth._id).lean())!.password;
-    expect(stored).toMatch(/^scrypt\$N=16384,r=8,p=5\$/);
   });
 
   it("answers 401 for an auth whose user no longer exists", async () => {
@@ -226,6 +188,9 @@ describe("POST /auth/classic/sign-up", () => {
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
       accessToken: expect.any(String),
+      accessTokenExpiresAt: expect.any(String),
+      refreshToken: expect.any(String),
+      refreshTokenExpiresAt: expect.any(String),
       email: body.email,
       username: body.username,
     });
@@ -234,14 +199,14 @@ describe("POST /auth/classic/sign-up", () => {
     expect(payload.role.accessResources).toEqual([]);
   });
 
-  it("stores a salted scrypt hash, never the password sent", async () => {
+  it("stores a salted scrypt hash of the typed password, in the current scheme", async () => {
     const body = newSignUp();
 
     await request(app).post(SIGN_UP).send(body);
 
     const auth = await Auth.findOne({ email: body.email }).lean();
     expect(auth!.password).not.toBe(body.password);
-    expect(auth!.password).toMatch(/^scrypt\$/);
+    expect(auth!.password).toMatch(/^scrypt-typed\$N=16384,r=8,p=5\$/);
     expect((await verifyPassword(body.password, auth!.password)).valid).toBe(
       true
     );
@@ -368,6 +333,8 @@ describe("POST /auth/classic/sign-up", () => {
   it.each([
     ["email is invalid", { email: "nope" }, "email"],
     ["password is missing", { password: undefined }, "password"],
+    ["password is shorter than 8 characters", { password: "Abc-12!" }, "password"],
+    ["password is too long", { password: "x".repeat(1025) }, "password"],
     ["username is missing", { username: undefined }, "username"],
     ["username is blank", { username: "   " }, "username"],
     ["username is too long", { username: "u".repeat(65) }, "username"],
@@ -392,50 +359,14 @@ describe("POST /auth/classic/sign-up", () => {
   });
 });
 
-describe("GET /auth/refresh-access-token", () => {
-  it.each(Object.values(DEFAULT_ROLES_NAMES))(
-    "answers a new token to a %s account",
-    async (roleName) => {
-      const { user, auth } = await actAs(roleName);
+describe("GET /auth/refresh-access-token (removed)", () => {
+  it("answers 404, even with a valid access token: an access token alone renews nothing", async () => {
+    const { auth } = await actAs(DEFAULT_ROLES_NAMES.GOD);
 
-      const response = await request(app).get(REFRESH).set("Authorization", auth);
+    const response = await request(app).get(OLD_REFRESH).set("Authorization", auth);
 
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual({
-        accessToken: expect.any(String),
-        email: user.email,
-        username: user.username,
-      });
-    }
-  );
-
-  it("re-reads the role from the database", async () => {
-    const { user, auth } = await actAs(DEFAULT_ROLES_NAMES.USER);
-    const doctor = await roleByName(DEFAULT_ROLES_NAMES.DOCTOR);
-    await User.updateOne({ _id: user._id }, { roleId: doctor._id.toString() });
-
-    const response = await request(app).get(REFRESH).set("Authorization", auth);
-
-    expect(decode(response.body.accessToken).role.name).toBe(
-      DEFAULT_ROLES_NAMES.DOCTOR
-    );
-  });
-
-  it("answers 401 when the account was deleted", async () => {
-    const { user, auth } = await actAs();
-    await User.deleteOne({ _id: user._id });
-
-    const response = await request(app).get(REFRESH).set("Authorization", auth);
-
-    expect(response.status).toBe(401);
-  });
-
-  it("answers 401 to a service token, which is not an account", async () => {
-    const response = await request(app)
-      .get(REFRESH)
-      .set("Authorization", bearer(createServiceToken("patients", [])));
-
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(404);
+    expect(response.body).not.toHaveProperty("accessToken");
   });
 });
 
@@ -446,8 +377,8 @@ describe("sign-up, login, refresh and me", () => {
     const signUp = await request(app).post(SIGN_UP).send(body);
     const loggedIn = await login(body.email, body.password);
     const refreshed = await request(app)
-      .get(REFRESH)
-      .set("Authorization", bearer(loggedIn.body.accessToken));
+      .post(REFRESH)
+      .send({ refreshToken: loggedIn.body.refreshToken });
     const me = await request(app)
       .get(ME)
       .set("Authorization", bearer(refreshed.body.accessToken));
@@ -469,8 +400,8 @@ describe("sign-up, login, refresh and me", () => {
 
       const loggedIn = await login(account.email, account.password);
       const refreshed = await request(app)
-        .get(REFRESH)
-        .set("Authorization", bearer(loggedIn.body.accessToken));
+        .post(REFRESH)
+        .send({ refreshToken: loggedIn.body.refreshToken });
       const me = await request(app)
         .get(ME)
         .set("Authorization", bearer(refreshed.body.accessToken));
@@ -497,8 +428,8 @@ describe("sign-up, login, refresh and me", () => {
       .send({ userId: account.user._id.toString(), roleId: doctor._id.toString() });
     const before = decode(loggedIn.body.accessToken);
     const refreshed = await request(app)
-      .get(REFRESH)
-      .set("Authorization", bearer(loggedIn.body.accessToken));
+      .post(REFRESH)
+      .send({ refreshToken: loggedIn.body.refreshToken });
 
     expect(assigned.status).toBe(200);
     expect(before.role.name).toBe(DEFAULT_ROLES_NAMES.USER);
@@ -517,10 +448,12 @@ describe("sign-up, login, refresh and me", () => {
     const fromHelper = decode(await tokenFor(account.user._id.toString()));
     const fromLogin = decode(loggedIn.body.accessToken);
 
-    expect({ ...fromHelper, iat: 0, exp: 0 }).toEqual({
+    // The helper's token has no session; everything else is the same.
+    expect({ ...fromHelper, iat: 0, exp: 0, sid: "s" }).toEqual({
       ...fromLogin,
       iat: 0,
       exp: 0,
+      sid: "s",
     });
   });
 });
