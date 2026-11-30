@@ -43,7 +43,7 @@ describe("POST /patients", () => {
     expect(sdkStub.calls).toEqual([
       expect.objectContaining({
         method: "addMedicalHistoryData",
-        body: { appointmentIds: [] },
+        body: {},
       }),
     ]);
   });

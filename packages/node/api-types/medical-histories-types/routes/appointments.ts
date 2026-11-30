@@ -1,9 +1,13 @@
-import { IAppointment, LeanAppointmentDocument } from "../models/appointments";
+import {
+  AppointmentCreateBody,
+  AppointmentUpdateBody,
+  LeanAppointmentDocument,
+} from "../models/appointments";
 
 export type AppointmentRouteTypes = {
   "/appointments/:medicalHistoryId": {
     POST: {
-      body: IAppointment;
+      body: AppointmentCreateBody;
       params: {
         medicalHistoryId: string;
       };
@@ -12,7 +16,7 @@ export type AppointmentRouteTypes = {
   };
   "/appointments/:id": {
     PATCH: {
-      body: Partial<IAppointment>;
+      body: AppointmentUpdateBody;
       response: string;
       params: {
         id: string;

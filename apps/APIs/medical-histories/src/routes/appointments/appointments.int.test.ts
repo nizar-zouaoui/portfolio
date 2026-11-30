@@ -1,7 +1,10 @@
-import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { fakeObjectId } from "@nizar-repo/route-protection/testing";
 import Appointments from "models/appointments";
-import MedicalHistories from "models/medical-histories";
 import {
   app,
   as,
@@ -10,6 +13,7 @@ import {
   createAppointment,
   createMedicalHistory,
   fieldPaths,
+  FUTURE_START,
   newAppointment,
   request,
   useTestDatabase,
@@ -26,8 +30,20 @@ const post = (medicalHistoryId: string, body: unknown) =>
     .set("Authorization", as.DOCTOR())
     .send(body as object);
 
+const patch = (id: unknown, body: unknown) =>
+  request(app)
+    .patch(`${APPOINTMENTS}/${String(id)}`)
+    .set("Authorization", as.DOCTOR())
+    .send(body as object);
+
+const MINUTE = 60 * 1000;
+
+/** The appointments stored in a medical history. */
+const storedIn = (medicalHistoryId: unknown) =>
+  Appointments.find({ medicalHistoryId: String(medicalHistoryId) }).lean();
+
 describe("POST /appointments/:medicalHistoryId", () => {
-  it("creates the appointment and links it to the medical history", async () => {
+  it("creates the appointment in the medical history of the path", async () => {
     const history = await createMedicalHistory();
     const act = await createAct();
 
@@ -37,14 +53,91 @@ describe("POST /appointments/:medicalHistoryId", () => {
     );
 
     expect(response.status).toBe(201);
-    const stored = await MedicalHistories.findById(history._id).lean();
-    expect(stored!.appointmentIds).toHaveLength(1);
-    const appointment = await Appointments.findById(stored!.appointmentIds[0]).lean();
-    expect(appointment).toMatchObject({
+    const stored = await storedIn(history._id);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({
+      medicalHistoryId: history._id.toString(),
+      startsAt: new Date(FUTURE_START),
       confirmedPrice: 120,
       paymentStatus: PAYMENT_STATUS.PENDING,
+      source: APPOINTMENT_SOURCE.PRACTICE,
       acts: [expect.objectContaining({ id: act._id.toString(), teeth: "11" })],
     });
+    expect(stored[0]).not.toHaveProperty("date");
+  });
+
+  it("ends 30 minutes after the start when no end is sent", async () => {
+    const history = await createMedicalHistory();
+    const act = await createAct();
+
+    await post(history._id.toString(), newAppointment([act._id.toString()]));
+
+    const [stored] = await storedIn(history._id);
+    expect(stored.endsAt).toEqual(new Date(Date.parse(FUTURE_START) + 30 * MINUTE));
+  });
+
+  it("keeps the end that is sent", async () => {
+    const history = await createMedicalHistory();
+    const act = await createAct();
+    const endsAt = new Date(Date.parse(FUTURE_START) + 90 * MINUTE).toISOString();
+
+    await post(
+      history._id.toString(),
+      newAppointment([act._id.toString()], { endsAt })
+    );
+
+    const [stored] = await storedIn(history._id);
+    expect(stored.endsAt).toEqual(new Date(endsAt));
+  });
+
+  it("is BOOKED by default when it starts in the future", async () => {
+    const history = await createMedicalHistory();
+    const act = await createAct();
+
+    await post(history._id.toString(), newAppointment([act._id.toString()]));
+
+    const [stored] = await storedIn(history._id);
+    expect(stored.status).toBe(APPOINTMENT_STATUS.BOOKED);
+  });
+
+  it("is COMPLETED by default when it started in the past", async () => {
+    const history = await createMedicalHistory();
+    const act = await createAct();
+
+    await post(
+      history._id.toString(),
+      newAppointment([act._id.toString()], { startsAt: "2001-02-03T10:00:00.000Z" })
+    );
+
+    const [stored] = await storedIn(history._id);
+    expect(stored.status).toBe(APPOINTMENT_STATUS.COMPLETED);
+  });
+
+  it("keeps the status that is sent", async () => {
+    const history = await createMedicalHistory();
+    const act = await createAct();
+
+    await post(
+      history._id.toString(),
+      newAppointment([act._id.toString()], { status: APPOINTMENT_STATUS.CANCELLED })
+    );
+
+    const [stored] = await storedIn(history._id);
+    expect(stored.status).toBe(APPOINTMENT_STATUS.CANCELLED);
+  });
+
+  it("is always made by the practice: source is not writable", async () => {
+    const history = await createMedicalHistory();
+    const act = await createAct();
+
+    const response = await post(
+      history._id.toString(),
+      newAppointment([act._id.toString()], { source: APPOINTMENT_SOURCE.ONLINE })
+    );
+
+    expect(response.status).toBe(201);
+    const [stored] = await storedIn(history._id);
+    expect(stored.source).toBe(APPOINTMENT_SOURCE.PRACTICE);
   });
 
   it("accepts a price sent as a numeric string", async () => {
@@ -107,23 +200,33 @@ describe("POST /appointments/:medicalHistoryId", () => {
     const history = await createMedicalHistory();
     const act = await createAct();
 
+    const other = fakeObjectId();
     await post(
       history._id.toString(),
       newAppointment([], {
         acts: [{ id: act._id.toString(), name: "spoofed", price: 0 }],
-        medicalHistoryId: fakeObjectId(),
+        medicalHistoryId: other,
       })
     );
 
-    const stored = await MedicalHistories.findById(history._id).lean();
-    const appointment = await Appointments.findById(stored!.appointmentIds[0]).lean();
-    expect(appointment!.acts[0]).not.toHaveProperty("name");
-    expect(appointment).not.toHaveProperty("medicalHistoryId");
+    const [appointment] = await storedIn(history._id);
+    expect(appointment.acts[0]).not.toHaveProperty("name");
+    expect(await Appointments.exists({ medicalHistoryId: other })).toBeNull();
   });
 
   it.each([
-    ["date is missing", { date: undefined }, "date"],
-    ["date is not a date", { date: "tomorrow" }, "date"],
+    ["startsAt is missing", { startsAt: undefined }, "startsAt"],
+    ["startsAt is not a date", { startsAt: "tomorrow" }, "startsAt"],
+    ["endsAt is not a date", { endsAt: "later" }, "endsAt"],
+    ["endsAt is the start", { endsAt: FUTURE_START }, "endsAt"],
+    [
+      "endsAt is before the start",
+      { endsAt: new Date(Date.parse(FUTURE_START) - MINUTE).toISOString() },
+      "endsAt",
+    ],
+    ["status is unknown", { status: "MAYBE" }, "status"],
+    ["status is not a string", { status: 1 }, "status"],
+    ["the old date is sent", { date: FUTURE_START }, "date"],
     ["paymentStatus is missing", { paymentStatus: undefined }, "paymentStatus"],
     ["paymentStatus is unknown", { paymentStatus: "LATER" }, "paymentStatus"],
     ["acts is missing", { acts: undefined }, "acts"],
@@ -148,18 +251,22 @@ describe("POST /appointments/:medicalHistoryId", () => {
     expect(fieldPaths(response.body)).toContain(field);
   });
 
-  it("says Invalid Date, not Invalid Birth Date, for a bad date", async () => {
+  it("says why an end before the start is refused", async () => {
     const history = await createMedicalHistory();
 
     const response = await post(
       history._id.toString(),
-      newAppointment([fakeObjectId()], { date: "nope" })
+      newAppointment([fakeObjectId()], { endsAt: "2001-01-01T00:00:00.000Z" })
     );
 
-    const dateError = response.body.fields.find(
-      (field: { path: string }) => field.path === "date"
+    const endsAtError = response.body.fields.find(
+      (field: { path: string }) => field.path === "endsAt"
     );
-    expect(dateError.msg).toBe("Invalid Date");
+    expect(endsAtError).toMatchObject({
+      type: "field",
+      location: "body",
+      msg: "End must be after the start",
+    });
   });
 
   it("answers 422 naming medicalHistoryId when it is not an id", async () => {
@@ -180,7 +287,15 @@ describe("GET /appointments/:id", () => {
       .set("Authorization", as.DOCTOR());
 
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ _id: appointment._id.toString() });
+    expect(response.body).toMatchObject({
+      _id: appointment._id.toString(),
+      medicalHistoryId: history._id.toString(),
+      startsAt: FUTURE_START,
+      endsAt: new Date(Date.parse(FUTURE_START) + 30 * MINUTE).toISOString(),
+      status: APPOINTMENT_STATUS.BOOKED,
+      source: APPOINTMENT_SOURCE.PRACTICE,
+    });
+    expect(response.body).not.toHaveProperty("date");
   });
 
   it("answers 404 for an id that matches nothing", async () => {
@@ -234,11 +349,125 @@ describe("PATCH /appointments/:id", () => {
     expect(stored!.acts.map((act) => act.id)).toEqual([other._id.toString()]);
   });
 
+  it("keeps the duration when only the start changes", async () => {
+    const history = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString(), {
+      endsAt: new Date(Date.parse(FUTURE_START) + 45 * MINUTE),
+    });
+    const startsAt = "2999-12-02T14:00:00.000Z";
+
+    const response = await patch(appointment._id, { startsAt });
+
+    expect(response.status).toBe(200);
+    expect(await Appointments.findById(appointment._id).lean()).toMatchObject({
+      startsAt: new Date(startsAt),
+      endsAt: new Date(Date.parse(startsAt) + 45 * MINUTE),
+    });
+  });
+
+  it("takes the end that is sent with a new start", async () => {
+    const history = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString());
+    const startsAt = "2999-12-02T14:00:00.000Z";
+    const endsAt = "2999-12-02T16:00:00.000Z";
+
+    await patch(appointment._id, { startsAt, endsAt });
+
+    expect(await Appointments.findById(appointment._id).lean()).toMatchObject({
+      startsAt: new Date(startsAt),
+      endsAt: new Date(endsAt),
+    });
+  });
+
+  it("moves only the end when only the end is sent", async () => {
+    const history = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString());
+    const endsAt = new Date(Date.parse(FUTURE_START) + 60 * MINUTE).toISOString();
+
+    const response = await patch(appointment._id, { endsAt });
+
+    expect(response.status).toBe(200);
+    expect(await Appointments.findById(appointment._id).lean()).toMatchObject({
+      startsAt: new Date(FUTURE_START),
+      endsAt: new Date(endsAt),
+    });
+  });
+
+  it("answers 422 naming endsAt when the end alone is not after the stored start", async () => {
+    const history = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString());
+
+    const response = await patch(appointment._id, { endsAt: FUTURE_START });
+
+    expect(response.status).toBe(422);
+    expect(response.body.fields).toEqual([
+      expect.objectContaining({
+        path: "endsAt",
+        location: "body",
+        msg: "End must be after the start",
+      }),
+    ]);
+    expect((await Appointments.findById(appointment._id).lean())!.endsAt).toEqual(
+      appointment.endsAt
+    );
+  });
+
+  it("answers 422 naming endsAt when the new start and end are in the wrong order", async () => {
+    const history = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString());
+
+    const response = await patch(appointment._id, {
+      startsAt: "2999-12-02T14:00:00.000Z",
+      endsAt: "2999-12-02T13:00:00.000Z",
+    });
+
+    expect(response.status).toBe(422);
+    expect(fieldPaths(response.body)).toEqual(["endsAt"]);
+  });
+
+  it("changes the status", async () => {
+    const history = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString());
+
+    const response = await patch(appointment._id, {
+      status: APPOINTMENT_STATUS.NO_SHOW,
+    });
+
+    expect(response.status).toBe(200);
+    expect((await Appointments.findById(appointment._id).lean())!.status).toBe(
+      APPOINTMENT_STATUS.NO_SHOW
+    );
+  });
+
+  it("never changes the source or the medical history", async () => {
+    const history = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString());
+
+    const response = await patch(appointment._id, {
+      source: APPOINTMENT_SOURCE.ONLINE,
+      medicalHistoryId: fakeObjectId(),
+      notes: "Moved notes",
+    });
+
+    expect(response.status).toBe(200);
+    expect(await Appointments.findById(appointment._id).lean()).toMatchObject({
+      source: APPOINTMENT_SOURCE.PRACTICE,
+      medicalHistoryId: history._id.toString(),
+      notes: "Moved notes",
+    });
+  });
+
   it("answers 404 for an id that matches nothing", async () => {
     const response = await request(app)
       .patch(`${APPOINTMENTS}/${fakeObjectId()}`)
       .set("Authorization", as.DOCTOR())
       .send({ notes: "ghost" });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("answers 404 for a new start on an id that matches nothing", async () => {
+    const response = await patch(fakeObjectId(), { startsAt: FUTURE_START });
 
     expect(response.status).toBe(404);
   });
@@ -250,10 +479,10 @@ describe("PATCH /appointments/:id", () => {
     await request(app)
       .patch(`${APPOINTMENTS}/${appointment._id}`)
       .set("Authorization", as.DOCTOR())
-      .send({ $unset: { date: 1 } });
+      .send({ $unset: { startsAt: 1 } });
 
-    expect((await Appointments.findById(appointment._id).lean())!.date).toEqual(
-      appointment.date
+    expect((await Appointments.findById(appointment._id).lean())!.startsAt).toEqual(
+      appointment.startsAt
     );
   });
 
@@ -261,7 +490,10 @@ describe("PATCH /appointments/:id", () => {
     ["an act id is an array", { acts: [{ id: [fakeObjectId()] }] }, "acts[0].id"],
     ["an act does not exist", { acts: [{ id: fakeObjectId() }] }, "acts[0].id"],
     ["paymentStatus is unknown", { paymentStatus: "SOON" }, "paymentStatus"],
-    ["date is not a date", { date: "x" }, "date"],
+    ["startsAt is not a date", { startsAt: "x" }, "startsAt"],
+    ["endsAt is not a date", { endsAt: "x" }, "endsAt"],
+    ["status is unknown", { status: "GONE" }, "status"],
+    ["the old date is sent", { date: FUTURE_START }, "date"],
     ["confirmedPrice is not a number", { confirmedPrice: "free" }, "confirmedPrice"],
   ])("answers 422 naming the field when %s", async (_case, body, field) => {
     const history = await createMedicalHistory();
@@ -278,7 +510,7 @@ describe("PATCH /appointments/:id", () => {
 });
 
 describe("DELETE /appointments/:id", () => {
-  it("deletes the appointment and unlinks it from its medical history", async () => {
+  it("deletes the appointment, which leaves its medical history's list", async () => {
     const history = await createMedicalHistory();
     const { appointment } = await createAppointment(history._id.toString());
 
@@ -288,9 +520,10 @@ describe("DELETE /appointments/:id", () => {
 
     expect(response.status).toBe(200);
     expect(await Appointments.exists({ _id: appointment._id })).toBeNull();
-    expect((await MedicalHistories.findById(history._id).lean())!.appointmentIds).toEqual(
-      []
-    );
+    const list = await request(app)
+      .get(`${BASE}/medical-histories/${history._id}`)
+      .set("Authorization", as.DOCTOR());
+    expect(list.body.totalCount).toBe(0);
   });
 
   it("answers 404 for an id that matches nothing", async () => {

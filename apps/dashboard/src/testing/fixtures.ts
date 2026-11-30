@@ -37,9 +37,29 @@ export const makeAct = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/**
+ * A local date and time as the API answers it (ISO, UTC): what a user in the
+ * test's time zone sees as `year-month-day hour:minute`. Months count from 1.
+ */
+export const localIso = (
+  year: number,
+  month: number,
+  day: number,
+  hour = 0,
+  minute = 0
+) => new Date(year, month - 1, day, hour, minute).toISOString();
+
+/** `iso` plus `minutes`, as an ISO string. */
+export const plusMinutes = (iso: string, minutes: number) =>
+  new Date(new Date(iso).getTime() + minutes * 60 * 1000).toISOString();
+
 export const makeAppointment = (over: Record<string, unknown> = {}) => ({
   _id: "ap000000000000000000001",
-  date: "2030-03-05T00:00:00.000Z",
+  medicalHistoryId: "mh000000000000000000001",
+  startsAt: localIso(2030, 3, 5, 10, 30),
+  endsAt: localIso(2030, 3, 5, 11, 0),
+  status: "BOOKED",
+  source: "PRACTICE",
   notes: "First visit, cleaning",
   acts: [{ _id: "x1", id: "a0000000000000000000001", name: "Scaling", teeth: "11" }],
   confirmedPrice: 80,

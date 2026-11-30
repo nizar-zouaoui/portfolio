@@ -1,21 +1,13 @@
-import app from "app";
-import mongoose, { connect, ConnectOptions } from "mongoose";
+import mongoose from "mongoose";
+import { start } from "start";
 
 import logger from "helpers/logger";
 
-const databaseConfig: ConnectOptions = {
-  user: process.env.DATABASE_USER,
-  pass: process.env.DATABASE_PASSWORD,
-};
-
-const PORT = process.env.PORT || 4000;
 mongoose.Promise = Promise;
-connect(`${process.env.DATABASE_URI}`, databaseConfig)
-  .then(() => {
-    app.listen(PORT, (error) => {
-      // Express 5 passes listen errors (e.g. EADDRINUSE) here instead of throwing.
-      if (error) throw error;
-      logger.info(`🚀 Server listening at http://localhost:${PORT}`);
-    });
-  })
-  .catch(console.error);
+
+// A failed connection or start-up migration stops here: the API never listens.
+start().catch(async (error) => {
+  logger.error(error);
+  await mongoose.disconnect().catch(() => undefined);
+  process.exitCode = 1;
+});

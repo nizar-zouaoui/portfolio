@@ -8,7 +8,8 @@ Medical histories domain type contracts for acts, appointments, and medical hist
 
 - Exports typed contracts for acts catalog operations including create/read/update/delete payloads.
 - Exports appointment and medical-history route/model contracts that represent clinical workflow state.
-- Exports enums and domain model typings used by services and dashboard features (for example payment-state values).
+- Exports enums and domain model typings used by services and dashboard features: `PAYMENT_STATUS`, `APPOINTMENT_STATUS` (`BOOKED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`), `APPOINTMENT_SOURCE` (`ONLINE`, `PRACTICE`) and `DEFAULT_APPOINTMENT_MINUTES` (30).
+- An appointment (`IAppointment`) has `medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice` and `paymentStatus`; `AppointmentCreateBody` and `AppointmentUpdateBody` are what the create and update routes accept (no `medicalHistoryId`, no `source`; `endsAt` and `status` optional). A medical history (`IMedicalHistory`) has no field of its own.
 
 ## Tech Stack
 

@@ -1,6 +1,8 @@
 import { createServiceToken } from "@nizar-repo/route-protection";
 import { bearer, fakeObjectId } from "@nizar-repo/route-protection/testing";
+import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
+import { Types } from "mongoose";
 import {
   app,
   as,
@@ -22,7 +24,7 @@ describe("POST /medical-histories", () => {
     const response = await request(app)
       .post(HISTORIES)
       .set("Authorization", as.DOCTOR())
-      .send({ appointmentIds: [] });
+      .send({});
 
     expect(response.status).toBe(201);
     expect(response.text).toMatch(/^[0-9a-f]{24}$/);
@@ -37,23 +39,22 @@ describe("POST /medical-histories", () => {
     const response = await request(app)
       .post(HISTORIES)
       .set("Authorization", bearer(token))
-      .send({ appointmentIds: [] });
+      .send({});
 
     expect(response.status).toBe(201);
   });
 
-  it.each([
-    ["appointmentIds is missing", {}, "appointmentIds"],
-    ["appointmentIds is not an array", { appointmentIds: "x" }, "appointmentIds"],
-    ["an appointment id is not an id", { appointmentIds: ["x"] }, "appointmentIds[0]"],
-  ])("answers 422 naming the field when %s", async (_case, body, field) => {
+  it("stores no appointment list, even when an older caller sends one", async () => {
     const response = await request(app)
       .post(HISTORIES)
       .set("Authorization", as.DOCTOR())
-      .send(body);
+      .send({ appointmentIds: [fakeObjectId()] });
 
-    expect(response.status).toBe(422);
-    expect(fieldPaths(response.body)).toContain(field);
+    expect(response.status).toBe(201);
+    const stored = await MedicalHistories.collection.findOne({
+      _id: new Types.ObjectId(response.text),
+    });
+    expect(stored).not.toHaveProperty("appointmentIds");
   });
 });
 
@@ -100,24 +101,92 @@ describe("GET /medical-histories/:id", () => {
     });
   });
 
-  it("paginates and sorts the appointments by date", async () => {
+  it("answers each appointment with its times, status and source, and no date", async () => {
     const history = await createMedicalHistory();
-    for (const day of ["01", "02", "03"]) {
+    await createAppointment(history._id.toString(), {
+      startsAt: "2026-03-01T10:00:00.000Z",
+      endsAt: "2026-03-01T10:45:00.000Z",
+      status: "NO_SHOW",
+    });
+
+    const response = await request(app)
+      .get(`${HISTORIES}/${history._id}`)
+      .set("Authorization", as.DOCTOR());
+
+    expect(response.body.items[0]).toMatchObject({
+      medicalHistoryId: history._id.toString(),
+      startsAt: "2026-03-01T10:00:00.000Z",
+      endsAt: "2026-03-01T10:45:00.000Z",
+      status: "NO_SHOW",
+      source: "PRACTICE",
+    });
+    expect(response.body.items[0]).not.toHaveProperty("date");
+    expect(response.body.items[0]).not.toHaveProperty("actObjectIds");
+    expect(response.body.items[0]).not.toHaveProperty("populatedActs");
+  });
+
+  it("lists only the appointments whose medicalHistoryId is this history", async () => {
+    const history = await createMedicalHistory();
+    const other = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString());
+    await createAppointment(other._id.toString());
+    await createAppointment(other._id.toString());
+
+    const response = await request(app)
+      .get(`${HISTORIES}/${history._id}`)
+      .set("Authorization", as.DOCTOR());
+
+    expect(response.body.totalCount).toBe(1);
+    expect(response.body.items.map((item: { _id: string }) => item._id)).toEqual([
+      appointment._id.toString(),
+    ]);
+  });
+
+  it("sorts by start, newest first, by default", async () => {
+    const history = await createMedicalHistory();
+    for (const day of ["02", "03", "01"]) {
       await createAppointment(history._id.toString(), {
-        date: `2026-03-${day}T10:00:00.000Z`,
+        startsAt: `2026-03-${day}T10:00:00.000Z`,
       });
     }
 
     const response = await request(app)
       .get(`${HISTORIES}/${history._id}`)
-      .query({ limit: 2, page: 1, "sort-field": "date", "sort-direction": "asc" })
+      .set("Authorization", as.DOCTOR());
+
+    expect(response.body.items.map((item: { startsAt: string }) => item.startsAt)).toEqual([
+      "2026-03-03T10:00:00.000Z",
+      "2026-03-02T10:00:00.000Z",
+      "2026-03-01T10:00:00.000Z",
+    ]);
+  });
+
+  it("paginates and sorts the appointments by start", async () => {
+    const history = await createMedicalHistory();
+    for (const day of ["01", "02", "03"]) {
+      await createAppointment(history._id.toString(), {
+        startsAt: `2026-03-${day}T10:00:00.000Z`,
+      });
+    }
+
+    const response = await request(app)
+      .get(`${HISTORIES}/${history._id}`)
+      .query({ limit: 2, page: 1, "sort-field": "startsAt", "sort-direction": "asc" })
       .set("Authorization", as.DOCTOR());
 
     expect(response.body).toMatchObject({ totalCount: 3, totalPages: 2, hasNextPage: true });
-    expect(response.body.items.map((item: { date: string }) => item.date)).toEqual([
+    expect(response.body.items.map((item: { startsAt: string }) => item.startsAt)).toEqual([
       "2026-03-01T10:00:00.000Z",
       "2026-03-02T10:00:00.000Z",
     ]);
+  });
+
+  it("uses the index on medicalHistoryId and startsAt", async () => {
+    const indexes = await Appointments.collection.indexes();
+    expect(indexes.map((index) => index.key)).toContainEqual({
+      medicalHistoryId: 1,
+      startsAt: -1,
+    });
   });
 
   it("answers 404 for a medical history that does not exist", async () => {
@@ -132,6 +201,7 @@ describe("GET /medical-histories/:id", () => {
     ["limit is 0", { limit: 0 }, "limit"],
     ["page is 0", { page: 0 }, "page"],
     ["sort-field is not an appointment field", { "sort-field": "acts" }, "sort-field"],
+    ["sort-field is the old date", { "sort-field": "date" }, "sort-field"],
   ])("answers 422 naming the parameter when %s", async (_case, query, field) => {
     const history = await createMedicalHistory();
 
@@ -164,6 +234,19 @@ describe("DELETE /medical-histories/:id", () => {
 
     expect(response.status).toBe(200);
     expect(await MedicalHistories.exists({ _id: history._id })).toBeNull();
+  });
+
+  it("keeps the appointments of the deleted history, as before", async () => {
+    const history = await createMedicalHistory();
+    const { appointment } = await createAppointment(history._id.toString());
+
+    await request(app)
+      .delete(`${HISTORIES}/${history._id}`)
+      .set("Authorization", as.DOCTOR());
+
+    expect(await Appointments.findById(appointment._id).lean()).toMatchObject({
+      medicalHistoryId: history._id.toString(),
+    });
   });
 
   it("answers 404 for an id that matches nothing", async () => {

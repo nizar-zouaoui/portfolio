@@ -2,13 +2,23 @@ import {
   AppointmentModel,
   LeanAppointmentDocument,
 } from "@nizar-repo/medical-histories-types";
-import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { model, Schema } from "mongoose";
 export const appointmentsSchema = new Schema<
   LeanAppointmentDocument,
   AppointmentModel
 >(
   {
+    // Not required: online bookings (a later step) may not have one yet.
+    // POST /appointments/:medicalHistoryId always sets it from the path.
+    medicalHistoryId: {
+      type: String,
+      required: false,
+    },
     acts: [
       {
         id: {
@@ -25,8 +35,22 @@ export const appointmentsSchema = new Schema<
       type: Number,
       required: true,
     },
-    date: {
+    startsAt: {
       type: Date,
+      required: true,
+    },
+    endsAt: {
+      type: Date,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: Object.values(APPOINTMENT_STATUS),
+      required: true,
+    },
+    source: {
+      type: String,
+      enum: Object.values(APPOINTMENT_SOURCE),
       required: true,
     },
     notes: {
@@ -41,6 +65,9 @@ export const appointmentsSchema = new Schema<
   },
   { timestamps: true }
 );
+
+// A medical history's appointments, newest first (GET /medical-histories/:id).
+appointmentsSchema.index({ medicalHistoryId: 1, startsAt: -1 });
 
 const Appointments = model<LeanAppointmentDocument, AppointmentModel>(
   "Appointments",

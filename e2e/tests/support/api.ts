@@ -33,7 +33,11 @@ export type Patient = {
 export type Act = { _id: string; name: string; description: string; price: number };
 export type Appointment = {
   _id: string;
-  date: string;
+  medicalHistoryId: string;
+  startsAt: string;
+  endsAt: string;
+  status: "BOOKED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+  source: "ONLINE" | "PRACTICE";
   notes?: string;
   paymentStatus: "PENDING" | "PAID" | "FREE";
   confirmedPrice: number;
@@ -161,9 +165,11 @@ export class Api {
 
   // -------------------------------------------------------- appointments ---
 
+  /** `endsAt` defaults to 30 minutes after `startsAt`, `status` to the API's choice. */
   async createAppointment(
     medicalHistoryId: string,
-    appointment: Omit<Appointment, "_id">
+    appointment: Omit<Appointment, "_id" | "medicalHistoryId" | "source" | "endsAt" | "status"> &
+      Partial<Pick<Appointment, "endsAt" | "status">>
   ): Promise<Appointment> {
     await this.ok(this.post(`/medical-histories/appointments/${medicalHistoryId}`, appointment));
     const { items } = await this.appointments(medicalHistoryId);

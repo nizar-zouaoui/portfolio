@@ -7,7 +7,7 @@ Typed SDK for medical-histories API operations covering acts, medical histories,
 ## Capabilities & Exports
 
 - Exports typed client methods for acts catalog operations (list/detail/create/update/delete).
-- Exports typed client methods for medical-history retrieval/creation/deletion and appointment lifecycle updates.
+- Exports typed client methods for medical-history retrieval/creation/deletion and appointment lifecycle updates. `addMedicalHistoryData` takes an empty body; `addAppointmentData` and `updateAppointmentData` take `startsAt`, `endsAt`, `status` and the other appointment fields (see `@nizar-repo/medical-histories-types`), never `medicalHistoryId` or `source`.
 - Encapsulates medical-history domain endpoint patterns behind a stable API consumed by dashboards and services.
 
 ## Tech Stack

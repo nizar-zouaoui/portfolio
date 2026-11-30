@@ -1,21 +1,36 @@
 import { pick } from "@nizar-repo/custom-router/pick";
 import {
+  AppointmentCreateBody,
   AppointmentRouteTypes,
+  AppointmentUpdateBody,
   IAppointment,
 } from "@nizar-repo/medical-histories-types";
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+  DEFAULT_APPOINTMENT_MINUTES,
+} from "@nizar-repo/medical-histories-types/enums";
 import createHttpError from "http-errors";
 import Acts from "models/acts";
 import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
+import { ENDS_AT_AFTER_STARTS_AT } from "validators/appointments";
 
-/** The fields a request may write on an appointment. */
+/**
+ * The fields a request may write on an appointment. `medicalHistoryId` comes
+ * from the path and `source` is always PRACTICE on these routes.
+ */
 export const WRITABLE_APPOINTMENT_FIELDS = [
-  "date",
+  "startsAt",
+  "endsAt",
+  "status",
   "notes",
   "acts",
   "confirmedPrice",
   "paymentStatus",
 ] as const;
+
+const MINUTE = 60 * 1000;
 
 /** Each act as stored: its id and, when given, the teeth. */
 const cleanActs = (acts: IAppointment["acts"]) =>
@@ -45,9 +60,30 @@ const assertActsExist = async (acts: IAppointment["acts"]) => {
   if (fields.length) throw createHttpError(422, { fields });
 };
 
-const toWritable = (data: Partial<IAppointment>) => {
-  const writable = pick(data, WRITABLE_APPOINTMENT_FIELDS);
+/** 422 naming `endsAt`, in the validators' format. */
+const endsAtNotAfterStart = (endsAt: unknown) =>
+  createHttpError(422, {
+    fields: [
+      {
+        type: "field" as const,
+        location: "body" as const,
+        path: "endsAt",
+        value: endsAt,
+        msg: ENDS_AT_AFTER_STARTS_AT,
+      },
+    ],
+  });
+
+type Writable = Partial<Pick<IAppointment, (typeof WRITABLE_APPOINTMENT_FIELDS)[number]>>;
+
+const toWritable = (data: AppointmentUpdateBody): Writable => {
+  const writable: Writable = pick(
+    data as Partial<IAppointment>,
+    WRITABLE_APPOINTMENT_FIELDS
+  );
   if (writable.acts) writable.acts = cleanActs(writable.acts);
+  if (writable.startsAt) writable.startsAt = new Date(writable.startsAt);
+  if (writable.endsAt) writable.endsAt = new Date(writable.endsAt);
   return writable;
 };
 
@@ -63,30 +99,68 @@ export const getAppointmentDataById = async (
   return appointmentData;
 };
 
+/**
+ * Creates a PRACTICE appointment in the medical history. `endsAt` defaults to
+ * `startsAt` + 30 minutes; `status` to BOOKED for a start in the future,
+ * COMPLETED otherwise.
+ */
 export const addAppointmentData = async (
   medicalHistoryId: string,
-  data: IAppointment
+  data: AppointmentCreateBody
 ) => {
   if (!(await MedicalHistories.exists({ _id: medicalHistoryId })))
     throw createHttpError(404, "MedicalHistory not found");
   await assertActsExist(data.acts);
 
-  const appointmentData = await Appointments.create(toWritable(data));
+  const writable = toWritable(data);
+  const startsAt = writable.startsAt!;
+  const endsAt =
+    writable.endsAt ??
+    new Date(startsAt.getTime() + DEFAULT_APPOINTMENT_MINUTES * MINUTE);
+  const status =
+    writable.status ??
+    (startsAt.getTime() > Date.now()
+      ? APPOINTMENT_STATUS.BOOKED
+      : APPOINTMENT_STATUS.COMPLETED);
 
-  await MedicalHistories.updateOne(
-    { _id: medicalHistoryId },
-    { $push: { appointmentIds: appointmentData._id.toString() } }
-  );
+  await Appointments.create({
+    ...writable,
+    startsAt,
+    endsAt,
+    status,
+    medicalHistoryId,
+    source: APPOINTMENT_SOURCE.PRACTICE,
+  });
 
   return "OK";
 };
 
+/**
+ * Changes the fields sent. A new `startsAt` without `endsAt` keeps the
+ * appointment's duration; an `endsAt` alone must be after the stored start.
+ */
 export const updateAppointmentData = async (
   id: string,
-  data: Partial<IAppointment>
+  data: AppointmentUpdateBody
 ) => {
   const update = toWritable(data);
   if (update.acts) await assertActsExist(update.acts);
+
+  if (update.startsAt || update.endsAt) {
+    const stored = await Appointments.findById(id, {
+      startsAt: 1,
+      endsAt: 1,
+    }).lean();
+    if (!stored) throw createHttpError(404, "Appointment not found");
+    if (update.startsAt && !update.endsAt) {
+      const duration =
+        new Date(stored.endsAt).getTime() - new Date(stored.startsAt).getTime();
+      update.endsAt = new Date(update.startsAt.getTime() + duration);
+    }
+    const startsAt = update.startsAt ?? new Date(stored.startsAt);
+    if (update.endsAt!.getTime() <= startsAt.getTime())
+      throw endsAtNotAfterStart(data.endsAt);
+  }
 
   const appointmentData = await Appointments.findOneAndUpdate(
     { _id: id },
@@ -105,8 +179,4 @@ export const deleteAppointmentData = async (id: string) => {
   if (!appointmentData) {
     throw createHttpError(404, "Appointment not found");
   }
-  await MedicalHistories.updateOne(
-    { appointmentIds: id },
-    { $pull: { appointmentIds: id } }
-  );
 };

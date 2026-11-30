@@ -1,15 +1,35 @@
 import { Link } from "react-router";
 
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
-import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import {
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { Button, ControlledDataTable } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { format } from "date-fns";
+import { appointmentStatusLabel } from "pages/Patients/Forms/AppointmentForm/labels";
 
 import SEOHelmet from "components/SEO";
 
 import useAppointmentsList from "./useAppointmentsList";
+
+/** Badge colours of each appointment status. */
+const STATUS_STYLES: Record<APPOINTMENT_STATUS, string> = {
+  [APPOINTMENT_STATUS.BOOKED]:
+    "bg-info-100 dark:bg-info-900 text-info-800 dark:text-info-200",
+  [APPOINTMENT_STATUS.COMPLETED]:
+    "bg-success-100 dark:bg-success-900 text-success-800 dark:text-success-200",
+  [APPOINTMENT_STATUS.CANCELLED]:
+    "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200",
+  [APPOINTMENT_STATUS.NO_SHOW]:
+    "bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200",
+};
+
+/** "March 05, 2030 at 10:30": how a row's appointment is named. */
+const appointmentLabel = (startsAt: Date | string) =>
+  format(new Date(startsAt), "MMMM dd, yyyy 'at' HH:mm");
 
 const AppointmentsList = () => {
   const {
@@ -79,10 +99,12 @@ const AppointmentsList = () => {
                   </div>
                   <div>
                     <div className="font-semibold text-gray-900 dark:text-white">
-                      {format(new Date(row.date), "MMMM dd, yyyy")}
+                      {format(new Date(row.startsAt), "MMMM dd, yyyy")}
                     </div>
                     <div className="text-sm text-gray-500 dark:text-gray-400">
-                      {format(new Date(row.date), "EEEE")}
+                      {format(new Date(row.startsAt), "EEEE")},{" "}
+                      {format(new Date(row.startsAt), "HH:mm")} to{" "}
+                      {format(new Date(row.endsAt), "HH:mm")}
                     </div>
                   </div>
                 </div>
@@ -107,6 +129,18 @@ const AppointmentsList = () => {
                     </div>
                   ))}
                 </div>
+              ),
+            },
+            {
+              title: "Status",
+              cell: (row) => (
+                <span
+                  className={`inline-flex items-center px-3 py-2 rounded-lg font-medium ${
+                    STATUS_STYLES[row.status] ?? STATUS_STYLES.CANCELLED
+                  }`}
+                >
+                  {appointmentStatusLabel(row.status)}
+                </span>
               ),
             },
             {
@@ -180,7 +214,7 @@ const AppointmentsList = () => {
                     onClick={() =>
                       deleteAppointment(
                         row._id.toString(),
-                        format(new Date(row.date), "MMMM dd, yyyy")
+                        appointmentLabel(row.startsAt)
                       )
                     }
                     className="flex items-center gap-1"

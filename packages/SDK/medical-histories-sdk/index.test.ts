@@ -18,7 +18,9 @@ const lastRequest = () =>
 const bodyOf = () => JSON.parse(lastRequest().data as string);
 
 const appointment = {
-  date: new Date("2026-01-02T10:00:00.000Z"),
+  startsAt: new Date("2026-01-02T10:00:00.000Z"),
+  endsAt: new Date("2026-01-02T10:45:00.000Z"),
+  status: "BOOKED" as never,
   notes: "n",
   acts: [{ id: "a1", teeth: "11" }],
   confirmedPrice: 80,
@@ -92,10 +94,10 @@ describe("MedicalHistoriesSDK medical histories", () => {
   });
 
   it("addMedicalHistoryData posts to /medical-histories", async () => {
-    await sdk.addMedicalHistoryData({ body: { appointmentIds: [] } });
+    await sdk.addMedicalHistoryData({ body: {} });
     expect(lastRequest().method).toBe("post");
     expect(lastRequest().url).toBe(`${BASE}/medical-histories`);
-    expect(bodyOf()).toEqual({ appointmentIds: [] });
+    expect(bodyOf()).toEqual({});
   });
 
   it("deleteMedicalHistoryData deletes /medical-histories/:id", async () => {
@@ -114,6 +116,11 @@ describe("MedicalHistoriesSDK appointments", () => {
     expect(lastRequest().method).toBe("post");
     expect(lastRequest().url).toBe(`${BASE}/appointments/mh1`);
     expect(bodyOf().acts).toEqual([{ id: "a1", teeth: "11" }]);
+    expect(bodyOf()).toMatchObject({
+      startsAt: "2026-01-02T10:00:00.000Z",
+      endsAt: "2026-01-02T10:45:00.000Z",
+      status: "BOOKED",
+    });
     expect(bodyOf().confirmedPrice).toBe(80);
   });
 

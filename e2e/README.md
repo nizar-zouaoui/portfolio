@@ -51,7 +51,7 @@ No browser is downloaded on a developer machine. Locally the tests use an instal
 | `passwords.spec.ts` | A legacy SHA-256 password signs in and is upgraded to scrypt. |
 | `patients.spec.ts` | Create with validation, search (apostrophe, literal `&`), sort, pagination, edit, delete with confirm. |
 | `acts.spec.ts` | Create with validation, search with `&`, edit, delete with confirm, duplicate name error from the API. |
-| `appointments.spec.ts` | Empty history, add with two procedures and the total cost rules, edit, delete with the list refreshed in place. |
+| `appointments.spec.ts` | Empty history, add with two procedures and the total cost rules, a start time, a duration and the status, edit (a new start keeps the duration), delete with the list refreshed in place. |
 | `rate-limit.spec.ts` | Five wrong passwords for one account, then the client and the dashboard show "Too many attempts", and the API refuses even the right password (429). Uses its own account, so it cannot lock out another test. |
 | `cross-cutting.spec.ts` | Theme toggle and reload, an explicit theme surviving a system theme change, the login form by keyboard, error toasts. |
 

@@ -1,6 +1,7 @@
 /**
  * Appointments: a patient's history (empty state), adding an appointment
- * with two procedures and the total cost rules, editing and deleting.
+ * with two procedures and the total cost rules, its start, duration and
+ * status, editing and deleting.
  */
 import { Page } from "@playwright/test";
 
@@ -34,6 +35,13 @@ const openHistory = async (page: Page, patient: Patient) => {
 
 const option = (act: Act) => `${act.name} - $${act.price}`;
 
+/**
+ * A date and time as the browser shows it, in the ISO form the API stores.
+ * The browser runs in Africa/Tunis (playwright.config.ts), which is UTC+1 all
+ * year; this test process may run in any time zone.
+ */
+const localIso = (dateTime: string) => new Date(`${dateTime}:00+01:00`).toISOString();
+
 test("a patient's history starts empty and is reached from the patients list", async ({ page, admin }) => {
   const { word, patient } = await setUp(admin);
   await page.goto("/dashboard/patients");
@@ -60,7 +68,9 @@ test("adding an appointment with two procedures computes the total cost", async 
   });
 
   await test.step("two procedures with tooth numbers", async () => {
-    await page.getByRole("textbox", { name: "Appointment Date" }).fill("2030-03-05");
+    await page.getByRole("textbox", { name: "Appointment Start" }).fill("2030-03-05T10:30");
+    await page.getByRole("combobox", { name: "Duration" }).selectOption({ label: "45 minutes" });
+    await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("BOOKED");
     await page.getByRole("button", { name: "Add Medical Procedure" }).click();
     await page.getByRole("button", { name: "Add Medical Procedure" }).click();
     await page.getByRole("combobox", { name: "Medical Act 1" }).selectOption({ label: option(crown) });
@@ -86,6 +96,8 @@ test("adding an appointment with two procedures computes the total cost", async 
   const row = tableRows(page).first();
   await expect(tableRows(page)).toHaveCount(1);
   await expect(row).toContainText("March 05, 2030");
+  await expect(row).toContainText("Tuesday, 10:30 to 11:15");
+  await expect(row).toContainText("Booked");
   await expect(row).toContainText(crown.name);
   await expect(row.getByText(`Tooth 11, 12`)).toBeVisible();
   await expect(row).toContainText(filling.name);
@@ -95,6 +107,11 @@ test("adding an appointment with two procedures computes the total cost", async 
   const { items } = await admin.appointments(patient.medicalHistoryId);
   expect(items).toHaveLength(1);
   expect(items[0]).toMatchObject({
+    medicalHistoryId: patient.medicalHistoryId,
+    startsAt: localIso("2030-03-05T10:30"),
+    endsAt: localIso("2030-03-05T11:15"),
+    status: "BOOKED",
+    source: "PRACTICE",
     paymentStatus: "PAID",
     confirmedPrice: 400,
     notes: "Crown on 11, filling on 36.",
@@ -103,13 +120,14 @@ test("adding an appointment with two procedures computes the total cost", async 
       { id: filling._id, teeth: "36" },
     ],
   });
-  expect(items[0].date.slice(0, 10)).toBe("2030-03-05");
+  expect(items[0]).not.toHaveProperty("date");
 });
 
 test("editing an appointment shows the stored values and saves the changes", async ({ page, admin }) => {
   const { crown, patient } = await setUp(admin);
   const appointment = await admin.createAppointment(patient.medicalHistoryId, {
-    date: "2030-01-10T00:00:00.000Z",
+    startsAt: localIso("2030-01-10T09:00"),
+    endsAt: localIso("2030-01-10T10:00"),
     notes: "Check-up and crown fitting.",
     paymentStatus: "PENDING",
     confirmedPrice: 300,
@@ -120,22 +138,32 @@ test("editing an appointment shows the stored values and saves the changes", asy
   await tableRows(page).first().getByRole("link", { name: "Edit" }).click();
   await expect(page.getByRole("heading", { name: "Edit Appointment" })).toBeVisible();
 
-  await expect(page.getByRole("textbox", { name: "Appointment Date" })).toHaveValue("2030-01-10");
+  await expect(page.getByRole("textbox", { name: "Appointment Start" })).toHaveValue("2030-01-10T09:00");
+  await expect(page.getByRole("combobox", { name: "Duration" })).toHaveValue("60");
+  await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("BOOKED");
   await expect(page.getByRole("textbox", { name: "Appointment Notes" })).toHaveValue("Check-up and crown fitting.");
   await expect(page.getByRole("radio", { name: "Pending" })).toBeChecked();
   await expect(page.getByRole("spinbutton", { name: "Total Cost" })).toHaveValue("300");
   await expect(page.getByRole("combobox", { name: "Medical Act 1" })).toHaveValue(crown._id);
   await expect(page.getByRole("textbox", { name: "Affected Teeth 1" })).toHaveValue("21");
 
-  await page.getByRole("textbox", { name: "Appointment Date" }).fill("2030-03-05");
+  await page.getByRole("textbox", { name: "Appointment Start" }).fill("2030-03-05T14:00");
+  await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Completed" });
   await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Crown fitted, follow-up in a month.");
   await page.getByRole("button", { name: "Update Appointment" }).click();
   await expect(toast(page, "Successfully updated the appointment")).toBeVisible();
 
   await openHistory(page, patient);
   await expect(tableRows(page).first()).toContainText("March 05, 2030");
+  await expect(tableRows(page).first()).toContainText("14:00 to 15:00");
+  await expect(tableRows(page).first()).toContainText("Completed");
   const stored = await admin.appointment(appointment._id);
-  expect(stored.date.slice(0, 10)).toBe("2030-03-05");
+  // The form keeps the one-hour duration with the new start.
+  expect(stored).toMatchObject({
+    startsAt: localIso("2030-03-05T14:00"),
+    endsAt: localIso("2030-03-05T15:00"),
+    status: "COMPLETED",
+  });
   expect(stored).toMatchObject({
     notes: "Crown fitted, follow-up in a month.",
     paymentStatus: "PENDING",
@@ -146,14 +174,14 @@ test("editing an appointment shows the stored values and saves the changes", asy
 test("deleting an appointment asks first and refreshes the list in place", async ({ page, admin }) => {
   const { crown, filling, patient } = await setUp(admin);
   const keep = await admin.createAppointment(patient.medicalHistoryId, {
-    date: "2030-02-01T00:00:00.000Z",
+    startsAt: localIso("2030-02-01T09:00"),
     notes: "Appointment that stays.",
     paymentStatus: "PAID",
     confirmedPrice: 120.5,
     acts: [{ id: filling._id }],
   });
   const remove = await admin.createAppointment(patient.medicalHistoryId, {
-    date: "2030-03-05T00:00:00.000Z",
+    startsAt: localIso("2030-03-05T11:00"),
     notes: "Appointment to delete.",
     paymentStatus: "FREE",
     confirmedPrice: 0,
@@ -169,7 +197,7 @@ test("deleting an appointment asks first and refreshes the list in place", async
 
   const dismissed = answerNextConfirm(page, false);
   await row.getByRole("button", { name: "Delete" }).click();
-  expect(await dismissed).toBe("Delete appointment of March 05, 2030? This cannot be undone.");
+  expect(await dismissed).toBe("Delete appointment of March 05, 2030 at 11:00? This cannot be undone.");
   await expect(tableRows(page)).toHaveCount(2);
 
   const reloaded = page.waitForResponse(
