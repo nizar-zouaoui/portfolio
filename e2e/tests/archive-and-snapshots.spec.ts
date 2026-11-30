@@ -44,6 +44,8 @@ test("an appointment keeps its act's name and price after the act is renamed, re
     await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Inlay on 46, impression taken.");
     await page.getByRole("button", { name: "Add Medical Procedure" }).click();
     await page.getByRole("combobox", { name: "Medical Act 1" }).selectOption({ label: `${act.name} - $210` });
+    // The form requires a payment status.
+    await page.getByRole("radio", { name: "Pending" }).check();
     await page.getByRole("button", { name: "Schedule Appointment" }).click();
     await expect(toast(page, "Successfully added the appointment")).toBeVisible();
     await expect(tableRows(page).first()).toContainText(act.name);
