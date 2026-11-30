@@ -1,6 +1,7 @@
 import { AuthSDK } from "@nizar-repo/auth-sdk";
 import { MedicalHistoriesSDK } from "@nizar-repo/medical-histories-sdk";
 import { PatientsSDK } from "@nizar-repo/patients-sdk";
+import { PracticesSDK } from "@nizar-repo/practices-sdk";
 import ApiSDK from "@nizar-repo/server-sdk";
 import { getCookie } from "contexts/AuthContext/session-management";
 
@@ -22,12 +23,14 @@ updateApiToken();
 const authSDK = new AuthSDK(mainApi);
 const patientsSDK = new PatientsSDK(mainApi);
 const medicalHistoriesSDK = new MedicalHistoriesSDK(mainApi);
+const practicesSDK = new PracticesSDK(mainApi);
 
 const Api = {
   mainApi,
   authSDK,
   patientsSDK,
   medicalHistoriesSDK,
+  practicesSDK,
   updateApiToken, // Export the update function
 };
 

@@ -18,6 +18,7 @@ Reverse proxy and TLS termination configuration for the Dentini application. It 
   - Auth API on `4001`
   - Patients API on `4005`
   - Medical-histories API on `4006`
+  - Practices API on `4007`
 
 Linked docs:
 
@@ -44,6 +45,7 @@ No local scripts defined in this directory.
   - `/api/v1/auth` -> `http://host.docker.internal:4001`
   - `/api/v1/patients` -> `http://host.docker.internal:4005`
   - `/api/v1/medical-histories` -> `http://host.docker.internal:4006`
+  - `/api/v1/practices` -> `http://host.docker.internal:4007` (added with the practices API: rebuild the development gateway image, `dev-env-web-1`, after pulling it, or `/api/v1/practices` is answered by the Next app instead)
   - `/dashboard` -> `https://host.docker.internal:3002`
   - `/_next/webpack-hmr` -> `http://host.docker.internal:3001/_next/webpack-hmr`
   - `/` -> `http://host.docker.internal:3001`

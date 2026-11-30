@@ -244,6 +244,41 @@ describe("PATCH /users/me", () => {
     expect(stored!.roleId).toBe(user.roleId);
   });
 
+  it.each([GOD, DOCTOR, USER])(
+    "ignores a practiceId in the body of a %s caller (no self-placement)",
+    async (roleName) => {
+      const { user, auth } = await actAs(roleName);
+
+      const set = await request(app)
+        .patch(ME)
+        .set("Authorization", auth)
+        .send({ practiceId: fakeObjectId() });
+      const cleared = await request(app)
+        .patch(ME)
+        .set("Authorization", auth)
+        .send({ practiceId: null });
+
+      expect([set.status, cleared.status]).toEqual([200, 200]);
+      const stored = await User.findById(user._id).lean();
+      expect(stored).not.toHaveProperty("practiceId");
+      expect(stored!.roleId).toBe(user.roleId);
+    }
+  );
+
+  it("does not clear the caller's own practiceId either", async () => {
+    const practiceId = fakeObjectId();
+    const user = await createUser(DOCTOR, { practiceId });
+    const auth = bearer(await tokenFor(user._id.toString()));
+
+    const response = await request(app)
+      .patch(ME)
+      .set("Authorization", auth)
+      .send({ practiceId: null, username: `kept-practice-${unique()}` });
+
+    expect(response.status).toBe(200);
+    expect((await User.findById(user._id).lean())!.practiceId).toBe(practiceId);
+  });
+
   it("changes the login email along with the profile email", async () => {
     const account = await createAccount();
     const token = await tokenFor(account.user._id.toString());

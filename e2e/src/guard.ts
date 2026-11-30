@@ -15,6 +15,7 @@ import {
   ApiName,
   apiUrl,
   databaseName,
+  FIRST_PRACTICE_ID,
   gatewayOrigin,
   TEST_ADMIN,
 } from "./config";
@@ -105,8 +106,26 @@ export const runIsolationGuard = async (runId: string): Promise<string> => {
   if (patient.status !== 201 && patient.status !== 200)
     fail(`guard patient answered HTTP ${patient.status}: ${patient.body}`);
 
+  // Practices API: the administrator (seeded in the first practice) writes a
+  // marker phone number on its own practice; it is cleared again below.
+  const practiceMarker = `+216 ${Date.now() % 100_000_000}`;
+  const practice = await httpRequest(`${apiUrl()}/practices/practices/mine`, {
+    method: "PATCH",
+    headers: auth,
+    body: { phoneNumber: practiceMarker },
+  });
+  if (practice.status !== 200)
+    fail(`guard practice change answered HTTP ${practice.status}: ${practice.body}`);
+
   await withTestServer(async (connection) => {
     await expectIn(connection, runId, "auth", userId, "the guard account");
+
+    const practices = connection.useDb(databaseName(runId, "practices")).collection("practices");
+    const storedPractice = await practices.findOne({
+      _id: new mongoose.Types.ObjectId(FIRST_PRACTICE_ID),
+    });
+    if (storedPractice?.phoneNumber !== practiceMarker)
+      fail(`the first practice changed through the practices API is not in ${databaseName(runId, "practices")}`);
 
     const acts = connection.useDb(databaseName(runId, "medical_histories")).collection("acts");
     const storedAct = await acts.findOne({ name: marker });
@@ -124,6 +143,12 @@ export const runIsolationGuard = async (runId: string): Promise<string> => {
     );
 
     // Leave the lists empty for the tests: delete the guard documents again.
+    const clearPhone = await httpRequest(`${apiUrl()}/practices/practices/mine`, {
+      method: "PATCH",
+      headers: auth,
+      body: { phoneNumber: "" },
+    });
+    if (clearPhone.status !== 200) fail(`could not reset the first practice: HTTP ${clearPhone.status}`);
     for (const [url, label] of [
       [`${apiUrl()}/medical-histories/acts/${storedAct!._id}`, "act"],
       [`${apiUrl()}/patients/patients/${storedPatient!._id}`, "patient"],

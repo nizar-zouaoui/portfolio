@@ -8,6 +8,7 @@ Shared backend/frontend type contracts for cross-domain utility models such as p
 
 - `PaginationTypes.ts`: `PaginationQuery`, `PaginatedResult<T>` (`items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage`; counts are 0, never null, for an empty result) and `SortDirection`.
 - `validation.ts`: `validatePaginationQuery(query, { allowedSortFields })` checks `page` (integer 1 to 10000), `limit` (integer 1 to 100), `sort-direction` (`asc`/`desc`), `sort-field` (one of the allowed fields) and `keyword` (string, at most 100 characters), fills in page 1 and limit 10, and reports errors in the express-validator field shape; `escapeRegex` makes user text safe for `$regex`.
+- `practices.ts`: `FIRST_PRACTICE_ID` (`000000000000000000000001`, the fixed id of the first practice, which the practices API creates when its collection is empty and the auth API places existing GOD and DOCTOR accounts and the seeded root account in), `FIRST_PRACTICE_NAME` and `isPracticeId(value)` (a 24-character hexadecimal id). Here so that both APIs share it without depending on each other.
 - `pagination.ts`: the MongoDB aggregation stages every paginated list shares (`sortStage`, `paginationStages`) and `emptyPage`.
 
 ## Tech Stack

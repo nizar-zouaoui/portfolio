@@ -4,6 +4,7 @@ import {
   defaultRoles,
   legacyUserRoleAccessResources,
 } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { FIRST_PRACTICE_ID } from "@nizar-repo/shared-types/practices";
 import Auth from "models/auth";
 import Role from "models/roles";
 import User from "models/users";
@@ -14,8 +15,9 @@ import logger from "helpers/logger";
 import { hashPassword } from "helpers/password";
 
 import { migrateAccountEmails } from "./migrateAccountEmails";
+import { migratePractices } from "./practiceMigrations";
 
-export { migrateAccountEmails };
+export { migrateAccountEmails, migratePractices };
 
 const sameAccessResources = (a: IAccessResource[], b: IAccessResource[]) => {
   const key = ({ resource, accessPrivilege }: IAccessResource) =>
@@ -81,8 +83,9 @@ export interface RootAccount {
 
 /**
  * Creates the root (GOD) account from USER_EMAIL, USER_PASSWORD and
- * USER_USERNAME when no auth exists for that email. An existing account is
- * left as it is (a legacy password is upgraded at its next login).
+ * USER_USERNAME when no auth exists for that email, in the first practice
+ * (FIRST_PRACTICE_ID). An existing account is left as it is (a legacy
+ * password is upgraded at its next login).
  */
 export const seedRootAccount = async ({
   email: rawEmail,
@@ -110,6 +113,7 @@ export const seedRootAccount = async ({
       email,
       username,
       roleId: godRole._id.toString(),
+      practiceId: FIRST_PRACTICE_ID,
     });
   }
   const auth = await Auth.create({
@@ -131,6 +135,10 @@ export const seed = async (env: NodeJS.ProcessEnv = process.env) => {
   await seedDefaultRoles();
   // Before the root account, so an old mixed-case root email is found.
   await migrateAccountEmails();
+  // One-off, recorded in appliedmigrations: DOCTOR gains PRACTICES access and
+  // existing GOD and DOCTOR accounts go into the first practice. Before the
+  // root account, which gets the first practice when it is created.
+  await migratePractices();
   await seedRootAccount({
     email: env.USER_EMAIL,
     password: env.USER_PASSWORD,

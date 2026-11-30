@@ -31,6 +31,13 @@ export const createApiMock = () => ({
     updateAppointmentData: vi.fn(),
     deleteAppointmentData: vi.fn(),
   },
+  practicesSDK: {
+    getMyPractice: vi.fn(),
+    updateMyPractice: vi.fn(),
+    getPracticesPaginated: vi.fn(),
+    getPracticeById: vi.fn(),
+    updatePracticeStatus: vi.fn(),
+  },
   mainApi: { setBearerToken: vi.fn() },
   updateApiToken: vi.fn(),
 });

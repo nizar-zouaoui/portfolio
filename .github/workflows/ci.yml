@@ -89,7 +89,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Five development servers watch their sources (tsx watch, Next, Vite).
+      # Six development servers watch their sources (tsx watch, Next, Vite).
       - name: Raise the file-watch limits
         run: sudo sysctl -w fs.inotify.max_user_watches=524288 fs.inotify.max_user_instances=1024
 

@@ -4,6 +4,8 @@ import {
   doctorRole,
   userRole,
 } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { FIRST_PRACTICE_ID } from "@nizar-repo/shared-types/practices";
+import AppliedMigration from "models/appliedMigrations";
 import Auth from "models/auth";
 import Role from "models/roles";
 import User from "models/users";
@@ -50,6 +52,7 @@ beforeEach(async () => {
     Role.deleteMany({}),
     User.deleteMany({}),
     Auth.deleteMany({}),
+    AppliedMigration.deleteMany({}),
   ]);
 });
 
@@ -68,7 +71,7 @@ describe("seedDefaultRoles", () => {
     expect(await Role.countDocuments()).toBe(3);
   });
 
-  it("gives DOCTOR every clinic privilege and nothing on users or roles", async () => {
+  it("gives DOCTOR every clinic privilege, its own practice and nothing on users or roles", async () => {
     await seedDefaultRoles();
 
     const doctor = await Role.findOne({ name: DOCTOR }).lean();
@@ -81,8 +84,15 @@ describe("seedDefaultRoles", () => {
         RESOURCE.ACTS,
         RESOURCE.APPOINTMENTS,
         RESOURCE.MEDICAL_HISTORIES,
+        RESOURCE.PRACTICES,
       ])
     );
+    // Only its own practice: no READ_ALL or WRITE_ALL on PRACTICES.
+    expect(
+      accessKeys(doctor!.accessResources).filter((entry) =>
+        entry.startsWith("PRACTICES:")
+      )
+    ).toEqual(["PRACTICES:READ", "PRACTICES:WRITE"]);
     expect(doctor!.accessResources).toContainEqual(
       expect.objectContaining({
         resource: RESOURCE.PATIENTS,
@@ -173,6 +183,7 @@ describe("seed (root account)", () => {
     const god = await Role.findOne({ name: GOD }).lean();
     const auth = await Auth.findOne({ email: env.USER_EMAIL }).lean();
     expect(user!.roleId).toBe(god!._id.toString());
+    expect(user!.practiceId).toBe(FIRST_PRACTICE_ID);
     expect(user!.auths).toEqual([auth!._id.toString()]);
     expect(auth!.password).toMatch(/^scrypt\$/);
     const check = await verifyPassword(
@@ -189,6 +200,18 @@ describe("seed (root account)", () => {
     const response = await login(env.USER_EMAIL, env.USER_PASSWORD);
 
     expect(response.status).toBe(200);
+  });
+
+  it("puts the first practice in the root account's token", async () => {
+    const env = rootEnv();
+    await seed(env);
+
+    const response = await login(env.USER_EMAIL, env.USER_PASSWORD);
+    const payload = JSON.parse(
+      Buffer.from(response.body.accessToken.split(".")[1], "base64url").toString()
+    );
+
+    expect(payload.practiceId).toBe(FIRST_PRACTICE_ID);
   });
 
   it("is idempotent and does not touch an existing root password", async () => {

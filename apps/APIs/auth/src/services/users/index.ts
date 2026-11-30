@@ -96,16 +96,36 @@ export const createUser = async (
 };
 
 /**
- * Updates username and/or email; nothing else in `userData` is written. A
- * new email also becomes the login email of the user's auths. GOD accounts
- * can only be changed by GOD (or by themselves through /users/me).
+ * The practice change an admin asked for: a lower-cased id to set, null to
+ * clear, undefined to leave as it is.
+ */
+const practiceChange = (
+  userData: UserRouteTypes["/users/:id"]["PATCH"]["body"]
+): string | null | undefined => {
+  if (!Object.prototype.hasOwnProperty.call(userData, "practiceId")) return undefined;
+  const { practiceId } = userData;
+  if (practiceId === null) return null;
+  return typeof practiceId === "string" ? practiceId.toLowerCase() : undefined;
+};
+
+/**
+ * Updates username and/or email; nothing else in `userData` is written,
+ * except `practiceId` when `allowPracticeId` is set (the admin route only:
+ * an id sets it, null removes it). A new email also becomes the login email
+ * of the user's auths. GOD accounts can only be changed by GOD (or by
+ * themselves through /users/me).
  */
 export const updateUser = async (
   id: string,
   userData: UserRouteTypes["/users/:id"]["PATCH"]["body"],
-  { includeGod }: { includeGod: boolean }
+  {
+    includeGod,
+    allowPracticeId = false,
+  }: { includeGod: boolean; allowPracticeId?: boolean }
 ) => {
-  const update = userFields(userData);
+  const update: Record<string, string> = userFields(userData);
+  const practiceId = allowPracticeId ? practiceChange(userData) : undefined;
+  if (typeof practiceId === "string") update.practiceId = practiceId;
   const match: QueryFilter<{ _id: string; roleId: string }> = { _id: id };
   if (!includeGod) match.roleId = { $ne: await godRoleId() };
 
@@ -119,7 +139,14 @@ export const updateUser = async (
   }
 
   try {
-    await User.updateOne({ _id: id }, { $set: update }, { runValidators: true });
+    await User.updateOne(
+      { _id: id },
+      {
+        $set: update,
+        ...(practiceId === null && { $unset: { practiceId: "" } }),
+      },
+      { runValidators: true }
+    );
   } catch (error) {
     throw handleDuplicateFieldsError(error);
   }
@@ -127,11 +154,16 @@ export const updateUser = async (
     await Auth.updateMany({ userId: id }, { $set: { email: update.email } });
 };
 
+/** The admin route: may also set or clear the account's practiceId. */
 export const updateUserAsAdmin = async (
   id: string,
   userData: UserRouteTypes["/users/:id"]["PATCH"]["body"],
   caller: Caller
-) => updateUser(id, userData, { includeGod: isGod(caller.roleName) });
+) =>
+  updateUser(id, userData, {
+    includeGod: isGod(caller.roleName),
+    allowPracticeId: true,
+  });
 
 /** Deletes a user and its auths. Nobody deletes their own account here. */
 export const deleteUser = async (id: string, caller: Caller) => {

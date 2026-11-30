@@ -17,7 +17,7 @@ Express router wrapper that wraps route handlers in async-safe try/catch handlin
 
 ## CORS and client address
 
-All three APIs call both in `src/app.ts`:
+All four APIs call both in `src/app.ts`:
 
 ```ts
 app.set("trust proxy", trustProxyFromEnv());

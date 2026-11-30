@@ -202,6 +202,12 @@ describe("createServiceToken", () => {
     });
   });
 
+  it("carries no practiceId: it is minted from scratch, not from a caller", () => {
+    const payload = validateTokenSecure(bearer(createServiceToken("patients", grants)));
+
+    expect(payload).not.toHaveProperty("practiceId");
+  });
+
   it("lives 60 seconds", () => {
     const payload = validateTokenSecure(
       bearer(createServiceToken("patients", grants))

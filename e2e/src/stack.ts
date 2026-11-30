@@ -1,6 +1,6 @@
 /**
  * Starts and stops the stack under test: the test database and gateway when
- * they are missing, and the five apps on their usual ports, configured only
+ * they are missing, and the six apps on their usual ports, configured only
  * through environment variables (test database, test secret, test admin).
  *
  * Global set-up calls `startStack`, global teardown `stopStack`. Playwright's
@@ -532,7 +532,7 @@ export const stopStack = async (
   } else {
     for (const pid of state.pids) killTree(pid);
     // On Windows a child can outlive its parent (and so escape taskkill /T):
-    // kill whatever still listens on the five ports. They were free when this
+    // kill whatever still listens on the six ports. They were free when this
     // run started and it has held them since, so whatever is there is its own.
     for (const pid of [...state.listenerPids, ...listening]) killTree(pid);
   }

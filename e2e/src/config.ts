@@ -15,7 +15,7 @@ export const E2E_DIR = path.resolve(
   ".."
 );
 export const REPO_ROOT = path.resolve(E2E_DIR, "..");
-/** Logs of the five apps and the state of the current run (git-ignored). */
+/** Logs of the six apps and the state of the current run (git-ignored). */
 export const STACK_DIR = path.join(E2E_DIR, ".stack");
 export const STATE_FILE = path.join(STACK_DIR, "run.json");
 
@@ -74,7 +74,7 @@ export const TEST_ADMIN = {
 
 /** Every database a run creates is named `e2e_<runId>_<api>`. */
 export const DATABASE_NAME_PREFIX = "e2e_";
-export type ApiName = "auth" | "patients" | "medical_histories";
+export type ApiName = "auth" | "patients" | "medical_histories" | "practices";
 
 export const databaseName = (runId: string, api: ApiName) =>
   `${DATABASE_NAME_PREFIX}${runId}_${api}`;
@@ -90,7 +90,7 @@ export type AppDefinition = {
   api?: ApiName;
 };
 
-/** The five processes of `pnpm start`, each started with its own `start` script. */
+/** The six processes of `pnpm start`, each started with its own `start` script. */
 export const APPS: readonly AppDefinition[] = [
   { name: "auth API", dir: "apps/APIs/auth", port: 4001, api: "auth" },
   { name: "patients API", dir: "apps/APIs/patients", port: 4005, api: "patients" },
@@ -100,11 +100,19 @@ export const APPS: readonly AppDefinition[] = [
     port: 4006,
     api: "medical_histories",
   },
+  { name: "practices API", dir: "apps/APIs/practices", port: 4007, api: "practices" },
   { name: "client (Next)", dir: "apps/client", port: 3001 },
   { name: "dashboard (Vite)", dir: "apps/dashboard", port: 3002 },
 ];
 
 /** Read in the test workers; set by global setup. */
+/**
+ * The practice the practices API creates at its first start, and the practice
+ * the seeded administrator belongs to. Must equal FIRST_PRACTICE_ID in
+ * packages/node/shared-types/practices.ts (this workspace does not depend on it).
+ */
+export const FIRST_PRACTICE_ID = "000000000000000000000001";
+
 export const runId = (): string => {
   const id = process.env.E2E_RUN_ID;
   if (!id) throw new Error("E2E_RUN_ID is not set: run the tests with `pnpm test:e2e`");

@@ -86,7 +86,7 @@ export default defineConfig(({ command, mode }) => ({
             {
               name: "sdk",
               priority: 1,
-              test: /[\\/]packages[\\/]SDK[\\/](auth-sdk|patients-sdk|medical-histories-sdk)[\\/]/,
+              test: /[\\/]packages[\\/]SDK[\\/](auth-sdk|patients-sdk|medical-histories-sdk|practices-sdk)[\\/]/,
             },
           ],
         },

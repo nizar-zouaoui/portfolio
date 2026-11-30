@@ -30,7 +30,7 @@ export default defineConfig({
   // about 1 in 600 connections. A retried test is reported as "flaky". In CI
   // (Linux, no Docker Desktop) a failure is a failure.
   retries: isCI ? 0 : 1,
-  // Five development servers (Next and Vite compile on request) are the
+  // Six development servers (Next and Vite compile on request) are the
   // bottleneck, not the tests: more workers made page loads time out.
   workers: Number(process.env.E2E_WORKERS ?? (isCI ? 2 : 4)),
   timeout: 60_000,
