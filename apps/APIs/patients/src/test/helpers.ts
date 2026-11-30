@@ -59,6 +59,18 @@ export const as = {
 
 export const unique = () => randomUUID().slice(0, 8);
 
+/**
+ * Like `unique`, in letters only (names cannot hold digits) and without
+ * losing uniqueness: every hex digit maps to its own letter. Replacing all
+ * digits by one letter made two tags equal now and then, and a keyword search
+ * for one tag then also found another test's patients.
+ */
+export const uniqueLetters = () =>
+  randomUUID()
+    .replace(/-/g, "")
+    .slice(0, 12)
+    .replace(/[0-9]/g, (digit) => "ghijklmnop"[Number(digit)]);
+
 const letters = (text: string) =>
   text.replace(/[0-9]/g, (digit) => "abcdefghij"[Number(digit)]);
 

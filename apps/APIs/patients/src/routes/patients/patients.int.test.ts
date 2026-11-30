@@ -14,6 +14,7 @@ import {
   request,
   sdkStub,
   unique,
+  uniqueLetters,
   useTestDatabase,
 } from "test/helpers";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -143,7 +144,7 @@ describe("POST /patients", () => {
     const response = await request(app)
       .post(PATIENTS)
       .set("Authorization", as.DOCTOR())
-      .send(newPatient({ fullName: `${fullName} ${unique().replace(/\d/g, "x")}` }));
+      .send(newPatient({ fullName: `${fullName} ${uniqueLetters()}` }));
 
     expect(response.status).toBe(201);
   });
@@ -284,7 +285,7 @@ describe("POST /patients/bulk", () => {
 
 describe("GET /patients", () => {
   it("answers a page of patients with the counts", async () => {
-    const tag = `Tag ${unique().replace(/\d/g, "q")}`;
+    const tag = `Tag ${uniqueLetters()}`;
     for (let i = 0; i < 3; i++) await createPatient({ fullName: `${tag} ${"abc"[i]}` });
 
     const response = await list({ keyword: tag, limit: 2 });
@@ -301,7 +302,7 @@ describe("GET /patients", () => {
   });
 
   it("answers the second page", async () => {
-    const tag = `Tag ${unique().replace(/\d/g, "q")}`;
+    const tag = `Tag ${uniqueLetters()}`;
     for (let i = 0; i < 3; i++) await createPatient({ fullName: `${tag} ${"abc"[i]}` });
 
     const response = await list({ keyword: tag, limit: 2, page: 2 });
@@ -330,7 +331,7 @@ describe("GET /patients", () => {
   });
 
   it("searches the keyword as literal text, not as a regular expression", async () => {
-    const tag = `Lit ${unique().replace(/\d/g, "q")}`;
+    const tag = `Lit ${uniqueLetters()}`;
     await createPatient({ fullName: `${tag} One` });
 
     const literal = await list({ keyword: ".*" });
@@ -359,7 +360,7 @@ describe("GET /patients", () => {
   });
 
   it("sorts on an allowed field in both directions", async () => {
-    const tag = `Sort ${unique().replace(/\d/g, "q")}`;
+    const tag = `Sort ${uniqueLetters()}`;
     await createPatient({ fullName: `${tag} b` });
     await createPatient({ fullName: `${tag} a` });
 
