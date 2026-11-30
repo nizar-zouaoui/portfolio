@@ -1,5 +1,5 @@
 /**
- * CORS allow-list shared by the three APIs.
+ * CORS allow-list shared by the four APIs.
  *
  *   import cors from "cors";
  *   import { corsOptionsFromEnv } from "@nizar-repo/custom-router/cors";

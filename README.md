@@ -13,6 +13,7 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 - Auth API ([apps/APIs/auth/README.md](apps/APIs/auth/README.md)): accounts, users, roles and JWT issuance.
 - Patients API ([apps/APIs/patients/README.md](apps/APIs/patients/README.md)): patient records.
 - Medical-histories API ([apps/APIs/medical-histories/README.md](apps/APIs/medical-histories/README.md)): acts catalog, medical histories and appointments.
+- Practices API ([apps/APIs/practices/README.md](apps/APIs/practices/README.md)): practices (the practice a doctor account belongs to, its name, address and status).
 - Shared packages under `packages/`: UI components, typed SDK clients, API type contracts, middleware and config presets.
 - Infrastructure: an Nginx TLS gateway and a Mongo database, both started through Docker Compose.
 
@@ -27,6 +28,7 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 - Auth API: [apps/APIs/auth/README.md](apps/APIs/auth/README.md)
 - Patients API: [apps/APIs/patients/README.md](apps/APIs/patients/README.md)
 - Medical-histories API: [apps/APIs/medical-histories/README.md](apps/APIs/medical-histories/README.md)
+- Practices API: [apps/APIs/practices/README.md](apps/APIs/practices/README.md)
 
 ### Packages
 
@@ -42,11 +44,13 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 - Auth types: [packages/node/api-types/auth-types/README.md](packages/node/api-types/auth-types/README.md)
 - Patients types: [packages/node/api-types/patients-types/README.md](packages/node/api-types/patients-types/README.md)
 - Medical-histories types: [packages/node/api-types/medical-histories-types/README.md](packages/node/api-types/medical-histories-types/README.md)
+- Practices types: [packages/node/api-types/practices-types/README.md](packages/node/api-types/practices-types/README.md)
 - SDK index: [packages/SDK/README.md](packages/SDK/README.md)
 - Server SDK: [packages/SDK/server-sdk/README.md](packages/SDK/server-sdk/README.md)
 - Auth SDK: [packages/SDK/auth-sdk/README.md](packages/SDK/auth-sdk/README.md)
 - Patients SDK: [packages/SDK/patients-sdk/README.md](packages/SDK/patients-sdk/README.md)
 - Medical-histories SDK: [packages/SDK/medical-histories-sdk/README.md](packages/SDK/medical-histories-sdk/README.md)
+- Practices SDK: [packages/SDK/practices-sdk/README.md](packages/SDK/practices-sdk/README.md)
 - Config index: [packages/configs/README.md](packages/configs/README.md)
 - Tailwind config: [packages/configs/config/README.md](packages/configs/config/README.md)
 - ESLint config: [packages/configs/eslint-config/README.md](packages/configs/eslint-config/README.md)
@@ -75,10 +79,11 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 | `/api/v1/auth`            | auth API                | 4001 |
 | `/api/v1/patients`        | patients API            | 4005 |
 | `/api/v1/medical-histories` | medical-histories API | 4006 |
+| `/api/v1/practices`       | practices API           | 4007 |
 
 3. Frontend SDK stack:
    - apps create an `ApiSDK` from `@nizar-repo/server-sdk`
-   - domain SDKs (`auth-sdk`, `patients-sdk`, `medical-histories-sdk`) wrap the route calls
+   - domain SDKs (`auth-sdk`, `patients-sdk`, `medical-histories-sdk`, `practices-sdk`) wrap the route calls
 4. Auth and session model:
    - the Next.js app exposes `/api/session` to create, read, update and delete session cookies
    - the shared cookies (`AUTH_SESSION`, `API_TOKEN`, `AUTH_STATUS`) are used by both frontends under the same domain
@@ -94,6 +99,7 @@ Each API connects to its own MongoDB database through Mongoose (database names c
 - `portfolio-auth`
 - `portfolio-patients`
 - `portfolio-medical-histories`
+- `portfolio-practices`
 
 ## Turborepo Pipeline
 
@@ -137,6 +143,7 @@ apps/
   auth/                 # auth + users + roles API service
   patients/             # patient CRUD/bulk API service
   medical-histories/    # acts/medical-histories/appointments API service
+  practices/            # practices API service (own practice, admin list and status)
  client/                 # Next.js web app + /api/session endpoints
  dashboard/              # Vite React dashboard app at /dashboard
 
@@ -153,11 +160,13 @@ packages/
    auth-types/         # auth route/model/enums contracts
    patients-types/     # patient route/model contracts
    medical-histories-types/ # medical domain contracts
+   practices-types/    # practice route/model contracts
  SDK/
   server-sdk/           # base axios transport and token refresh logic
   auth-sdk/             # auth API typed client
   patients-sdk/         # patients API typed client
   medical-histories-sdk/# medical-histories API typed client
+  practices-sdk/        # practices API typed client
  configs/
   config/               # shared Tailwind CSS 4 theme, base styles and unified-* classes
   eslint-config/        # shared ESLint 10 flat-config presets
@@ -249,7 +258,7 @@ pnpm start
 
 This runs every workspace `start` script through Turbo. You can also run a single app or service from its own folder with `pnpm start`, or from the root with `pnpm --filter <package-name> start` (for example `pnpm --filter @nizar-repo/auth start`).
 
-The Nginx container proxies to `host.docker.internal`, so the Node processes run on the host and must be listening on `3001`, `3002`, `4001`, `4005` and `4006` for full end-to-end behavior.
+The Nginx container proxies to `host.docker.internal`, so the Node processes run on the host and must be listening on `3001`, `3002`, `4001`, `4005`, `4006` and `4007` for full end-to-end behavior.
 
 ## Dependency safety
 
@@ -320,7 +329,7 @@ Each integration test file gets its own uniquely named database on that server (
 pnpm test:e2e
 ```
 
-Playwright drives a real browser (the installed Microsoft Edge on Windows, Playwright's Chromium in CI) through the Nginx gateway against the whole stack. The command needs only Docker: it starts the test database and a test gateway when they are missing, starts the five apps on their usual ports with a test-only configuration and their own databases (`e2e_<runId>_*` on port 27018), proves that the apps use them before any test runs, and afterwards stops everything it started and drops those databases. It generates the development TLS certificate first when none is valid (`pnpm certs`, a no-op otherwise). It refuses to run while your own `pnpm start` holds the ports, and it never touches the development containers or the database on 27017. Details, options and the list of tests: [e2e/README.md](e2e/README.md).
+Playwright drives a real browser (the installed Microsoft Edge on Windows, Playwright's Chromium in CI) through the Nginx gateway against the whole stack. The command needs only Docker: it starts the test database and a test gateway when they are missing, starts the six apps on their usual ports with a test-only configuration and their own databases (`e2e_<runId>_*` on port 27018), proves that the apps use them before any test runs, and afterwards stops everything it started and drops those databases. It generates the development TLS certificate first when none is valid (`pnpm certs`, a no-op otherwise). It refuses to run while your own `pnpm start` holds the ports, and it never touches the development containers or the database on 27017. Details, options and the list of tests: [e2e/README.md](e2e/README.md).
 
 ### Continuous integration
 

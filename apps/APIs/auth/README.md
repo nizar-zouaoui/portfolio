@@ -44,6 +44,7 @@ This service is the access layer of the application. It decides who can sign in,
 - `@nizar-repo/custom-router` -> [../../../packages/node/custom-router/README.md](../../../packages/node/custom-router/README.md)
 - `@nizar-repo/route-protection` -> [../../../packages/node/route-protection/README.md](../../../packages/node/route-protection/README.md)
 - `@nizar-repo/auth-types` -> [../../../packages/node/api-types/auth-types/README.md](../../../packages/node/api-types/auth-types/README.md)
+- `@nizar-repo/shared-types` -> [../../../packages/node/shared-types/README.md](../../../packages/node/shared-types/README.md) (`FIRST_PRACTICE_ID`, `isPracticeId`)
 
 ## Environment Variables
 
@@ -68,7 +69,7 @@ This service is the access layer of the application. It decides who can sign in,
 | `CORS_ORIGINS`      | optional        | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |
 | `TRUSTED_PROXIES`   | optional        | addresses trusted to set `X-Forwarded-For` (the gateway); default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |
 
-The `RATE_LIMIT_*` variables are listed in this API's `.env.example`; `CORS_ORIGINS` and `TRUSTED_PROXIES` in the root `.env.example`, since all three APIs read them.
+The `RATE_LIMIT_*` variables are listed in this API's `.env.example`; `CORS_ORIGINS` and `TRUSTED_PROXIES` in the root `.env.example`, since all four APIs read them.
 
 ## Available Scripts
 
@@ -111,7 +112,7 @@ Three default roles are seeded at every start (idempotent):
 | Role | Permissions | Who gets it |
 | --- | --- | --- |
 | `GOD` | everything (`*` on `*`) | the root account (`USER_EMAIL`); accounts an administrator promotes |
-| `DOCTOR` | `READ`, `READ_ALL`, `WRITE`, `WRITE_ALL`, `DELETE` on `PATIENTS`, `ACTS`, `APPOINTMENTS`, `MEDICAL_HISTORIES`; nothing on `USERS` or `ROLES` | given by an administrator (`POST /roles/assign-role`) |
+| `DOCTOR` | `READ`, `READ_ALL`, `WRITE`, `WRITE_ALL`, `DELETE` on `PATIENTS`, `ACTS`, `APPOINTMENTS`, `MEDICAL_HISTORIES`; `READ` and `WRITE` on `PRACTICES` (its own practice); nothing on `USERS` or `ROLES` | given by an administrator (`POST /roles/assign-role`) |
 | `USER` | none | every account created by sign-up (the future patient), and `POST /users` without a `roleId` |
 
 Rules:
@@ -120,11 +121,13 @@ Rules:
 - Wildcards in `accessResources` (`*` as resource or privilege) are honoured **only for the role named `GOD`**; on any other role they are ignored. Role names are unique, so no other role can be called `GOD`.
 - Self-service routes (`/users/me`, token refresh) need only a valid token; every other protected route needs an explicit privilege. Every route meant for administrators needs an `*_ALL` privilege on `USERS` or `ROLES`, which only `GOD` holds among the default roles.
 - `PATCH /users/me` and `PATCH /users/:id` write only `username` and `email` (a new email also becomes the login email). Roles change only through `POST /roles/assign-role`.
+- Practice membership: a user may carry `practiceId` (the 24-hex id of a practice in the practices API). Only `PATCH /users/:id` (`WRITE_ALL` on `USERS`) changes it: a 24-hex id sets it (stored lower-cased), `null` removes it, absent leaves it; anything else is a 422 naming `practiceId`. The auth API does not check that the practice exists (it does not call the practices API). `PATCH /users/me`, sign-up and `POST /users` ignore `practiceId`. `GET /users`, `GET /users/:id` and `GET /users/me` include it when set.
 - Only `GOD` may give the `GOD` role (`POST /roles/assign-role`, or `roleId` in `POST /users`): anyone else gets 403. GOD accounts are invisible (404) to a non-GOD administrator. Nobody can change their own role or delete their own account (409).
 - Default roles cannot be deleted or renamed, and the `GOD` role cannot be changed (409). A role still assigned to a user cannot be deleted (409). An administrator may change the permissions of `DOCTOR` and `USER`.
-- A role change takes effect when the token is next issued: at login or at `GET /auth/refresh-access-token`, which re-reads the role from the database. Tokens already issued keep their role until they expire (24 hours by default).
-- Token payload: `{ userId, email, role: { _id, name, accessResources: [{ resource, accessPrivilege, _id }] } }`. The dashboard lets an account in when `role.name` is `GOD` or `accessResources` include `READ_ALL` on `PATIENTS` (so `DOCTOR` gets in, `USER` does not).
-- Seed on an existing database: missing default roles are created; a `USER` role still holding the old `*` / `READ` entry gets the current (empty) permissions; a `GOD` role that lost `*` / `*` gets it back. Other changes to roles are kept, and accounts are never touched.
+- A role change takes effect when the token is next issued: at login or at `GET /auth/refresh-access-token`, which re-reads the role from the database. Tokens already issued keep their role until they expire (24 hours by default). The same holds for `practiceId`.
+- Token payload: `{ userId, email, role: { _id, name, accessResources: [{ resource, accessPrivilege, _id }] }, practiceId? }`; `practiceId` is the account's practice when it has one (login, sign-up and refresh all read it from the database, so a sign-up token never has one). The dashboard lets an account in when `role.name` is `GOD` or `accessResources` include `READ_ALL` on `PATIENTS` (so `DOCTOR` gets in, `USER` does not).
+- Seed on an existing database: missing default roles are created; a `USER` role still holding the old `*` / `READ` entry gets the current (empty) permissions; a `GOD` role that lost `*` / `*` gets it back. Other changes to roles are kept.
+- One-off start-up migrations (`helpers/seed/practiceMigrations.ts`), each run once per database and then recorded by name in the `appliedmigrations` collection (`{ _id: <name>, appliedAt }`; `helpers/seed/runOnce.ts`): `doctor-role-practices-access` adds `READ` and `WRITE` on `PRACTICES` to an existing `DOCTOR` role (entries an admin added are kept, nothing is removed); `assign-first-practice` gives `FIRST_PRACTICE_ID` (`@nizar-repo/shared-types/practices`) to every existing `GOD` or `DOCTOR` account without a `practiceId` (`USER` accounts and accounts that already have one are skipped). Because they never run again, a `PRACTICES` entry an admin later removes from `DOCTOR`, or a `practiceId` an admin clears, does not come back. A failed migration is not recorded and runs again at the next start. The seeded root account gets `FIRST_PRACTICE_ID` when it is created.
 
 ## Password storage
 
@@ -173,7 +176,7 @@ Browsers may call the API only from the origins in `CORS_ORIGINS` (default: the 
 
 - Default runtime port: `4001`.
 - Nginx proxy: `/api/v1/auth` -> `http://host.docker.internal:4001`.
-- `src/app.ts` builds the Express app (no database, no listening socket; tests import it). `src/index.ts` connects, listens and runs `seed()` from `helpers/seed` (default roles, then the root account).
+- `src/app.ts` builds the Express app (no database, no listening socket; tests import it). `src/index.ts` connects, listens and runs `seed()` from `helpers/seed` (default roles, the account email migration, the one-off practice migrations, then the root account).
 
 Related infrastructure docs:
 

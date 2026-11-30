@@ -54,6 +54,14 @@ describe("getChildRoutes", () => {
     expect(paths(doctor)).not.toContain("login");
   });
 
+  it("offers the practice pages with the clinic pages (each page checks its own privilege)", () => {
+    expect(paths(doctor)).toEqual(
+      expect.arrayContaining(["/practice", "/practices"])
+    );
+    expect(paths(waiting)).not.toContain("/practice");
+    expect(paths(signedOut)).not.toContain("/practices");
+  });
+
   it("offers no clinic page to an account waiting for access", () => {
     const waitingPaths = paths(waiting);
     expect(waitingPaths).not.toContain("/patients");

@@ -29,14 +29,16 @@ const invalidCredentials = () =>
 
 /**
  * Issues an access token from the user and role as they are in the database
- * now, so a role change takes effect at the next login or refresh. Payload:
- * `{ userId, email, role: { _id, name, accessResources[] } }`.
+ * now, so a role or practice change takes effect at the next login or
+ * refresh. Payload: `{ userId, email, role: { _id, name, accessResources[] },
+ * practiceId? }`; `practiceId` is there only when the account has one.
  */
 const issueToken = (user: UserWithRole): TokenResponse => {
   const payload: TokenPayloadType = {
     userId: user._id.toString(),
     email: user.email,
     role: user.role,
+    ...(user.practiceId && { practiceId: user.practiceId }),
   };
   return {
     accessToken: createSecureToken(payload),

@@ -17,6 +17,7 @@ export type TokenPayload = {
   userId: string;
   email: string;
   role: { name: string; accessResources: { resource: string; accessPrivilege: string }[] };
+  practiceId?: string;
 };
 
 export const decodeToken = (token: string): TokenPayload =>
@@ -42,6 +43,14 @@ export type Appointment = {
   paymentStatus: "PENDING" | "PAID" | "FREE";
   confirmedPrice: number;
   acts: { id: string; teeth?: string }[];
+};
+export type Practice = {
+  _id: string;
+  name: string;
+  slug: string;
+  status: "ACTIVE" | "SUSPENDED";
+  address?: { street?: string; postalCode?: string; city?: string; country?: string };
+  phoneNumber?: string;
 };
 type Page<T> = { items: T[]; totalCount: number };
 
@@ -116,6 +125,33 @@ export class Api {
     const role = list.find((r) => r.name === roleName);
     expect(role, `role ${roleName} exists`).toBeTruthy();
     await this.ok(this.post("/auth/roles/assign-role", { userId, roleId: role!._id }));
+  }
+
+  /** As an administrator: sets (or, with null, clears) a user's practice. */
+  async setPractice(userId: string, practiceId: string | null) {
+    await this.ok(this.patch(`/auth/users/${userId}`, { practiceId }));
+  }
+
+  // ----------------------------------------------------------- practices ---
+
+  /** The caller's own practice. */
+  myPractice() {
+    return this.ok<Practice>(this.get("/practices/practices/mine"));
+  }
+
+  /** As a member: changes the caller's own practice. */
+  async updateMyPractice(body: Partial<Pick<Practice, "name" | "address" | "phoneNumber">>) {
+    await this.ok(this.patch("/practices/practices/mine", body));
+  }
+
+  /** As an administrator: one practice by id. */
+  practice(id: string) {
+    return this.ok<Practice>(this.get(`/practices/practices/${id}`));
+  }
+
+  /** As an administrator: suspends or reactivates a practice. */
+  async setPracticeStatus(id: string, status: Practice["status"]) {
+    await this.ok(this.patch(`/practices/practices/${id}/status`, { status }));
   }
 
   // ------------------------------------------------------------ patients ---

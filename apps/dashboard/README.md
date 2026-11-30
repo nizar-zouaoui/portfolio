@@ -38,12 +38,23 @@ Signed in only (unknown paths redirect to `/`):
 | ----------------------------------------------------------------------------------------- | ----------------------- |
 | `/patients`, `/patients/add`, `/patients/edit/:id`                                        | Patients                |
 | `/acts`, `/acts/add`, `/acts/edit/:id`                                                    | Acts catalog            |
+| `/practice`                                                                               | Practice: the account's own practice (name, address, phone); needs `READ` on `PRACTICES`, editing needs `WRITE` |
+| `/practices`                                                                              | Practices: every practice with name, city and status, and suspend / reactivate; needs `READ_ALL` on `PRACTICES`, the action needs `WRITE_ALL` |
 | `/patients/:id/medical-histories`                                                         | Appointments of a patient |
 | `/patients/:id/medical-histories/:medicalHistoryId/appointments/add`                      | Add appointment         |
 | `/patients/:id/medical-histories/:medicalHistoryId/appointments/edit/:appointmentId`      | Edit appointment        |
 
 The route table is rebuilt from the authentication state in
 `src/Wrappers/AppRouter`.
+
+The sidebar shows the Practice and Practices entries only when the token
+grants the privilege (`visibleSideBarLinks` in `src/components/Layout/links.ts`,
+`useAccess` in `src/contexts/AuthContext/useAccess.ts`, with the APIs' rule:
+GOD has everything, privileges are literal, wildcards count for GOD only).
+The two pages also check it themselves (`src/components/RequireAccess`), so a
+path typed by hand shows "No access" instead of the page. The APIs check
+every request anyway. An account in no practice sees "No practice" on the
+Practice page (the API answers 404).
 
 ## Authentication and session
 
@@ -99,7 +110,7 @@ and `<meta>` elements (`src/components/SEO`). `tsconfig.json` extends `@nizar-re
 
 ## Internal packages
 
-`@nizar-repo/auth-sdk`, `patients-sdk`, `medical-histories-sdk`, `server-sdk`,
+`@nizar-repo/auth-sdk`, `patients-sdk`, `medical-histories-sdk`, `practices-sdk`, `server-sdk`,
 `toast` and `ui` (shared components and the `APP_NAME` brand constant), plus
 `@nizar-repo/tailwindcss-config` for styling. See each package's README under
 `../../packages`.

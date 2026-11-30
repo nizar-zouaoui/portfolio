@@ -16,6 +16,7 @@
     "@nizar-repo/custom-router": "workspace:*",
     "@nizar-repo/route-protection": "workspace:*",
     "@nizar-repo/auth-types": "workspace:*",
+    "@nizar-repo/shared-types": "workspace:*",
     "cors": "2.8.6",
     "express": "5.3.0",
     "express-validator": "7.3.2",

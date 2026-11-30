@@ -10,6 +10,12 @@ export interface IUser {
 export interface IUserDocument extends IUser {
   auths: string[];
   roleId: string;
+  /**
+   * The practice the account belongs to (a 24-hex id of the practices API),
+   * if any. Only an administrator sets or clears it (PATCH /users/:id); it is
+   * copied into every access token.
+   */
+  practiceId?: string;
 }
 export type HydratedUserDocument = HydratedDocument<IUserDocument>;
 export type LeanUserDocument = FlattenMaps<IUserDocument> & {

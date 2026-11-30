@@ -215,4 +215,45 @@ describe("isTokenPayload", () => {
       expect(isTokenPayload(value)).toBe(false);
     }
   );
+
+  it("accepts a payload with a practiceId", () => {
+    expect(
+      isTokenPayload({
+        userId: "u",
+        email: "a@b.co",
+        role: { name: "DOCTOR", accessResources: [] },
+        practiceId: "0123456789abcdef01234567",
+      })
+    ).toBe(true);
+  });
+
+  it.each([42, "", null, { id: "x" }])(
+    "rejects a payload whose practiceId is %j",
+    (practiceId) => {
+      expect(
+        isTokenPayload({
+          userId: "u",
+          email: "a@b.co",
+          role: { name: "DOCTOR", accessResources: [] },
+          practiceId,
+        })
+      ).toBe(false);
+    }
+  );
+});
+
+describe("practiceId in tokens", () => {
+  it("survives signing and validation", () => {
+    const withPractice = payloadForRole(
+      { name: "DOCTOR", accessResources: [] },
+      { practiceId: "0123456789abcdef01234567" }
+    );
+    const decoded = validateTokenSecure(bearer(createSecureToken(withPractice)));
+    expect(decoded.practiceId).toBe("0123456789abcdef01234567");
+  });
+
+  it("is absent from a token issued without one", () => {
+    const decoded = validateTokenSecure(bearer(createSecureToken(payload)));
+    expect(decoded).not.toHaveProperty("practiceId");
+  });
 });

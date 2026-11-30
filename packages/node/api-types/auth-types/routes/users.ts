@@ -12,7 +12,11 @@ export type UserRouteTypes = {
   };
   "/users/:id": {
     PATCH: {
-      body: Partial<IUser>;
+      /**
+       * `practiceId`: a 24-hex practice id sets the account's practice, null
+       * clears it, absent leaves it as it is. Only on this admin route.
+       */
+      body: Partial<IUser> & { practiceId?: string | null };
       response: string;
       params: {
         id: string;

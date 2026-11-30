@@ -33,6 +33,7 @@ This workspace holds the backend of the Dentini application. It handles identity
 - [auth/README.md](auth/README.md): authentication, user, and role management (`/api/v1/auth`).
 - [patients/README.md](patients/README.md): patient CRUD and bulk import-style operations (`/api/v1/patients`).
 - [medical-histories/README.md](medical-histories/README.md): acts, medical histories, and appointments (`/api/v1/medical-histories`).
+- [practices/README.md](practices/README.md): practices: a member's own practice, the admin list and suspension (`/api/v1/practices`).
 
 ## Infrastructure & Routing
 
@@ -40,6 +41,7 @@ This workspace holds the backend of the Dentini application. It handles identity
   - `/api/v1/auth` -> `http://host.docker.internal:4001`
   - `/api/v1/patients` -> `http://host.docker.internal:4005`
   - `/api/v1/medical-histories` -> `http://host.docker.internal:4006`
+  - `/api/v1/practices` -> `http://host.docker.internal:4007`
 - All APIs use `@nizar-repo/custom-router` and `@nizar-repo/route-protection` JWT-based authorization.
 
 Related package docs:
@@ -64,7 +66,7 @@ Common API variables are inherited from repository root `.env` and service `.env
 | `DATABASE_USER`     | all APIs                | MongoDB auth username passed to Mongoose connect options | `root`                                                      |
 | `DATABASE_PASSWORD` | all APIs                | MongoDB auth password passed to Mongoose connect options | `password`                                                  |
 | `DATABASE_URI`      | each API                | MongoDB connection string for that service DB            | `mongodb://127.0.0.1:27017/portfolio-auth?authSource=admin` |
-| `PORT`              | each API                | HTTP listen port                                         | `4001` (auth), `4005` (patients), `4006` (medical-histories)                              |
+| `PORT`              | each API                | HTTP listen port                                         | `4001` (auth), `4005` (patients), `4006` (medical-histories), `4007` (practices)                              |
 | `JWT_SECRET_KEY`    | auth + route-protection | signing/verifying JWTs (required, >= 32 chars)           | long secret string                                          |
 | `JWT_EXPIRES_IN`    | route-protection        | token expiry override                                    | `24h`                                                       |
 | `JWT_ISSUER`        | route-protection        | token issuer claim                                       | `medical-app`                                               |

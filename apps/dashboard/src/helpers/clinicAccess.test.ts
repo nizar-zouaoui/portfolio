@@ -9,7 +9,12 @@ import { describe, expect, it } from "vitest";
 import {
   decodeTokenPayload,
   hasClinicAccess,
+  hasPrivilege,
+  READ_ALL_PRACTICES,
+  READ_OWN_PRACTICE,
   tokenHasClinicAccess,
+  WRITE_ALL_PRACTICES,
+  WRITE_OWN_PRACTICE,
 } from "helpers/clinicAccess";
 
 describe("decodeTokenPayload", () => {
@@ -97,5 +102,53 @@ describe("tokenHasClinicAccess", () => {
     expect(tokenHasClinicAccess(makeToken(USER_PAYLOAD))).toBe(false);
     expect(tokenHasClinicAccess(null)).toBe(false);
     expect(tokenHasClinicAccess("garbage")).toBe(false);
+  });
+});
+
+describe("hasPrivilege", () => {
+  const doctor = {
+    practiceId: "000000000000000000000001",
+    role: {
+      name: "DOCTOR",
+      accessResources: [
+        { resource: "PRACTICES", accessPrivilege: "READ" },
+        { resource: "PRACTICES", accessPrivilege: "WRITE" },
+      ],
+    },
+  };
+
+  it("grants exactly the privileges the role lists", () => {
+    expect(hasPrivilege(doctor, READ_OWN_PRACTICE)).toBe(true);
+    expect(hasPrivilege(doctor, WRITE_OWN_PRACTICE)).toBe(true);
+  });
+
+  it("keeps privileges literal: READ does not imply READ_ALL", () => {
+    expect(hasPrivilege(doctor, READ_ALL_PRACTICES)).toBe(false);
+    expect(hasPrivilege(doctor, WRITE_ALL_PRACTICES)).toBe(false);
+  });
+
+  it("grants everything to GOD", () => {
+    expect(hasPrivilege(GOD_PAYLOAD, READ_ALL_PRACTICES)).toBe(true);
+    expect(hasPrivilege(GOD_PAYLOAD, WRITE_ALL_PRACTICES)).toBe(true);
+  });
+
+  it("ignores wildcards on a role other than GOD", () => {
+    expect(
+      hasPrivilege(
+        { role: { name: "DOCTOR", accessResources: [{ resource: "*", accessPrivilege: "*" }] } },
+        READ_OWN_PRACTICE
+      )
+    ).toBe(false);
+  });
+
+  it("grants nothing without a role", () => {
+    expect(hasPrivilege(null, READ_OWN_PRACTICE)).toBe(false);
+    expect(hasPrivilege({}, READ_OWN_PRACTICE)).toBe(false);
+  });
+
+  it("reads the practiceId of a token", () => {
+    expect(decodeTokenPayload(makeToken(doctor))?.practiceId).toBe(
+      "000000000000000000000001"
+    );
   });
 });

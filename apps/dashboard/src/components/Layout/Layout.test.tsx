@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { renderWithProviders } from "testing/render";
+import { makeToken } from "testing/token";
 import { describe, expect, it, vi } from "vitest";
 
 import Layout from ".";
@@ -59,6 +60,76 @@ describe("Layout", () => {
   it("shows no sidebar to a signed-out visitor", () => {
     renderLayout({ isAuthenticated: false, hasClinicAccess: false });
     expect(screen.queryByRole("link", { name: "Acts" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Layout practice links", () => {
+  const tokenWith = (name: string, entries: [string, string][]) =>
+    makeToken({
+      userId: "u",
+      email: "a@b.co",
+      role: {
+        name,
+        accessResources: entries.map(([resource, accessPrivilege]) => ({
+          resource,
+          accessPrivilege,
+        })),
+      },
+    });
+
+  const practiceLinks = () =>
+    ["Practice", "Practices"].filter((name) =>
+      screen.queryByRole("link", { name })
+    );
+
+  it("shows Practice and Practices to GOD", () => {
+    renderLayout({ token: tokenWith("GOD", [["*", "*"]]) });
+    expect(practiceLinks()).toEqual(["Practice", "Practices"]);
+    expect(screen.getByRole("link", { name: "Practice" })).toHaveAttribute(
+      "href",
+      "/practice"
+    );
+    expect(screen.getByRole("link", { name: "Practices" })).toHaveAttribute(
+      "href",
+      "/practices"
+    );
+  });
+
+  it("shows only Practice to a doctor (READ on PRACTICES, no READ_ALL)", () => {
+    renderLayout({
+      token: tokenWith("DOCTOR", [
+        ["PATIENTS", "READ_ALL"],
+        ["PRACTICES", "READ"],
+        ["PRACTICES", "WRITE"],
+      ]),
+    });
+    expect(practiceLinks()).toEqual(["Practice"]);
+  });
+
+  it("shows only Practices to a role with READ_ALL but not READ on PRACTICES", () => {
+    renderLayout({
+      token: tokenWith("AUDITOR", [
+        ["PATIENTS", "READ_ALL"],
+        ["PRACTICES", "READ_ALL"],
+      ]),
+    });
+    expect(practiceLinks()).toEqual(["Practices"]);
+  });
+
+  it("shows neither to a role without PRACTICES access, but keeps the clinic links", () => {
+    renderLayout({ token: tokenWith("DOCTOR", [["PATIENTS", "READ_ALL"]]) });
+    expect(practiceLinks()).toEqual([]);
+    expect(screen.getByRole("link", { name: "Patients" })).toBeInTheDocument();
+  });
+
+  it("ignores a PRACTICES wildcard on a role that is not GOD", () => {
+    renderLayout({
+      token: tokenWith("DOCTOR", [
+        ["PATIENTS", "READ_ALL"],
+        ["PRACTICES", "*"],
+      ]),
+    });
+    expect(practiceLinks()).toEqual([]);
   });
 });
 

@@ -7,6 +7,7 @@ import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { createSecureToken } from "@nizar-repo/route-protection/secureJWT";
 import { bearer } from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
+import AppliedMigration from "models/appliedMigrations";
 import Auth from "models/auth";
 import RateLimit from "models/rateLimits";
 import Role from "models/roles";
@@ -30,6 +31,7 @@ export const useTestDatabase = ({ seedRoles = true } = {}) => {
   beforeAll(async () => {
     await connectTestDatabase(mongoose);
     await Promise.all([
+      AppliedMigration.init(),
       Auth.init(),
       Role.init(),
       User.init(),
@@ -64,7 +66,7 @@ export type RoleName = `${DEFAULT_ROLES_NAMES}`;
 /** A user with the given role and no auth (cannot log in). */
 export const createUser = async (
   roleName: string = DEFAULT_ROLES_NAMES.USER,
-  overrides: { email?: string; username?: string } = {}
+  overrides: { email?: string; username?: string; practiceId?: string } = {}
 ) => {
   const id = unique();
   const role = await roleByName(roleName);
@@ -72,6 +74,7 @@ export const createUser = async (
     email: overrides.email ?? `user-${id}@example.test`,
     username: overrides.username ?? `user-${id}`,
     roleId: role._id.toString(),
+    ...(overrides.practiceId && { practiceId: overrides.practiceId }),
   });
 };
 
@@ -83,6 +86,7 @@ export const tokenFor = async (userId: string) => {
     userId: user._id.toString(),
     email: user.email,
     role: user.role,
+    ...(user.practiceId && { practiceId: user.practiceId }),
   });
 };
 

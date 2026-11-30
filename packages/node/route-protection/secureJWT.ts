@@ -74,7 +74,7 @@ export const validateAuthHeader = (authHeader: string | undefined): string => {
 /** True when `payload` has the claims every API relies on. */
 export const isTokenPayload = (payload: unknown): payload is TokenPayloadType => {
   if (!payload || typeof payload !== "object") return false;
-  const { userId, email, role } = payload as Partial<TokenPayloadType>;
+  const { userId, email, role, practiceId } = payload as Partial<TokenPayloadType>;
   return (
     typeof userId === "string" &&
     userId.length > 0 &&
@@ -83,7 +83,10 @@ export const isTokenPayload = (payload: unknown): payload is TokenPayloadType =>
     !!role &&
     typeof role === "object" &&
     typeof role.name === "string" &&
-    Array.isArray(role.accessResources)
+    Array.isArray(role.accessResources) &&
+    // Optional; when present it is a non-empty string.
+    (practiceId === undefined ||
+      (typeof practiceId === "string" && practiceId.length > 0))
   );
 };
 

@@ -1,6 +1,6 @@
 # @nizar-repo/e2e
 
-End-to-end tests: [Playwright](https://playwright.dev) drives a real browser through the Nginx gateway against the whole stack (client, dashboard and the three APIs), on a disposable test database.
+End-to-end tests: [Playwright](https://playwright.dev) drives a real browser through the Nginx gateway against the whole stack (client, dashboard and the four APIs), on a disposable test database.
 
 ```bash
 pnpm test:e2e                      # from the repo root: starts what is missing, runs everything, cleans up
@@ -15,14 +15,14 @@ Needs Docker running and nothing else: no `.env` file, no running dev stack, no 
 Global set-up (`src/global-setup.ts`, `src/stack.ts`):
 
 1. Cleans up an earlier run that was killed before its teardown (its state is in `.stack/run.json`), unless that run's Playwright process is still alive, in which case it stops: two runs cannot share the ports.
-2. Fails fast, naming the process, when any of the ports 3001, 3002, 4001, 4005, 4006 is taken (for example by your own `pnpm start`). The suite never runs against a stack it did not start.
+2. Fails fast, naming the process, when any of the ports 3001, 3002, 4001, 4005, 4006, 4007 is taken (for example by your own `pnpm start`). The suite never runs against a stack it did not start.
 3. Makes sure the development TLS certificate exists (`node scripts/dev-cert.mjs`, the same as `pnpm certs`): the gateway mounts `nginx/cert` and the dashboard's Vite server reads it, and neither is in git. A valid certificate is left as it is; otherwise one is generated with openssl, or with openssl inside the gateway's Nginx image when openssl is not installed (needs Docker, which the suite needs anyway).
 4. Starts the test database (`dental-clinic-test-database`, port 27018, from `dev-env/docker-compose.test.yml`) if it is not running.
 5. Chooses the gateway (see below).
-6. Starts the five apps, each with its own `start` script and a complete set of environment variables (`appEnvironment` in `src/stack.ts`): the run's own databases `e2e_<runId>_auth`, `e2e_<runId>_patients` and `e2e_<runId>_medical_histories` on the test server, the test-only JWT secret (`JWT_SECRET_KEY`, the same variable for the APIs and the client), the test administrator the auth API seeds at first boot, `CORS_ORIGINS` listing the gateway origins of the run (`https://localhost:3000` and, when it differs, the test gateway's), and the login and sign-up rate limits: the address-wide ones raised out of reach, because one run signs up and logs in many accounts from one address, and the per-email one at its default of 5 (`LOGIN_LIMIT_PER_EMAIL` in `src/config.ts`). Process environment wins over the apps' `.env` files, and every variable of the `.env.example` files is set, so nothing comes from a developer's `.env`. Logs go to `.stack/logs/`.
-7. Runs the **isolation guard** (`src/guard.ts`): it creates an account, an act and a patient through the gateway and fails the run unless each one is found in that API's run database on 127.0.0.1:27018, and it checks that the client accepts a token signed with the test secret. Then it deletes what it made.
+6. Starts the six apps, each with its own `start` script and a complete set of environment variables (`appEnvironment` in `src/stack.ts`): the run's own databases `e2e_<runId>_auth`, `e2e_<runId>_patients`, `e2e_<runId>_medical_histories` and `e2e_<runId>_practices` on the test server, the test-only JWT secret (`JWT_SECRET_KEY`, the same variable for the APIs and the client), the test administrator the auth API seeds at first boot, `CORS_ORIGINS` listing the gateway origins of the run (`https://localhost:3000` and, when it differs, the test gateway's), and the login and sign-up rate limits: the address-wide ones raised out of reach, because one run signs up and logs in many accounts from one address, and the per-email one at its default of 5 (`LOGIN_LIMIT_PER_EMAIL` in `src/config.ts`). Process environment wins over the apps' `.env` files, and every variable of the `.env.example` files is set, so nothing comes from a developer's `.env`. Logs go to `.stack/logs/`.
+7. Runs the **isolation guard** (`src/guard.ts`): it creates an account, an act and a patient through the gateway, and (as the seeded administrator, who belongs to the first practice) writes a marker phone number on the first practice, and fails the run unless each one is found in that API's run database on 127.0.0.1:27018; it checks that the client accepts a token signed with the test secret. Then it deletes what it made and clears the marker.
 
-Global teardown kills every process tree the run started (on Windows, also whatever still listens on the five ports, since Turbo-style children can outlive their parent), waits until the five ports are free, drops the run's databases (only names starting with `e2e_<runId>_`) and checks none is left, and removes the test containers this run started. Containers that were already running are left as they were.
+Global teardown kills every process tree the run started (on Windows, also whatever still listens on the six ports, since Turbo-style children can outlive their parent), waits until the six ports are free, drops the run's databases (only names starting with `e2e_<runId>_`) and checks none is left, and removes the test containers this run started. Containers that were already running are left as they were.
 
 Playwright's `webServer` option is not used: Playwright stops web servers only after global teardown, so the teardown could not check the ports or drop the databases after the apps stopped.
 
@@ -53,6 +53,7 @@ No browser is downloaded on a developer machine. Locally the tests use an instal
 | `acts.spec.ts` | Create with validation, search with `&`, edit, delete with confirm, duplicate name error from the API. |
 | `appointments.spec.ts` | Empty history, add with two procedures and the total cost rules, a start time, a duration and the status, edit (a new start keeps the duration), delete with the list refreshed in place. |
 | `rate-limit.spec.ts` | Five wrong passwords for one account, then the client and the dashboard show "Too many attempts", and the API refuses even the right password (429). Uses its own account, so it cannot lock out another test. |
+| `practices.spec.ts` | A doctor placed in the first practice by an administrator (admin route `PATCH /users/:id`, the token then carries `practiceId`) opens the Practice page, renames the practice and sees the new name after a reload; an administrator suspends (with confirm) and reactivates it on the Practices page. Runs serially and restores the first practice's name and status at the end, since the whole run shares it. |
 | `cross-cutting.spec.ts` | Theme toggle and reload, an explicit theme surviving a system theme change, the login form by keyboard, error toasts. |
 
 Every test also fails on an uncaught page error or a console error (`consoleErrors` fixture in `tests/support/fixtures.ts`). There is no global allow-list; a test that provokes a failing request on purpose (the browser logs a refused login's 401) allows exactly that message.
@@ -63,7 +64,7 @@ Tests drive the UI by role, label and visible text. The API (`tests/support/api.
 
 Each test creates the data it needs with unique names and searches for it, so tests do not depend on order and run in parallel, also within a file. The only exception is the empty-state project above. Each worker has its own DOCTOR account (`doctor` fixture). The login rate limit counts failed logins per email and address (5 in 15 minutes): the suite types a wrong password for a worker's doctor at most three times in all (`accounts.spec.ts` twice, `cross-cutting.spec.ts` once), and `rate-limit.spec.ts` locks out only its own account. A new test that types wrong passwords should use its own account too.
 
-Workers: 4 locally, 2 in CI (`E2E_WORKERS` overrides). The five development servers, which compile on request, are the bottleneck; with 16 workers page loads timed out.
+Workers: 4 locally, 2 in CI (`E2E_WORKERS` overrides). The six development servers, which compile on request, are the bottleneck; with 16 workers page loads timed out.
 
 Locally a failed test is retried once and reported as "flaky": on Windows, Docker Desktop occasionally drops the gateway's TCP connection to the Next dev server (Nginx logs "upstream timed out while connecting to upstream"; about 1 connection in 600 under load, and the same lines appear in the development gateway's logs). In CI there are no retries.
 

@@ -16,6 +16,7 @@
   "dependencies": {
     "@nizar-repo/auth-sdk": "workspace:*",
     "@nizar-repo/patients-sdk": "workspace:*",
+    "@nizar-repo/practices-sdk": "workspace:*",
     "@nizar-repo/medical-histories-sdk": "workspace:*",
     "@nizar-repo/server-sdk": "workspace:*",
     "@nizar-repo/toast": "workspace:*",
@@ -30,6 +31,7 @@
     "@nizar-repo/authenticator": "workspace:*",
     "@nizar-repo/medical-histories-types": "workspace:*",
     "@nizar-repo/patients-types": "workspace:*",
+    "@nizar-repo/practices-types": "workspace:*",
     "@nizar-repo/shared-types": "workspace:*",
     "@tanstack/react-query": "5.108.2",
     "react-router": "8.5.2"

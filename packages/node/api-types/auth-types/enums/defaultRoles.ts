@@ -36,9 +36,20 @@ export const CLINIC_PRIVILEGES = [
 ] as const;
 
 /**
+ * What a doctor may do on PRACTICES: read and edit its own practice (the
+ * practice in its token). Listing every practice and changing a practice's
+ * status (READ_ALL, WRITE_ALL) stay with administrators.
+ */
+export const doctorPracticeAccessResources: IAccessResource[] = [
+  { resource: RESOURCE.PRACTICES, accessPrivilege: ACCESS_PRIVILEGE.READ },
+  { resource: RESOURCE.PRACTICES, accessPrivilege: ACCESS_PRIVILEGE.WRITE },
+];
+
+/**
  * Doctor: full access to the clinic data (patients, acts, appointments,
- * medical histories), nothing on users and roles. Includes READ_ALL on
- * PATIENTS, which is what the dashboard checks to let an account in.
+ * medical histories), read and write on its own practice, nothing on users
+ * and roles. Includes READ_ALL on PATIENTS, which is what the dashboard
+ * checks to let an account in.
  */
 export const doctorRole: IRole = {
   name: DEFAULT_ROLES_NAMES.DOCTOR,
@@ -48,7 +59,8 @@ export const doctorRole: IRole = {
       CLINIC_PRIVILEGES.map(
         (accessPrivilege): IAccessResource => ({ resource, accessPrivilege })
       )
-    )
+    ),
+    doctorPracticeAccessResources
   ),
 };
 

@@ -26,7 +26,7 @@
  * Docker allocates from 172.16.0.0/12 by default.
  *
  * Consequence in development, where the APIs also listen on their own ports
- * (4001, 4005, 4006) on every interface: a process on the same machine that
+ * (4001, 4005, 4006, 4007) on every interface: a process on the same machine that
  * calls an API directly connects from loopback and may set
  * `X-Forwarded-For` to any address. From another machine (a LAN address
  * outside the list) the header is ignored.
