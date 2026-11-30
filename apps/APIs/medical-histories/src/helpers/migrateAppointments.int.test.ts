@@ -5,11 +5,18 @@ import {
 import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
 import { Types } from "mongoose";
-import { createAct, unique, useTestDatabase } from "test/helpers";
+import {
+  createAct,
+  createMedicalHistory,
+  PRACTICE_A,
+  unique,
+  useTestDatabase,
+} from "test/helpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import logger from "helpers/logger";
 import { migrateAppointments } from "helpers/migrateAppointments";
+import { migrateClinicalDataToPractices } from "helpers/migratePractice";
 
 useTestDatabase();
 
@@ -128,11 +135,13 @@ describe("migrateAppointments", () => {
       expect(after![field]).toEqual(before![field]);
   });
 
-  it("gives the result the API can read and list", async () => {
+  it("gives the result the API can read and list, once the practice migration that follows has run", async () => {
     const id = await legacyAppointment(PAST);
     const history = await legacyHistory([id]);
 
+    // As at start-up: the appointment migration, then the practice one.
     await migrateAppointments(NOW);
+    await migrateClinicalDataToPractices();
 
     const listed = await Appointments.find({ medicalHistoryId: history.toString() }).lean();
     expect(listed).toHaveLength(1);
@@ -195,10 +204,33 @@ describe("migrateAppointments", () => {
     );
   });
 
+  it("counts only PRACTICE appointments as orphans, not online bookings without a history", async () => {
+    await legacyAppointment(PAST); // becomes PRACTICE, no history: an orphan
+    await legacyAppointment(PAST, { source: APPOINTMENT_SOURCE.ONLINE });
+    await legacyAppointment(FUTURE, { source: APPOINTMENT_SOURCE.ONLINE });
+
+    const result = await migrateAppointments(NOW);
+
+    expect(result.orphans).toBe(1);
+    expect(warn).toHaveBeenCalledWith(
+      "Appointment migration: 1 appointments belong to no medical history; left unchanged."
+    );
+  });
+
+  it("warns about no orphan when only online bookings lack a history", async () => {
+    await legacyAppointment(FUTURE, { source: APPOINTMENT_SOURCE.ONLINE });
+
+    const result = await migrateAppointments(NOW);
+
+    expect(result.orphans).toBe(0);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("does not touch an appointment already in the new shape", async () => {
-    const history = await MedicalHistories.create({});
+    const history = await createMedicalHistory();
     const act = await createAct();
     await Appointments.create({
+      practiceId: PRACTICE_A,
       medicalHistoryId: history._id.toString(),
       startsAt: PAST,
       endsAt: new Date(PAST.getTime() + 50 * MINUTE),
@@ -216,7 +248,7 @@ describe("migrateAppointments", () => {
   });
 
   it("does not move an appointment that already has a history when a list names it", async () => {
-    const owner = await MedicalHistories.create({});
+    const owner = await createMedicalHistory();
     const id = await legacyAppointment(PAST, { medicalHistoryId: owner._id.toString() });
     const lister = await legacyHistory([id]);
 

@@ -11,7 +11,13 @@ import { PipelineStage } from "mongoose";
 /** The text fields `keyword` is searched in (case-insensitive substring). */
 export const PATIENT_SEARCH_FIELDS = ["fullName", "phoneNumber", "email"];
 
+/**
+ * One page of the patients of `practiceId`: the practice is matched first,
+ * so the search, the sort, the page and the counts never see another
+ * practice's patients.
+ */
 const getPaginationPipeline = (
+  practiceId: string,
   query: ValidPaginationQuery
 ): PipelineStage[] => {
   const { page, limit, keyword } = query;
@@ -19,13 +25,14 @@ const getPaginationPipeline = (
 
   return [
     {
-      $match: pattern
-        ? {
-            $or: PATIENT_SEARCH_FIELDS.map((field) => ({
-              [field]: { $regex: pattern, $options: "i" },
-            })),
-          }
-        : {},
+      $match: {
+        practiceId,
+        ...(pattern && {
+          $or: PATIENT_SEARCH_FIELDS.map((field) => ({
+            [field]: { $regex: pattern, $options: "i" },
+          })),
+        }),
+      },
     },
     sortStage(query["sort-field"] ?? "createdAt", query["sort-direction"]),
     ...paginationStages(page, limit),

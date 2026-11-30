@@ -21,7 +21,6 @@ const actsSchema = new Schema<LeanActDocument, ActModel>(
     name: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
     },
     price: {
@@ -34,12 +33,24 @@ const actsSchema = new Schema<LeanActDocument, ActModel>(
       required: false,
       trim: true,
     },
+    // The owning practice, from the caller's token; never from a request.
+    practiceId: { type: String, required: true },
   },
   { timestamps: true }
 );
 
+/**
+ * An act name is unique within a practice (two practices may both have
+ * "Scaling"). Replaces ACT_NAME_INDEX_BEFORE_PRACTICES, the unique index on
+ * `name` alone, which the start-up migration drops (helpers/migratePractice.ts).
+ */
+export const ACT_NAME_INDEX = { practiceId: 1, name: 1 } as const;
+export const ACT_NAME_INDEX_BEFORE_PRACTICES = { name: 1 } as const;
+
+actsSchema.index(ACT_NAME_INDEX, { unique: true });
+
 const findPaginatedActs: ActsTypeStaticMethods["findPaginated"] =
-  async function (this: ActModel, query: PaginationQuery) {
+  async function (this: ActModel, practiceId: string, query: PaginationQuery) {
     const validQuery: ValidPaginationQuery = {
       ...query,
       page: query.page ?? DEFAULT_PAGINATION_LIMITS.DEFAULT_PAGE,
@@ -48,7 +59,7 @@ const findPaginatedActs: ActsTypeStaticMethods["findPaginated"] =
 
     const [paginatedResult] = await this.aggregate<
       PaginatedResult<LeanActDocument>
-    >(getPaginationPipeline(validQuery));
+    >(getPaginationPipeline(practiceId, validQuery));
 
     return paginatedResult ?? emptyPage(validQuery.page);
   };

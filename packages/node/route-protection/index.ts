@@ -74,19 +74,61 @@ export const SERVICE_ROLE_NAME = "SERVICE";
  * Mints a short-lived token for one API calling another (same shared-secret
  * trust model as user tokens). Mint it per call, right before the request.
  * It grants only `accessResources` and cannot be refreshed or used as a user
- * account: its subject is `service:<name>`, not a user id.
+ * account: its subject is `service:<name>`, not a user id. `practiceId`, when
+ * given, is the practice of the user the call is made for (taken from that
+ * user's verified token), so the other API scopes the call to it.
  */
 export const createServiceToken = (
   serviceName: string,
-  accessResources: IAccessResource[]
+  accessResources: IAccessResource[],
+  { practiceId }: { practiceId?: string } = {}
 ): string => {
   if (!/^[a-z][a-z0-9-]*$/.test(serviceName)) {
     throw new Error(`Invalid service name: ${serviceName}`);
+  }
+  if (practiceId !== undefined && (typeof practiceId !== "string" || !practiceId)) {
+    throw new Error("Invalid practiceId for a service token");
   }
   const payload: TokenPayloadType = {
     userId: `service:${serviceName}`,
     email: `${serviceName}@services.internal`,
     role: { name: SERVICE_ROLE_NAME, accessResources },
+    ...(practiceId !== undefined && { practiceId }),
   };
   return createSecureToken(payload, { expiresIn: SERVICE_TOKEN_EXPIRES_IN });
+};
+
+/** The message of the 403 answered to a token without a practice. */
+export const NO_PRACTICE_MESSAGE = "No practice";
+
+/**
+ * Requires the verified token (put on `res.locals.token` by `protectRoute`
+ * or `authenticate`, which must run first) to carry a `practiceId`, and puts
+ * it on `res.locals.practiceId`. Answers 403 "No practice" otherwise, and
+ * 401 if no token was verified before it (a wiring mistake, never a pass).
+ *
+ * Clinical data is scoped to this value only: it comes from the signed
+ * token, never from the path, the query or the body. GOD is no exception.
+ */
+export const requirePractice =
+  () => (_req: AnyRequest, res: AnyResponse, next: NextFunction) => {
+    const token = res.locals.token as TokenPayloadType | undefined;
+    if (!token) return next(createError(401, "Authorization header is required"));
+    const { practiceId } = token;
+    if (typeof practiceId !== "string" || practiceId.length === 0)
+      return next(createError(403, NO_PRACTICE_MESSAGE));
+    res.locals.practiceId = practiceId;
+    return next();
+  };
+
+/**
+ * The caller's practice, as `requirePractice` stored it. Throws 403 "No
+ * practice" when it is missing, so a handler mounted without
+ * `requirePractice` can never run unscoped.
+ */
+export const callerPracticeId = (res: AnyResponse): string => {
+  const practiceId: unknown = res.locals.practiceId;
+  if (typeof practiceId !== "string" || practiceId.length === 0)
+    throw createError(403, NO_PRACTICE_MESSAGE);
+  return practiceId;
 };

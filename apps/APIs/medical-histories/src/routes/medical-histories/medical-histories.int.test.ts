@@ -10,6 +10,8 @@ import {
   createAppointment,
   createMedicalHistory,
   fieldPaths,
+  PRACTICE_A,
+  PRACTICE_B,
   request,
   useTestDatabase,
 } from "test/helpers";
@@ -28,10 +30,29 @@ describe("POST /medical-histories", () => {
 
     expect(response.status).toBe(201);
     expect(response.text).toMatch(/^[0-9a-f]{24}$/);
-    expect(await MedicalHistories.exists({ _id: response.text })).not.toBeNull();
+    expect(
+      await MedicalHistories.exists({ _id: response.text, practiceId: PRACTICE_A })
+    ).not.toBeNull();
   });
 
-  it("accepts the service token the patients API sends", async () => {
+  it("accepts the service token the patients API sends, in the practice it carries", async () => {
+    const token = createServiceToken(
+      "patients",
+      [{ accessPrivilege: "WRITE" as never, resource: "MEDICAL_HISTORIES" as never }],
+      { practiceId: PRACTICE_B }
+    );
+
+    const response = await request(app)
+      .post(HISTORIES)
+      .set("Authorization", bearer(token))
+      .send({});
+
+    expect(response.status).toBe(201);
+    const stored = await MedicalHistories.findById(response.text).lean();
+    expect(stored!.practiceId).toBe(PRACTICE_B);
+  });
+
+  it("answers 403 No practice to a service token minted without a practice", async () => {
     const token = createServiceToken("patients", [
       { accessPrivilege: "WRITE" as never, resource: "MEDICAL_HISTORIES" as never },
     ]);
@@ -41,7 +62,9 @@ describe("POST /medical-histories", () => {
       .set("Authorization", bearer(token))
       .send({});
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe("No practice");
+    expect(await MedicalHistories.countDocuments({ practiceId: null })).toBe(0);
   });
 
   it("stores no appointment list, even when an older caller sends one", async () => {
@@ -181,9 +204,10 @@ describe("GET /medical-histories/:id", () => {
     ]);
   });
 
-  it("uses the index on medicalHistoryId and startsAt", async () => {
+  it("uses the index on practiceId, medicalHistoryId and startsAt", async () => {
     const indexes = await Appointments.collection.indexes();
     expect(indexes.map((index) => index.key)).toContainEqual({
+      practiceId: 1,
       medicalHistoryId: 1,
       startsAt: -1,
     });

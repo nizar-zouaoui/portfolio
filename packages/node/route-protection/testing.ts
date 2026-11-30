@@ -22,6 +22,14 @@ export const useTestJwtSecret = () => {
   delete process.env.JWT_AUDIENCE;
 };
 
+/**
+ * Two practices for isolation tests. Clinical API tests sign their tokens in
+ * TEST_PRACTICE_A by default (see `tokenInPractice`); TEST_PRACTICE_B is the
+ * "other" practice whose data must stay invisible.
+ */
+export const TEST_PRACTICE_A = "0000000000000000000000a1";
+export const TEST_PRACTICE_B = "0000000000000000000000b2";
+
 let counter = 0;
 /** A fresh 24-hex-character id, unique within the test process. */
 export const fakeObjectId = () =>
@@ -44,6 +52,20 @@ export const tokenForRole = (
   role: IRole,
   overrides: Partial<TokenPayloadType> = {}
 ) => createSecureToken(payloadForRole(role, overrides));
+
+/**
+ * A valid token for an account holding `role` in `practiceId` (default
+ * TEST_PRACTICE_A). Pass `null` for an account in no practice.
+ */
+export const tokenInPractice = (
+  role: IRole,
+  practiceId: string | null = TEST_PRACTICE_A,
+  overrides: Partial<TokenPayloadType> = {}
+) =>
+  tokenForRole(role, {
+    ...(practiceId === null ? {} : { practiceId }),
+    ...overrides,
+  });
 
 /** A correctly signed token that expired a minute ago. */
 export const expiredToken = (payload: TokenPayloadType) =>

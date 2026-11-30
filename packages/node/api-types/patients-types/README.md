@@ -9,6 +9,7 @@ Patient domain type contracts (route contracts and patient model definitions) sh
 - Exports patients route contracts for list/detail/create/update/delete operations.
 - Exports patient model and static method typings (including paginated query signatures) aligned with service implementation.
 - Exports shared patient payload contracts consumed by SDK and dashboard form/list workflows.
+- A stored patient (`IPatientDocument`, `LeanPatientDocument`) has `practiceId`, the owning practice, set by the API from the caller's token. `IPatient`, the create and update body, has no `practiceId`: the API never reads one from a request. `findPaginated(practiceId, query)` lists one practice's patients.
 
 ## Tech Stack
 

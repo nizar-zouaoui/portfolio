@@ -3,7 +3,9 @@
  * - a guard on every page of the test that fails it on an uncaught page
  *   error or an unexpected console error,
  * - `admin`: the API as the seeded test administrator,
- * - `doctor`: an account with the DOCTOR role, made once per worker,
+ * - `doctor`: an account with the DOCTOR role in the first practice (the
+ *   seeded administrator's, so it sees what `admin` creates), made once per
+ *   worker,
  * - `signIn`: puts a token's session into the browser context through the
  *   client's own session endpoint, so a test can start signed in,
  * - `newContext`: another browser context (another visitor), also guarded.
@@ -17,7 +19,7 @@ import {
 
 import { Api } from "./api";
 import { Account, newAccount } from "./data";
-import { gatewayOrigin, TEST_ADMIN } from "../../src/config";
+import { FIRST_PRACTICE_ID, gatewayOrigin, TEST_ADMIN } from "../../src/config";
 
 /**
  * Console errors every page may log, each with the reason it is harmless.
@@ -90,6 +92,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       const admin = await Api.create(adminToken);
       const { userId } = await anonymous.signUp(account);
       await admin.assignRole(userId, "DOCTOR");
+      // Clinical data belongs to a practice: without one the APIs answer 403.
+      await admin.setPractice(userId, FIRST_PRACTICE_ID);
       const token = await anonymous.login(account.email, account.password);
       await Promise.all([anonymous.dispose(), admin.dispose()]);
       await use({ ...account, token, userId });

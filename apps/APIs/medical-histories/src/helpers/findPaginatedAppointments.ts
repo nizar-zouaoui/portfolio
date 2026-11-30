@@ -7,13 +7,16 @@ import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { PipelineStage } from "mongoose";
 
 /**
- * One page of the appointments of a medical history, run on the appointments
- * collection: those whose `medicalHistoryId` is the given id (index
- * `{ medicalHistoryId: 1, startsAt: -1 }`), each act filled in from the acts
- * collection with its stored `id` and `teeth` kept, sorted (default:
- * `startsAt`, newest first).
+ * One page of the appointments of a medical history of `practiceId`, run on
+ * the appointments collection: those whose `practiceId` and
+ * `medicalHistoryId` are the given ones (index
+ * `{ practiceId: 1, medicalHistoryId: 1, startsAt: -1 }`), each act filled in
+ * from the acts OF THE SAME PRACTICE with its stored `id` and `teeth` kept
+ * (an act id of another practice is never joined: the entry keeps only `id`
+ * and `teeth`), sorted (default: `startsAt`, newest first).
  */
 const getAppointmentsPaginationPipeline = (
+  practiceId: string,
   medicalHistoryId: string,
   query: ValidPaginationQuery
 ): PipelineStage[] => {
@@ -26,7 +29,7 @@ const getAppointmentsPaginationPipeline = (
 
   const pipeline = [
     {
-      $match: { medicalHistoryId },
+      $match: { practiceId, medicalHistoryId },
     },
     {
       // Convert each `acts.id` to ObjectId
@@ -45,6 +48,8 @@ const getAppointmentsPaginationPipeline = (
         from: "acts",
         localField: "actObjectIds",
         foreignField: "_id",
+        // Only acts of the practice can be joined.
+        pipeline: [{ $match: { practiceId } }],
         as: "populatedActs",
       },
     },

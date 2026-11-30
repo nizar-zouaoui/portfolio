@@ -1,4 +1,5 @@
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
+import { callerPracticeId } from "@nizar-repo/route-protection";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { Request, Response } from "express";
@@ -17,6 +18,7 @@ export const getMedicalHistoryDataById = async (
   >
 ) => {
   const appointments = await medicalHistoryServices.getMedicalHistoryDataById(
+    callerPracticeId(res),
     req.params.id,
     res.locals.pagination
   );
@@ -35,7 +37,9 @@ export const addMedicalHistoryData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  const medicalHistoryId = await medicalHistoryServices.addMedicalHistoryData();
+  const medicalHistoryId = await medicalHistoryServices.addMedicalHistoryData(
+    callerPracticeId(res)
+  );
   res.status(201).send(medicalHistoryId);
 };
 
@@ -51,6 +55,9 @@ export const deleteMedicalHistoryData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await medicalHistoryServices.deleteMedicalHistoryData(req.params.id);
+  await medicalHistoryServices.deleteMedicalHistoryData(
+    callerPracticeId(res),
+    req.params.id
+  );
   res.status(200).send("OK");
 };

@@ -10,9 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   authenticate,
+  callerPracticeId,
   createServiceToken,
   hasAccess,
+  NO_PRACTICE_MESSAGE,
   protectRoute,
+  requirePractice,
   SERVICE_ROLE_NAME,
 } from "./index";
 import { validateTokenSecure } from "./secureJWT";
@@ -20,7 +23,10 @@ import {
   bearer,
   invalidAuthorizationHeaders,
   payloadForRole,
+  TEST_PRACTICE_A,
+  TEST_PRACTICE_B,
   tokenForRole,
+  tokenInPractice,
   useTestJwtSecret,
 } from "./testing";
 
@@ -243,7 +249,155 @@ describe("createServiceToken", () => {
     expect((await request(refused).get("/").set("Authorization", token)).status).toBe(403);
   });
 
+  it("carries the practice it is minted for", () => {
+    const payload = validateTokenSecure(
+      bearer(createServiceToken("patients", grants, { practiceId: TEST_PRACTICE_B }))
+    );
+
+    expect(payload.practiceId).toBe(TEST_PRACTICE_B);
+    expect(payload.userId).toBe("service:patients");
+  });
+
+  it("keeps its 60-second life and its grants when it carries a practice", () => {
+    const payload = validateTokenSecure(
+      bearer(createServiceToken("patients", grants, { practiceId: TEST_PRACTICE_A }))
+    ) as unknown as { iat: number; exp: number; role: { accessResources: unknown } };
+
+    expect(payload.exp - payload.iat).toBe(60);
+    expect(payload.role.accessResources).toEqual(grants);
+  });
+
+  it.each(["", 42, null])("refuses the practiceId %j", (practiceId) => {
+    expect(() =>
+      createServiceToken("patients", grants, { practiceId: practiceId as never })
+    ).toThrow("Invalid practiceId");
+  });
+
   it("rejects a service name that is not a slug", () => {
     expect(() => createServiceToken("Bad Name", grants)).toThrow("Invalid service name");
+  });
+});
+
+describe("requirePractice", () => {
+  /** protectRoute, requirePractice, then a handler answering the practice. */
+  const scoped = () => {
+    const app = express();
+    app.get(
+      "/",
+      protectRoute(READ_ALL, RESOURCE.PATIENTS),
+      requirePractice(),
+      (_req, res) => {
+        res.status(200).json({ practiceId: callerPracticeId(res) });
+      }
+    );
+    const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+      res.status(error.status ?? 500).json({ message: error.message });
+    };
+    app.use(onError);
+    return app;
+  };
+
+  it("passes a token with a practice and exposes it", async () => {
+    const response = await request(scoped())
+      .get("/")
+      .set("Authorization", bearer(tokenInPractice(doctorRole, TEST_PRACTICE_B)));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ practiceId: TEST_PRACTICE_B });
+  });
+
+  it.each([
+    ["DOCTOR", doctorRole],
+    ["GOD", godRole],
+  ] as const)("answers 403 No practice to a %s token without one", async (_name, role) => {
+    const response = await request(scoped())
+      .get("/")
+      .set("Authorization", bearer(tokenInPractice(role, null)));
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(NO_PRACTICE_MESSAGE);
+  });
+
+  it("answers the privilege 403 first, before looking at the practice", async () => {
+    const response = await request(scoped())
+      .get("/")
+      .set("Authorization", bearer(tokenInPractice(userRole, null)));
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe("Insufficient permissions for this resource");
+  });
+
+  it("ignores a practiceId in the query, the body or a header", async () => {
+    const response = await request(scoped())
+      .get(`/?practiceId=${TEST_PRACTICE_B}`)
+      .set("practiceId", TEST_PRACTICE_B)
+      .set("Authorization", bearer(tokenInPractice(doctorRole, TEST_PRACTICE_A)))
+      .send({ practiceId: TEST_PRACTICE_B });
+
+    expect(response.body).toEqual({ practiceId: TEST_PRACTICE_A });
+  });
+
+  it("answers 401 when no token was verified before it", async () => {
+    const app = express();
+    app.get("/", requirePractice(), (_req, res) => {
+      res.status(200).end();
+    });
+    const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+      res.status(error.status ?? 500).json({ message: error.message });
+    };
+    app.use(onError);
+
+    expect((await request(app).get("/")).status).toBe(401);
+  });
+
+  it("is passed by a service token minted for a practice", async () => {
+    const app = express();
+    app.get(
+      "/",
+      protectRoute(WRITE, RESOURCE.MEDICAL_HISTORIES),
+      requirePractice(),
+      (_req, res) => {
+        res.status(200).json({ practiceId: callerPracticeId(res) });
+      }
+    );
+    const grants = [{ accessPrivilege: WRITE, resource: RESOURCE.MEDICAL_HISTORIES }];
+
+    const withPractice = await request(app)
+      .get("/")
+      .set(
+        "Authorization",
+        bearer(createServiceToken("patients", grants, { practiceId: TEST_PRACTICE_A }))
+      );
+    const without = await request(app)
+      .get("/")
+      .set("Authorization", bearer(createServiceToken("patients", grants)));
+
+    expect(withPractice.body).toEqual({ practiceId: TEST_PRACTICE_A });
+    expect(without.status).toBe(403);
+  });
+});
+
+describe("callerPracticeId", () => {
+  it("throws 403 No practice when requirePractice did not run", () => {
+    const res = { locals: {} } as unknown as express.Response;
+
+    expect(() => callerPracticeId(res)).toThrow(NO_PRACTICE_MESSAGE);
+  });
+
+  it("answers the stored practice", () => {
+    const res = { locals: { practiceId: TEST_PRACTICE_A } } as unknown as express.Response;
+
+    expect(callerPracticeId(res)).toBe(TEST_PRACTICE_A);
+  });
+});
+
+describe("tokenInPractice (test helper)", () => {
+  it("signs in TEST_PRACTICE_A by default and in no practice with null", () => {
+    expect(validateTokenSecure(bearer(tokenInPractice(doctorRole))).practiceId).toBe(
+      TEST_PRACTICE_A
+    );
+    expect(validateTokenSecure(bearer(tokenInPractice(doctorRole, null)))).not.toHaveProperty(
+      "practiceId"
+    );
   });
 });

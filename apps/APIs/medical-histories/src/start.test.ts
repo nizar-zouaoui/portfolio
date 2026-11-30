@@ -4,6 +4,7 @@ import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { migrateAppointments } from "helpers/migrateAppointments";
+import { migrateClinicalDataToPractices } from "helpers/migratePractice";
 
 vi.mock("mongoose", async (importOriginal) => ({
   ...(await importOriginal<typeof import("mongoose")>()),
@@ -11,6 +12,9 @@ vi.mock("mongoose", async (importOriginal) => ({
 }));
 vi.mock("helpers/migrateAppointments", () => ({
   migrateAppointments: vi.fn(),
+}));
+vi.mock("helpers/migratePractice", () => ({
+  migrateClinicalDataToPractices: vi.fn(),
 }));
 vi.mock("app", () => ({ default: { listen: vi.fn() } }));
 
@@ -22,13 +26,18 @@ vi.mocked(connect).mockImplementation((async () => {
 afterEach(() => {
   order.length = 0;
   vi.mocked(migrateAppointments).mockReset();
+  vi.mocked(migrateClinicalDataToPractices).mockReset();
   vi.mocked(app.listen).mockReset();
 });
 
 describe("start", () => {
-  it("migrates after connecting and listens only then", async () => {
+  it("migrates the appointments, then the practices, after connecting, and listens only then", async () => {
     vi.mocked(migrateAppointments).mockImplementation(async () => {
-      order.push("migrate");
+      order.push("migrate appointments");
+      return {} as never;
+    });
+    vi.mocked(migrateClinicalDataToPractices).mockImplementation(async () => {
+      order.push("migrate practices");
       return {} as never;
     });
     vi.mocked(app.listen).mockImplementation((() => {
@@ -37,13 +46,29 @@ describe("start", () => {
 
     await start();
 
-    expect(order).toEqual(["connect", "migrate", "listen"]);
+    expect(order).toEqual([
+      "connect",
+      "migrate appointments",
+      "migrate practices",
+      "listen",
+    ]);
   });
 
-  it("never listens when the migration fails", async () => {
+  it("never listens when the appointment migration fails", async () => {
     vi.mocked(migrateAppointments).mockRejectedValue(new Error("migration failed"));
 
     await expect(start()).rejects.toThrow("migration failed");
+
+    expect(migrateClinicalDataToPractices).not.toHaveBeenCalled();
+    expect(app.listen).not.toHaveBeenCalled();
+  });
+
+  it("never listens when the practice migration fails", async () => {
+    vi.mocked(migrateClinicalDataToPractices).mockRejectedValue(
+      new Error("practice migration failed")
+    );
+
+    await expect(start()).rejects.toThrow("practice migration failed");
 
     expect(app.listen).not.toHaveBeenCalled();
   });

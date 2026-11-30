@@ -9,7 +9,13 @@ export interface IAct {
   description: string;
 }
 
-export interface IActDocument extends IAct {}
+export interface IActDocument extends IAct {
+  /**
+   * The practice that owns the act (a 24-hex id). Set by the API from the
+   * caller's token on create; never read from a request and never changed.
+   */
+  practiceId: string;
+}
 export type HydratedActDocument = HydratedDocument<IActDocument>;
 export type LeanActDocument = FlattenMaps<IActDocument> & {
   _id: Types.ObjectId;
@@ -20,6 +26,7 @@ export type ActModel = Model<LeanActDocument> & ActsTypeStaticMethods;
 export type ActsTypeStaticMethods = {
   findPaginated: (
     this: ActModel,
+    practiceId: string,
     args: PaginationQuery
   ) => Promise<PaginatedResult<LeanActDocument>>;
 };

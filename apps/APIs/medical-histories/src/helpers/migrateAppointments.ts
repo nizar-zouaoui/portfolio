@@ -12,7 +12,9 @@
  * 3. An appointment without `status` becomes COMPLETED when it starts in the
  *    past, BOOKED otherwise; one without `source` becomes PRACTICE.
  * 4. Appointments left without `medicalHistoryId` (orphans) are not touched;
- *    their number is logged as a warning.
+ *    the number of those made by the practice (source PRACTICE) is logged as
+ *    a warning. An online booking (source ONLINE, a later step) may have no
+ *    medical history yet and is not an orphan.
  *
  * Nothing is ever deleted. Every step filters on what it changes, so a second
  * run finds nothing to do. The raw collections are used on purpose: the
@@ -44,7 +46,7 @@ export interface AppointmentMigrationResult {
   statusesSet: number;
   /** Appointments that got a `source`. */
   sourcesSet: number;
-  /** Appointments without `medicalHistoryId` after the migration. */
+  /** PRACTICE appointments without `medicalHistoryId` after the migration. */
   orphans: number;
 }
 
@@ -173,6 +175,7 @@ export const migrateAppointments = async (
 
   result.orphans = await Appointments.collection.countDocuments({
     medicalHistoryId: null,
+    source: APPOINTMENT_SOURCE.PRACTICE,
   });
   if (result.orphans)
     logger.warn(

@@ -10,6 +10,7 @@ import {
   fieldPaths,
   newPatient,
   phoneNumber,
+  PRACTICE_A,
   request,
   sdkStub,
   unique,
@@ -38,6 +39,7 @@ describe("POST /patients", () => {
     expect(patient).toMatchObject({
       phoneNumber: body.phoneNumber,
       email: body.email,
+      practiceId: PRACTICE_A,
       medicalHistoryId: expect.stringMatching(/^[0-9a-f]{24}$/),
     });
     expect(sdkStub.calls).toEqual([
@@ -57,6 +59,8 @@ describe("POST /patients", () => {
     const payload = validateTokenSecure(sdkStub.calls[0].authorization);
     expect(payload).toMatchObject({
       userId: "service:patients",
+      // The caller's practice, so the history is created in it.
+      practiceId: PRACTICE_A,
       role: {
         name: SERVICE_ROLE_NAME,
         accessResources: [

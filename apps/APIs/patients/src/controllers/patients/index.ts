@@ -1,4 +1,5 @@
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
+import { callerPracticeId } from "@nizar-repo/route-protection";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { Request, Response } from "express";
@@ -17,7 +18,10 @@ export const getPatientData = async (
   >
 ) => {
   // Validated and defaulted by getPatientDataValidator.
-  const response = await patientServices.getPatientData(res.locals.pagination);
+  const response = await patientServices.getPatientData(
+    callerPracticeId(res),
+    res.locals.pagination
+  );
   res.status(200).send(response);
 };
 
@@ -33,7 +37,10 @@ export const getPatientDataById = async (
     { token: TokenPayloadType }
   >
 ) => {
-  const response = await patientServices.getPatientDataById(req.params.id);
+  const response = await patientServices.getPatientDataById(
+    callerPracticeId(res),
+    req.params.id
+  );
   res.status(200).send(response);
 };
 
@@ -49,7 +56,7 @@ export const addPatientData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await patientServices.addPatientData(req.body);
+  await patientServices.addPatientData(callerPracticeId(res), req.body);
   res.status(201).send("OK");
 };
 
@@ -65,7 +72,11 @@ export const updatePatientData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await patientServices.updatePatientData(req.params.id, req.body);
+  await patientServices.updatePatientData(
+    callerPracticeId(res),
+    req.params.id,
+    req.body
+  );
   res.status(200).send("OK");
 };
 
@@ -81,7 +92,7 @@ export const deletePatientData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await patientServices.deletePatientData(req.params.id);
+  await patientServices.deletePatientData(callerPracticeId(res), req.params.id);
   res.status(200).send("OK");
 };
 
@@ -97,6 +108,6 @@ export const addPatientDataBulk = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await patientServices.addPatientDataBulk(req.body);
+  await patientServices.addPatientDataBulk(callerPracticeId(res), req.body);
   res.status(201).send("OK");
 };

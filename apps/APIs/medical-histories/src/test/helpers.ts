@@ -1,8 +1,10 @@
 /**
  * Shared helpers for the medical-histories API tests: a per-file test
- * database, tokens for the default roles, and act, medical history and
- * appointment factories.
+ * database, tokens for the default roles (in practice A unless said
+ * otherwise), and act, medical history and appointment factories (also in
+ * practice A by default).
  */
+import { IRole } from "@nizar-repo/auth-types";
 import {
   doctorRole,
   godRole,
@@ -13,7 +15,12 @@ import {
   APPOINTMENT_STATUS,
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
-import { bearer, tokenForRole } from "@nizar-repo/route-protection/testing";
+import {
+  bearer,
+  TEST_PRACTICE_A,
+  TEST_PRACTICE_B,
+  tokenInPractice,
+} from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
 import Acts from "models/acts";
 import Appointments from "models/appointments";
@@ -39,11 +46,23 @@ export const useTestDatabase = () => {
   afterAll(() => dropTestDatabase(mongoose));
 };
 
-/** Authorization headers for each default role. */
+/** The practice every token and fixture is in unless a test says otherwise. */
+export const PRACTICE_A = TEST_PRACTICE_A;
+/** The other practice, whose data practice A must never see (and back). */
+export const PRACTICE_B = TEST_PRACTICE_B;
+
+const header = (role: IRole, practiceId: string | null) =>
+  bearer(tokenInPractice(role, practiceId));
+
+/**
+ * Authorization headers for each default role, in PRACTICE_A by default;
+ * pass another practice id, or `null` for an account in no practice.
+ */
 export const as = {
-  GOD: () => bearer(tokenForRole(godRole)),
-  DOCTOR: () => bearer(tokenForRole(doctorRole)),
-  USER: () => bearer(tokenForRole(userRole)),
+  GOD: (practiceId: string | null = PRACTICE_A) => header(godRole, practiceId),
+  DOCTOR: (practiceId: string | null = PRACTICE_A) =>
+    header(doctorRole, practiceId),
+  USER: (practiceId: string | null = PRACTICE_A) => header(userRole, practiceId),
 };
 
 export const unique = () => randomUUID().slice(0, 8);
@@ -55,10 +74,13 @@ export const newAct = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** An act saved directly in the database, in PRACTICE_A unless overridden. */
 export const createAct = (overrides: Record<string, unknown> = {}) =>
-  Acts.create(newAct(overrides));
+  Acts.create({ practiceId: PRACTICE_A, ...newAct(overrides) });
 
-export const createMedicalHistory = () => MedicalHistories.create({});
+/** A medical history saved directly, in `practiceId` (default PRACTICE_A). */
+export const createMedicalHistory = (practiceId: string = PRACTICE_A) =>
+  MedicalHistories.create({ practiceId });
 
 /** A start in the future, so its default status is BOOKED. */
 export const FUTURE_START = "2999-12-01T09:30:00.000Z";
@@ -78,13 +100,15 @@ export const newAppointment = (
 
 /**
  * An appointment saved directly in `medicalHistoryId`, 30 minutes long,
- * BOOKED and made by the practice unless `overrides` say otherwise.
+ * BOOKED, made by the practice and in PRACTICE_A unless `overrides` say
+ * otherwise; its act is created in the same practice.
  */
 export const createAppointment = async (
   medicalHistoryId: string,
   overrides: Record<string, unknown> = {}
 ) => {
-  const act = await createAct();
+  const practiceId = (overrides.practiceId as string | undefined) ?? PRACTICE_A;
+  const act = await createAct({ practiceId });
   const body = newAppointment([act._id.toString()], overrides);
   const startsAt = new Date(body.startsAt as string);
   const appointment = await Appointments.create({
@@ -92,6 +116,7 @@ export const createAppointment = async (
     status: APPOINTMENT_STATUS.BOOKED,
     source: APPOINTMENT_SOURCE.PRACTICE,
     medicalHistoryId,
+    practiceId,
     ...body,
   });
   return { appointment, act };
