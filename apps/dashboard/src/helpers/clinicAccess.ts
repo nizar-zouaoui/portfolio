@@ -109,3 +109,13 @@ export const WRITE_ALL_PRACTICES: Access = {
   privilege: ACCESS_PRIVILEGE.WRITE_ALL,
   resource: RESOURCE.PRACTICES,
 };
+/** What an administrator needs to see doctor applications (the Doctor applications page). */
+export const READ_ALL_APPLICATIONS: Access = {
+  privilege: ACCESS_PRIVILEGE.READ_ALL,
+  resource: RESOURCE.DOCTOR_APPLICATIONS,
+};
+/** What an administrator needs to approve or reject a doctor application. */
+export const WRITE_ALL_APPLICATIONS: Access = {
+  privilege: ACCESS_PRIVILEGE.WRITE_ALL,
+  resource: RESOURCE.DOCTOR_APPLICATIONS,
+};

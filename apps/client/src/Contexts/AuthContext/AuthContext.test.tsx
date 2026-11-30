@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import Api from "sdks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { saveDraft, sendApplication } from "helpers/applicationClient";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
 import { AuthProvider, useAuth } from ".";
@@ -44,6 +45,18 @@ const tooManyAttempts = () =>
     data: { message: TOO_MANY, timestamp: "2026-01-01T00:00:00.000Z" },
     headers: { "retry-after": "900" },
   });
+
+vi.mock("helpers/applicationClient", () => ({
+  sendApplication: vi.fn(),
+  saveDraft: vi.fn(),
+}));
+
+const APPLICATION = {
+  practiceName: "Smile Street",
+  address: { city: "Tunis", street: "1 Rue de Rome" },
+  phoneNumber: "71 000 000",
+  licenceNumber: "TN-1",
+};
 
 vi.mock("./sessionHandlers", () => ({
   createSession: vi.fn(),
@@ -84,6 +97,19 @@ const Probe = () => {
         }
       >
         sign up
+      </button>
+      <button
+        onClick={() =>
+          auth.classicSignUp({
+            username: "dan",
+            email: "dan@example.com",
+            password: "Secret1!",
+            verifyPassword: "Secret1!",
+            application: APPLICATION,
+          })
+        }
+      >
+        sign up as dentist
       </button>
       <button onClick={() => auth.logout()}>logout</button>
     </div>
@@ -247,6 +273,67 @@ describe("AuthProvider sign-up", () => {
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up" }));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("AuthProvider sign-up as a dentist", () => {
+  beforeEach(() => {
+    vi.mocked(updateSession).mockResolvedValue(signedOut);
+    vi.mocked(Api.authSDK.classicSignUp).mockResolvedValue({
+      accessToken: "a.b.c",
+      email: "dan@example.com",
+      username: "dan",
+    });
+  });
+
+  it("creates the same account: the sign-up call never gets the application", async () => {
+    vi.mocked(sendApplication).mockResolvedValue({ ok: true, application: {} as never });
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
+    await waitFor(() => expect(Api.authSDK.classicSignUp).toHaveBeenCalled());
+    const { body } = vi.mocked(Api.authSDK.classicSignUp).mock.calls[0][0];
+    expect(Object.keys(body).sort()).toEqual(["email", "password", "username"]);
+  });
+
+  it("sends the application after the session exists, then opens the application page", async () => {
+    vi.mocked(sendApplication).mockResolvedValue({ ok: true, application: {} as never });
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/application"));
+    expect(sendApplication).toHaveBeenCalledWith(APPLICATION);
+    expect(vi.mocked(createSession).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(sendApplication).mock.invocationCallOrder[0]
+    );
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("keeps the application as a draft with the reason when it could not be sent", async () => {
+    vi.mocked(sendApplication).mockResolvedValue({
+      ok: false,
+      status: 502,
+      message: "The application service could not be reached.",
+    });
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/application"));
+    expect(saveDraft).toHaveBeenCalledWith({
+      values: {
+        practiceName: "Smile Street",
+        address: { street: "1 Rue de Rome", postalCode: "", city: "Tunis", country: "" },
+        phoneNumber: "71 000 000",
+        licenceNumber: "TN-1",
+      },
+      message: "The application service could not be reached.",
+    });
+  });
+
+  it("sends no application when the account could not be created", async () => {
+    vi.mocked(Api.authSDK.classicSignUp).mockRejectedValue(new Error("taken"));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(sendApplication).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
 });

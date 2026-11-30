@@ -12,7 +12,9 @@ Patients, acts (the treatment catalog), appointments and payment tracking live i
 | `/about-us`   | `(public)` | Short description of what the application manages             |
 | `/login`      | `(app)`    | Sign in with credentials                                      |
 | `/sign-up`    | `(app)`    | Create an account                                             |
+| `/application` | `(app)`   | The account's doctor application: its status, and the form to (re)apply (signed in only) |
 | `/api/session` | API       | Reads and writes the session cookies (see below)             |
+| `/api/application` | API   | The account's applications (`GET`) and a new application (`POST`), sent to the practices API with the session's token (see below) |
 
 The `(public)` layout provides the navbar and dark-mode provider. The `(app)` layout adds the React Query, toast and auth providers. Both layouts include the shared `ThemeScript` (`src/Components/ThemeScript`), which applies the saved or system theme before first paint.
 
@@ -27,7 +29,16 @@ The dashboard is a different app behind the same gateway, so links to it use a p
    - `AUTH_STATUS`: the value `authenticated`, readable by client code, same expiry as `AUTH_SESSION`.
 3. `GET /api/session` returns the `AUTH_SESSION` token. `PUT /api/session` refreshes the token through the auth SDK and rewrites the cookies. `DELETE /api/session` clears all three.
 4. `AuthProvider` refreshes the session on load. `useAuthStatus` polls the `AUTH_STATUS` cookie every 5 seconds to drive the UI state.
-5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us` and `/api/session` through. For every other path it verifies the `AUTH_SESSION` JWT with `JWT_SECRET_KEY` (read in `src/helpers/authStatus.server.ts`, which imports `server-only`, so no Client Component can bundle it): unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
+5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us`, `/api/session` and `/api/application` through (both routes check the session themselves and answer JSON). For every other path it verifies the `AUTH_SESSION` JWT with `JWT_SECRET_KEY` (read in `src/helpers/authStatus.server.ts`, which imports `server-only`, so no Client Component can bundle it): unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
+
+## Sign-up as patient or dentist, and the application page
+
+- `/sign-up` starts with a choice: "I am a patient" or "I am a dentist". Both create the same account with the same sign-up call (username, email, password digest); the server never receives which one was chosen, and every new account is a `USER`.
+- A patient lands on `/`, as before.
+- A dentist's form also has the practice fields (practice name, city, street, postal code, country, phone, licence number), checked with the practices API's rules (`src/helpers/applications.ts`). Once the account exists and its session cookies are set, the browser posts the application to `/api/application` without any token; that route reads the httpOnly `AUTH_SESSION` cookie on the server, verifies it and calls the practices API (`POST /applications`) with it. The dentist then lands on `/application`. If that call fails, the values and the reason are kept in this tab's `sessionStorage` (`dentini.applicationDraft`, practice details only), and `/application` shows the form pre-filled with the message, to send again.
+- `/application` (the proxy sends a signed-out visitor to `/login`) shows the latest application: none (the form, also for a patient who wants to apply later), PENDING ("under review" with the details), REJECTED (the reason and the form pre-filled to apply again), APPROVED with the role granted ("Open the dashboard": refreshes the session through `PUT /api/session`, then opens `/dashboard`), APPROVED without it yet ("being finalised", with Check again).
+- The navbar links to `/application` ("My application") for a signed-in account that has an application and no dashboard access (`GET /api/application` answers `hasDashboardAccess` from the verified token with the dashboard's rule: GOD, or `READ_ALL` on `PATIENTS`).
+- The practices API's address is chosen as `@nizar-repo/practices-sdk` chooses it (the gateway outside production, `http://practices:3000` in production), in `src/helpers/applications.server.ts`; this app does not depend on that SDK or its types.
 
 ## Environment variables
 

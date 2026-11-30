@@ -87,6 +87,22 @@ export const updateUser = async (
   res.status(200).send("OK");
 };
 
+export const setPracticeMembership = async (
+  req: Request<
+    UserRouteTypes["/users/:id/practice-membership"]["POST"]["params"],
+    unknown,
+    UserRouteTypes["/users/:id/practice-membership"]["POST"]["body"],
+    unknown
+  >,
+  res: Response<
+    UserRouteTypes["/users/:id/practice-membership"]["POST"]["response"],
+    Locals
+  >
+) => {
+  await usersServices.setPracticeMembership(req.params.id, req.body.practiceId);
+  res.status(200).send("OK");
+};
+
 export const deleteUser = async (
   req: Request<
     UserRouteTypes["/users/:id"]["DELETE"]["params"],

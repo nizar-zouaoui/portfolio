@@ -1,4 +1,7 @@
-import { PRACTICE_STATUS } from "@nizar-repo/practices-types";
+import {
+  DOCTOR_APPLICATION_STATUS,
+  PRACTICE_STATUS,
+} from "@nizar-repo/practices-types";
 import ApiSDK, {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
@@ -95,5 +98,58 @@ describe("PracticesSDK", () => {
     api.setBearerToken("tok");
     await withToken.getMyPractice();
     expect(lastRequest().headers.Authorization).toBe("Bearer tok");
+  });
+});
+
+describe("PracticesSDK doctor applications", () => {
+  const body = {
+    practiceName: "Smile Street",
+    address: { city: "Tunis", street: "1 Rue de Rome" },
+    phoneNumber: "71 000 000",
+    licenceNumber: "TN-1",
+  };
+
+  it("createApplication posts the body to /applications", async () => {
+    await sdk.createApplication({ body });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/applications`);
+    expect(JSON.parse(lastRequest().data as string)).toEqual(body);
+  });
+
+  it("getMyApplications gets /applications/mine and returns the body", async () => {
+    await expect(sdk.getMyApplications()).resolves.toEqual({ echoed: true });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/applications/mine`);
+  });
+
+  it("getApplicationsPaginated gets /applications with the query and status as params", async () => {
+    const query = {
+      page: 1,
+      limit: 10,
+      status: DOCTOR_APPLICATION_STATUS.PENDING,
+    };
+    await sdk.getApplicationsPaginated({ query });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/applications`);
+    expect(lastRequest().params).toEqual(query);
+  });
+
+  it("getApplicationById gets /applications/:id", async () => {
+    await sdk.getApplicationById({ params: { id: "a1" } });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/applications/a1`);
+  });
+
+  it("approveApplication posts to /applications/:id/approve", async () => {
+    await sdk.approveApplication({ params: { id: "a1" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/applications/a1/approve`);
+  });
+
+  it("rejectApplication posts the reason to /applications/:id/reject", async () => {
+    await sdk.rejectApplication({ params: { id: "a1" }, body: { reason: "No licence" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/applications/a1/reject`);
+    expect(JSON.parse(lastRequest().data as string)).toEqual({ reason: "No licence" });
   });
 });

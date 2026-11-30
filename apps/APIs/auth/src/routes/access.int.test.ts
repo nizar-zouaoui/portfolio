@@ -31,6 +31,8 @@ const routes: [Method, string, string[]][] = [
   ["get", `/users/${id}`, ADMIN],
   ["patch", `/users/${id}`, ADMIN],
   ["delete", `/users/${id}`, ADMIN],
+  // The practices API's service token only (practiceMembership.int.test.ts).
+  ["post", `/users/${id}/practice-membership`, []],
   ["get", "/roles", ADMIN],
   ["post", "/roles", ADMIN],
   ["post", "/roles/assign-role", ADMIN],

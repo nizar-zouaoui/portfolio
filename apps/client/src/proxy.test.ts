@@ -69,6 +69,14 @@ describe("proxy for a signed-out visitor", () => {
   it("lets the session route through", async () => {
     expect(outcome(await proxy(request("/api/session")))).toBe("next");
   });
+
+  it("lets the application route through: it answers 401 itself", async () => {
+    expect(outcome(await proxy(request("/api/application")))).toBe("next");
+  });
+
+  it("redirects the application page to the login page", async () => {
+    expect(outcome(await proxy(request("/application")))).toBe("/login");
+  });
 });
 
 describe("proxy for a signed-in visitor", () => {
@@ -82,7 +90,7 @@ describe("proxy for a signed-in visitor", () => {
     expect(outcome(await proxy(request(path)))).toBe("/");
   });
 
-  it.each(["/dashboard", "/dashboard/patients", "/anything-else"])(
+  it.each(["/dashboard", "/dashboard/patients", "/anything-else", "/application"])(
     "lets %s through",
     async (path) => {
       expect(outcome(await proxy(request(path)))).toBe("next");

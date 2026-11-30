@@ -30,7 +30,15 @@ export const updateUserValidator = [
   practiceId(),
 ];
 
-export const updateMeValidator = [username().optional(), email().optional()];
+/** POST /users/:id/practice-membership: a 24-hex practice id, required. */
+export const setPracticeMembershipValidator = [
+  id(),
+  body("practiceId", "Invalid practice id: a 24-character hexadecimal id").custom(
+    (value: unknown) => isPracticeId(value)
+  ),
+];
+
+export const updateMeValidator =[username().optional(), email().optional()];
 
 export const getUserByIdValidator = [id()];
 

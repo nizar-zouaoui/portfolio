@@ -6,8 +6,11 @@ import { ToastContext } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
 import { DarkMode } from "@nizar-repo/ui";
 
+import { useAuthStatus } from "hooks/useAuthStatus";
+
 import HomeIcon from "./HomeIcon";
 import Links, { LinkProp } from "./Links";
+import useApplicationLink from "./useApplicationLink";
 import UserIcon from "./UserIcon";
 
 const LINKS: LinkProp[] = [
@@ -21,9 +24,17 @@ const LINKS: LinkProp[] = [
   },
 ];
 
+/** Shown to a signed-in account that has an application and no dashboard access. */
+export const APPLICATION_LINK: LinkProp = {
+  pageName: "My application",
+  path: "/application",
+};
+
 export default function Navbar() {
   const toastContext = useContext(ToastContext);
   const toasts = toastContext?.toasts ?? [];
+  const showApplication = useApplicationLink(useAuthStatus());
+  const links = showApplication ? [...LINKS, APPLICATION_LINK] : LINKS;
   return (
     <>
       <Toasts toasts={toasts} />
@@ -38,7 +49,7 @@ export default function Navbar() {
           <div className="flex items-center space-x-8">
             {/* Navigation Links */}
             <div className="hidden md:flex items-center space-x-6">
-              <Links links={LINKS} />
+              <Links links={links} />
             </div>
 
             {/* User Controls */}
@@ -51,7 +62,7 @@ export default function Navbar() {
 
         {/* Mobile Navigation */}
         <div className="md:hidden mt-4 pt-4 border-t border-neutral-200 dark:border-neutral-700">
-          <Links links={LINKS} />
+          <Links links={links} />
         </div>
       </nav>
     </>

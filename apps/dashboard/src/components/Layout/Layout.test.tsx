@@ -131,6 +131,34 @@ describe("Layout practice links", () => {
     });
     expect(practiceLinks()).toEqual([]);
   });
+
+  const applicationsLink = () =>
+    screen.queryByRole("link", { name: "Applications" });
+
+  it("shows Applications to GOD", () => {
+    renderLayout({ token: tokenWith("GOD", [["*", "*"]]) });
+    expect(applicationsLink()).toHaveAttribute("href", "/applications");
+  });
+
+  it("shows Applications to a role with READ_ALL on DOCTOR_APPLICATIONS", () => {
+    renderLayout({
+      token: tokenWith("REVIEWER", [
+        ["PATIENTS", "READ_ALL"],
+        ["DOCTOR_APPLICATIONS", "READ_ALL"],
+      ]),
+    });
+    expect(applicationsLink()).toBeInTheDocument();
+  });
+
+  it("hides Applications from a doctor", () => {
+    renderLayout({
+      token: tokenWith("DOCTOR", [
+        ["PATIENTS", "READ_ALL"],
+        ["PRACTICES", "READ"],
+      ]),
+    });
+    expect(applicationsLink()).not.toBeInTheDocument();
+  });
 });
 
 describe("PageHeader", () => {

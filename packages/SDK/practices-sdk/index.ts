@@ -1,4 +1,7 @@
-import { PracticeRouteTypes } from "@nizar-repo/practices-types";
+import {
+  DoctorApplicationRouteTypes,
+  PracticeRouteTypes,
+} from "@nizar-repo/practices-types";
 import ApiSDK from "@nizar-repo/server-sdk";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
 
@@ -75,6 +78,79 @@ export class PracticesSDK extends ServerSDK {
     const response = await this.api.patch<
       PracticeRouteTypes["/practices/:id/status"]["PATCH"]["response"]
     >(`${this.baseUrl}/practices/${params.id}/status`, body);
+    return response.data;
+  }
+
+  /** The caller applies to become a doctor with its own practice. */
+  async createApplication({
+    body,
+  }: {
+    body: DoctorApplicationRouteTypes["/applications/"]["POST"]["body"];
+  }) {
+    const response = await this.api.post<
+      DoctorApplicationRouteTypes["/applications/"]["POST"]["response"]
+    >(`${this.baseUrl}/applications`, body);
+    return response.data;
+  }
+
+  /** The caller's own applications, newest first. */
+  async getMyApplications() {
+    const response = await this.api.get<
+      DoctorApplicationRouteTypes["/applications/mine"]["GET"]["response"]
+    >(`${this.baseUrl}/applications/mine`);
+    return response.data;
+  }
+
+  /** Every application, paginated, optionally of one status (administrators). */
+  async getApplicationsPaginated({
+    query,
+  }: {
+    query: DoctorApplicationRouteTypes["/applications/"]["GET"]["query"];
+  }) {
+    const response = await this.api.get<
+      DoctorApplicationRouteTypes["/applications/"]["GET"]["response"]
+    >(`${this.baseUrl}/applications`, { params: query });
+    return response.data;
+  }
+
+  /** One application by id (administrators). */
+  async getApplicationById({
+    params,
+  }: {
+    params: DoctorApplicationRouteTypes["/applications/:id"]["GET"]["params"];
+  }) {
+    const response = await this.api.get<
+      DoctorApplicationRouteTypes["/applications/:id"]["GET"]["response"]
+    >(`${this.baseUrl}/applications/${params.id}`);
+    return response.data;
+  }
+
+  /**
+   * Approves an application (administrators): creates its practice once and
+   * grants the role. Also the retry of an approval whose role grant failed.
+   */
+  async approveApplication({
+    params,
+  }: {
+    params: DoctorApplicationRouteTypes["/applications/:id/approve"]["POST"]["params"];
+  }) {
+    const response = await this.api.post<
+      DoctorApplicationRouteTypes["/applications/:id/approve"]["POST"]["response"]
+    >(`${this.baseUrl}/applications/${params.id}/approve`);
+    return response.data;
+  }
+
+  /** Rejects a pending application with a reason (administrators). */
+  async rejectApplication({
+    params,
+    body,
+  }: {
+    params: DoctorApplicationRouteTypes["/applications/:id/reject"]["POST"]["params"];
+    body: DoctorApplicationRouteTypes["/applications/:id/reject"]["POST"]["body"];
+  }) {
+    const response = await this.api.post<
+      DoctorApplicationRouteTypes["/applications/:id/reject"]["POST"]["response"]
+    >(`${this.baseUrl}/applications/${params.id}/reject`, body);
     return response.data;
   }
 }

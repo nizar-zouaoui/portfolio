@@ -16,5 +16,14 @@ export enum RESOURCE {
   APPOINTMENTS = "APPOINTMENTS",
   MEDICAL_HISTORIES = "MEDICAL_HISTORIES",
   PRACTICES = "PRACTICES",
+  /** Doctor applications in the practices API (administrators only). */
+  DOCTOR_APPLICATIONS = "DOCTOR_APPLICATIONS",
+  /**
+   * Making an account a doctor of a practice in one step (the auth API's
+   * POST /users/:id/practice-membership). Only the practices API's service
+   * token carries it; no default role has it, and the route also requires
+   * that service token itself.
+   */
+  PRACTICE_MEMBERSHIPS = "PRACTICE_MEMBERSHIPS",
   "*" = "*",
 }

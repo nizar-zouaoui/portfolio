@@ -40,6 +40,7 @@ Signed in only (unknown paths redirect to `/`):
 | `/acts`, `/acts/add`, `/acts/edit/:id`                                                    | Acts catalog            |
 | `/practice`                                                                               | Practice: the account's own practice (name, address, phone); needs `READ` on `PRACTICES`, editing needs `WRITE` |
 | `/practices`                                                                              | Practices: every practice with name, city and status, and suspend / reactivate; needs `READ_ALL` on `PRACTICES`, the action needs `WRITE_ALL` |
+| `/applications`, `/applications/:id`                                                     | Doctor applications: list (applicant email, practice, city, status, submitted date) with a status filter, pending by default, and search; the detail shows every field with Approve (after a confirmation), Reject (with a required reason) and, for an approval whose role grant failed ("Approved, role not granted"), Retry; needs `READ_ALL` on `DOCTOR_APPLICATIONS`, the decisions need `WRITE_ALL` |
 | `/patients/:id/medical-histories`                                                         | Appointments of a patient |
 | `/patients/:id/medical-histories/:medicalHistoryId/appointments/add`                      | Add appointment         |
 | `/patients/:id/medical-histories/:medicalHistoryId/appointments/edit/:appointmentId`      | Edit appointment        |

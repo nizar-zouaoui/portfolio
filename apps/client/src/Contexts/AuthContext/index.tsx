@@ -27,6 +27,8 @@ import {
 import { useRouter } from "next/navigation";
 
 import { useAuthStatus } from "hooks/useAuthStatus";
+import { saveDraft, sendApplication } from "helpers/applicationClient";
+import { ApplicationBody, toApplicationInput } from "helpers/applications";
 import generateApiMessage from "helpers/generateApiMessage";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
@@ -46,7 +48,7 @@ interface AuthContextType {
       username: string;
     },
     unknown,
-    ClassicSignUpBodyType,
+    SignUpVariables,
     unknown
   >;
   classicSignUpLoading: boolean;
@@ -62,6 +64,16 @@ export const useAuth = () => {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
+};
+
+/**
+ * What the sign-up page submits: the account, and for a dentist the
+ * application to send once the account exists. Only username, email and the
+ * password digest go to the sign-up call; the application goes to the
+ * practices API afterwards, with the new session.
+ */
+export type SignUpVariables = ClassicSignUpBodyType & {
+  application?: ApplicationBody;
 };
 
 type LoginProps = {
@@ -162,7 +174,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const { mutate: classicSignUpMutation, isPending: classicSignUpLoading } =
     useMutation({
-      mutationFn: async (data: ClassicSignUpBodyType) => {
+      mutationFn: async (data: SignUpVariables) => {
         return Api.authSDK.classicSignUp({
           body: {
             username: data.username,
@@ -171,14 +183,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           },
         });
       },
-      onSuccess: async (res) => {
+      onSuccess: async (res, variables) => {
         await createSession(res.accessToken);
         setUserData({
           email: res.email,
           username: res.username,
         });
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
-        router.push("/");
+        if (!variables.application) {
+          router.push("/");
+          return;
+        }
+        // A dentist: the account exists and the session is set, so the
+        // application goes through /api/application with the session's
+        // cookie. If it fails, the application page shows it pre-filled
+        // with the reason, to send again.
+        const sent = await sendApplication(variables.application);
+        if (!sent.ok)
+          saveDraft({
+            values: toApplicationInput(variables.application),
+            message: sent.message,
+          });
+        router.push("/application");
       },
       onError: (error) => {
         toast({

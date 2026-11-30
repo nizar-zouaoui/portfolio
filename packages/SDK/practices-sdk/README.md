@@ -12,6 +12,12 @@ Typed SDK for the practices API (own practice, admin list, one practice, status)
   - `getPracticesPaginated({ query })`: `GET /practices`
   - `getPracticeById({ params })`: `GET /practices/:id`
   - `updatePracticeStatus({ params, body })`: `PATCH /practices/:id/status`
+  - `createApplication({ body })`: `POST /applications`
+  - `getMyApplications()`: `GET /applications/mine`
+  - `getApplicationsPaginated({ query })`: `GET /applications` (with an optional `status`)
+  - `getApplicationById({ params })`: `GET /applications/:id`
+  - `approveApplication({ params })`: `POST /applications/:id/approve` (also the retry of a failed role grant)
+  - `rejectApplication({ params, body })`: `POST /applications/:id/reject`
 - Every method returns the response body, typed from `@nizar-repo/practices-types`.
 
 ## Tech Stack

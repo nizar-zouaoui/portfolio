@@ -58,7 +58,10 @@ describe("Navbar on a public page (no AuthProvider)", () => {
 
   it("lets a signed-in visitor log out, and then offers Login again", async () => {
     setStatusCookie(true);
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+      // The navbar also asks for the account's application (no link here).
+      if (url === "/api/application")
+        return new Response(JSON.stringify({ applications: [], hasDashboardAccess: false }));
       // The session endpoint clears the cookies.
       setStatusCookie(false);
       return new Response(JSON.stringify({ success: true }));
@@ -68,7 +71,7 @@ describe("Navbar on a public page (no AuthProvider)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Logout" }));
 
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/session")).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/session",
       expect.objectContaining({ method: "DELETE" })
@@ -171,5 +174,58 @@ describe("Navbar inside the AuthProvider", () => {
   it("offers Login when nobody is signed in", () => {
     render(withAuth(signedInValue({ userData: null, isAuthenticated: false }), <Navbar />));
     expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+  });
+});
+
+describe("Navbar link to the application page", () => {
+  const answer = (body: unknown, status = 200) =>
+    vi.fn(async (_url: string) => new Response(JSON.stringify(body), { status }));
+  const application = { _id: "a1", status: "PENDING", roleGranted: false };
+
+  it("shows My application to an account with an application and no dashboard access", async () => {
+    setStatusCookie(true);
+    const fetchMock = answer({ applications: [application], hasDashboardAccess: false });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navbar />);
+
+    const links = await screen.findAllByRole("link", { name: "My application" });
+    expect(links[0]).toHaveAttribute("href", "/application");
+    expect(fetchMock).toHaveBeenCalledWith("/api/application", expect.anything());
+  });
+
+  it("hides it from an account without an application (a patient)", async () => {
+    setStatusCookie(true);
+    const fetchMock = answer({ applications: [], hasDashboardAccess: false });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navbar />);
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: "My application" })).not.toBeInTheDocument();
+  });
+
+  it("hides it from an account with dashboard access", async () => {
+    setStatusCookie(true);
+    const fetchMock = answer({
+      applications: [{ ...application, status: "APPROVED", roleGranted: true }],
+      hasDashboardAccess: true,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navbar />);
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: "My application" })).not.toBeInTheDocument();
+  });
+
+  it("does not ask without a session, and hides it when the request fails", async () => {
+    const fetchMock = answer({ message: "Sign in" }, 401);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navbar />);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "My application" })).not.toBeInTheDocument();
   });
 });
