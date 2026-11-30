@@ -30,7 +30,8 @@ This service is the source of truth for patient identity and contact records. It
   - `POST /patients/` (create patient + link medical history)
   - `POST /patients/bulk` (bulk create)
   - `PATCH /patients/:id` (update patient)
-  - `DELETE /patients/:id` (remove patient)
+  - `DELETE /patients/:id` (archives the patient; nothing is deleted)
+  - `POST /patients/:id/restore` (restores an archived patient)
 
 ## Tech Stack
 
@@ -84,7 +85,8 @@ Every route needs, in this order: a valid bearer token (401), the privilege belo
 | `POST /patients` | `WRITE` on `PATIENTS` | yes | yes | 403 |
 | `POST /patients/bulk` | `WRITE_ALL` on `PATIENTS` | yes | yes | 403 |
 | `PATCH /patients/:id` | `WRITE` on `PATIENTS` | yes | yes | 403 |
-| `DELETE /patients/:id` | `DELETE` on `PATIENTS` | yes | yes | 403 |
+| `DELETE /patients/:id` (archives) | `DELETE` on `PATIENTS` | yes | yes | 403 |
+| `POST /patients/:id/restore` | `WRITE` on `PATIENTS` | yes | yes | 403 |
 
 - Body fields: `fullName` (letters of any script, spaces, apostrophes, hyphens), `phoneNumber` (a Tunisian number, checked as `+216-<value>`; a product decision), `birthDate` (a date), `email` (optional; empty means none). Nothing else is written: `practiceId`, `medicalHistoryId` and `_id` in a body are ignored.
 - `POST /patients` and each element of `POST /patients/bulk` (a JSON array of 1 to 100 patients, as the SDK sends it) get a new medical history from the medical-histories API, called with a service token minted for that call (`createServiceToken`, 60 seconds, `WRITE` on `MEDICAL_HISTORIES` only, carrying the caller's `practiceId`, so the history is created in the same practice). If that call fails: 502 and no patient is created. The history is created first: if the patient then cannot be saved (for example a duplicate, 400), the new history stays behind, empty, in the same practice (unchanged behaviour, F47).
@@ -95,6 +97,13 @@ Every route needs, in this order: a valid bearer token (401), the privilege belo
   - Name: NFKD, combining marks removed (accents), lower case, every run of spaces, hyphens, apostrophes, backticks and dots is one space; the same words in any order match. Phone: digits only, a leading `00` dropped, then a leading `216` when 8 digits remain; fewer than 6 digits never match. Birth date: the calendar date. Email: trimmed, lower case.
   - Order: more matched fields first, then name > birth date > phone > email, then name and id. Only patients sharing the birth date or the phone are read (at most 500 per query); the phone is searched with a pattern built from digits only, so nothing of the input is ever a regular expression or an operator.
 - Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404 (unknown route or patient), 422 (invalid input), 400 (malformed JSON, duplicate name + birth date + phone in the same practice; `fields` names those three, never `practiceId`), 502 (medical history not created), 500 (server fault, no details).
+
+## Archive instead of delete (build step 6b)
+
+- Patients carry `archived` (default false) and `archivedAt`. `DELETE /patients/:id` sets both (200 `OK`; idempotent, the first `archivedAt` is kept; 404 `Patient not found` for an unknown id or another practice's patient). No route deletes a patient. The patient's medical history, appointments and account link (medical-histories API) are not touched by archiving or restoring, and no other service is called.
+- `GET /patients` lists the active patients; `archived=true` lists the archived ones (exactly `true` or `false`, one value, else 422 naming `archived`). A `medicalHistoryIds` lookup without `archived` finds archived patients too, each with its `archived` flag (the dashboard names the record of a linked online booking with it). `GET /patients/:id` answers an archived patient too, with `archived: true`. `GET /patients/matches` never suggests an archived patient.
+- `POST /patients/:id/restore` (`WRITE` on `PATIENTS`): un-archives; idempotent for an active patient; 409 `An active patient with the same name, birth date and phone number already exists. Change one of the two records, then restore this patient.` when an active patient of the practice has the same identity.
+- The identity (`fullName`, `birthDate`, `phoneNumber`) is unique among the practice's ACTIVE patients: the unique index `patient_identity_active_unique` on `{ practiceId, fullName, birthDate, phoneNumber }` has the partial filter `{ archived: false }`.
 
 ## Practice isolation
 
@@ -110,6 +119,10 @@ Every route needs, in this order: a valid bearer token (401), the privilege belo
 2. the unique index `{ practiceId, fullName, birthDate, phoneNumber }` is created unless it exists, then the old unique index `{ fullName, birthDate, phoneNumber }` is dropped if it is still there (`src/helpers/replaceIndex.ts`; Mongoose's `autoIndex` only creates, never drops).
 
 It logs one line, for example `Practice migration: 12 patients placed in 000000000000000000000001; unique index on practiceId, fullName, birthDate, phoneNumber created; 1 old unique index on fullName, birthDate, phoneNumber dropped`.
+
+### Patient archive flag and identity index (build step 6b)
+
+After the practice migration, `migratePatientArchive` (`helpers/archiveIndex.ts`, safe to repeat, deletes nothing): (1) every patient without `archived` gets `archived: false`; (2) the unique partial index `patient_identity_active_unique` is created (an index of that name with other options is dropped first); (3) only then the older unique index on the same key without a filter is dropped. Log: `Patient archive migration: 4 patients given archived: false; unique index on practiceId, fullName, birthDate, phoneNumber for active patients created, 1 older patient identity index dropped`; a second run logs zeros and `already present`.
 
 ## Infrastructure & Deployment
 

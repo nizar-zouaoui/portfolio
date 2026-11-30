@@ -112,6 +112,7 @@ export const updatePatientData = async (
   res.status(200).send("OK");
 };
 
+/** DELETE /patients/:id archives the patient (idempotent); nothing is deleted. */
 export const deletePatientData = async (
   req: Request<
     PatientRouteTypes["/patients/:id"]["DELETE"]["params"],
@@ -124,7 +125,23 @@ export const deletePatientData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await patientServices.deletePatientData(callerPracticeId(res), req.params.id);
+  await patientServices.archivePatient(callerPracticeId(res), req.params.id);
+  res.status(200).send("OK");
+};
+
+export const restorePatient = async (
+  req: Request<
+    PatientRouteTypes["/patients/:id/restore"]["POST"]["params"],
+    unknown,
+    unknown,
+    unknown
+  >,
+  res: Response<
+    PatientRouteTypes["/patients/:id/restore"]["POST"]["response"],
+    { token: TokenPayloadType }
+  >
+) => {
+  await patientServices.restorePatient(callerPracticeId(res), req.params.id);
   res.status(200).send("OK");
 };
 

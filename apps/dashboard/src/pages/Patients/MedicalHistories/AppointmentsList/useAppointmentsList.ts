@@ -19,6 +19,10 @@ import getInitalQueryParams from "helpers/getInitialQueryParams";
 export const UNLINK_CONFIRMATION =
   "Unlink this patient record from the online account? The account will no longer see the appointments the practice entered in this record. Its online bookings stay in the record.";
 
+/** What the page says about an archived patient (build step 6b). */
+export const ARCHIVED_PATIENT_NOTICE =
+  "This patient is archived: hidden from the patient list and from matching suggestions. The medical history, the appointments and any link to an online account are kept, and you can still manage them here.";
+
 export const STILL_LINKED_MESSAGE =
   "This record was linked to an online account again meanwhile. Check it before unlinking again.";
 
@@ -104,6 +108,19 @@ const useAppointmentsList = () => {
     },
   });
 
+  const { mutate: restorePatientMutation, isPending: isRestoring } = useMutation({
+    mutationFn: () =>
+      Api.patientsSDK.restorePatient({ params: { id: patient._id.toString() } }),
+    onSuccess: () => {
+      revalidator.revalidate();
+      toast({ type: "success", message: "The patient is restored", timer: 2000 });
+    },
+    // The same identity on an active patient: the API's message says what to do.
+    onError: (error) => {
+      toast({ type: "error", message: generateApiMessage(error), timer: 4000 });
+    },
+  });
+
   /** Removes the record's account link once the user has confirmed. */
   const unlinkAccount = () => {
     if (window.confirm(UNLINK_CONFIRMATION)) unlinkMutation();
@@ -118,6 +135,8 @@ const useAppointmentsList = () => {
     isDeleteLoading,
     unlinkAccount,
     isUnlinking,
+    restorePatient: () => restorePatientMutation(),
+    isRestoring,
   };
 };
 

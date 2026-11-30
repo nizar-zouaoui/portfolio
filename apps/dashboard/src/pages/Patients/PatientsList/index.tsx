@@ -6,6 +6,7 @@ import Icons from "@nizar-repo/ui/src/components/Icons";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
+import ShowArchivedSwitch from "components/ShowArchivedSwitch";
 
 import usePatientsList from "./usePatientsList";
 
@@ -27,8 +28,17 @@ const PatientsList = () => {
     ),
   });
 
-  const { data, isLoading, query, setQuery, deletePatient, isDeleteLoading } =
-    usePatientsList();
+  const {
+    data,
+    isLoading,
+    query,
+    setQuery,
+    showArchived,
+    setShowArchived,
+    archivePatient,
+    restorePatient,
+    isBusy,
+  } = usePatientsList();
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
@@ -48,9 +58,20 @@ const PatientsList = () => {
               Patient Directory
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              {data?.totalCount ?? 0} patients registered
+              {showArchived
+                ? `${data?.totalCount ?? 0} archived patients`
+                : `${data?.totalCount ?? 0} patients registered`}
             </p>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <ShowArchivedSwitch checked={showArchived} onChange={setShowArchived} />
+          {showArchived && (
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Archived patients keep their medical history, appointments and
+              online account link; open one to see or manage them.
+            </p>
+          )}
         </div>
       </div>
 
@@ -137,7 +158,7 @@ const PatientsList = () => {
                 <div className="flex items-center gap-2">
                   <Link to={`${row._id}/medical-histories`}>
                     <Button
-                      disabled={isDeleteLoading}
+                      disabled={isBusy}
                       variant="outline"
                       size="sm"
                       className="flex items-center gap-1"
@@ -146,31 +167,50 @@ const PatientsList = () => {
                       Medical History
                     </Button>
                   </Link>
-                  <Link to={`edit/${row._id}`}>
+                  {row.archived ? (
                     <Button
-                      disabled={isDeleteLoading}
+                      disabled={isBusy}
                       variant="secondary"
                       size="sm"
+                      onClick={() => restorePatient(row._id.toString())}
                       className="flex items-center gap-1"
                     >
-                      <Icons.Edit className="w-3 h-3" />
-                      Edit
+                      {isBusy ? (
+                        <Icons.LoadingSpinner className="w-3 h-3" />
+                      ) : (
+                        <Icons.Check className="w-3 h-3" />
+                      )}
+                      Restore
                     </Button>
-                  </Link>
-                  <Button
-                    disabled={isDeleteLoading}
-                    variant="error"
-                    size="sm"
-                    onClick={() => deletePatient(row._id.toString(), row.fullName)}
-                    className="flex items-center gap-1"
-                  >
-                    {isDeleteLoading ? (
-                      <Icons.LoadingSpinner className="w-3 h-3" />
-                    ) : (
-                      <Icons.Delete className="w-3 h-3" />
-                    )}
-                    Delete
-                  </Button>
+                  ) : (
+                    <>
+                      <Link to={`edit/${row._id}`}>
+                        <Button
+                          disabled={isBusy}
+                          variant="secondary"
+                          size="sm"
+                          className="flex items-center gap-1"
+                        >
+                          <Icons.Edit className="w-3 h-3" />
+                          Edit
+                        </Button>
+                      </Link>
+                      <Button
+                        disabled={isBusy}
+                        variant="error"
+                        size="sm"
+                        onClick={() => archivePatient(row._id.toString(), row.fullName)}
+                        className="flex items-center gap-1"
+                      >
+                        {isBusy ? (
+                          <Icons.LoadingSpinner className="w-3 h-3" />
+                        ) : (
+                          <Icons.Delete className="w-3 h-3" />
+                        )}
+                        Archive
+                      </Button>
+                    </>
+                  )}
                 </div>
               ),
             },

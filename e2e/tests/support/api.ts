@@ -30,8 +30,10 @@ export type Patient = {
   birthDate: string;
   email?: string;
   medicalHistoryId: string;
+  /** Archived instead of deleted (build step 6b). */
+  archived?: boolean;
 };
-export type Act = { _id: string; name: string; description: string; price: number };
+export type Act = { _id: string; name: string; description: string; price: number; archived?: boolean };
 export type Appointment = {
   _id: string;
   medicalHistoryId: string;
@@ -42,7 +44,8 @@ export type Appointment = {
   notes?: string;
   paymentStatus: "PENDING" | "PAID" | "FREE";
   confirmedPrice: number;
-  acts: { id: string; teeth?: string }[];
+  /** Each act with the name and price it was put on the appointment with. */
+  acts: { id: string; teeth?: string; name?: string; price?: number }[];
 };
 export type Practice = {
   _id: string;

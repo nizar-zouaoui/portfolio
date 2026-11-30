@@ -33,3 +33,44 @@ export const paginationValidator =
     res.locals.pagination = result.data;
     next();
   };
+
+/** The message of a malformed `archived` query parameter. */
+export const ARCHIVED_FLAG_MESSAGE = 'archived must be "true" or "false"';
+
+/**
+ * The `archived` query parameter: absent is undefined; exactly the text
+ * "true" or "false" is that boolean; anything else (another text, a repeated
+ * parameter, an object) is null.
+ */
+export const parseArchivedFlag = (raw: unknown): boolean | undefined | null => {
+  if (raw === undefined) return undefined;
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return null;
+};
+
+/**
+ * Validates page, limit, sort-field (one of `allowedSortFields`),
+ * sort-direction, keyword and `archived`; the pagination goes to
+ * `res.locals.pagination`, the archived flag (false when absent) to
+ * `res.locals.archived`.
+ */
+export const archivablePaginationValidator =
+  (allowedSortFields: readonly string[]) =>
+  (req: Request, res: Response, next: NextFunction) => {
+    const result = validatePaginationQuery(req.query, { allowedSortFields });
+    const errors = [...result.errors];
+    const archived = parseArchivedFlag(req.query.archived);
+    if (archived === null)
+      errors.push({
+        type: "field",
+        location: "query",
+        path: "archived",
+        value: req.query.archived,
+        msg: ARCHIVED_FLAG_MESSAGE,
+      });
+    if (errors.length) throw createHttpError(422, { fields: errors });
+    res.locals.pagination = result.data;
+    res.locals.archived = archived ?? false;
+    next();
+  };

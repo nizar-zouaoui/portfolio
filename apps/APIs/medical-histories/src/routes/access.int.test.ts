@@ -28,6 +28,7 @@ const routes: [Method, string, RoleName[], boolean][] = [
   ["get", `/acts/${id}`, CLINIC, false],
   ["patch", `/acts/${id}`, CLINIC, false],
   ["delete", `/acts/${id}`, CLINIC, false],
+  ["post", `/acts/${id}/restore`, CLINIC, false],
   ["post", "/medical-histories", CLINIC, true],
   ["get", `/medical-histories/${id}`, CLINIC, false],
   ["delete", `/medical-histories/${id}`, CLINIC, false],

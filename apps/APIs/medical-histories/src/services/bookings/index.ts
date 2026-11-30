@@ -47,7 +47,6 @@ import {
 } from "@nizar-repo/medical-histories-types/enums";
 import { paginationStages } from "@nizar-repo/shared-types/pagination";
 import createHttpError from "http-errors";
-import Acts from "models/acts";
 import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
 import { isValidObjectId, PipelineStage, Types } from "mongoose";
@@ -55,6 +54,7 @@ import { getBookingSettings } from "services/availability";
 import { fileNewBooking, linkedHistoriesOf } from "services/links";
 import { bookableAct, bookableDoctor, freeSlotsOf } from "services/publicBooking";
 
+import { withLegacyActValues } from "helpers/actSnapshots";
 import logger from "helpers/logger";
 import { localDateOf, occupiedSlotStarts, SlotInputError } from "helpers/slots";
 
@@ -280,39 +280,6 @@ const settingsByPractice = async (practiceIds: string[]) => {
 };
 
 /**
- * The acts of practice-entered appointments carry only their ids: their
- * names and prices are read from the acts of the same practice.
- */
-const withActNames = async (items: ListedAppointment[]) => {
-  const ids = [
-    ...new Set(
-      items.flatMap((item) =>
-        (item.acts ?? [])
-          .filter((act) => typeof act.name !== "string" && isValidObjectId(act.id))
-          .map((act) => act.id)
-      )
-    ),
-  ];
-  if (ids.length === 0) return items;
-  const acts = new Map(
-    (await Acts.find({ _id: { $in: ids } }, { name: 1, price: 1, practiceId: 1 }).lean()).map(
-      (act) => [act._id.toString(), act]
-    )
-  );
-  return items.map((item) => ({
-    ...item,
-    acts: (item.acts ?? []).map((entry) => {
-      if (typeof entry.name === "string") return entry;
-      const act = acts.get(entry.id);
-      // Only an act of the appointment's own practice is ever joined.
-      return act && act.practiceId === item.practiceId
-        ? { ...entry, name: act.name, price: act.price }
-        : entry;
-    }),
-  }));
-};
-
-/**
  * The caller's appointments: its own online bookings (whatever history they
  * are in), and the appointments the practice entered in a medical history
  * linked to the caller, matched on that history's own practice. Nothing
@@ -349,7 +316,8 @@ export const getMyBookings = async (
     ...upcomingFirstStages(now),
     ...(paginationStages(page, limit) as PipelineStage[]),
   ]);
-  const items = await withActNames(result?.items ?? []);
+  // Stored act names and prices; the current ones only for legacy entries.
+  const items = await withLegacyActValues(result?.items ?? []);
   const settings = await settingsByPractice(items.map((item) => item.practiceId));
   return {
     items: items.map((item) =>
@@ -469,7 +437,9 @@ export const getPracticeOnlineAppointments = async (
       await MedicalHistories.find({ _id: { $in: historyIds }, practiceId }, { linkedUserId: 1 }).lean()
     ).map((history) => [history._id.toString(), history.linkedUserId])
   );
-  const items = rows.map(({ patientUserId, ...item }) => ({
+  // Stored act names and prices; the current ones only for legacy entries.
+  const withActs = await withLegacyActValues(rows.map((row) => ({ ...row, practiceId })));
+  const items = withActs.map(({ patientUserId, practiceId: _practiceId, ...item }) => ({
     ...item,
     _id: (item._id as unknown as Types.ObjectId).toString(),
     linked:

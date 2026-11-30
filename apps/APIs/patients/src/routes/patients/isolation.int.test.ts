@@ -222,7 +222,7 @@ describe("PATCH /patients/:id", () => {
 });
 
 describe("DELETE /patients/:id", () => {
-  it("answers 404 for another practice's patient and deletes nothing", async () => {
+  it("answers 404 for another practice's patient and neither deletes nor archives it", async () => {
     const patient = await createPatient();
 
     const response = await request(app)
@@ -231,7 +231,7 @@ describe("DELETE /patients/:id", () => {
 
     expect(response.status).toBe(404);
     expect(response.body.message).toBe("Patient not found");
-    expect(await stored(patient._id)).not.toBeNull();
+    expect(await stored(patient._id)).toMatchObject({ archived: false });
   });
 
   it("answers 404 to GOD of another practice and deletes nothing", async () => {
@@ -242,7 +242,21 @@ describe("DELETE /patients/:id", () => {
       .set("Authorization", as.GOD(PRACTICE_B));
 
     expect(response.status).toBe(404);
-    expect(await stored(patient._id)).not.toBeNull();
+    expect(await stored(patient._id)).toMatchObject({ archived: false });
+  });
+});
+
+describe("POST /patients/:id/restore", () => {
+  it("answers 404 for another practice's archived patient and leaves it archived", async () => {
+    const patient = await createPatient({ archived: true, archivedAt: new Date() });
+
+    const response = await request(app)
+      .post(`${PATIENTS}/${patient._id}/restore`)
+      .set("Authorization", as.GOD(PRACTICE_B));
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Patient not found");
+    expect(await stored(patient._id)).toMatchObject({ archived: true });
   });
 });
 

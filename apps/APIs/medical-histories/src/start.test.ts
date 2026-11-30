@@ -3,7 +3,9 @@ import { connect } from "mongoose";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { migrateActArchive } from "helpers/migrateActArchive";
 import { migrateActBookingFields } from "helpers/migrateActBooking";
+import { migrateActSnapshots } from "helpers/migrateActSnapshots";
 import { migrateAppointments } from "helpers/migrateAppointments";
 import { migrateBookingIndex } from "helpers/migrateBookingIndex";
 import { migrateLinkIndex } from "helpers/migrateLinkIndex";
@@ -28,6 +30,12 @@ vi.mock("helpers/migrateBookingIndex", () => ({
 vi.mock("helpers/migrateLinkIndex", () => ({
   migrateLinkIndex: vi.fn(),
 }));
+vi.mock("helpers/migrateActArchive", () => ({
+  migrateActArchive: vi.fn(),
+}));
+vi.mock("helpers/migrateActSnapshots", () => ({
+  migrateActSnapshots: vi.fn(),
+}));
 vi.mock("app", () => ({ default: { listen: vi.fn() } }));
 
 const order: string[] = [];
@@ -42,11 +50,13 @@ afterEach(() => {
   vi.mocked(migrateActBookingFields).mockReset();
   vi.mocked(migrateBookingIndex).mockReset();
   vi.mocked(migrateLinkIndex).mockReset();
+  vi.mocked(migrateActArchive).mockReset();
+  vi.mocked(migrateActSnapshots).mockReset();
   vi.mocked(app.listen).mockReset();
 });
 
 describe("start", () => {
-  it("migrates the appointments, then the practices, then the acts, then the booking index, then the link index, after connecting, and listens only then", async () => {
+  it("migrates the appointments, then the practices, then the acts, then the booking index, then the link index, then the act archive flags, then the act snapshots, after connecting, and listens only then", async () => {
     vi.mocked(migrateAppointments).mockImplementation(async () => {
       order.push("migrate appointments");
       return {} as never;
@@ -67,6 +77,14 @@ describe("start", () => {
       order.push("link index");
       return {} as never;
     });
+    vi.mocked(migrateActArchive).mockImplementation(async () => {
+      order.push("act archive");
+      return {} as never;
+    });
+    vi.mocked(migrateActSnapshots).mockImplementation(async () => {
+      order.push("act snapshots");
+      return {} as never;
+    });
     vi.mocked(app.listen).mockImplementation((() => {
       order.push("listen");
     }) as never);
@@ -80,6 +98,8 @@ describe("start", () => {
       "migrate acts",
       "booking index",
       "link index",
+      "act archive",
+      "act snapshots",
       "listen",
     ]);
   });
@@ -126,6 +146,24 @@ describe("start", () => {
     vi.mocked(migrateLinkIndex).mockRejectedValue(new Error("link index migration failed"));
 
     await expect(start()).rejects.toThrow("link index migration failed");
+
+    expect(migrateActArchive).not.toHaveBeenCalled();
+    expect(app.listen).not.toHaveBeenCalled();
+  });
+
+  it("never listens when the act archive migration fails", async () => {
+    vi.mocked(migrateActArchive).mockRejectedValue(new Error("act archive migration failed"));
+
+    await expect(start()).rejects.toThrow("act archive migration failed");
+
+    expect(migrateActSnapshots).not.toHaveBeenCalled();
+    expect(app.listen).not.toHaveBeenCalled();
+  });
+
+  it("never listens when the act snapshot migration fails", async () => {
+    vi.mocked(migrateActSnapshots).mockRejectedValue(new Error("act snapshot migration failed"));
+
+    await expect(start()).rejects.toThrow("act snapshot migration failed");
 
     expect(app.listen).not.toHaveBeenCalled();
   });

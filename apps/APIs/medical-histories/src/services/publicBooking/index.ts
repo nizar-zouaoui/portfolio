@@ -26,6 +26,7 @@ import AvailabilityExceptions from "models/availabilityExceptions";
 import AvailabilityRules from "models/availabilityRules";
 import { getBookingSettings } from "services/availability";
 
+import { ACTIVE_ACT } from "helpers/findPaginatedActs";
 import logger from "helpers/logger";
 import {
   computeFreeSlots,
@@ -61,9 +62,11 @@ export const bookableDoctor = async (doctorId: string) => {
   return { practiceId: week.practiceId, rules: week.rules as IAvailabilityRule[], settings };
 };
 
+/** An act patients may book: of the practice, bookable, not archived. */
 const bookableActFilter = (practiceId: string) => ({
   practiceId,
   bookableOnline: true,
+  ...ACTIVE_ACT,
 });
 
 export const getPublicBookingInfo = async (doctorId: string): Promise<PublicBookingInfo> => {

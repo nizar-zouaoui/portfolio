@@ -13,9 +13,23 @@ import { PipelineStage } from "mongoose";
 export const PATIENT_SEARCH_FIELDS = ["fullName", "phoneNumber", "email"];
 
 /**
+ * The patients a list or a suggestion may offer: not archived. `$ne: true`
+ * also keeps a patient stored before the archive flag existed.
+ */
+export const ACTIVE_PATIENT = { archived: { $ne: true } } as const;
+
+/** The archive part of a list's filter (see PatientListFilter). */
+const archiveMatch = (filter: PatientListFilter) => {
+  if (filter.archived === true) return { archived: true };
+  if (filter.archived === false) return ACTIVE_PATIENT;
+  // A lookup by medical history finds archived patients too.
+  return filter.medicalHistoryIds ? {} : ACTIVE_PATIENT;
+};
+
+/**
  * One page of the patients of `practiceId`: the practice is matched first,
  * so the search, the sort, the page and the counts never see another
- * practice's patients.
+ * practice's patients. Active patients unless the filter says otherwise.
  */
 const getPaginationPipeline = (
   practiceId: string,
@@ -29,6 +43,7 @@ const getPaginationPipeline = (
     {
       $match: {
         practiceId,
+        ...archiveMatch(filter),
         ...(filter.medicalHistoryIds && {
           medicalHistoryId: { $in: filter.medicalHistoryIds },
         }),

@@ -19,6 +19,7 @@ export const createApiMock = () => ({
     addPatientData: vi.fn(),
     updatePatientData: vi.fn(),
     deletePatientData: vi.fn(),
+    restorePatient: vi.fn(),
   },
   medicalHistoriesSDK: {
     getActsPaginated: vi.fn(),
@@ -26,6 +27,7 @@ export const createApiMock = () => ({
     addAct: vi.fn(),
     updateAct: vi.fn(),
     deleteActData: vi.fn(),
+    restoreAct: vi.fn(),
     getMedicalHistoryDataById: vi.fn(),
     addAppointmentData: vi.fn(),
     getAppointmentDataById: vi.fn(),

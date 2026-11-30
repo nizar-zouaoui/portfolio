@@ -3,6 +3,7 @@ import { connect } from "mongoose";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { migratePatientArchive } from "helpers/migratePatientArchive";
 import { migratePatientsToPractices } from "helpers/migratePractice";
 
 vi.mock("mongoose", async (importOriginal) => ({
@@ -11,6 +12,9 @@ vi.mock("mongoose", async (importOriginal) => ({
 }));
 vi.mock("helpers/migratePractice", () => ({
   migratePatientsToPractices: vi.fn(),
+}));
+vi.mock("helpers/migratePatientArchive", () => ({
+  migratePatientArchive: vi.fn(),
 }));
 vi.mock("app", () => ({ default: { listen: vi.fn() } }));
 
@@ -22,13 +26,18 @@ vi.mocked(connect).mockImplementation((async () => {
 afterEach(() => {
   order.length = 0;
   vi.mocked(migratePatientsToPractices).mockReset();
+  vi.mocked(migratePatientArchive).mockReset();
   vi.mocked(app.listen).mockReset();
 });
 
 describe("start", () => {
-  it("migrates after connecting and listens only then", async () => {
+  it("migrates the practices, then the archive flags, after connecting, and listens only then", async () => {
     vi.mocked(migratePatientsToPractices).mockImplementation(async () => {
       order.push("migrate");
+      return {} as never;
+    });
+    vi.mocked(migratePatientArchive).mockImplementation(async () => {
+      order.push("archive");
       return {} as never;
     });
     vi.mocked(app.listen).mockImplementation((() => {
@@ -37,13 +46,22 @@ describe("start", () => {
 
     await start();
 
-    expect(order).toEqual(["connect", "migrate", "listen"]);
+    expect(order).toEqual(["connect", "migrate", "archive", "listen"]);
   });
 
   it("never listens when the migration fails", async () => {
     vi.mocked(migratePatientsToPractices).mockRejectedValue(new Error("migration failed"));
 
     await expect(start()).rejects.toThrow("migration failed");
+
+    expect(migratePatientArchive).not.toHaveBeenCalled();
+    expect(app.listen).not.toHaveBeenCalled();
+  });
+
+  it("never listens when the archive migration fails", async () => {
+    vi.mocked(migratePatientArchive).mockRejectedValue(new Error("archive migration failed"));
+
+    await expect(start()).rejects.toThrow("archive migration failed");
 
     expect(app.listen).not.toHaveBeenCalled();
   });

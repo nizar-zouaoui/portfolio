@@ -9,6 +9,7 @@ import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
 import createHttpError from "http-errors";
 import Patients from "models/patients";
 
+import { ACTIVE_PATIENT } from "helpers/findPaginated";
 import logger from "helpers/logger";
 import {
   compareMatches,
@@ -23,7 +24,9 @@ import {
   storedPhonePattern,
 } from "helpers/patientMatching";
 
-/** The fields a request may write on a patient. */
+const DUPLICATE_KEY = 11000;
+
+/** The fields a request may write on a patient (never `archived`). */
 export const WRITABLE_PATIENT_FIELDS = [
   "fullName",
   "birthDate",
@@ -103,8 +106,9 @@ export const getPatientMatches = async (
   if (phone) or.push({ phoneNumber: { $regex: storedPhonePattern(phone) } });
   if (or.length === 0) return [];
 
+  // Archived patients are never suggested.
   const stored = await Patients.find(
-    { practiceId, $or: or },
+    { practiceId, ...ACTIVE_PATIENT, $or: or },
     {
       fullName: 1,
       birthDate: 1,
@@ -133,12 +137,13 @@ export const getPatientMatches = async (
     }));
 };
 
+/** A patient of the practice, archived or not (with its `archived` flag). */
 export const getPatientDataById = async (practiceId: string, id: string) => {
   const patientData = await Patients.findOne({ _id: id, practiceId }).lean();
   if (!patientData) {
     throw createHttpError(404, "Patient not found");
   }
-  return patientData;
+  return { ...patientData, archived: patientData.archived === true };
 };
 
 /**
@@ -153,6 +158,7 @@ export const addPatientData = async (practiceId: string, data: IPatient) => {
       ...pick(data, WRITABLE_PATIENT_FIELDS),
       medicalHistoryId,
       practiceId,
+      archived: false,
     });
   } catch (error) {
     throw duplicateError(error);
@@ -179,13 +185,63 @@ export const updatePatientData = async (
   }
 };
 
-export const deletePatientData = async (practiceId: string, id: string) => {
-  const patientData = await Patients.findOneAndDelete({
-    _id: id,
-    practiceId,
-  });
-  if (!patientData) {
+/** 409 of a restore whose identity is taken by an active patient. */
+export const RESTORE_IDENTITY_TAKEN_MESSAGE =
+  "An active patient with the same name, birth date and phone number already exists. Change one of the two records, then restore this patient.";
+
+/**
+ * Archives the patient (DELETE /patients/:id). Idempotent: a patient already
+ * archived keeps its first `archivedAt`. Its medical history, appointments
+ * and account link (all in the medical-histories API) are untouched.
+ */
+export const archivePatient = async (
+  practiceId: string,
+  id: string,
+  now: Date = new Date()
+) => {
+  const archived = await Patients.updateOne(
+    { _id: id, practiceId, archived: { $ne: true } },
+    { $set: { archived: true, archivedAt: now } }
+  );
+  if (archived.matchedCount === 1) return;
+  if (!(await Patients.exists({ _id: id, practiceId })))
     throw createHttpError(404, "Patient not found");
+};
+
+/**
+ * Restores an archived patient (POST /patients/:id/restore). Idempotent: an
+ * active patient answers the same. 409 when an active patient of the
+ * practice already has the same identity (checked first, and enforced by
+ * the unique partial index).
+ */
+export const restorePatient = async (practiceId: string, id: string) => {
+  const patient = await Patients.findOne(
+    { _id: id, practiceId },
+    { fullName: 1, birthDate: 1, phoneNumber: 1, archived: 1 }
+  ).lean();
+  if (!patient) throw createHttpError(404, "Patient not found");
+  if (patient.archived !== true) return;
+
+  const taken = () => createHttpError(409, RESTORE_IDENTITY_TAKEN_MESSAGE);
+  if (
+    await Patients.exists({
+      practiceId,
+      fullName: patient.fullName,
+      birthDate: patient.birthDate,
+      phoneNumber: patient.phoneNumber,
+      _id: { $ne: patient._id },
+      ...ACTIVE_PATIENT,
+    })
+  )
+    throw taken();
+  try {
+    await Patients.updateOne(
+      { _id: id, practiceId, archived: true },
+      { $set: { archived: false }, $unset: { archivedAt: "" } }
+    );
+  } catch (error) {
+    if ((error as { code?: unknown })?.code === DUPLICATE_KEY) throw taken();
+    throw error;
   }
 };
 
@@ -200,6 +256,7 @@ export const addPatientDataBulk = async (
       ...pick(patient, WRITABLE_PATIENT_FIELDS),
       medicalHistoryId: await createMedicalHistory(practiceId),
       practiceId,
+      archived: false,
     });
   }
   try {

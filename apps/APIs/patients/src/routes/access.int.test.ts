@@ -30,6 +30,7 @@ const routes: [Method, string, RoleName[]][] = [
   ["get", `/patients/${id}`, CLINIC],
   ["patch", `/patients/${id}`, CLINIC],
   ["delete", `/patients/${id}`, CLINIC],
+  ["post", `/patients/${id}/restore`, CLINIC],
 ];
 
 const badHeaders = invalidAuthorizationHeaders(

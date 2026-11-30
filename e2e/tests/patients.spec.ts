@@ -195,7 +195,7 @@ test("editing a patient shows the stored values and saves the changes", async ({
   expect(stored.birthDate.slice(0, 10)).toBe("1992-07-15");
 });
 
-test("deleting a patient asks first and can be cancelled", async ({ page, admin }) => {
+test("archiving a patient asks first, can be cancelled, and the patient can be restored", async ({ page, admin }) => {
   const word = uniqueWord();
   const patient = await admin.createPatient({
     fullName: `Karim ${word}`,
@@ -207,17 +207,42 @@ test("deleting a patient asks first and can be cancelled", async ({ page, admin 
   await searchList(page, word);
   const row = rowWith(page, patient.fullName);
 
+  await expect(row.getByRole("button", { name: "Delete" })).toHaveCount(0);
   const dismissed = answerNextConfirm(page, false);
-  await row.getByRole("button", { name: "Delete" }).click();
-  expect(await dismissed).toBe(`Delete patient "${patient.fullName}"? This cannot be undone.`);
+  await row.getByRole("button", { name: "Archive" }).click();
+  expect(await dismissed).toBe(
+    `Archive patient "${patient.fullName}"? They will be hidden from the patient list and from matching suggestions for online bookings. ` +
+      "Their medical history, appointments and any link to an online account are kept. " +
+      'You can restore them later under "Show archived".'
+  );
   await expect(row).toBeVisible();
-  expect((await admin.get(`/patients/patients/${patient._id}`)).status()).toBe(200);
 
   const accepted = answerNextConfirm(page, true);
-  await row.getByRole("button", { name: "Delete" }).click();
+  await row.getByRole("button", { name: "Archive" }).click();
   await accepted;
-  await expect(toast(page, "Successfully deleted the patient")).toBeVisible();
+  await expect(toast(page, "The patient is archived")).toBeVisible();
   await expect(row).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "No data found" })).toBeVisible();
-  expect((await admin.get(`/patients/patients/${patient._id}`)).status()).toBe(404);
+  const stored = await admin.get(`/patients/patients/${patient._id}`);
+  expect(stored.status()).toBe(200);
+  expect(await stored.json()).toMatchObject({ fullName: patient.fullName, archived: true });
+
+  await test.step("found under Show archived, its appointments page says it is archived", async () => {
+    await page.getByRole("switch", { name: "Show archived" }).check();
+    const archivedRow = rowWith(page, patient.fullName);
+    await expect(archivedRow).toBeVisible();
+    await archivedRow.getByRole("link", { name: "Medical History" }).click();
+    await expect(page.getByRole("status", { name: "Archived patient" })).toBeVisible();
+    await page.goBack();
+  });
+
+  await test.step("restored, it is back in the list", async () => {
+    const archivedRow = rowWith(page, patient.fullName);
+    await archivedRow.getByRole("button", { name: "Restore" }).click();
+    await expect(toast(page, "The patient is restored")).toBeVisible();
+    await expect(archivedRow).toHaveCount(0);
+    await page.getByRole("switch", { name: "Show archived" }).uncheck();
+    await expect(rowWith(page, patient.fullName)).toBeVisible();
+    expect(await admin.findPatient(patient.fullName)).toMatchObject({ _id: patient._id, archived: false });
+  });
 });

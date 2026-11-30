@@ -7,9 +7,17 @@ import { makePatient, paged } from "testing/fixtures";
 import { renderWithProviders } from "testing/render";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { archivePatientConfirmation } from "helpers/archive";
+
 import PatientsList from ".";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
+// An API error as axios reports it (generateApiMessage shows its message).
+vi.mock("@nizar-repo/server-sdk", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isApiError: (error: unknown) =>
+    (error as { isAxiosError?: unknown } | null)?.isAxiosError === true,
+}));
 
 const ann = makePatient();
 const bob = makePatient({
@@ -21,6 +29,7 @@ const bob = makePatient({
 
 const getPatientData = vi.mocked(Api.patientsSDK.getPatientData);
 const deletePatientData = vi.mocked(Api.patientsSDK.deletePatientData);
+const restorePatient = vi.mocked(Api.patientsSDK.restorePatient);
 
 const lastQuery = () =>
   getPatientData.mock.calls[getPatientData.mock.calls.length - 1][0].query;
@@ -155,49 +164,98 @@ describe("PatientsList", () => {
   });
 });
 
-describe("PatientsList delete", () => {
-  const deleteButton = (name: string) =>
+describe("PatientsList archive", () => {
+  const archiveButton = (name: string) =>
     within(screen.getByText(name).closest("tr")!).getByRole("button", {
-      name: /Delete/,
+      name: /Archive/,
     });
 
-  it("asks for confirmation naming the patient", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    const { user } = await setup();
-    await user.click(deleteButton("Ann O'Brien"));
-    expect(confirm).toHaveBeenCalledWith(
-      `Delete patient "Ann O'Brien"? This cannot be undone.`
-    );
+  it("offers Archive, not Delete", async () => {
+    await setup();
+    expect(archiveButton("Ann O'Brien")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
   });
 
-  it("does not delete when the user cancels", async () => {
+  it("asks for confirmation naming the patient and saying what archiving means", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { user } = await setup();
+    await user.click(archiveButton("Ann O'Brien"));
+    expect(confirm).toHaveBeenCalledWith(archivePatientConfirmation("Ann O'Brien"));
+    const question = confirm.mock.calls[0][0]!;
+    expect(question).toContain("Archive patient \"Ann O'Brien\"?");
+    expect(question).toContain("hidden from the patient list and from matching suggestions");
+    expect(question).toContain("medical history, appointments and any link to an online account are kept");
+    expect(question).toContain('restore them later under "Show archived"');
+  });
+
+  it("does not archive when the user cancels", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     const { user } = await setup();
-    await user.click(deleteButton("Ann O'Brien"));
+    await user.click(archiveButton("Ann O'Brien"));
     expect(deletePatientData).not.toHaveBeenCalled();
   });
 
-  it("deletes the patient once confirmed, then reloads the list", async () => {
+  it("archives the patient once confirmed, then reloads the list", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    deletePatientData.mockResolvedValue("deleted" as never);
+    deletePatientData.mockResolvedValue("OK" as never);
     const { user } = await setup();
-    await user.click(deleteButton("Bob & <Co>"));
+    await user.click(archiveButton("Bob & <Co>"));
     await waitFor(() =>
       expect(deletePatientData).toHaveBeenCalledWith({
         params: { id: bob._id },
       })
     );
-    expect(
-      await screen.findByText("Successfully deleted the patient")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("The patient is archived")).toBeInTheDocument();
     await waitFor(() => expect(getPatientData).toHaveBeenCalledTimes(2));
   });
 
-  it("shows an error toast when the delete fails", async () => {
+  it("shows an error toast when the archive fails", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     deletePatientData.mockRejectedValue(new Error("boom"));
     const { user } = await setup();
-    await user.click(deleteButton("Ann O'Brien"));
+    await user.click(archiveButton("Ann O'Brien"));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+  });
+});
+
+describe("PatientsList show archived", () => {
+  const archivedAnn = makePatient({ archived: true });
+
+  it("lists the archived patients when the switch is on, with their medical history and Restore", async () => {
+    const { user } = await setup();
+    getPatientData.mockResolvedValue(paged([archivedAnn]) as never);
+    await user.click(screen.getByRole("switch", { name: "Show archived" }));
+    await waitFor(() => expect(lastQuery()).toMatchObject({ archived: "true", page: 1 }));
+    expect(await screen.findByText("1 archived patients")).toBeInTheDocument();
+    const row = screen.getByText("Ann O'Brien").closest("tr")!;
+    expect(within(row).getByRole("button", { name: /Restore/ })).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: /Medical History/ })).toHaveAttribute(
+      "href",
+      `/patients/${archivedAnn._id}/medical-histories`
+    );
+    expect(within(row).queryByRole("button", { name: /Archive/ })).not.toBeInTheDocument();
+  });
+
+  it("restores a patient and reloads the list", async () => {
+    restorePatient.mockResolvedValue("OK" as never);
+    const { user } = await setup(paged([archivedAnn]));
+    await user.click(screen.getByRole("button", { name: /Restore/ }));
+    await waitFor(() =>
+      expect(restorePatient).toHaveBeenCalledWith({ params: { id: archivedAnn._id } })
+    );
+    expect(await screen.findByText("The patient is restored")).toBeInTheDocument();
+    await waitFor(() => expect(getPatientData).toHaveBeenCalledTimes(2));
+  });
+
+  it("shows the API's message when an active patient has the same identity", async () => {
+    restorePatient.mockRejectedValue(
+      Object.assign(new Error("Request failed with status code 409"), {
+        isAxiosError: true,
+        response: { status: 409, data: { message: "An active patient with the same name, birth date and phone number already exists. Change one of the two records, then restore this patient." } },
+      })
+    );
+    const { user } = await setup(paged([archivedAnn]));
+    await user.click(screen.getByRole("button", { name: /Restore/ }));
+    expect(await screen.findByText("An active patient with the same name, birth date and phone number already exists. Change one of the two records, then restore this patient.")).toBeInTheDocument();
   });
 });

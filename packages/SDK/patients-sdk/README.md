@@ -12,6 +12,8 @@ Typed SDK for patients API operations (list/get/create/update/delete and bulk cr
 
 - Build step 6a: `getPatientMatches({ query: { fullName, birthDate, phoneNumber, email } })` (GET `/patients/matches`); `getPatientData` passes `medicalHistoryIds` along.
 
+- Build step 6b: `deletePatientData` archives the patient (the API no longer deletes patients); `restorePatient({ params: { id } })` posts `/patients/:id/restore`; `getPatientData` passes `archived` through.
+
 ## Tech Stack
 
 - TypeScript

@@ -14,6 +14,7 @@ import { makeToken } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ARCHIVED_PATIENT_NOTICE,
   STILL_LINKED_MESSAGE,
   UNLINK_CONFIRMATION,
 } from "./AppointmentsList/useAppointmentsList";
@@ -455,5 +456,191 @@ describe("AppointmentsList account link", () => {
     await waitFor(() =>
       expect(screen.queryByText("Linked to an online account")).not.toBeInTheDocument()
     );
+  });
+});
+
+describe("stored act names and prices (build step 6b)", () => {
+  it("lists each act with the name and price stored on the appointment", async () => {
+    medical.getMedicalHistoryDataById.mockResolvedValue(
+      paged([
+        makeAppointment({
+          _id: "ap9",
+          startsAt: localIso(2030, 6, 1, 9, 0),
+          endsAt: localIso(2030, 6, 1, 9, 30),
+          acts: [
+            { _id: "a1", id: "a1", name: "Scaling (old name)", price: 70, archived: true },
+            { id: "gone" },
+          ],
+        }),
+      ]) as never
+    );
+    open(LIST);
+    await screen.findByRole("table");
+    const row = screen.getByText("June 01, 2030").closest("tr")!;
+    expect(within(row).getByText("Scaling (old name)")).toBeInTheDocument();
+    expect(within(row).getByText("$70.00")).toBeInTheDocument();
+    expect(within(row).getByText("Act no longer available")).toBeInTheDocument();
+  });
+});
+
+describe("an archived patient's appointments page", () => {
+  const archivedPatient = { ...patient, archived: true };
+  const withWrite = makeToken({
+    userId: "u2",
+    practiceId: "000000000000000000000001",
+    role: {
+      name: "DOCTOR",
+      accessResources: [
+        { resource: "PATIENTS", accessPrivilege: "READ_ALL" },
+        { resource: "PATIENTS", accessPrivilege: "WRITE" },
+        { resource: "MEDICAL_HISTORIES", accessPrivilege: "WRITE" },
+      ],
+    },
+  });
+  const openAs = (token: string) =>
+    renderRoutes([{ path: "/patients", children: patientRoutes }], {
+      route: LIST,
+      auth: { token },
+    });
+
+  beforeEach(() => {
+    patients.getPatientDataById.mockResolvedValue(archivedPatient as never);
+    medical.getMedicalHistoryDataById.mockResolvedValue({
+      ...paged([paid]),
+      link: {
+        linkedAt: "2026-11-30T10:00:00.000Z",
+        accountEmail: "ann@example.com",
+        linkedByEmail: "doctor@example.com",
+      },
+    } as never);
+  });
+
+  it("stays reachable, says the patient is archived, and keeps the link information and Unlink", async () => {
+    openAs(withWrite);
+
+    const notice = await screen.findByRole("status", { name: "Archived patient" });
+    expect(notice).toHaveTextContent(ARCHIVED_PATIENT_NOTICE);
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("Linked to an online account")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unlink" })).toBeInTheDocument();
+  });
+
+  it("unlinks an archived patient's record after the confirmation", async () => {
+    medical.unlinkMedicalHistory.mockResolvedValue({ linked: false } as never);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    openAs(withWrite);
+
+    await user.click(await screen.findByRole("button", { name: "Unlink" }));
+
+    expect(confirm).toHaveBeenCalledWith(UNLINK_CONFIRMATION);
+    await waitFor(() =>
+      expect(medical.unlinkMedicalHistory).toHaveBeenCalledWith({ params: { id: "mh1" } })
+    );
+  });
+
+  it("restores the patient from the page and reloads it", async () => {
+    patients.restorePatient.mockResolvedValue("OK" as never);
+    const user = userEvent.setup();
+    openAs(withWrite);
+
+    const notice = await screen.findByRole("status", { name: "Archived patient" });
+    patients.getPatientDataById.mockResolvedValue({ ...patient, archived: false } as never);
+    await user.click(within(notice).getByRole("button", { name: "Restore" }));
+
+    await waitFor(() =>
+      expect(patients.restorePatient).toHaveBeenCalledWith({ params: { id: "p1" } })
+    );
+    expect(await screen.findByText("The patient is restored")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("status", { name: "Archived patient" })).not.toBeInTheDocument()
+    );
+  });
+
+  it("offers no Restore to an account that may not change patients", async () => {
+    openAs(
+      makeToken({
+        userId: "u3",
+        practiceId: "000000000000000000000001",
+        role: { name: "READER", accessResources: [{ resource: "PATIENTS", accessPrivilege: "READ_ALL" }] },
+      })
+    );
+
+    const notice = await screen.findByRole("status", { name: "Archived patient" });
+    expect(within(notice).queryByRole("button", { name: "Restore" })).not.toBeInTheDocument();
+  });
+
+  it("says nothing about archiving for an active patient", async () => {
+    patients.getPatientDataById.mockResolvedValue(patient as never);
+    openAs(withWrite);
+    await screen.findByRole("table");
+    expect(screen.queryByRole("status", { name: "Archived patient" })).not.toBeInTheDocument();
+  });
+});
+
+describe("EditAppointment with an archived act", () => {
+  beforeEach(() => {
+    // Only Scaling is still active; Whitening was archived after the appointment.
+    medical.getActsPaginated.mockResolvedValue(paged([scaling]) as never);
+    medical.getAppointmentDataById.mockResolvedValue(
+      makeAppointment({
+        _id: "ap1",
+        startsAt: STORED_START,
+        endsAt: plusMinutes(STORED_START, 30),
+        notes: "Previous visit notes",
+        confirmedPrice: 95,
+        paymentStatus: "PAID",
+        acts: [{ _id: "x1", id: "a9", teeth: "11", name: "Whitening", price: 95 }],
+      }) as never
+    );
+  });
+
+  const openEdit = async () => {
+    open(EDIT);
+    await screen.findByRole("heading", { name: "Edit Appointment" });
+  };
+
+  it("shows the archived act selected, with its stored name and price", async () => {
+    await openEdit();
+    const select = screen.getByRole("combobox", { name: "Medical Act 1" });
+    expect(select).toHaveValue("a9");
+    expect(within(select).getByRole("option", { name: "Whitening - $95 (archived)" })).toBeInTheDocument();
+  });
+
+  it("offers the active acts with their current prices to a new procedure, the archived one only labelled as archived", async () => {
+    const user = userEvent.setup();
+    await openEdit();
+    await user.click(screen.getByRole("button", { name: "Add Medical Procedure" }));
+    const added = screen.getByRole("combobox", { name: "Medical Act 2" });
+    expect(within(added).getByRole("option", { name: "Scaling - $80" })).toBeInTheDocument();
+    expect(within(added).getByRole("option", { name: "Whitening - $95 (archived)" })).toBeInTheDocument();
+    expect(within(added).queryByRole("option", { name: "Whitening - $95" })).not.toBeInTheDocument();
+  });
+
+  it("saves without sending the acts when they did not change, so the archived act is kept", async () => {
+    medical.updateAppointmentData.mockResolvedValue("OK" as never);
+    const user = userEvent.setup();
+    await openEdit();
+    await user.type(screen.getByLabelText(/Appointment Notes/), "!");
+    await user.click(screen.getByRole("button", { name: "Update Appointment" }));
+    await waitFor(() => expect(medical.updateAppointmentData).toHaveBeenCalledOnce());
+    expect(medical.updateAppointmentData.mock.calls[0][0].body).toEqual({
+      notes: "Previous visit notes!",
+    });
+  });
+
+  it("sends the archived act's id again when another act is added, and proposes the stored price for it", async () => {
+    medical.updateAppointmentData.mockResolvedValue("OK" as never);
+    const user = userEvent.setup();
+    await openEdit();
+    await user.click(screen.getByRole("button", { name: "Add Medical Procedure" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Medical Act 2" }), "a1");
+    await waitFor(() => expect(screen.getByLabelText(/Total Cost/)).toHaveValue(175));
+    await user.click(screen.getByRole("button", { name: "Update Appointment" }));
+    await waitFor(() => expect(medical.updateAppointmentData).toHaveBeenCalledOnce());
+    expect(medical.updateAppointmentData.mock.calls[0][0].body.acts).toEqual([
+      { id: "a9", teeth: "11" },
+      { id: "a1" },
+    ]);
   });
 });

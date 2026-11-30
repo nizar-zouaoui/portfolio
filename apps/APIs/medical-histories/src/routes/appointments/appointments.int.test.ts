@@ -196,7 +196,7 @@ describe("POST /appointments/:medicalHistoryId", () => {
     expect(fieldPaths(response.body)).toEqual(["acts[1].id"]);
   });
 
-  it("stores only the id and teeth of each act", async () => {
+  it("stores the id, the teeth and the act's own name and price, never values from the body", async () => {
     const history = await createMedicalHistory();
     const act = await createAct();
 
@@ -210,7 +210,7 @@ describe("POST /appointments/:medicalHistoryId", () => {
     );
 
     const [appointment] = await storedIn(history._id);
-    expect(appointment.acts[0]).not.toHaveProperty("name");
+    expect(appointment.acts[0]).toMatchObject({ id: act._id.toString(), name: act.name, price: act.price });
     expect(await Appointments.exists({ medicalHistoryId: other })).toBeNull();
   });
 

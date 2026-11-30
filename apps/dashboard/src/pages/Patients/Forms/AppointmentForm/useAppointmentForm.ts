@@ -130,6 +130,40 @@ export const toUpdateBody = (
   }) as EditAppointmentType;
 };
 
+/** How an act no longer offered for new appointments is labelled. */
+export const ARCHIVED_ACT_SUFFIX = "(archived)";
+
+/**
+ * The acts the form offers: the practice's active acts (current name and
+ * price), plus each act already on the edited appointment that is not among
+ * them (archived, or gone), with the name and price stored on the
+ * appointment, so it stays shown and selected and is saved unchanged. The
+ * prices are those the total is proposed from.
+ */
+export const actChoices = (
+  acts: PaginatedResult<LeanActDocument>,
+  appointment?: StoredAppointment
+) => {
+  const options = acts.items.map((act) => ({
+    label: `${act.name} - $${act.price}`,
+    value: act._id.toString(),
+  }));
+  const prices = new Map(acts.items.map((act) => [act._id.toString(), act.price]));
+  for (const entry of appointment?.acts ?? []) {
+    if (prices.has(entry.id)) continue;
+    const name = entry.name ?? "Act no longer available";
+    options.push({
+      label:
+        typeof entry.price === "number"
+          ? `${name} - $${entry.price} ${ARCHIVED_ACT_SUFFIX}`
+          : `${name} ${ARCHIVED_ACT_SUFFIX}`,
+      value: entry.id,
+    });
+    prices.set(entry.id, typeof entry.price === "number" ? entry.price : 0);
+  }
+  return { options, prices };
+};
+
 /**
  * Total cost proposed for the chosen acts: the sum of their prices, or 0 for a
  * free appointment.
@@ -175,9 +209,9 @@ const useAppointmentForm = ({ defaultValues, onSubmit, acts }: FormProps) => {
     return minutes.sort((a, b) => a - b);
   }, [initialValues.duration]);
 
-  const prices = useMemo(
-    () => new Map(acts.items.map((act) => [act._id.toString(), act.price])),
-    [acts]
+  const { options: actsOptions, prices } = useMemo(
+    () => actChoices(acts, defaultValues),
+    [acts, defaultValues]
   );
 
   // The total follows the chosen acts, and is 0 while the appointment is free.
@@ -225,6 +259,7 @@ const useAppointmentForm = ({ defaultValues, onSubmit, acts }: FormProps) => {
     initialStartsAt,
     isFree,
     durationChoices,
+    actsOptions,
   };
 };
 

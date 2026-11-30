@@ -49,6 +49,10 @@ The dashboard is a different app behind the same gateway, so links to it use a p
 - The navbar links a signed-in account to "My appointments" and "Profile".
 - Linked records (build step 6a): appointments the practice entered in its patient record of this account (shown because the practice linked the account to that record; `linkedRecord` in the answer) are marked "From your record at this practice", are never cancellable online, and offer "Remove my connection to this practice". After an inline confirmation that explains what disappears (those appointments, not the account's own bookings), the browser calls `POST /api/bookings/:id/unlink`, which reads the session cookie on the server and calls the medical-histories API's `POST /bookings/:id/unlink`; the list is then loaded again.
 
+## Act names and prices (build step 6b)
+
+My appointments shows, for each appointment, the acts with the name and price the API stored on the appointment when it was made (`acts` of `GET /bookings/mine`); no code path reads the practice's current acts for an appointment, so renaming, re-pricing or archiving an act never changes what the patient sees.
+
 ## Sign-up as patient or dentist, and the application page
 
 - `/sign-up` starts with a choice: "I am a patient" or "I am a dentist". Both create the same account with the same sign-up call (username, email, password digest); the server never receives which one was chosen, and every new account is a `USER`.

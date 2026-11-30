@@ -42,6 +42,7 @@ router.patch(
   validateRequest,
   actsController.updateAct
 );
+// Archives the act: no route deletes an act (build step 6b).
 router.delete(
   `${BASE_ROUTE}/:id`,
   protectRoute(ACCESS_PRIVILEGE.DELETE, RESOURCE.ACTS),
@@ -49,5 +50,13 @@ router.delete(
   ...actsValidator.deleteActDataValidator,
   validateRequest,
   actsController.deleteActData
+);
+router.post(
+  `${BASE_ROUTE}/:id/restore`,
+  protectRoute(ACCESS_PRIVILEGE.WRITE, RESOURCE.ACTS),
+  requirePractice(),
+  ...actsValidator.restoreActDataValidator,
+  validateRequest,
+  actsController.restoreAct
 );
 export default router;

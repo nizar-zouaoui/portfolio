@@ -17,6 +17,16 @@ export interface IPatientDocument extends IPatient {
    * caller's token on create; never read from a request and never changed.
    */
   practiceId: string;
+  /**
+   * An archived patient (DELETE /patients/:id archives, POST
+   * /patients/:id/restore restores; build step 6b) is left out of the default
+   * list and of the match suggestions; its medical history, appointments and
+   * account link are untouched. The identity (name, birth date, phone) is
+   * unique among the practice's patients that are not archived.
+   */
+  archived?: boolean;
+  /** When it was archived (absent while it is not). */
+  archivedAt?: Date;
 }
 export type HydratedPatientDocument = HydratedDocument<IPatientDocument>;
 export type LeanPatientDocument = FlattenMaps<IPatientDocument> & {
@@ -25,8 +35,16 @@ export type LeanPatientDocument = FlattenMaps<IPatientDocument> & {
 
 /** Extra exact filters of a patient list. */
 export type PatientListFilter = {
-  /** Only the patients of these medical histories. */
+  /**
+   * Only the patients of these medical histories, archived ones included
+   * unless `archived` is given too.
+   */
   medicalHistoryIds?: string[];
+  /**
+   * true: only archived patients; false: only active ones. Not given: the
+   * active ones, or every one for a `medicalHistoryIds` lookup.
+   */
+  archived?: boolean;
 };
 
 export type PatientModel = Model<LeanPatientDocument> &

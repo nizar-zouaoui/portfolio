@@ -520,7 +520,7 @@ describe("PATCH /patients/:id", () => {
 });
 
 describe("DELETE /patients/:id", () => {
-  it("deletes the patient", async () => {
+  it("archives the patient instead of deleting it", async () => {
     const patient = await createPatient();
 
     const response = await request(app)
@@ -528,7 +528,13 @@ describe("DELETE /patients/:id", () => {
       .set("Authorization", as.DOCTOR());
 
     expect(response.status).toBe(200);
-    expect(await Patients.exists({ _id: patient._id })).toBeNull();
+    const stored = await Patients.findById(patient._id).lean();
+    expect(stored).toMatchObject({
+      fullName: patient.fullName,
+      medicalHistoryId: patient.medicalHistoryId,
+      archived: true,
+    });
+    expect(stored!.archivedAt).toBeInstanceOf(Date);
   });
 
   it("answers 404 for an id that matches nothing", async () => {

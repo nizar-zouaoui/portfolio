@@ -217,6 +217,7 @@ const OnlineBookings = () => {
                               >
                                 {record.fullName}
                               </Link>
+                              {record.archived && " (archived)"}
                             </>
                           )}
                           {row.medicalHistoryId && !record && "In a patient record"}

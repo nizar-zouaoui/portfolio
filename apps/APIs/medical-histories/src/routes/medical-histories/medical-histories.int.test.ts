@@ -1,8 +1,16 @@
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { createServiceToken } from "@nizar-repo/route-protection";
 import { bearer, fakeObjectId } from "@nizar-repo/route-protection/testing";
 import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
 import { Types } from "mongoose";
+import {
+  HISTORY_HAS_APPOINTMENTS_MESSAGE,
+  HISTORY_IS_LINKED_MESSAGE,
+} from "services/medical-histories";
 import {
   app,
   as,
@@ -250,7 +258,7 @@ describe("GET /medical-histories/:id", () => {
 });
 
 describe("DELETE /medical-histories/:id", () => {
-  it("deletes the medical history", async () => {
+  it("removes an empty, unlinked medical history (the clean-up after a failed patient creation)", async () => {
     const history = await createMedicalHistory();
 
     const response = await request(app)
@@ -261,17 +269,65 @@ describe("DELETE /medical-histories/:id", () => {
     expect(await MedicalHistories.exists({ _id: history._id })).toBeNull();
   });
 
-  it("keeps the appointments of the deleted history, as before", async () => {
+  it.each([
+    ["a practice-entered appointment", APPOINTMENT_SOURCE.PRACTICE, APPOINTMENT_STATUS.COMPLETED],
+    ["a cancelled online booking", APPOINTMENT_SOURCE.ONLINE, APPOINTMENT_STATUS.CANCELLED],
+  ])("answers 409 for a history with %s and removes nothing", async (_case, source, status) => {
     const history = await createMedicalHistory();
-    const { appointment } = await createAppointment(history._id.toString());
+    const { appointment } = await createAppointment(history._id.toString(), { source, status });
 
-    await request(app)
+    const response = await request(app)
       .delete(`${HISTORIES}/${history._id}`)
       .set("Authorization", as.DOCTOR());
 
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe(HISTORY_HAS_APPOINTMENTS_MESSAGE);
+    expect(await MedicalHistories.exists({ _id: history._id })).not.toBeNull();
     expect(await Appointments.findById(appointment._id).lean()).toMatchObject({
       medicalHistoryId: history._id.toString(),
     });
+  });
+
+  it("answers 409 for a history linked to an online account, even without appointments, and keeps the link", async () => {
+    const history = await MedicalHistories.create({
+      practiceId: PRACTICE_A,
+      linkedUserId: fakeObjectId(),
+      linkedAt: new Date(),
+    });
+
+    const response = await request(app)
+      .delete(`${HISTORIES}/${history._id}`)
+      .set("Authorization", as.DOCTOR());
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe(HISTORY_IS_LINKED_MESSAGE);
+    expect(await MedicalHistories.findById(history._id).lean()).toMatchObject({
+      linkedUserId: history.linkedUserId,
+    });
+  });
+
+  it("removes a history whose link was removed and which has no appointment", async () => {
+    const history = await MedicalHistories.create({
+      practiceId: PRACTICE_A,
+      unlinkedUserId: fakeObjectId(),
+    });
+
+    const response = await request(app)
+      .delete(`${HISTORIES}/${history._id}`)
+      .set("Authorization", as.DOCTOR());
+
+    expect(response.status).toBe(200);
+  });
+
+  it("answers 404 for another practice's empty history and removes nothing", async () => {
+    const history = await createMedicalHistory(PRACTICE_B);
+
+    const response = await request(app)
+      .delete(`${HISTORIES}/${history._id}`)
+      .set("Authorization", as.DOCTOR());
+
+    expect(response.status).toBe(404);
+    expect(await MedicalHistories.exists({ _id: history._id })).not.toBeNull();
   });
 
   it("answers 404 for an id that matches nothing", async () => {

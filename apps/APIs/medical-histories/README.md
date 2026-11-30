@@ -27,7 +27,7 @@ This service records treatment activity over time. It links clinical procedures,
   - `MedicalHistory` (`practiceId` only; the patient file its appointments point to)
   - `Appointment` (`medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `practiceId`)
 - Primary endpoints:
-  - Acts: `GET/POST/PATCH/DELETE /acts/*`
+  - Acts: `GET/POST/PATCH/DELETE /acts/*` (`DELETE` archives), `POST /acts/:id/restore`
   - Medical histories: `GET /medical-histories/:id`, `POST /medical-histories/`, `DELETE /medical-histories/:id`
   - Appointments: `GET /appointments/:id`, `POST /appointments/:medicalHistoryId`, `PATCH /appointments/:id`, `DELETE /appointments/:id`
 
@@ -80,7 +80,8 @@ Every route needs, in this order: a valid bearer token (401), the privilege belo
 | `GET /acts/:id` | `READ` on `ACTS` | yes | yes | 403 |
 | `POST /acts` | `WRITE` on `ACTS` | yes | yes | 403 |
 | `PATCH /acts/:id` | `WRITE` on `ACTS` | yes | yes | 403 |
-| `DELETE /acts/:id` | `DELETE` on `ACTS` | yes | yes | 403 |
+| `DELETE /acts/:id` (archives) | `DELETE` on `ACTS` | yes | yes | 403 |
+| `POST /acts/:id/restore` | `WRITE` on `ACTS` | yes | yes | 403 |
 | `GET /medical-histories/:id` | `READ` on `MEDICAL_HISTORIES` | yes | yes | 403 |
 | `POST /medical-histories` | `WRITE` on `MEDICAL_HISTORIES` (also the patients service token, which carries the practice of the user it acts for) | yes | yes | 403 |
 | `DELETE /medical-histories/:id` | `DELETE` on `MEDICAL_HISTORIES` | yes | yes | 403 |
@@ -103,8 +104,8 @@ Every route needs, in this order: a valid bearer token (401), the privilege belo
 
 - Acts: `name` (unique within the practice: two practices may both have "Scaling"), `price` (number >= 0, a numeric string is accepted), `description`, `durationMinutes` (whole minutes 5 to 480, a JSON number or digits; default 30) and `bookableOnline` (JSON boolean; default false), both optional on create and update. `practiceId` in a body is ignored on every route.
 - Appointments: `startsAt` (date), `endsAt` (date, strictly after `startsAt`; optional, default `startsAt` + 30 minutes on create), `status` (`BOOKED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`; optional, default on create `BOOKED` for a start in the future, else `COMPLETED`), `paymentStatus` (`PENDING`, `PAID`, `FREE`), `confirmedPrice` (number >= 0), `acts` (non-empty array of `{ id, teeth? }`, each `id` one id string of an existing act), `notes` (optional). `medicalHistoryId` is taken from the path of `POST /appointments/:medicalHistoryId`, `source` is always `PRACTICE` on these routes, `practiceId` is the caller's and `doctorId` is the caller's account id (the token's `userId`); none is ever read from the body, and `doctorId` never changes on `PATCH`. Appointments created before build step 5a have no `doctorId`. `date` was replaced by `startsAt` and `endsAt`: a body that sends it is a 422 naming `date`. On `PATCH`, every field is optional; a new `startsAt` without `endsAt` keeps the appointment's duration, and an `endsAt` alone must be after the stored start (422 naming `endsAt`).
-- Answers (`GET /appointments/:id`, the items of `GET /medical-histories/:id`) carry `_id`, `medicalHistoryId`, `practiceId`, `doctorId` (when set), `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`; in the list, each act is merged with the stored act of the same practice (`name`, `price`, `description`); an act id of another practice is never joined (the entry keeps only `id` and `teeth`).
-- `POST /medical-histories` takes no field (a body is ignored) and answers the new id. `DELETE /medical-histories/:id` deletes the medical history only: its appointments stay, still pointing to the deleted id, as they stayed before this change.
+- Answers (`GET /appointments/:id`, the items of `GET /medical-histories/:id`) carry `_id`, `medicalHistoryId`, `practiceId`, `doctorId` (when set), `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`; each act entry stores the `name` and `price` it was put on the appointment with (build step 6b), and every answer shows those stored values; in the list, each act is also merged with the act of the same practice (`description`, `archived`, ...), the stored name and price winning; only a legacy entry without stored values shows the act's current ones (also in `GET /appointments/:id`); an act id of another practice is never joined (the entry keeps only what it stores).
+- `POST /medical-histories` takes no field (a body is ignored) and answers the new id. `DELETE /medical-histories/:id` removes an empty, unlinked medical history only (the clean-up of a history left by a failed patient creation): 409 `This medical history has appointments, so it cannot be removed. Archive the patient instead.` when any appointment (any source) points to it, 409 `This medical history is linked to an online account, so it cannot be removed. Archive the patient instead.` when it is linked; 404 as before. No code of the repo calls it.
 - `POST /appointments/:medicalHistoryId` answers 404 when the medical history does not exist in the caller's practice; an act that is not one of the practice's is a 422 "Act not found" naming `acts[n].id` (also on `PATCH`).
 - `GET /acts` and `GET /medical-histories/:id` take `page` (1 to 10000), `limit` (1 to 100), `sort-field` (acts: `name`, `price`, `description`, `createdAt`, `updatedAt`; appointments: `startsAt` (the default, newest first), `endsAt`, `status`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`), `sort-direction`, and for acts `keyword` (literal, case-insensitive, in name or description). The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage` (zeros when empty). `GET /medical-histories/:id` answers 404 for an unknown medical history.
 - Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404, 422 (with `fields`), 400 (malformed JSON, duplicate act name in the same practice; `fields` names `name`, never `practiceId`), 500 (server fault, no details).
@@ -158,7 +159,19 @@ For the practice (`protectRoute` + `requirePractice`): `GET /appointments/online
 
 **No double booking** without transactions: the unique partial index `online_booking_slots_unique` on `{ doctorId, slots }` over `{ status: BOOKED, source: ONLINE }`. Two BOOKED online bookings of one doctor can never share a unit; the losing insert, move or re-booking gets a duplicate key, answered 409. A cancelled booking leaves the index. Created by the start-up migration `helpers/migrateBookingIndex.ts` (repeatable) and declared on the schema.
 
-## Linking an account to a patient record (build step 6a)
+## Archive instead of delete, and appointments that keep their acts (build step 6b)
+
+Acts are archived, never deleted; every appointment keeps the name and price of each of its acts.
+
+- Acts carry `archived` (default false) and `archivedAt`. `DELETE /acts/:id` sets both (200 `OK`; idempotent, the first `archivedAt` is kept; 404 `Act not found` for an unknown id or another practice's act). No route deletes an act.
+- `GET /acts` lists the active acts; `archived=true` lists the archived ones instead (`archived` must be exactly `true` or `false`, one value, else 422 naming `archived`). `GET /acts/:id` answers an archived act too, with `archived: true`.
+- `POST /acts/:id/restore` (`WRITE` on `ACTS`): un-archives (removes `archivedAt`); idempotent for an active act; 409 `An active act is already named "<name>". Rename one of them, then restore this act.` when an active act of the practice has the name (checked first, and the unique index's duplicate key answers the same).
+- Names are unique among the practice's ACTIVE acts: the unique index `act_name_active_unique` on `{ practiceId, name }` has the partial filter `{ archived: false }`. A new or renamed act may take an archived act's name.
+- An archived act is left out of the public booking information, its slots and `POST /bookings` answer as for an unknown act (404 `Booking not available`), and it cannot be put on a new appointment or added to one (422 naming `acts[n].id`, `Act not found`). It stays on every appointment that has it.
+- Appointments: `POST /appointments/:medicalHistoryId` stores each act's current `name` and `price`; `PATCH /appointments/:id` with `acts` keeps the stored name and price of each act already on the appointment (matched by id, in order, once per stored entry; an archived act or, for a legacy entry, an act that no longer exists may stay), and stores the current values of each act added now (which must be active). A change without `acts` keeps them as they are. Names or prices in a body are ignored.
+- Reads show the stored values: the list of `GET /medical-histories/:id`, `GET /appointments/:id`, `GET /appointments/online` and `GET /bookings/mine` (whose items keep exactly the same keys). Only an entry without stored values falls back to the act's current values (same practice only; `helpers/actSnapshots.ts`).
+
+
 
 Only a member of the practice links an online account to one of the practice's medical histories (D21); matching details never link anything (the patients API's `GET /patients/matches` only suggests). The link lives on the medical history: `linkedUserId`, `linkedAt`, `linkedBy`, `linkedAccountEmail` (the booking snapshot's email, which came from the account's token at booking time) and `linkedByEmail` (the linking member's token email); and `unlinkedUserId`, the account whose link was removed last, used only to answer that account's repeated unlink the same way and cleared by the next link. A member can never link its own account (409 `You cannot link your own account to a patient record`).
 
@@ -167,7 +180,7 @@ Only a member of the practice links an online account to one of the practice's m
 - `POST /bookings/:id/unlink` (any account, `authenticate()`, no service token): the caller removes its own link to the practice of an appointment it can see (its own online booking, or an appointment the practice entered in a history linked to it); 404 for any other appointment, 422 for a malformed id. 200 `{ linked: false }`, idempotent.
 - `GET /appointments/online` items gain `linked` (the booking's history is linked to the account that booked) and `medicalHistoryId` when set. `GET /medical-histories/:id` gains `link: { linkedAt, accountEmail, linkedByEmail } | null` (never the account id; never in a patient-facing answer) and lists the linked online bookings with the record's other appointments.
 - A new online booking of an account linked to a history of the doctor's practice goes into that history at once (looked up after the insert, so a link made meanwhile is never missed; the link is read again after the write and the booking taken out if it is gone).
-- `GET /bookings/mine` lists the caller's own online bookings and, for every history linked to the caller, that history's practice-entered appointments (`source: PRACTICE`, matched on the history's own practice), through the same allow-list, with one more key, `linkedRecord` (true for those). They are never cancellable by the patient (`canCancel: false`, `cancelUntil: null`), and their act names and prices are read from the acts of the same practice.
+- `GET /bookings/mine` lists the caller's own online bookings and, for every history linked to the caller, that history's practice-entered appointments (`source: PRACTICE`, matched on the history's own practice), through the same allow-list, with one more key, `linkedRecord` (true for those). They are never cancellable by the patient (`canCancel: false`, `cancelUntil: null`), and their act names and prices are the ones stored on the appointment (build step 6b).
 
 ## Free slots (`src/helpers/slots.ts`)
 
@@ -190,7 +203,7 @@ A pure function (`computeFreeSlots`), no database or clock, unit-tested in `slot
 
 ## Start-up migrations
 
-`src/start.ts` connects to the database, runs `migrateAppointments` (`src/helpers/migrateAppointments.ts`), then `migrateClinicalDataToPractices` (`src/helpers/migratePractice.ts`), then `migrateActBookingFields` (`src/helpers/migrateActBooking.ts`), and only then listens; when one throws, the API does not start.
+`src/start.ts` connects to the database, runs `migrateAppointments` (`src/helpers/migrateAppointments.ts`), then `migrateClinicalDataToPractices` (`src/helpers/migratePractice.ts`), then `migrateActBookingFields` (`src/helpers/migrateActBooking.ts`), `migrateBookingIndex`, `migrateLinkIndex`, `migrateActArchive` (`src/helpers/migrateActArchive.ts`) and `migrateActSnapshots` (`src/helpers/migrateActSnapshots.ts`), and only then listens; when one throws, the API does not start.
 
 ### Appointment migration (build step 1)
 
@@ -212,6 +225,14 @@ It never deletes a document, and a second run changes nothing:
 3. the appointment index `{ practiceId, medicalHistoryId, startsAt }` is created unless it exists, then the old `{ medicalHistoryId, startsAt }` is dropped if it is still there.
 
 Indexes are replaced by `src/helpers/replaceIndex.ts` (Mongoose's `autoIndex` only creates, never drops). It logs one line, for example `Practice migration: 3 acts, 4 appointments and 2 medical histories placed in 000000000000000000000001; unique index on practiceId, name created, 1 old unique index on name dropped; appointment index on practiceId, medicalHistoryId, startsAt created, 1 old index on medicalHistoryId, startsAt dropped`.
+
+### Act archive flag and name index (build step 6b)
+
+`migrateActArchive` (`helpers/archiveIndex.ts`, safe to repeat, deletes nothing): (1) every act without `archived` gets `archived: false` (a partial filter cannot match a missing field); (2) the unique partial index `act_name_active_unique` on `{ practiceId, name }` with `{ archived: false }` is created unless it is there with exactly those options (an index of that name with other options is dropped first); (3) only then the older unique index on the same key without a filter is dropped. Log: `Act archive migration: 3 acts given archived: false; unique index on practiceId, name for active acts created, 1 older act name index dropped`; a second run logs `0 acts ... already present, 0 older act name index dropped`.
+
+### Act names and prices on appointments (build step 6b)
+
+`migrateActSnapshots`: every appointment act entry without a `name` or a `price` gets the missing value from the act as it is now, read only in the appointment's own practice; an entry whose act no longer exists (or is another practice's) is left as it is; each appointment is written with one update conditional on its `acts` being unchanged. Nothing is deleted; a second run writes nothing (the entries without an act are only counted). Log: `Act snapshot migration: 4 act entries of 3 appointments given the act's name and price; 1 entries left as they are (act no longer exists in the practice)`.
 
 ### Account link index (build step 6a)
 

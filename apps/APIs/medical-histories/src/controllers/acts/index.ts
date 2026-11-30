@@ -14,13 +14,18 @@ export const getActsPaginated = async (
   >,
   res: Response<
     ActRouteTypes["/acts/"]["GET"]["response"],
-    { token: TokenPayloadType; pagination: ValidPaginationQuery }
+    {
+      token: TokenPayloadType;
+      pagination: ValidPaginationQuery;
+      archived: boolean;
+    }
   >
 ) => {
   // Validated and defaulted by getActDataValidator.
   const response = await actServices.getActsPaginated(
     callerPracticeId(res),
-    res.locals.pagination
+    res.locals.pagination,
+    { archived: res.locals.archived }
   );
   res.status(200).send(response);
 };
@@ -73,6 +78,7 @@ export const updateAct = async (
   res.status(200).send("OK");
 };
 
+/** DELETE /acts/:id archives the act (idempotent); nothing is deleted. */
 export const deleteActData = async (
   req: Request<
     ActRouteTypes["/acts/:id"]["DELETE"]["params"],
@@ -85,6 +91,22 @@ export const deleteActData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await actServices.deleteActData(callerPracticeId(res), req.params.id);
+  await actServices.archiveAct(callerPracticeId(res), req.params.id);
+  res.status(200).send("OK");
+};
+
+export const restoreAct = async (
+  req: Request<
+    ActRouteTypes["/acts/:id/restore"]["POST"]["params"],
+    unknown,
+    unknown,
+    unknown
+  >,
+  res: Response<
+    ActRouteTypes["/acts/:id/restore"]["POST"]["response"],
+    { token: TokenPayloadType }
+  >
+) => {
+  await actServices.restoreAct(callerPracticeId(res), req.params.id);
   res.status(200).send("OK");
 };

@@ -26,7 +26,13 @@ export interface IAppointment {
   acts: {
     id: string;
     teeth?: string;
-    /** The act's name and price copied at booking time (online bookings). */
+    /**
+     * The act's name and price as they were when the act was put on the
+     * appointment (build step 6b; online bookings since 5b). Written by the
+     * API, never read from a request. Absent only on legacy entries whose act
+     * no longer existed when they were backfilled; reads then fall back to
+     * the act's current values when it exists.
+     */
     name?: string;
     price?: number;
   }[];

@@ -1,7 +1,10 @@
 import { ACT_DURATION_LIMITS } from "@nizar-repo/medical-histories-types";
 import { body, param } from "express-validator";
 
-import { isNonNegativeNumber, paginationValidator } from "helpers/validation";
+import {
+  archivablePaginationValidator,
+  isNonNegativeNumber,
+} from "helpers/validation";
 
 /** Fields an act list can be sorted on. */
 export const ACT_SORT_FIELDS = [
@@ -50,7 +53,8 @@ const bookingFields = () => [
     .custom((value) => typeof value === "boolean"),
 ];
 
-export const getActDataValidator = paginationValidator(ACT_SORT_FIELDS);
+/** Pagination and `archived` ("true" lists the archived acts instead). */
+export const getActDataValidator = archivablePaginationValidator(ACT_SORT_FIELDS);
 
 export const addActDataValidator = [...actFields(), ...bookingFields()];
 
@@ -63,3 +67,5 @@ export const updateActDataValidator = [
 ];
 
 export const deleteActDataValidator = [id()];
+
+export const restoreActDataValidator = [id()];

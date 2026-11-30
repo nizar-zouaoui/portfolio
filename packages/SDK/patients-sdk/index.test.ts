@@ -104,10 +104,23 @@ describe("PatientsSDK", () => {
     expect(lastRequest().params).toEqual({ medicalHistoryIds: "h1,h2", limit: 100 });
   });
 
-  it("deletePatientData deletes /patients/:id", async () => {
+  it("deletePatientData deletes /patients/:id (the API archives the patient)", async () => {
     await sdk.deletePatientData({ params: { id: "p1" } });
     expect(lastRequest().method).toBe("delete");
     expect(lastRequest().url).toBe(`${BASE}/patients/p1`);
+  });
+
+  it("restorePatient posts /patients/:id/restore with no body and answers the data", async () => {
+    const result = await sdk.restorePatient({ params: { id: "p1" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/patients/p1/restore`);
+    expect(lastRequest().data).toBeUndefined();
+    expect(result).toEqual({ echoed: true });
+  });
+
+  it("getPatientData passes archived as a param", async () => {
+    await sdk.getPatientData({ query: { archived: "true", page: 2 } });
+    expect(lastRequest().params).toEqual({ archived: "true", page: 2 });
   });
 
   it("addPatientDataBulk posts the list to /patients/bulk", async () => {

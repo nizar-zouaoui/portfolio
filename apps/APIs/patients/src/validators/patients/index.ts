@@ -63,8 +63,9 @@ const patientFields = (prefix: string, { optional }: { optional: boolean }) => {
 const id = () => param("id", "Invalid Object ID").isMongoId();
 
 /**
- * Validates page, limit, sort-field, sort-direction and keyword; the result
- * goes to `res.locals.pagination`.
+ * Validates page, limit, sort-field, sort-direction, keyword,
+ * `medicalHistoryIds` and `archived`; the result goes to
+ * `res.locals.pagination` and `res.locals.patientFilter`.
  */
 export const getPatientDataValidator = (
   req: Request,
@@ -76,6 +77,15 @@ export const getPatientDataValidator = (
   });
   const errors = [...result.errors];
   const medicalHistoryIds = parseMedicalHistoryIds(req.query.medicalHistoryIds);
+  const archived = parseArchivedFlag(req.query.archived);
+  if (archived === null)
+    errors.push({
+      type: "field",
+      location: "query",
+      path: "archived",
+      value: req.query.archived,
+      msg: ARCHIVED_FLAG_MESSAGE,
+    });
   if (medicalHistoryIds === null)
     errors.push({
       type: "field",
@@ -86,11 +96,29 @@ export const getPatientDataValidator = (
     });
   if (errors.length) throw createHttpError(422, { fields: errors });
   res.locals.pagination = result.data;
-  res.locals.patientFilter = medicalHistoryIds ? { medicalHistoryIds } : {};
+  res.locals.patientFilter = {
+    ...(medicalHistoryIds && { medicalHistoryIds }),
+    ...(archived !== undefined && { archived }),
+  };
   next();
 };
 
 export const MAX_MEDICAL_HISTORY_IDS = 100;
+
+/** The message of a malformed `archived` query parameter. */
+export const ARCHIVED_FLAG_MESSAGE = 'archived must be "true" or "false"';
+
+/**
+ * The `archived` query parameter: absent is undefined; exactly the text
+ * "true" or "false" is that boolean; anything else (another text, a repeated
+ * parameter, an object) is null.
+ */
+export const parseArchivedFlag = (raw: unknown): boolean | undefined | null => {
+  if (raw === undefined) return undefined;
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return null;
+};
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
 /**
@@ -174,6 +202,8 @@ export const updatePatientDataValidator = [
 ];
 
 export const deletePatientDataValidator = [id()];
+
+export const restorePatientDataValidator = [id()];
 
 /** The body is an array of patients (as the SDK sends it). */
 export const addPatientDataBulkValidator = [

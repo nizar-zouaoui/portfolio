@@ -171,14 +171,28 @@ describe("acts", () => {
   });
 
   describe("DELETE /acts/:id", () => {
-    it("answers 404 for another practice's act and deletes nothing", async () => {
+    it("answers 404 for another practice's act and neither deletes nor archives it", async () => {
       const act = await createAct();
 
       const response = await request(app).delete(`${ACTS}/${act._id}`).set("Authorization", as.GOD(PRACTICE_B));
 
       expect(response.status).toBe(404);
       expect(response.body.message).toBe("Act not found");
-      expect(await Acts.exists({ _id: act._id })).not.toBeNull();
+      expect(await Acts.findById(act._id).lean()).toMatchObject({ archived: false });
+    });
+  });
+
+  describe("POST /acts/:id/restore", () => {
+    it("answers 404 for another practice's archived act and leaves it archived", async () => {
+      const act = await createAct({ archived: true, archivedAt: new Date() });
+
+      const response = await request(app)
+        .post(`${ACTS}/${act._id}/restore`)
+        .set("Authorization", as.GOD(PRACTICE_B));
+
+      expect(response.status).toBe(404);
+      expect(response.body.message).toBe("Act not found");
+      expect(await Acts.findById(act._id).lean()).toMatchObject({ archived: true });
     });
   });
 
