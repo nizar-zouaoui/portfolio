@@ -2,7 +2,7 @@
 
 ## Overview
 
-Dental clinic management application. Clinic staff sign in, manage patients, maintain a catalog of acts (treatments) and record per-patient appointments with the acts performed and their payment status.
+Dental clinic management application. Clinic staff sign in, manage patients, maintain a catalog of acts (treatments) and record per-patient appointments with the acts performed and their payment status. Dentists apply with their practice and, once approved, keep a public profile; anyone can search the listed dentists of active practices by city, name or speciality on the public doctor pages, without an account.
 
 The product is named "Dentini". The display name is defined once in `packages/browser/ui/src/brand.ts`.
 

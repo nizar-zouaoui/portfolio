@@ -2,7 +2,7 @@
 
 ## Title & Description
 
-Typed SDK for the practices API (own practice, admin list, one practice, status), built on the shared `ApiSDK` transport.
+Typed SDK for the practices API (own practice, admin list, one practice, status, doctor applications, doctor profiles and the public doctor search), built on the shared `ApiSDK` transport.
 
 ## Capabilities & Exports
 
@@ -18,6 +18,10 @@ Typed SDK for the practices API (own practice, admin list, one practice, status)
   - `getApplicationById({ params })`: `GET /applications/:id`
   - `approveApplication({ params })`: `POST /applications/:id/approve` (also the retry of a failed role grant)
   - `rejectApplication({ params, body })`: `POST /applications/:id/reject`
+  - `getMyDoctorProfile()`: `GET /doctor-profiles/mine`
+  - `saveMyDoctorProfile({ body })`: `PUT /doctor-profiles/mine`
+  - `searchPublicDoctors({ query })`: `GET /public/doctors` (no token needed)
+  - `getPublicDoctor({ params })`: `GET /public/doctors/:slug` (no token needed; the slug is URL-encoded)
 - Every method returns the response body, typed from `@nizar-repo/practices-types`.
 
 ## Tech Stack

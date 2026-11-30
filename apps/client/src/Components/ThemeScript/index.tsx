@@ -1,4 +1,4 @@
-import Script from "next/script";
+"use client";
 
 /**
  * Runs before React hydrates: puts the stored (or system) theme on <html> so
@@ -60,14 +60,24 @@ export const THEME_INIT_SCRIPT = `(function () {
 })();`;
 
 /**
- * Render this once, in the root layout (Next only allows beforeInteractive
- * scripts there). Rendered in a nested client layout it warns on every client
- * navigation.
+ * Render this once, in the root layout.
+ *
+ * On the server it is an inline script, so it runs while the page is parsed,
+ * before React hydrates. When React renders it again in the browser (Next
+ * does that for a not-found page), a script tag would not run anyway and
+ * React logs an error for it. There it is rendered as a data block instead,
+ * which React accepts. `next/script` is not used because it renders a plain
+ * script tag in that case and triggers the error.
  */
 export default function ThemeScript(): React.JSX.Element {
+  const type = typeof window === "undefined" ? undefined : "application/json";
   return (
-    <Script id="theme-init" strategy="beforeInteractive">
-      {THEME_INIT_SCRIPT}
-    </Script>
+    <script
+      id="theme-init"
+      type={type}
+      // The server sends no type and the browser render has one.
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+    />
   );
 }

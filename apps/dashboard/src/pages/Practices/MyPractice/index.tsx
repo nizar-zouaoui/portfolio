@@ -71,7 +71,7 @@ const MyPractice = () => {
                 {practice.name}
               </h2>
               <p className="text-gray-600 dark:text-gray-400">
-                Address: <span className="font-mono">{practice.slug}</span>
+                Web name: <span className="font-mono">{practice.slug}</span>
               </p>
             </div>
             <PracticeStatusBadge status={practice.status} />

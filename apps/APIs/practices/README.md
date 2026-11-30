@@ -8,7 +8,7 @@ Dental clinic API for practices: the practice a doctor account belongs to (its n
 
 ### Core Purpose
 
-A practice owns clinical data; each doctor account belongs to one practice (`practiceId` on the account in the auth API, copied into every access token). This service holds the practices themselves and the doctor applications that create them. Doctor profiles and a public practice page are later steps.
+A practice owns clinical data; each doctor account belongs to one practice (`practiceId` on the account in the auth API, copied into every access token). This service holds the practices themselves and the doctor applications that create them. Each doctor also keeps a public profile here, which patients find through the public doctor search (no token).
 
 ### Key Features
 
@@ -16,12 +16,15 @@ A practice owns clinical data; each doctor account belongs to one practice (`pra
 - Administration: a paginated list of every practice, one practice by id, and suspending or reactivating a practice.
 - Slugs: every practice has a unique, lower-case, URL-safe slug derived from its name when it is created (`smile-street`, then `smile-street-2` on collision). A rename keeps the slug.
 - Doctor applications: any signed-in account applies, one pending application at a time (practice name, address, phone, licence number); administrators list, read, approve and reject. Approval creates the practice with the application's own id (never two practices for one application) and asks the auth API, with a 60-second service token, to make the applicant a DOCTOR of it.
+- Doctor profiles: each doctor writes its own public profile (display name, title, specialities, languages, bio) and chooses whether it is listed in the public doctor search; the account and the practice come from the token only.
+- Public doctor search (no token): listed doctors whose practice is ACTIVE right now, with public fields only.
 - First practice at start-up: when the `practices` collection is empty, the API creates the first practice with the fixed id `FIRST_PRACTICE_ID` before it listens.
 
 ### User Flows / Primary Endpoints
 
 - Primary business entity:
   - `Practice` with `name`, `slug`, `address { street, postalCode, city, country }`, `phoneNumber`, `status` and timestamps.
+  - `DoctorProfile` (collection `doctorprofiles`) with `userId` (unique), `practiceId`, `slug` (unique), `displayName`, `title`, `specialities`, `languages`, `bio`, `isListed` and timestamps.
   - `DoctorApplication` (collection `doctorapplications`) with `userId`, `applicantEmail`, `status` (`PENDING`, `APPROVED`, `REJECTED`), `practiceName`, `address { street, postalCode, city, country }`, `phoneNumber`, `licenceNumber`, `rejectionReason`, `decidedBy`, `decidedAt`, `practiceId`, `roleGranted` and timestamps.
 - Primary endpoints:
   - `GET /practices/mine`, `PATCH /practices/mine` (the caller's own practice)
@@ -30,6 +33,8 @@ A practice owns clinical data; each doctor account belongs to one practice (`pra
   - `PATCH /practices/:id/status` (suspend or reactivate, administrators)
   - `POST /applications`, `GET /applications/mine` (the applicant)
   - `GET /applications`, `GET /applications/:id`, `POST /applications/:id/approve`, `POST /applications/:id/reject` (administrators)
+  - `GET /doctor-profiles/mine`, `PUT /doctor-profiles/mine` (the doctor's own profile)
+  - `GET /public/doctors`, `GET /public/doctors/:slug` (public, no token)
 
 ## Tech Stack
 
@@ -91,8 +96,12 @@ One call to another service: approving a doctor application calls the auth API's
 | `GET /applications/:id` | `READ_ALL` on `DOCTOR_APPLICATIONS` | yes | 403 | 403 |
 | `POST /applications/:id/approve` | `WRITE_ALL` on `DOCTOR_APPLICATIONS` | yes | 403 | 403 |
 | `POST /applications/:id/reject` | `WRITE_ALL` on `DOCTOR_APPLICATIONS` | yes | 403 | 403 |
+| `GET /doctor-profiles/mine` | `READ` on `PRACTICES`, then a practice in the token | yes, in a practice | yes | 403 |
+| `PUT /doctor-profiles/mine` | `WRITE` on `PRACTICES`, then a practice in the token | yes, in a practice | yes | 403 |
+| `GET /public/doctors` | nothing (public) | yes | yes | yes |
+| `GET /public/doctors/:slug` | nothing (public) | yes | yes | yes |
 
-Every route needs a valid token (401 otherwise). There is no practice create route and no public route; a practice other than the first is created only by approving an application.
+Every route except the two `/public/doctors` routes needs a valid token (401 otherwise). There is no practice create route; a practice other than the first is created only by approving an application.
 
 - `GET /practices/mine`: the practice whose id is the token's `practiceId`. 404 `Practice not found` when the token has no `practiceId` (or one that is not an id) or that practice does not exist. A suspended practice is shown to its member with `status: "SUSPENDED"`.
 - `PATCH /practices/mine` (200, body `"OK"`): writes only `name` (text, trimmed, 1 to 100 characters), `phoneNumber` (digits, spaces and `+ ( ) - .`, 3 to 30 characters) and `address.street`, `address.postalCode`, `address.city`, `address.country` (text, at most 200 characters each). An empty `phoneNumber` or address part removes it; an address part not sent stays as it is. Everything else is ignored, in particular `slug`, `status`, `_id` and timestamps; the slug does not change with the name. Invalid fields: 422 naming each one. 404 as above.
@@ -120,16 +129,47 @@ The applicant routes use `authenticate()` only (no privilege, no `requirePractic
 
 An applicant reads its applications through `mine` only. `GET /applications/:id` is for administrators, so anyone else gets 403 there, even for an application of its own.
 
+### Doctor profiles
+
+`protectRoute` (READ or WRITE on `PRACTICES`, as the Practice page), then `requirePractice()` (403 `No practice` for a token without one, or on `PUT` with a `practiceId` that is not an id). The profile is always the caller's own: it is found by the token's `userId`, and `practiceId` is written from the token; no id is ever read from the path, the query or the body.
+
+- `GET /doctor-profiles/mine` (200): the caller's profile `{ _id, userId, practiceId, slug, displayName, title?, specialities, languages, bio?, isListed, createdAt, updatedAt, __v }`; 404 `Doctor profile not found` before the first save.
+- `PUT /doctor-profiles/mine`: creates the profile (201) or updates it (200); answers the profile as above.
+  - `displayName`: required text, trimmed, 1 to 100.
+  - `title`: optional text, trimmed, at most 20; `""` removes it.
+  - `specialities`, `languages`: optional lists of texts. Each entry is trimmed, empty entries are dropped and duplicates removed ignoring case (the first spelling stays); then at most 10 entries of at most 50 characters each. A list that is sent replaces the stored one.
+  - `bio`: optional plain text, trimmed, at most 2000; `""` removes it.
+  - `isListed`: optional `true` or `false` (a JSON boolean; `"true"` is a 422). `true` is refused with **422** `Your practice is not active, so your profile cannot be listed in the doctor search` (`fields: [{ path: "isListed" }]`) when the caller's practice does not exist or is not `ACTIVE`; nothing is written then. `false` is always accepted.
+  - A field not sent keeps its value (or its default on the first save: empty lists, not listed). Anything else in the body (`slug`, `userId`, `practiceId`, `_id`, timestamps, unknown fields) is ignored.
+  - `slug`: derived from the display name when the profile is created (the practices' slug rules: `amira-ben-salah`, then `amira-ben-salah-2` on collision; `doctor` for a name without Latin letters or digits) and never changed, also when the name changes.
+  - The practice follows the token: a doctor moved to another practice moves its profile on its next save.
+  - Concurrency: a unique index on `userId` (`one_profile_per_account`) lets one of two simultaneous first saves insert; the other turns into an update of that profile (no duplicate, no 500). A slug taken meanwhile is retried with the next free one (up to 5 times).
+
+### Public doctor search (no token)
+
+These two routes are in their own router file (`src/routes/publicDoctors`), use no `protectRoute`, `authenticate` or `requirePractice`, and ignore any `Authorization` header. The gateway rate-limits `/api/v1/practices/public` per client address (10 requests per second, bursts of 40, then 429; see the Nginx README).
+
+**Visibility**, decided on every request: the profile has `isListed: true` **and** its practice exists and has `status: "ACTIVE"` now (a `$lookup` on `practices` at read time, not a copied flag). Suspending a practice hides all its doctors from both routes at once; reactivating it shows them again.
+
+**Public shape**, built by an explicit `$project` allow-list (nothing is deleted afterwards): `{ slug, displayName, title?, specialities, languages, bio?, practice: { name, slug, city?, street?, postalCode?, country?, phoneNumber? } }`. A missing value is left out, never `null`. Never `_id`, `userId`, `practiceId`, `isListed`, the practice's id or status, emails or timestamps.
+
+- `GET /public/doctors` (200): `{ items, totalCount, totalPages, currentPage, hasNextPage, hasPreviousPage }` of public doctors.
+  - `city`: substring of the practice's city; `q`: substring of the display name, of a speciality or of the practice's name; `speciality`: one whole speciality. All case-insensitive, trimmed (blank means no filter), literal (regular expression characters escaped), at most 100 characters each, one value each.
+  - `page` 1 to 10000 (default 1), `limit` 1 to 50 (default 10).
+  - Anything else in these parameters (out of range, not a whole number, a text over 100, a repeated or object value) is a 422 naming the parameter. Other parameters are ignored.
+  - Order: display name ascending, ignoring case (collation `en`, strength 2), then id, so pages never overlap and the order is stable.
+- `GET /public/doctors/:slug` (200): one public doctor. Anything not visible (unknown, not listed, practice suspended or missing, or a slug that is not slug-shaped or longer than 80) is the same 404 `Doctor not found`, which does not tell whether a hidden profile exists.
+
 ## Start-up
 
-`src/start.ts`: connect, then `ensureFirstPractice()` (`src/helpers/ensureFirstPractice.ts`), then build the doctor applications' indexes (the one-pending-per-account index), then listen. If either step fails, the API logs the error, disconnects, sets exit code 1 and never listens.
+`src/start.ts`: connect, then `ensureFirstPractice()` (`src/helpers/ensureFirstPractice.ts`), then build the doctor applications' indexes (the one-pending-per-account index) and the doctor profiles' indexes (one profile per account, unique slug), then listen. If either step fails, the API logs the error, disconnects, sets exit code 1 and never listens.
 
 `ensureFirstPractice()` builds the collection's indexes (the unique slug index), then, only when the `practices` collection is empty, creates `{ _id: FIRST_PRACTICE_ID, name: "First practice", slug: "first-practice", status: "ACTIVE" }`. Once any practice exists it does nothing, so a renamed first practice stays renamed. Two instances starting together may both find the collection empty; only one insert of the fixed id succeeds and the other's duplicate-id error is treated as done.
 
 ## Infrastructure & Deployment
 
 - Default runtime with `.env.example` is `PORT=4007`, database `portfolio-practices`.
-- Nginx proxy: `/api/v1/practices` -> `http://host.docker.internal:4007`.
+- Nginx proxy: `/api/v1/practices` -> `http://host.docker.internal:4007`; `/api/v1/practices/public` the same, rate limited per address.
 
 Related infrastructure docs:
 

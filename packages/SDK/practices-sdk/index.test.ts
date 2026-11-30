@@ -153,3 +153,46 @@ describe("PracticesSDK doctor applications", () => {
     expect(JSON.parse(lastRequest().data as string)).toEqual({ reason: "No licence" });
   });
 });
+
+describe("PracticesSDK doctor profiles", () => {
+  it("getMyDoctorProfile gets /doctor-profiles/mine and returns the body", async () => {
+    await expect(sdk.getMyDoctorProfile()).resolves.toEqual({ echoed: true });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/doctor-profiles/mine`);
+  });
+
+  it("saveMyDoctorProfile puts the body to /doctor-profiles/mine", async () => {
+    const body = {
+      displayName: "Amira Ben Salah",
+      title: "Dr.",
+      specialities: ["Orthodontics"],
+      languages: ["Arabic"],
+      bio: "Hello",
+      isListed: true,
+    };
+    await sdk.saveMyDoctorProfile({ body });
+    expect(lastRequest().method).toBe("put");
+    expect(lastRequest().url).toBe(`${BASE}/doctor-profiles/mine`);
+    expect(JSON.parse(lastRequest().data as string)).toEqual(body);
+  });
+
+  it("searchPublicDoctors gets /public/doctors with the query as params", async () => {
+    const query = { city: "Tunis", q: "ortho", speciality: "Implants", page: 2, limit: 20 };
+    await sdk.searchPublicDoctors({ query });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/public/doctors`);
+    expect(lastRequest().params).toEqual(query);
+  });
+
+  it("getPublicDoctor gets /public/doctors/:slug with the slug encoded", async () => {
+    await sdk.getPublicDoctor({ params: { slug: "amira-ben-salah" } });
+    expect(lastRequest().url).toBe(`${BASE}/public/doctors/amira-ben-salah`);
+    await sdk.getPublicDoctor({ params: { slug: "a/../b" } });
+    expect(lastRequest().url).toBe(`${BASE}/public/doctors/a%2F..%2Fb`);
+  });
+
+  it("searchPublicDoctors sends no Authorization header on an SDK without a token", async () => {
+    await sdk.searchPublicDoctors({ query: {} });
+    expect(lastRequest().headers.Authorization).toBeUndefined();
+  });
+});

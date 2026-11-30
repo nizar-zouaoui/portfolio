@@ -8,7 +8,9 @@ Patients, acts (the treatment catalog), appointments and payment tracking live i
 
 | Route         | Group      | Purpose                                                       |
 | ------------- | ---------- | ------------------------------------------------------------- |
-| `/`           | `(public)` | Landing page describing the product                           |
+| `/`           | `(public)` | Product overview: a section for patients (find a dentist, see the profile, booking to come; call to action to the doctor search) and one for dentists (patients, acts, appointments and payments, being found; call to action to sign up) |
+| `/doctors`    | `(public)` | Public doctor search: a GET form (city; name or speciality) and a paginated result list, rendered on the server from the practices API's public route; the search lives in the address (`?city=&q=&page=`) |
+| `/doctors/[slug]` | `(public)` | A listed doctor's public page (name with title, specialities, languages, bio as plain text, the practice's name, address and phone); metadata from the profile; a 404 page (`not-found.tsx`) for an unknown or hidden doctor |
 | `/about-us`   | `(public)` | Short description of what the application manages             |
 | `/login`      | `(app)`    | Sign in with credentials                                      |
 | `/sign-up`    | `(app)`    | Create an account                                             |
@@ -29,7 +31,7 @@ The dashboard is a different app behind the same gateway, so links to it use a p
    - `AUTH_STATUS`: the value `authenticated`, readable by client code, same expiry as `AUTH_SESSION`.
 3. `GET /api/session` returns the `AUTH_SESSION` token. `PUT /api/session` refreshes the token through the auth SDK and rewrites the cookies. `DELETE /api/session` clears all three.
 4. `AuthProvider` refreshes the session on load. `useAuthStatus` polls the `AUTH_STATUS` cookie every 5 seconds to drive the UI state.
-5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us`, `/api/session` and `/api/application` through (both routes check the session themselves and answer JSON). For every other path it verifies the `AUTH_SESSION` JWT with `JWT_SECRET_KEY` (read in `src/helpers/authStatus.server.ts`, which imports `server-only`, so no Client Component can bundle it): unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
+5. `src/proxy.ts` (Next 16 proxy, formerly middleware; runs on the Node.js runtime) lets `/`, `/about-us`, `/doctors` and every path under `/doctors/`, `/api/session` and `/api/application` through (both routes check the session themselves and answer JSON). For every other path it verifies the `AUTH_SESSION` JWT with `JWT_SECRET_KEY` (read in `src/helpers/authStatus.server.ts`, which imports `server-only`, so no Client Component can bundle it): unauthenticated users are sent to `/login`, and authenticated users who open `/login` or `/sign-up` are sent to `/`.
 
 ## Sign-up as patient or dentist, and the application page
 
@@ -38,6 +40,8 @@ The dashboard is a different app behind the same gateway, so links to it use a p
 - A dentist's form also has the practice fields (practice name, city, street, postal code, country, phone, licence number), checked with the practices API's rules (`src/helpers/applications.ts`). Once the account exists and its session cookies are set, the browser posts the application to `/api/application` without any token; that route reads the httpOnly `AUTH_SESSION` cookie on the server, verifies it and calls the practices API (`POST /applications`) with it. The dentist then lands on `/application`. If that call fails, the values and the reason are kept in this tab's `sessionStorage` (`dentini.applicationDraft`, practice details only), and `/application` shows the form pre-filled with the message, to send again.
 - `/application` (the proxy sends a signed-out visitor to `/login`) shows the latest application: none (the form, also for a patient who wants to apply later), PENDING ("under review" with the details), REJECTED (the reason and the form pre-filled to apply again), APPROVED with the role granted ("Open the dashboard": refreshes the session through `PUT /api/session`, then opens `/dashboard`), APPROVED without it yet ("being finalised", with Check again).
 - The navbar links to `/application` ("My application") for a signed-in account that has an application and no dashboard access (`GET /api/application` answers `hasDashboardAccess` from the verified token with the dashboard's rule: GOD, or `READ_ALL` on `PATIENTS`).
+- The doctor pages (`src/helpers/doctors.server.ts`, `server-only`) call `GET /public/doctors` and `GET /public/doctors/:slug` of the practices API from the server with a new SDK and **no token**, 10 results per page, a 10-second timeout. Every answer goes through `toPublicDoctor` (`src/helpers/doctors.ts`), which copies only the public fields, so nothing else could reach a page's props or HTML. The search page shows a message when the API cannot be reached; the doctor page shows the 404 page only for an API 404, and the error page for other failures. Both pages are `force-dynamic` (rendered per request, never at build time). The types and limits are restated from `@nizar-repo/practices-types` in `src/helpers/doctors.ts`.
+- The navbar links to `/doctors` ("Find a dentist") for everyone.
 - The practices API's address is chosen as `@nizar-repo/practices-sdk` chooses it (the gateway outside production, `http://practices:3000` in production), in `src/helpers/applications.server.ts`; this app does not depend on that SDK or its types.
 
 ## Environment variables

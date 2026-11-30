@@ -18,7 +18,7 @@ import {
   PRACTICE_B,
   request,
   sdkStub,
-  unique,
+  uniqueLetters,
   useTestDatabase,
 } from "test/helpers";
 import { describe, expect, it } from "vitest";
@@ -28,7 +28,7 @@ useTestDatabase();
 const PATIENTS = `${BASE}/patients`;
 
 /** A letters-only tag, so it is a valid part of a full name. */
-const tag = () => `Iso ${unique().replace(/\d/g, "x")}`;
+const tag = () => `Iso ${uniqueLetters()}`;
 
 /** The stored patient, as raw data, to prove nothing changed. */
 const stored = (id: unknown) => Patients.findById(id).lean();

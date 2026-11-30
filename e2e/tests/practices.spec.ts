@@ -1,7 +1,7 @@
 /**
  * Practices: a doctor placed in the first practice by an administrator
  * renames it on the dashboard's Practice page; an administrator suspends and
- * reactivates it on the Practices page. Both the page and the API are checked.
+ * reactivates it on the All practices page. Both the page and the API are checked.
  *
  * The first practice is shared by the whole run (the seeded administrator
  * belongs to it too), so this file runs its tests one after the other and
@@ -59,7 +59,9 @@ test("a doctor renames the practice on the Practice page and sees it after a rel
     await expect(page).toHaveURL(/\/dashboard\/practice$/);
     await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(originalName);
     // A doctor has no admin list.
-    await expect(page.getByRole("link", { name: "Practices", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "All practices", exact: true })).toHaveCount(0);
+    // The slug is labelled as the practice's web name, not as an address.
+    await expect(page.getByText("Web name:")).toBeVisible();
   });
 
   await test.step("rename and save", async () => {
@@ -82,7 +84,7 @@ test("a doctor renames the practice on the Practice page and sees it after a rel
   expect(stored.slug).toBe("first-practice");
 });
 
-test("an administrator suspends and reactivates the practice on the Practices page", async ({
+test("an administrator suspends and reactivates the practice on the All practices page", async ({
   page,
   admin,
   adminToken,
@@ -92,8 +94,8 @@ test("an administrator suspends and reactivates the practice on the Practices pa
   await signIn(adminToken);
 
   await page.goto("/dashboard/");
-  await page.getByRole("link", { name: "Practices", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Practices", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "All practices", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "All practices", level: 1 })).toBeVisible();
   await searchList(page, name);
   const row = rowWith(page, name);
   await expect(row).toContainText("Active");

@@ -10,7 +10,7 @@ import createHttpError from "http-errors";
 import Practices from "models/practices";
 import { isValidObjectId } from "mongoose";
 
-import { slugCandidate, slugify } from "helpers/slug";
+import { firstFreeSlug, slugify } from "helpers/slug";
 
 /** The fields a member may write on its own practice. */
 export const WRITABLE_PRACTICE_FIELDS = ["name", "address", "phoneNumber"] as const;
@@ -29,21 +29,12 @@ const isDuplicateKey = (error: unknown, field: string) =>
   !!(error as DuplicateKeyError).keyPattern?.[field];
 
 /** The first free slug for `name`: its base slug, or base-2, base-3... */
-const freeSlug = async (name: string) => {
-  // Letters, digits and hyphens only: nothing to escape in the pattern.
-  const base = slugify(name);
-  const taken = new Set(
-    (
-      await Practices.find(
-        { slug: { $regex: `^${base}(-[0-9]+)?$` } },
-        { slug: 1 }
-      ).lean()
-    ).map(({ slug }) => slug)
+const freeSlug = (name: string) =>
+  firstFreeSlug(slugify(name), async (pattern) =>
+    (await Practices.find({ slug: { $regex: pattern } }, { slug: 1 }).lean()).map(
+      ({ slug }) => slug
+    )
   );
-  let attempt = 1;
-  while (taken.has(slugCandidate(base, attempt))) attempt++;
-  return slugCandidate(base, attempt);
-};
 
 export type NewPractice = {
   name: string;

@@ -1,5 +1,6 @@
 import {
   DoctorApplicationRouteTypes,
+  DoctorProfileRouteTypes,
   PracticeRouteTypes,
 } from "@nizar-repo/practices-types";
 import ApiSDK from "@nizar-repo/server-sdk";
@@ -151,6 +152,50 @@ export class PracticesSDK extends ServerSDK {
     const response = await this.api.post<
       DoctorApplicationRouteTypes["/applications/:id/reject"]["POST"]["response"]
     >(`${this.baseUrl}/applications/${params.id}/reject`, body);
+    return response.data;
+  }
+
+  /** The caller's own doctor profile (404 before the first save). */
+  async getMyDoctorProfile() {
+    const response = await this.api.get<
+      DoctorProfileRouteTypes["/doctor-profiles/mine"]["GET"]["response"]
+    >(`${this.baseUrl}/doctor-profiles/mine`);
+    return response.data;
+  }
+
+  /** Creates or updates the caller's own doctor profile. */
+  async saveMyDoctorProfile({
+    body,
+  }: {
+    body: DoctorProfileRouteTypes["/doctor-profiles/mine"]["PUT"]["body"];
+  }) {
+    const response = await this.api.put<
+      DoctorProfileRouteTypes["/doctor-profiles/mine"]["PUT"]["response"]
+    >(`${this.baseUrl}/doctor-profiles/mine`, body);
+    return response.data;
+  }
+
+  /** Public, no token needed: listed doctors of active practices, one page. */
+  async searchPublicDoctors({
+    query,
+  }: {
+    query: DoctorProfileRouteTypes["/public/doctors"]["GET"]["query"];
+  }) {
+    const response = await this.api.get<
+      DoctorProfileRouteTypes["/public/doctors"]["GET"]["response"]
+    >(`${this.baseUrl}/public/doctors`, { params: query });
+    return response.data;
+  }
+
+  /** Public, no token needed: one listed doctor by its slug. */
+  async getPublicDoctor({
+    params,
+  }: {
+    params: DoctorProfileRouteTypes["/public/doctors/:slug"]["GET"]["params"];
+  }) {
+    const response = await this.api.get<
+      DoctorProfileRouteTypes["/public/doctors/:slug"]["GET"]["response"]
+    >(`${this.baseUrl}/public/doctors/${encodeURIComponent(params.slug)}`);
     return response.data;
   }
 }
