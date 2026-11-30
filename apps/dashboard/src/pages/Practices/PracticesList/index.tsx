@@ -21,7 +21,7 @@ type Practice =
 /** Every practice, for an administrator: name, city, status, suspend or reactivate. */
 const PracticesList = () => {
   usePageHeaderInit({
-    title: "Practices",
+    title: "All practices",
     description: "Every practice on the platform.",
     icon: <FaHospital />,
   });
@@ -32,10 +32,10 @@ const PracticesList = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      <SEOHelmet description="Every practice" title="Practices - Dashboard" />
+      <SEOHelmet description="Every practice" title="All practices - Dashboard" />
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          Practices
+          All practices
         </h1>
         <p className="text-gray-600 dark:text-gray-400">
           {data?.totalCount ?? 0} practices

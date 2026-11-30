@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { redirectAuth } from "./helpers/authRedirection";
 import { isAuthenticated } from "./helpers/authStatus.server";
-export const publicPaths = ["/", "/about-us"];
+export const publicPaths = ["/", "/about-us", "/doctors"];
+/** Public sections: every path under these is public too (/doctors/<slug>). */
+export const publicPrefixes = ["/doctors/"];
 export const authPaths = ["/login", "/sign-up"];
 /**
  * Route handlers that check the session themselves and answer JSON (401
@@ -20,7 +22,10 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  const isPublicPath = publicPaths.includes(req.nextUrl.pathname);
+  const { pathname } = req.nextUrl;
+  const isPublicPath =
+    publicPaths.includes(pathname) ||
+    publicPrefixes.some((prefix) => pathname.startsWith(prefix));
 
   if (isPublicPath) {
     return NextResponse.next();

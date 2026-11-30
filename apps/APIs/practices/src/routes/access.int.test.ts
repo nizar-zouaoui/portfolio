@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 useTestDatabase();
 
-type Method = "get" | "patch";
+type Method = "get" | "patch" | "put";
 type RoleName = keyof typeof as;
 const ROLES: RoleName[] = ["GOD", "DOCTOR", "USER"];
 const MEMBERS: RoleName[] = ["GOD", "DOCTOR"];
@@ -27,6 +27,8 @@ const routes: [Method, string, RoleName[]][] = [
   ["get", "/practices", ADMINS],
   ["get", `/practices/${id}`, ADMINS],
   ["patch", `/practices/${id}/status`, ADMINS],
+  ["get", "/doctor-profiles/mine", MEMBERS],
+  ["put", "/doctor-profiles/mine", MEMBERS],
 ];
 
 const badHeaders = invalidAuthorizationHeaders(
@@ -76,6 +78,30 @@ describe.each(routes)("%s %s", (method, path, allowed) => {
 
     expect(response.status).toBe(403);
   });
+});
+
+describe("the public routes", () => {
+  it.each(["/public/doctors", "/public/doctors/some-doctor"])(
+    "answer %s without any token, never 401 or 403",
+    async (path) => {
+      for (const [, header] of badHeaders) {
+        let call = request(app).get(`${BASE}${path}`);
+        if (header) call = call.set("Authorization", header);
+        const response = await call;
+        expect([200, 404]).toContain(response.status);
+      }
+    }
+  );
+
+  it.each(["post", "put", "patch", "delete"] as const)(
+    "have no %s route",
+    async (method) => {
+      const response = await request(app)[method](`${BASE}/public/doctors`).send({});
+
+      expect(response.status).toBe(404);
+      expect(response.body.message).toBe("Route not found");
+    }
+  );
 });
 
 describe("errors outside the routes", () => {

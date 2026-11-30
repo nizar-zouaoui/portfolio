@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 
-import { authPaths, proxy, publicPaths } from "./proxy";
+import { authPaths, proxy, publicPaths, publicPrefixes } from "./proxy";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
@@ -43,7 +43,8 @@ afterEach(() => {
 
 describe("proxy paths", () => {
   it("knows the public and the auth paths", () => {
-    expect(publicPaths).toEqual(["/", "/about-us"]);
+    expect(publicPaths).toEqual(["/", "/about-us", "/doctors"]);
+    expect(publicPrefixes).toEqual(["/doctors/"]);
     expect(authPaths).toEqual(["/login", "/sign-up"]);
   });
 });
@@ -54,6 +55,20 @@ describe("proxy for a signed-out visitor", () => {
   it.each(["/", "/about-us"])("lets %s through", async (path) => {
     expect(outcome(await proxy(request(path)))).toBe("next");
   });
+
+  it.each(["/doctors", "/doctors?city=Tunis&q=ortho&page=2", "/doctors/amira-ben-salah", "/doctors/unknown"])(
+    "lets the public doctor page %s through without a session",
+    async (path) => {
+      expect(outcome(await proxy(request(path)))).toBe("next");
+    }
+  );
+
+  it.each(["/doctorsx", "/doctor", "/doctors-admin"])(
+    "does not treat %s as a doctor page",
+    async (path) => {
+      expect(outcome(await proxy(request(path)))).toBe("/login");
+    }
+  );
 
   it.each(["/login", "/sign-up"])("lets %s through", async (path) => {
     expect(outcome(await proxy(request(path)))).toBe("next");
@@ -82,7 +97,7 @@ describe("proxy for a signed-out visitor", () => {
 describe("proxy for a signed-in visitor", () => {
   beforeEach(() => signedInAs());
 
-  it.each(["/", "/about-us"])("lets %s through", async (path) => {
+  it.each(["/", "/about-us", "/doctors", "/doctors/amira-ben-salah"])("lets %s through", async (path) => {
     expect(outcome(await proxy(request(path)))).toBe("next");
   });
 

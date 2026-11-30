@@ -65,6 +65,23 @@ export type DoctorApplication = {
   practiceId?: string;
   roleGranted: boolean;
 };
+export type PublicDoctor = {
+  slug: string;
+  displayName: string;
+  title?: string;
+  specialities: string[];
+  languages: string[];
+  bio?: string;
+  practice: {
+    name: string;
+    slug: string;
+    city?: string;
+    street?: string;
+    postalCode?: string;
+    country?: string;
+    phoneNumber?: string;
+  };
+};
 type Page<T> = { items: T[]; totalCount: number };
 
 export class Api {
@@ -187,6 +204,40 @@ export class Api {
   /** As an administrator: one application by id. */
   application(id: string) {
     return this.ok<DoctorApplication>(this.get(`/practices/applications/${id}`));
+  }
+
+  /** As any account: applies to become a doctor with a new practice. */
+  apply(body: {
+    practiceName: string;
+    address: { city: string; street?: string; postalCode?: string; country?: string };
+    phoneNumber: string;
+    licenceNumber: string;
+  }) {
+    return this.ok<DoctorApplication>(this.post("/practices/applications", body));
+  }
+
+  /** As an administrator: approves an application (creates the practice, grants the role). */
+  approveApplication(id: string) {
+    return this.ok<DoctorApplication>(this.post(`/practices/applications/${id}/approve`));
+  }
+
+  // ----------------------------------------------------- doctor profiles ---
+
+  /** Public, no token needed: the doctor search. */
+  publicDoctors(query: Record<string, string | number>) {
+    return this.ok<Page<PublicDoctor>>(this.get("/practices/public/doctors", query));
+  }
+
+  /** Public, no token needed: one doctor page (the raw response, 404 included). */
+  publicDoctor(slug: string) {
+    return this.get(`/practices/public/doctors/${encodeURIComponent(slug)}`);
+  }
+
+  /** The caller's own doctor profile. */
+  myDoctorProfile() {
+    return this.ok<PublicDoctor & { isListed: boolean; userId: string; practiceId: string }>(
+      this.get("/practices/doctor-profiles/mine")
+    );
   }
 
   // ------------------------------------------------------------ patients ---

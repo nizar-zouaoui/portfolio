@@ -13,6 +13,7 @@ import { PRACTICE_STATUS } from "@nizar-repo/practices-types";
 import { bearer, tokenForRole } from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
 import DoctorApplications from "models/doctorApplications";
+import DoctorProfiles from "models/doctorProfiles";
 import Practices from "models/practices";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
@@ -26,7 +27,11 @@ export const BASE = "/api/v1/practices";
 export const useTestDatabase = () => {
   beforeAll(async () => {
     await connectTestDatabase(mongoose);
-    await Promise.all([Practices.init(), DoctorApplications.init()]);
+    await Promise.all([
+      Practices.init(),
+      DoctorApplications.init(),
+      DoctorProfiles.init(),
+    ]);
   });
   afterAll(() => dropTestDatabase(mongoose));
 };

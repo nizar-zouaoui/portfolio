@@ -108,6 +108,9 @@ describe("Practice page (own practice)", () => {
 
     expect(await screen.findByRole("heading", { name: "First practice" })).toBeInTheDocument();
     expect(screen.getByText("first-practice")).toBeInTheDocument();
+    // The slug is the practice's web name, not its postal address.
+    expect(screen.getByText(/Web name:/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Address:/)).not.toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
     expect(screen.getByLabelText(/Practice Name/)).toHaveValue("First practice");
     expect(screen.getByLabelText(/City/)).toHaveValue("Tunis");
@@ -210,6 +213,16 @@ describe("Practices page (admin list)", () => {
     slug: "smile-street",
     status: "SUSPENDED",
     address: { city: "Sfax" },
+  });
+
+  it("is headed All practices", async () => {
+    getPracticesPaginated.mockResolvedValue(paged([]) as never);
+
+    openList(tokens.god);
+
+    expect(
+      await screen.findByRole("heading", { name: "All practices", level: 1 })
+    ).toBeInTheDocument();
   });
 
   it("lists name, city and status of every practice", async () => {

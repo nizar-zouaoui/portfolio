@@ -78,24 +78,33 @@ describe("Layout practice links", () => {
     });
 
   const practiceLinks = () =>
-    ["Practice", "Practices"].filter((name) =>
+    ["Practice", "Public profile", "All practices"].filter((name) =>
       screen.queryByRole("link", { name })
     );
 
-  it("shows Practice and Practices to GOD", () => {
+  it("shows Practice, Public profile and All practices to GOD", () => {
     renderLayout({ token: tokenWith("GOD", [["*", "*"]]) });
-    expect(practiceLinks()).toEqual(["Practice", "Practices"]);
+    expect(practiceLinks()).toEqual(["Practice", "Public profile", "All practices"]);
     expect(screen.getByRole("link", { name: "Practice" })).toHaveAttribute(
       "href",
       "/practice"
     );
-    expect(screen.getByRole("link", { name: "Practices" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "All practices" })).toHaveAttribute(
       "href",
       "/practices"
     );
+    expect(screen.getByRole("link", { name: "Public profile" })).toHaveAttribute(
+      "href",
+      "/public-profile"
+    );
   });
 
-  it("shows only Practice to a doctor (READ on PRACTICES, no READ_ALL)", () => {
+  it("labels the administrators' list All practices, never Practices next to Practice", () => {
+    renderLayout({ token: tokenWith("GOD", [["*", "*"]]) });
+    expect(screen.queryByRole("link", { name: "Practices" })).not.toBeInTheDocument();
+  });
+
+  it("shows Practice and Public profile to a doctor (READ on PRACTICES, no READ_ALL)", () => {
     renderLayout({
       token: tokenWith("DOCTOR", [
         ["PATIENTS", "READ_ALL"],
@@ -103,17 +112,17 @@ describe("Layout practice links", () => {
         ["PRACTICES", "WRITE"],
       ]),
     });
-    expect(practiceLinks()).toEqual(["Practice"]);
+    expect(practiceLinks()).toEqual(["Practice", "Public profile"]);
   });
 
-  it("shows only Practices to a role with READ_ALL but not READ on PRACTICES", () => {
+  it("shows only All practices to a role with READ_ALL but not READ on PRACTICES", () => {
     renderLayout({
       token: tokenWith("AUDITOR", [
         ["PATIENTS", "READ_ALL"],
         ["PRACTICES", "READ_ALL"],
       ]),
     });
-    expect(practiceLinks()).toEqual(["Practices"]);
+    expect(practiceLinks()).toEqual(["All practices"]);
   });
 
   it("shows neither to a role without PRACTICES access, but keeps the clinic links", () => {

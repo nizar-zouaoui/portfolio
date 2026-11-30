@@ -127,6 +127,14 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     );
   });
 
+  it("links to the doctor search for everyone, signed in or not", () => {
+    render(<Navbar />);
+    expect(screen.getAllByRole("link", { name: "Find a dentist" })[0]).toHaveAttribute(
+      "href",
+      "/doctors"
+    );
+  });
+
   it("has a theme toggle", () => {
     render(<Navbar />);
     expect(

@@ -2,6 +2,7 @@ import { Navigate, RouteObject } from "react-router";
 
 import actsRoutes, { actsLinks } from "pages/Acts";
 import { applicationLinks, applicationsRoutes } from "pages/DoctorApplications";
+import { publicProfileLinks, publicProfileRoutes } from "pages/DoctorProfile";
 import patientRoutes, { patientsLinks } from "pages/Patients";
 import {
   myPracticeRoutes,
@@ -40,6 +41,10 @@ export const getPrivateRoutes = ({
     children: myPracticeRoutes,
   },
   {
+    path: "/public-profile",
+    children: publicProfileRoutes,
+  },
+  {
     path: "/practices",
     children: practicesRoutes,
   },
@@ -57,5 +62,6 @@ export const privateLinks = [
   ...patientsLinks,
   ...actsLinks,
   ...practiceLinks,
+  ...publicProfileLinks,
   ...applicationLinks,
 ] as const;

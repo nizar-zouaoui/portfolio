@@ -43,7 +43,9 @@ export const practiceLinks = [
   },
   {
     main: true,
-    pageName: "Practices",
+    // "All practices", not "Practices": next to the member's own "Practice"
+    // entry the two read alike.
+    pageName: "All practices",
     path: "/practices",
     icon: <FaHospital />,
     requires: READ_ALL_PRACTICES,

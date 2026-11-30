@@ -38,8 +38,9 @@ Signed in only (unknown paths redirect to `/`):
 | ----------------------------------------------------------------------------------------- | ----------------------- |
 | `/patients`, `/patients/add`, `/patients/edit/:id`                                        | Patients                |
 | `/acts`, `/acts/add`, `/acts/edit/:id`                                                    | Acts catalog            |
-| `/practice`                                                                               | Practice: the account's own practice (name, address, phone); needs `READ` on `PRACTICES`, editing needs `WRITE` |
-| `/practices`                                                                              | Practices: every practice with name, city and status, and suspend / reactivate; needs `READ_ALL` on `PRACTICES`, the action needs `WRITE_ALL` |
+| `/practice`                                                                               | Practice: the account's own practice (name, web name, i.e. the slug, address, phone); needs `READ` on `PRACTICES`, editing needs `WRITE` |
+| `/public-profile`                                                                         | Public profile: the doctor's own public profile (display name, title, specialities and languages as tags with suggestions and free text, bio, and the "Listed in the doctor search" switch), its public web address (`<origin>/doctors/<slug>`) once saved; saves through `PUT /doctor-profiles/mine` and shows the API's validation errors on the fields; needs `READ` on `PRACTICES` and a practice, editing needs `WRITE` |
+| `/practices`                                                                              | All practices: every practice with name, city and status, and suspend / reactivate; needs `READ_ALL` on `PRACTICES`, the action needs `WRITE_ALL` |
 | `/applications`, `/applications/:id`                                                     | Doctor applications: list (applicant email, practice, city, status, submitted date) with a status filter, pending by default, and search; the detail shows every field with Approve (after a confirmation), Reject (with a required reason) and, for an approval whose role grant failed ("Approved, role not granted"), Retry; needs `READ_ALL` on `DOCTOR_APPLICATIONS`, the decisions need `WRITE_ALL` |
 | `/patients/:id/medical-histories`                                                         | Appointments of a patient |
 | `/patients/:id/medical-histories/:medicalHistoryId/appointments/add`                      | Add appointment         |
@@ -48,7 +49,7 @@ Signed in only (unknown paths redirect to `/`):
 The route table is rebuilt from the authentication state in
 `src/Wrappers/AppRouter`.
 
-The sidebar shows the Practice and Practices entries only when the token
+The sidebar shows the Practice, Public profile and All practices entries only when the token
 grants the privilege (`visibleSideBarLinks` in `src/components/Layout/links.ts`,
 `useAccess` in `src/contexts/AuthContext/useAccess.ts`, with the APIs' rule:
 GOD has everything, privileges are literal, wildcards count for GOD only).

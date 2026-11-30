@@ -46,12 +46,32 @@ No local scripts defined in this directory.
   - `/api/v1/patients` -> `http://host.docker.internal:4005`
   - `/api/v1/medical-histories` -> `http://host.docker.internal:4006`
   - `/api/v1/practices` -> `http://host.docker.internal:4007` (added with the practices API: rebuild the development gateway image, `dev-env-web-1`, after pulling it, or `/api/v1/practices` is answered by the Next app instead)
+  - `/api/v1/practices/public` -> `http://host.docker.internal:4007`, rate limited (see [Rate limit on the public doctor routes](#rate-limit-on-the-public-doctor-routes))
   - `/dashboard` -> `https://host.docker.internal:3002`
   - `/_next/webpack-hmr` -> `http://host.docker.internal:3001/_next/webpack-hmr`
   - `/` -> `http://host.docker.internal:3001`
   - `proxy_buffer_size 16k` (and `proxy_buffers`, `proxy_busy_buffers_size`): room for the session cookies in upstream response headers. A DOCTOR's JWT is about 2.7 KB and `/api/session` sets it in two cookies; with the default 4 KB buffer Nginx answered 502 (`upstream sent too big header`) and a DOCTOR could not sign in. After pulling this change, rebuild the development gateway image (`dev-env-web-1`) so it uses the new config; until then a DOCTOR cannot sign in through it.
 - TLS assets live under `cert/` (`localhost3000.crt`, `localhost3000.key`). They are generated per machine, ignored by git and **not part of the gateway image**: the compose files mount the folder at `/etc/nginx/cert` read-only (`../nginx/cert:/etc/nginx/cert:ro`), and the root `.dockerignore` keeps `nginx/cert` out of the build context. See [Development TLS certificate](#development-tls-certificate).
 - The end-to-end tests build their own gateway from this folder (`dental-clinic-test-gateway`, see [../e2e/README.md](../e2e/README.md)).
+
+## Rate limit on the public doctor routes
+
+The practices API's public routes (`GET /api/v1/practices/public/doctors` and `/public/doctors/:slug`) need no token, so the gateway limits them per client address:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=public_api:10m rate=10r/s;   # http level, top of conf.d/default.conf
+location /api/v1/practices/public {
+    limit_req zone=public_api burst=40 nodelay;
+    limit_req_status 429;
+    ...
+}
+```
+
+- **Numbers:** 10 requests per second per address on average, and a burst of 40 requests answered at once (`nodelay`) before the 41st extra one is refused with **429**. The bucket refills at 10 per second, so after a burst a visitor is back to full speed within 4 seconds.
+- **Why these numbers:** a person browsing the doctor search makes one API request per page (the search page or a doctor page, each rendered on the server with one call); even fast clicking stays far below 10 per second. The end-to-end suite makes fewer than ten public calls in its whole run. A script that scrapes the whole list as fast as it can is slowed to 10 pages per second. The zone (`10m`) holds about 160,000 addresses.
+- **Only these paths:** Nginx picks the longest matching prefix, so the rest of `/api/v1/practices` (the doctors' and administrators' routes, which need a token) is not limited by this zone.
+- **Who counts as one address:** the address that connects to the gateway. In development, the Next client renders the doctor pages on the server and calls the API through this gateway, so all visitors' page views share the Next server's address (on Docker Desktop, every browser of the machine also arrives from one Docker address). The burst still covers normal use there. In production the client's server code calls the practices API on the internal network (`http://practices:3000`), not through this gateway, so the limit applies to whoever calls the public API from outside.
+- **After pulling this change:** rebuild the development gateway image (`cd dev-env && docker compose build web && docker compose up -d --no-deps web`); the e2e suite builds its gateway from this same folder (`dental-clinic-test-gateway`, `dev-env/docker-compose.test.yml`), so it uses the same limit.
 
 ## Development TLS certificate
 
