@@ -10,6 +10,20 @@ import {
   MedicalHistoryLinkState,
 } from "../models/medical-histories";
 
+/**
+ * One act of an appointment in a history's list: the stored entry (`id`,
+ * `teeth`, and the `name` and `price` it was put on the appointment with),
+ * joined with the act of the same practice when it still exists (its other
+ * fields, `archived` among them). The stored name and price always win; the
+ * act's current ones show only for a legacy entry without them.
+ */
+export type HistoryAppointmentAct = {
+  id: string;
+  teeth?: string;
+  name?: string;
+  price?: number;
+} & Partial<Omit<LeanActDocument, "name" | "price">>;
+
 export type MedicalHistoryRouteTypes = {
   "/medical-histories/": {
     POST: {
@@ -25,6 +39,10 @@ export type MedicalHistoryRouteTypes = {
     };
   };
   "/medical-histories/:id": {
+    /**
+     * Removes an empty, unlinked history only (clean-up); 409 when it has
+     * appointments or an account link.
+     */
     DELETE: {
       response: string;
       params: {
@@ -38,9 +56,7 @@ export type MedicalHistoryRouteTypes = {
        */
       response: PaginatedResult<
         Omit<LeanAppointmentDocument, "acts"> & {
-          acts: (LeanActDocument & {
-            teeth: string;
-          })[];
+          acts: HistoryAppointmentAct[];
         }
       > & { link: MedicalHistoryLinkState | null };
       params: {

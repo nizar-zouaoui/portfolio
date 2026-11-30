@@ -78,6 +78,7 @@ export class PatientsSDK extends ServerSDK {
     return response.data;
   }
 
+  /** Archives the patient (DELETE /patients/:id); nothing is deleted. Idempotent. */
   async deletePatientData({
     params,
   }: {
@@ -86,6 +87,18 @@ export class PatientsSDK extends ServerSDK {
     const response = await this.api.delete<
       PatientRouteTypes["/patients/:id"]["DELETE"]["response"]
     >(`${this.baseUrl}/patients/${params.id}`);
+    return response.data;
+  }
+
+  /** Restores an archived patient; 409 when an active patient has the same identity. */
+  async restorePatient({
+    params,
+  }: {
+    params: PatientRouteTypes["/patients/:id/restore"]["POST"]["params"];
+  }) {
+    const response = await this.api.post<
+      PatientRouteTypes["/patients/:id/restore"]["POST"]["response"]
+    >(`${this.baseUrl}/patients/${encodeURIComponent(params.id)}/restore`);
     return response.data;
   }
 

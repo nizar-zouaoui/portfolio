@@ -134,6 +134,37 @@ describe("/appointments, My appointments", () => {
     expect(asked).toContain(`/api/v1/practices/public/doctors-by-id?ids=${VISIBLE}`);
   });
 
+  it("shows each act with the name and price stored on the appointment, and only those", async () => {
+    // What the practice stored when the act was put on the appointment; the
+    // act may have been renamed, re-priced or archived since.
+    const asked = serve({
+      pages: [
+        {
+          body: page([
+            appointment({
+              acts: [
+                { name: "Scaling (2026 price)", price: 60 },
+                { name: "Polishing", price: 15.5 },
+              ],
+              confirmedPrice: 75.5,
+            }),
+          ]),
+        },
+      ],
+    });
+
+    render(<MyAppointments now={NOW} />);
+
+    const upcoming = within(await screen.findByRole("region", { name: "Upcoming" }));
+    const reason = upcoming.getByText("Reason").nextElementSibling as HTMLElement;
+    expect(within(reason).getByText("Scaling (2026 price)")).toBeInTheDocument();
+    expect(within(reason).getByText("60")).toBeInTheDocument();
+    expect(within(reason).getByText("Polishing")).toBeInTheDocument();
+    expect(within(reason).getByText("15.5")).toBeInTheDocument();
+    // No call reads the acts as they are now.
+    expect(asked.some((url) => /\/acts|booking-info/.test(url))).toBe(false);
+  });
+
   it(`shows "${UNKNOWN_DOCTOR_LABEL}" when the doctor is no longer public`, async () => {
     serve({ pages: [{ body: page([appointment({ doctorId: HIDDEN })]) }] });
 

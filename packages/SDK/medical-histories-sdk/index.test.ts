@@ -75,10 +75,28 @@ describe("MedicalHistoriesSDK acts", () => {
     expect(bodyOf()).toEqual({ price: 90 });
   });
 
-  it("deleteActData deletes /acts/:id", async () => {
+  it("deleteActData deletes /acts/:id (the API archives the act)", async () => {
     await sdk.deleteActData({ params: { id: "a1" } });
     expect(lastRequest().method).toBe("delete");
     expect(lastRequest().url).toBe(`${BASE}/acts/a1`);
+  });
+
+  it("getActsPaginated passes archived as a param", async () => {
+    await sdk.getActsPaginated({ query: { archived: "true", limit: 10 } });
+    expect(lastRequest().params).toEqual({ archived: "true", limit: 10 });
+  });
+
+  it("restoreAct posts /acts/:id/restore with no body and answers the data", async () => {
+    const result = await sdk.restoreAct({ params: { id: "a1" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/acts/a1/restore`);
+    expect(lastRequest().data).toBeUndefined();
+    expect(result).toEqual({ echoed: true });
+  });
+
+  it("restoreAct escapes the id", async () => {
+    await sdk.restoreAct({ params: { id: "a/b" } });
+    expect(lastRequest().url).toBe(`${BASE}/acts/a%2Fb/restore`);
   });
 });
 

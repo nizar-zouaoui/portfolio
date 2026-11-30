@@ -113,7 +113,9 @@ const AppointmentCard = ({
   const { timezone } = appointment;
   const name = doctor ? doctorName(doctor) : UNKNOWN_DOCTOR_LABEL;
   const phone = doctor?.practice.phoneNumber;
-  const reason = appointment.acts.map((act) => act.name).filter(Boolean).join(", ");
+  // The names and prices the appointment was made with, as the API stores
+  // them (never the acts as they are now).
+  const acts = appointment.acts.filter((act) => act.name);
 
   const cancel = async () => {
     setBusy(true);
@@ -150,7 +152,16 @@ const AppointmentCard = ({
             {zoneLabel(timezone, new Date(appointment.startsAt))}
           </span>
         </Detail>
-        {reason && <Detail label="Reason">{reason}</Detail>}
+        {acts.length > 0 && (
+          <Detail label="Reason">
+            {acts.map((act, index) => (
+              <span key={index} className="block">
+                <span>{act.name}</span>{" "}
+                <span className="text-sm text-gray-600 dark:text-gray-400">{formatPrice(act.price)}</span>
+              </span>
+            ))}
+          </Detail>
+        )}
         <Detail label="Status">
           {STATUS_LABELS[appointment.status]}
           {appointment.cancelledBy === "PATIENT" && " (by you)"}

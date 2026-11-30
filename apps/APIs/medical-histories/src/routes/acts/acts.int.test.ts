@@ -252,7 +252,7 @@ describe("PATCH /acts/:id", () => {
 });
 
 describe("DELETE /acts/:id", () => {
-  it("deletes the act", async () => {
+  it("archives the act instead of deleting it", async () => {
     const act = await createAct();
 
     const response = await request(app)
@@ -260,7 +260,9 @@ describe("DELETE /acts/:id", () => {
       .set("Authorization", as.DOCTOR());
 
     expect(response.status).toBe(200);
-    expect(await Acts.exists({ _id: act._id })).toBeNull();
+    const stored = await Acts.findById(act._id).lean();
+    expect(stored).toMatchObject({ name: act.name, price: act.price, archived: true });
+    expect(stored!.archivedAt).toBeInstanceOf(Date);
   });
 
   it("answers 404 for an id that matches nothing", async () => {

@@ -7,6 +7,7 @@ import Icons from "@nizar-repo/ui/src/components/Icons";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
+import ShowArchivedSwitch from "components/ShowArchivedSwitch";
 
 import useActsList from "./useActList";
 
@@ -56,8 +57,17 @@ const ActsList = () => {
     ),
   });
 
-  const { data, isLoading, query, setQuery, deleteAct, isDeleteLoading } =
-    useActsList();
+  const {
+    data,
+    isLoading,
+    query,
+    setQuery,
+    showArchived,
+    setShowArchived,
+    archiveAct,
+    restoreAct,
+    isBusy,
+  } = useActsList();
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
@@ -77,9 +87,20 @@ const ActsList = () => {
               Medical Acts
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              {data?.totalCount ?? 0} medical acts in your catalog
+              {showArchived
+                ? `${data?.totalCount ?? 0} archived medical acts`
+                : `${data?.totalCount ?? 0} medical acts in your catalog`}
             </p>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <ShowArchivedSwitch checked={showArchived} onChange={setShowArchived} />
+          {showArchived && (
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Archived acts are hidden from new appointments and from online
+              booking; the appointments that have them keep them.
+            </p>
+          )}
         </div>
       </div>
 
@@ -130,35 +151,56 @@ const ActsList = () => {
             },
             {
               title: "Actions",
-              cell: (row) => (
-                <div className="flex items-center gap-2">
-                  <Link to={`/acts/edit/${row._id}`}>
+              cell: (row) =>
+                row.archived ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium px-2 py-1 rounded-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                      Archived
+                    </span>
                     <Button
-                      disabled={isDeleteLoading}
+                      disabled={isBusy}
                       variant="secondary"
                       size="sm"
+                      onClick={() => restoreAct(row._id.toString())}
                       className="flex items-center gap-1"
                     >
-                      <Icons.Edit className="w-3 h-3" />
-                      Edit
+                      {isBusy ? (
+                        <Icons.LoadingSpinner className="w-3 h-3" />
+                      ) : (
+                        <Icons.Check className="w-3 h-3" />
+                      )}
+                      Restore
                     </Button>
-                  </Link>
-                  <Button
-                    disabled={isDeleteLoading}
-                    variant="error"
-                    size="sm"
-                    onClick={() => deleteAct(row._id.toString(), row.name)}
-                    className="flex items-center gap-1"
-                  >
-                    {isDeleteLoading ? (
-                      <Icons.LoadingSpinner className="w-3 h-3" />
-                    ) : (
-                      <Icons.Delete className="w-3 h-3" />
-                    )}
-                    Delete
-                  </Button>
-                </div>
-              ),
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Link to={`/acts/edit/${row._id}`}>
+                      <Button
+                        disabled={isBusy}
+                        variant="secondary"
+                        size="sm"
+                        className="flex items-center gap-1"
+                      >
+                        <Icons.Edit className="w-3 h-3" />
+                        Edit
+                      </Button>
+                    </Link>
+                    <Button
+                      disabled={isBusy}
+                      variant="error"
+                      size="sm"
+                      onClick={() => archiveAct(row._id.toString(), row.name)}
+                      className="flex items-center gap-1"
+                    >
+                      {isBusy ? (
+                        <Icons.LoadingSpinner className="w-3 h-3" />
+                      ) : (
+                        <Icons.Delete className="w-3 h-3" />
+                      )}
+                      Archive
+                    </Button>
+                  </div>
+                ),
             },
           ]}
           keyExtractor={(item) => item._id.toString()}

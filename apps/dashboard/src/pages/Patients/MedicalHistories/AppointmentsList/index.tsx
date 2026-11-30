@@ -14,9 +14,11 @@ import { appointmentStatusLabel } from "pages/Patients/Forms/AppointmentForm/lab
 
 import SEOHelmet from "components/SEO";
 
-import { WRITE_MEDICAL_HISTORIES } from "helpers/clinicAccess";
+import { WRITE_MEDICAL_HISTORIES, WRITE_PATIENTS } from "helpers/clinicAccess";
 
-import useAppointmentsList from "./useAppointmentsList";
+import useAppointmentsList, {
+  ARCHIVED_PATIENT_NOTICE,
+} from "./useAppointmentsList";
 
 /** Badge colours of each appointment status. */
 const STATUS_STYLES: Record<APPOINTMENT_STATUS, string> = {
@@ -44,6 +46,8 @@ const AppointmentsList = () => {
     isDeleteLoading,
     unlinkAccount,
     isUnlinking,
+    restorePatient,
+    isRestoring,
   } = useAppointmentsList();
   const { can } = useAccess();
   const link = medicalHistory?.link ?? null;
@@ -90,6 +94,33 @@ const AppointmentsList = () => {
           </div>
         </div>
       </div>
+
+      {patient.archived && (
+        <div
+          role="status"
+          aria-label="Archived patient"
+          className="unified-card mb-6 p-4 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <p className="font-semibold text-gray-900 dark:text-white">
+              Archived patient
+            </p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              {ARCHIVED_PATIENT_NOTICE}
+            </p>
+          </div>
+          {can(WRITE_PATIENTS) && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isRestoring}
+              onClick={restorePatient}
+            >
+              Restore
+            </Button>
+          )}
+        </div>
+      )}
 
       {link && (
         <div
@@ -153,13 +184,19 @@ const AppointmentsList = () => {
               title: "Medical Acts",
               cell: (row) => (
                 <div className="flex flex-col gap-2">
-                  {row.acts.map((act) => (
+                  {row.acts.map((act, index) => (
                     <div
-                      key={act._id.toString()}
+                      key={`${act.id}-${index}`}
                       className="inline-flex items-center gap-2 px-3 py-2 bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 rounded-lg text-sm"
                     >
                       <Icons.Heart className="w-3 h-3" />
-                      <span className="font-medium">{act.name}</span>
+                      {/* The name and price the act was put on the appointment with. */}
+                      <span className="font-medium">
+                        {act.name ?? "Act no longer available"}
+                      </span>
+                      {typeof act.price === "number" && (
+                        <span>${act.price.toFixed(2)}</span>
+                      )}
                       {act.teeth && (
                         <span className="text-xs bg-primary-200 dark:bg-primary-800 px-2 py-1 rounded-sm">
                           Tooth {act.teeth}

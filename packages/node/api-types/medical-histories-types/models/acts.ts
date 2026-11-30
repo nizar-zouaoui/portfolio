@@ -24,6 +24,16 @@ export interface IActDocument extends IAct {
    * caller's token on create; never read from a request and never changed.
    */
   practiceId: string;
+  /**
+   * An archived act (DELETE /acts/:id archives, POST /acts/:id/restore
+   * restores; build step 6b) is left out of the default list, the
+   * appointment form's choices and the public booking routes, and cannot be
+   * put on a new appointment; everything that already refers to it keeps it.
+   * Names are unique among the practice's acts that are not archived.
+   */
+  archived?: boolean;
+  /** When it was archived (absent while it is not). */
+  archivedAt?: Date;
 }
 export type HydratedActDocument = HydratedDocument<IActDocument>;
 export type LeanActDocument = FlattenMaps<IActDocument> & {
@@ -36,6 +46,10 @@ export type ActsTypeStaticMethods = {
   findPaginated: (
     this: ActModel,
     practiceId: string,
-    args: PaginationQuery
+    args: PaginationQuery,
+    filter?: ActListFilter
   ) => Promise<PaginatedResult<LeanActDocument>>;
 };
+
+/** Which acts a list shows: the active ones (default) or the archived ones. */
+export type ActListFilter = { archived?: boolean };

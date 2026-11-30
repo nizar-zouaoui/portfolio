@@ -142,7 +142,9 @@ export const runIsolationGuard = async (runId: string): Promise<string> => {
       "the guard patient's medical history"
     );
 
-    // Leave the lists empty for the tests: delete the guard documents again.
+    // Leave the lists empty for the tests: archive the guard act and patient
+    // (DELETE archives them, which takes them out of the lists) and delete
+    // the account.
     const clearPhone = await httpRequest(`${apiUrl()}/practices/practices/mine`, {
       method: "PATCH",
       headers: auth,
@@ -155,7 +157,7 @@ export const runIsolationGuard = async (runId: string): Promise<string> => {
       [`${apiUrl()}/auth/users/${userId}`, "account"],
     ] as const) {
       const res = await httpRequest(url, { method: "DELETE", headers: auth });
-      if (res.status >= 300) fail(`could not delete the guard ${label}: HTTP ${res.status} ${res.body}`);
+      if (res.status >= 300) fail(`could not remove the guard ${label}: HTTP ${res.status} ${res.body}`);
     }
   });
 

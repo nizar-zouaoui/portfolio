@@ -49,16 +49,12 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
     initialStartsAt,
     isFree,
     durationChoices,
+    actsOptions,
   } = useAppointmentForm({
     defaultValues,
     onSubmit,
     acts,
   });
-
-  const actsOptions = acts.items.map((act) => ({
-    label: `${act.name} - $${act.price}`,
-    value: act._id.toString(),
-  }));
 
   const { fields, append, remove } = useFieldArray({
     control: formMethods.control,

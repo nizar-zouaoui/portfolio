@@ -13,6 +13,8 @@ Typed SDK for medical-histories API operations covering acts, medical histories,
 
 - Build step 6a: `linkBooking({ params: { id }, body: { medicalHistoryId } })` (POST `/appointments/:id/link`), `unlinkMedicalHistory({ params: { id } })` (DELETE `/medical-histories/:id/link`) and `unlinkMyRecord({ params: { id } })` (POST `/bookings/:id/unlink`).
 
+- Build step 6b: `deleteActData` archives the act (the API no longer deletes acts); `restoreAct({ params: { id } })` posts `/acts/:id/restore`; `getActsPaginated` passes `archived` through.
+
 ## Tech Stack
 
 - TypeScript

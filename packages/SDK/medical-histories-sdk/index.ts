@@ -72,6 +72,7 @@ export class MedicalHistoriesSDK extends ServerSDK {
     return response.data;
   }
 
+  /** Archives the act (DELETE /acts/:id); nothing is deleted. Idempotent. */
   async deleteActData({
     params,
   }: {
@@ -80,6 +81,18 @@ export class MedicalHistoriesSDK extends ServerSDK {
     const response = await this.api.delete<
       ActRouteTypes["/acts/:id"]["DELETE"]["response"]
     >(`${this.baseUrl}/acts/${params.id}`);
+    return response.data;
+  }
+
+  /** Restores an archived act; 409 when an active act has its name. */
+  async restoreAct({
+    params,
+  }: {
+    params: ActRouteTypes["/acts/:id/restore"]["POST"]["params"];
+  }) {
+    const response = await this.api.post<
+      ActRouteTypes["/acts/:id/restore"]["POST"]["response"]
+    >(`${this.baseUrl}/acts/${encodeURIComponent(params.id)}/restore`);
     return response.data;
   }
 

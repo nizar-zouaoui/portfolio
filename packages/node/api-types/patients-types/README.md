@@ -13,6 +13,8 @@ Patient domain type contracts (route contracts and patient model definitions) sh
 
 - Build step 6a: `PatientMatchQuery`, `PatientMatch` (`_id, fullName, birthDate, phoneNumber, email?, medicalHistoryId?, matchedFields`), `PatientMatchField` and the route `/patients/matches`; `PatientListFilter` (`medicalHistoryIds`) and the `medicalHistoryIds` query of `GET /patients`.
 
+- Build step 6b: patients carry `archived?` and `archivedAt?`; `PatientListFilter.archived`; `GET /patients` query `archived`; route `/patients/:id/restore`.
+
 ## Tech Stack
 
 - TypeScript type package

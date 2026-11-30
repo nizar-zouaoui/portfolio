@@ -1,6 +1,7 @@
 /**
  * Acts (the catalog of procedures): list, create with validation, search
- * with special characters, edit, delete, and the API's duplicate-name error.
+ * with special characters, edit, archive (with confirm) and restore, and the
+ * API's duplicate-name error.
  */
 import { uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
@@ -91,25 +92,41 @@ test("editing an act shows the stored values and saves the changes", async ({ pa
   expect(await admin.findAct(act.name)).toMatchObject({ _id: act._id, price: 350, description: newDescription });
 });
 
-test("deleting an act asks first and can be cancelled", async ({ page, admin }) => {
+test("archiving an act asks first, can be cancelled, and the act can be restored", async ({ page, admin }) => {
   const word = uniqueWord();
   const act = await admin.createAct({ name: `Extraction ${word}`, description: DESCRIPTION, price: 90 });
 
   await openActs(page);
   await searchList(page, word);
   const row = rowWith(page, act.name);
+  await expect(row.getByRole("button", { name: "Delete" })).toHaveCount(0);
 
   const dismissed = answerNextConfirm(page, false);
-  await row.getByRole("button", { name: "Delete" }).click();
-  expect(await dismissed).toBe(`Delete act "${act.name}"? This cannot be undone.`);
+  await row.getByRole("button", { name: "Archive" }).click();
+  expect(await dismissed).toBe(
+    `Archive act "${act.name}"? It will be hidden from the act list, from new appointments and from online booking. ` +
+      "Existing appointments keep it with the name and price they were made with. " +
+      'You can restore it later under "Show archived".'
+  );
   await expect(row).toBeVisible();
 
   const accepted = answerNextConfirm(page, true);
-  await row.getByRole("button", { name: "Delete" }).click();
+  await row.getByRole("button", { name: "Archive" }).click();
   await accepted;
-  await expect(toast(page, "Successfully deleted the act")).toBeVisible();
+  await expect(toast(page, "The act is archived")).toBeVisible();
   await expect(row).toHaveCount(0);
-  expect((await admin.get(`/medical-histories/acts/${act._id}`)).status()).toBe(404);
+  const stored = await admin.get(`/medical-histories/acts/${act._id}`);
+  expect(stored.status()).toBe(200);
+  expect(await stored.json()).toMatchObject({ name: act.name, archived: true });
+
+  await page.getByRole("switch", { name: "Show archived" }).check();
+  const archivedRow = rowWith(page, act.name);
+  await expect(archivedRow).toContainText("Archived");
+  await archivedRow.getByRole("button", { name: "Restore" }).click();
+  await expect(toast(page, "The act is restored")).toBeVisible();
+  await expect(archivedRow).toHaveCount(0);
+  await page.getByRole("switch", { name: "Show archived" }).uncheck();
+  await expect(rowWith(page, act.name)).toBeVisible();
 });
 
 test("a duplicate act name shows the API's error in a toast", async ({ page, admin, consoleErrors }) => {

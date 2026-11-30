@@ -11,9 +11,11 @@ import { PipelineStage } from "mongoose";
  * the appointments collection: those whose `practiceId` and
  * `medicalHistoryId` are the given ones (index
  * `{ practiceId: 1, medicalHistoryId: 1, startsAt: -1 }`), each act filled in
- * from the acts OF THE SAME PRACTICE with its stored `id` and `teeth` kept
- * (an act id of another practice is never joined: the entry keeps only `id`
- * and `teeth`), sorted (default: `startsAt`, newest first).
+ * from the acts OF THE SAME PRACTICE (archived ones too) with its stored
+ * `id`, `teeth`, `name` and `price` kept: the stored name and price always
+ * win, the act's current ones show only on a legacy entry without them (an
+ * act id of another practice is never joined: the entry keeps only what it
+ * stores), sorted (default: `startsAt`, newest first).
  */
 const getAppointmentsPaginationPipeline = (
   practiceId: string,
@@ -78,6 +80,13 @@ const getAppointmentsPaginationPipeline = (
                     },
                     0,
                   ],
+                },
+                // The name and price stored on the appointment win over the
+                // act's current ones (a missing stored value is left out, so
+                // a legacy entry shows the act's current value).
+                {
+                  name: "$$originalAct.name",
+                  price: "$$originalAct.price",
                 },
               ],
             },

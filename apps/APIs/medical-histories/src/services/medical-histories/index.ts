@@ -55,20 +55,40 @@ export const addMedicalHistoryData = async (practiceId: string) => {
   return medicalHistory._id.toString();
 };
 
+export const HISTORY_HAS_APPOINTMENTS_MESSAGE =
+  "This medical history has appointments, so it cannot be removed. Archive the patient instead.";
+export const HISTORY_IS_LINKED_MESSAGE =
+  "This medical history is linked to an online account, so it cannot be removed. Archive the patient instead.";
+
 /**
- * Deletes the medical history only. Its appointments are kept, still
- * pointing to the deleted id, as they were kept (and no longer listed
- * anywhere) when the history held a list of their ids.
+ * Removes an EMPTY, UNLINKED medical history only (build step 6b): the
+ * clean-up of a history left behind by a patient creation that failed. A
+ * history with any appointment (of any source) or with an account link is
+ * a 409 and stays; nothing else is ever removed. The link condition is part
+ * of the delete itself; the appointment check runs just before it (no
+ * transactions on a standalone MongoDB, see the README).
  */
 export const deleteMedicalHistoryData = async (
   practiceId: string,
   id: string
 ) => {
-  const medicalHistoryData = await MedicalHistories.findOneAndDelete({
+  const history = await MedicalHistories.findOne(
+    { _id: id, practiceId },
+    { linkedUserId: 1 }
+  ).lean();
+  if (!history) throw createHttpError(404, "MedicalHistory not found");
+  if (history.linkedUserId) throw createHttpError(409, HISTORY_IS_LINKED_MESSAGE);
+  if (await Appointments.exists({ practiceId, medicalHistoryId: id }))
+    throw createHttpError(409, HISTORY_HAS_APPOINTMENTS_MESSAGE);
+
+  const deleted = await MedicalHistories.deleteOne({
     _id: id,
     practiceId,
+    linkedUserId: { $exists: false },
   });
-  if (!medicalHistoryData) {
-    throw createHttpError(404, "MedicalHistory not found");
-  }
+  if (deleted.deletedCount === 1) return;
+  // Linked (or removed) meanwhile.
+  if (await MedicalHistories.exists({ _id: id, practiceId }))
+    throw createHttpError(409, HISTORY_IS_LINKED_MESSAGE);
+  throw createHttpError(404, "MedicalHistory not found");
 };

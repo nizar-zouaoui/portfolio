@@ -15,10 +15,16 @@ import createHttpError from "http-errors";
 import Acts from "models/acts";
 import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
+import { isValidObjectId } from "mongoose";
 import { getBookingSettings } from "services/availability";
 import { isDuplicateKeyError } from "services/bookings";
 import { ENDS_AT_AFTER_STARTS_AT } from "validators/appointments";
 
+import {
+  hasSnapshot,
+  StoredActEntry,
+  withLegacyActValues,
+} from "helpers/actSnapshots";
 import { occupiedSlotStarts, SlotInputError } from "helpers/slots";
 
 /**
@@ -43,39 +49,85 @@ const MINUTE = 60 * 1000;
  * exactly like a missing one.
  */
 
-/** Each act as stored: its id and, when given, the teeth. */
+/** Each act as sent: its id and, when given, the teeth (nothing else). */
 const cleanActs = (acts: IAppointment["acts"]) =>
   acts.map(({ id, teeth }) => ({ id, ...(teeth !== undefined && { teeth }) }));
 
+type ActFieldError = {
+  type: "field";
+  location: "body";
+  path: string;
+  value: unknown;
+  msg: string;
+};
+
 /**
- * 422 naming each `acts[n].id` that is not an act of the practice; otherwise
- * the acts found, by id (name and price).
+ * The acts to store on an appointment, each with the name and price it is
+ * put on the appointment with (build step 6b):
+ *
+ * - an entry whose act id was already on the appointment (`kept`, matched in
+ *   order, once per stored entry) keeps the stored name and price; it may be
+ *   an archived act or (a legacy entry) one that no longer exists; a legacy
+ *   entry without stored values gets the act's current ones when the act
+ *   still exists;
+ * - any other entry must be an ACTIVE act of the practice and gets its
+ *   current name and price; otherwise 422 naming each `acts[n].id` ("Act not
+ *   found", the answer of an unknown act).
  */
-const assertActsExist = async (
+const resolveActs = async (
   practiceId: string,
-  acts: IAppointment["acts"]
-) => {
-  const ids = [...new Set(acts.map((act) => act.id))];
+  acts: IAppointment["acts"],
+  kept: StoredActEntry[] = []
+): Promise<StoredActEntry[]> => {
+  const ids = [
+    ...new Set(acts.map((act) => act.id).filter((id) => isValidObjectId(id))),
+  ];
   const found = new Map(
     (
-      await Acts.find({ _id: { $in: ids }, practiceId }, { _id: 1, name: 1, price: 1 }).lean()
-    ).map((act) => [act._id.toString(), { name: act.name, price: act.price }])
+      await Acts.find(
+        { _id: { $in: ids }, practiceId },
+        { _id: 1, name: 1, price: 1, archived: 1 }
+      ).lean()
+    ).map((act) => [act._id.toString(), act])
   );
-  const fields = acts.flatMap((act, index) =>
-    found.has(act.id)
-      ? []
-      : [
-          {
-            type: "field" as const,
-            location: "body" as const,
-            path: `acts[${index}].id`,
-            value: act.id,
-            msg: "Act not found",
-          },
-        ]
-  );
+  const remaining = new Map<string, StoredActEntry[]>();
+  for (const entry of kept)
+    remaining.set(entry.id, [...(remaining.get(entry.id) ?? []), entry]);
+
+  const resolved: StoredActEntry[] = [];
+  const fields: ActFieldError[] = [];
+  acts.forEach((act, index) => {
+    const teeth = act.teeth !== undefined ? { teeth: act.teeth } : {};
+    const current = found.get(act.id);
+    const stored = remaining.get(act.id)?.shift();
+    if (stored) {
+      const values = hasSnapshot(stored)
+        ? { name: stored.name, price: stored.price }
+        : current
+          ? { name: current.name, price: current.price }
+          : {};
+      resolved.push({ id: act.id, ...teeth, ...values });
+      return;
+    }
+    if (!current || current.archived === true) {
+      fields.push({
+        type: "field",
+        location: "body",
+        path: `acts[${index}].id`,
+        value: act.id,
+        msg: "Act not found",
+      });
+      return;
+    }
+    resolved.push({
+      id: act.id,
+      ...teeth,
+      name: current.name,
+      price: current.price,
+    });
+  });
   if (fields.length) throw createHttpError(422, { fields });
-  return found;
+  return resolved;
 };
 
 /** 422 naming `endsAt`, in the validators' format. */
@@ -118,7 +170,9 @@ export const getAppointmentDataById = async (
     throw createHttpError(404, "Appointment not found");
   }
 
-  return appointmentData;
+  // Stored act names and prices; the current ones only for legacy entries.
+  const [withActs] = await withLegacyActValues([appointmentData]);
+  return withActs;
 };
 
 /**
@@ -136,9 +190,8 @@ export const addAppointmentData = async (
 ) => {
   if (!(await MedicalHistories.exists({ _id: medicalHistoryId, practiceId })))
     throw createHttpError(404, "MedicalHistory not found");
-  await assertActsExist(practiceId, data.acts);
-
   const writable = toWritable(data);
+  writable.acts = await resolveActs(practiceId, data.acts);
   const startsAt = writable.startsAt!;
   const endsAt =
     writable.endsAt ??
@@ -174,9 +227,11 @@ export const ONLINE_COLLISION_MESSAGE =
  * `endsAt` alone must be after the stored start.
  *
  * Cancelling (status CANCELLED) records `cancelledBy: PRACTICE` and
- * `cancelledAt`; leaving CANCELLED removes both. On an ONLINE appointment, a
- * new time recomputes `slots` (and `endsAt`) on the practice's grid, new
- * acts keep their names and prices, and the unique online booking index
+ * `cancelledAt`; leaving CANCELLED removes both. New `acts` (any source)
+ * store each act's name and price: an act already on the appointment keeps
+ * the stored ones (even archived), an act added now must be active and gets
+ * its current ones (resolveActs). On an ONLINE appointment, a
+ * new time recomputes `slots` (and `endsAt`) on the practice's grid, and the unique online booking index
  * still applies: a change that would share a slot with another BOOKED online
  * booking of the doctor is a 409 and changes nothing.
  */
@@ -189,19 +244,18 @@ export const updateAppointmentData = async (
   const update: Writable & Record<string, unknown> = toWritable(data);
   const stored = await Appointments.findOne(
     { _id: id, practiceId },
-    { startsAt: 1, endsAt: 1, status: 1, source: 1 }
+    { startsAt: 1, endsAt: 1, status: 1, source: 1, acts: 1 }
   ).lean();
   if (!stored) throw createHttpError(404, "Appointment not found");
   const online = stored.source === APPOINTMENT_SOURCE.ONLINE;
-  if (update.acts) {
-    const acts = await assertActsExist(practiceId, update.acts);
-    if (online)
-      update.acts = update.acts.map((act) => ({
-        ...act,
-        name: acts.get(act.id)!.name,
-        price: acts.get(act.id)!.price,
-      }));
-  }
+  // Acts already on the appointment keep their stored name and price; new
+  // ones must be active acts and get their current values.
+  if (update.acts)
+    update.acts = await resolveActs(
+      practiceId,
+      update.acts,
+      (stored.acts ?? []) as StoredActEntry[]
+    );
 
   if (update.startsAt || update.endsAt) {
     if (update.startsAt && !update.endsAt) {

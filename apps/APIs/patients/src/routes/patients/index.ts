@@ -59,6 +59,7 @@ router.patch(
   validateRequest,
   patientsController.updatePatientData
 );
+// Archives the patient: no route deletes a patient (build step 6b).
 router.delete(
   `${BASE_ROUTE}/:id`,
   protectRoute(ACCESS_PRIVILEGE.DELETE, RESOURCE.PATIENTS),
@@ -66,5 +67,13 @@ router.delete(
   ...patientsValidator.deletePatientDataValidator,
   validateRequest,
   patientsController.deletePatientData
+);
+router.post(
+  `${BASE_ROUTE}/:id/restore`,
+  protectRoute(ACCESS_PRIVILEGE.WRITE, RESOURCE.PATIENTS),
+  requirePractice(),
+  ...patientsValidator.restorePatientDataValidator,
+  validateRequest,
+  patientsController.restorePatient
 );
 export default router;
