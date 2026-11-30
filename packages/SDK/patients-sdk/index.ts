@@ -31,6 +31,18 @@ export class PatientsSDK extends ServerSDK {
     return response.data;
   }
 
+  /** Possible matches among the practice's patients (suggestions only). */
+  async getPatientMatches({
+    query,
+  }: {
+    query: PatientRouteTypes["/patients/matches"]["GET"]["query"];
+  }) {
+    const response = await this.api.get<
+      PatientRouteTypes["/patients/matches"]["GET"]["response"]
+    >(`${this.baseUrl}/patients/matches`, { params: query });
+    return response.data;
+  }
+
   async getPatientDataById({
     params,
   }: {

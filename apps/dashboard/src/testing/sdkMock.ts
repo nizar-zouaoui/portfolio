@@ -15,6 +15,7 @@ export const createApiMock = () => ({
   patientsSDK: {
     getPatientData: vi.fn(),
     getPatientDataById: vi.fn(),
+    getPatientMatches: vi.fn(),
     addPatientData: vi.fn(),
     updatePatientData: vi.fn(),
     deletePatientData: vi.fn(),
@@ -43,6 +44,9 @@ export const createApiMock = () => ({
     createBooking: vi.fn(),
     getMyBookings: vi.fn(),
     cancelMyBooking: vi.fn(),
+    linkBooking: vi.fn(),
+    unlinkMedicalHistory: vi.fn(),
+    unlinkMyRecord: vi.fn(),
   },
   practicesSDK: {
     getMyPractice: vi.fn(),

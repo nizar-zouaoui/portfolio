@@ -116,11 +116,18 @@ const describeListener = (port: number): string => {
   }
 };
 
+/**
+ * Room for the output of `netstat -ano`: a busy machine lists tens of
+ * thousands of connections, over execFileSync's 1 MB default (ENOBUFS).
+ */
+const NETSTAT_MAX_BUFFER = 64 * 1024 * 1024;
+
 /** PIDs listening on the given ports, from `netstat -ano` (Windows). */
 const listeningPids = (ports: number[]): number[] => {
   if (!isWindows) return [];
-  const output = execFileSync("netstat", ["-ano", "-p", "TCP"], { encoding: "utf8" });
-  const ipv6 = execFileSync("netstat", ["-ano", "-p", "TCPv6"], { encoding: "utf8" });
+  const options = { encoding: "utf8", maxBuffer: NETSTAT_MAX_BUFFER } as const;
+  const output = execFileSync("netstat", ["-ano", "-p", "TCP"], options);
+  const ipv6 = execFileSync("netstat", ["-ano", "-p", "TCPv6"], options);
   const pids = new Set<number>();
   for (const line of `${output}\n${ipv6}`.split(/\r?\n/)) {
     const parts = line.trim().split(/\s+/);

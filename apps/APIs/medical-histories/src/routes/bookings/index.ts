@@ -46,5 +46,14 @@ router.post(
   validateRequest,
   bookingsController.cancelMyBooking
 );
+// The account removes its link to the practice of an appointment it sees.
+router.post(
+  `${BASE_ROUTE}/:id/unlink`,
+  authenticate(),
+  refuseServiceTokens,
+  ...bookingsValidator.unlinkMineValidator,
+  validateRequest,
+  bookingsController.unlinkMine
+);
 
 export default router;

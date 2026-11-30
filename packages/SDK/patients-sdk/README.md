@@ -10,6 +10,8 @@ Typed SDK for patients API operations (list/get/create/update/delete and bulk cr
 - Exports query/body parameter contracts aligned with patients domain types.
 - Encapsulates patients endpoint URLs and transport calls behind a reusable client abstraction.
 
+- Build step 6a: `getPatientMatches({ query: { fullName, birthDate, phoneNumber, email } })` (GET `/patients/matches`); `getPatientData` passes `medicalHistoryIds` along.
+
 ## Tech Stack
 
 - TypeScript

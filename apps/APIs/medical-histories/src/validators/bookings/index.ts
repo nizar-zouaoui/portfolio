@@ -75,6 +75,25 @@ export const getMyBookingsValidator = [...pageAndLimit];
 /** POST /bookings/:id/cancel. */
 export const cancelMyBookingValidator = [param("id", "Invalid Object ID").isMongoId()];
 
+/** POST /bookings/:id/unlink. */
+export const unlinkMineValidator = [param("id", "Invalid Object ID").isMongoId()];
+
+/**
+ * POST /appointments/:id/link: the booking id in the path and the medical
+ * history id in the body, both 24-hex ids (a text; an object such as
+ * `{ "$ne": null }` is refused).
+ */
+export const linkBookingValidator = [
+  param("id", "Invalid Object ID").isMongoId(),
+  body("medicalHistoryId", "medicalHistoryId must be a medical history id")
+    .isString()
+    .bail()
+    .isMongoId(),
+];
+
+/** DELETE /medical-histories/:id/link. */
+export const unlinkMedicalHistoryValidator = [param("id", "Invalid Object ID").isMongoId()];
+
 /** GET /appointments/online. */
 export const getOnlineAppointmentsValidator = [
   ...pageAndLimit,

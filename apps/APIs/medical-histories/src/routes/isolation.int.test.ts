@@ -481,10 +481,12 @@ describe("a token without a practice", () => {
     ["post", HISTORIES],
     ["get", `${HISTORIES}/${id}`],
     ["delete", `${HISTORIES}/${id}`],
+    ["delete", `${HISTORIES}/${id}/link`],
     ["post", `${APPOINTMENTS}/${id}`],
     ["get", `${APPOINTMENTS}/${id}`],
     ["patch", `${APPOINTMENTS}/${id}`],
     ["delete", `${APPOINTMENTS}/${id}`],
+    ["post", `${APPOINTMENTS}/${id}/link`],
   ];
 
   describe.each(["DOCTOR", "GOD"] as const)("of a %s", (role) => {
@@ -520,6 +522,11 @@ describe("a token without a practice", () => {
       .send(newAppointment([act._id.toString()]));
     await request(app).patch(`${APPOINTMENTS}/${appointment._id}`).set("Authorization", no).send({ notes: "x" });
     await request(app).delete(`${APPOINTMENTS}/${appointment._id}`).set("Authorization", no);
+    await request(app)
+      .post(`${APPOINTMENTS}/${appointment._id}/link`)
+      .set("Authorization", no)
+      .send({ medicalHistoryId: history._id.toString() });
+    await request(app).delete(`${HISTORIES}/${history._id}/link`).set("Authorization", no);
 
     expect(await snapshot()).toEqual(before);
   });

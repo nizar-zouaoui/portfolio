@@ -72,6 +72,13 @@ export interface PatientAppointment {
   cancelUntil: string | null;
   /** The practice's time zone, to show the times as the practice does. */
   timezone: string;
+  /**
+   * True when the appointment is visible only because the practice linked
+   * the account to its patient record (an appointment the practice entered):
+   * removing the link removes it from the list. False for the account's own
+   * online bookings, which stay visible.
+   */
+  linkedRecord: boolean;
 }
 
 /** The keys of a PatientAppointment, sorted. */
@@ -85,6 +92,7 @@ export const PATIENT_APPOINTMENT_KEYS = [
   "doctorId",
   "endsAt",
   "id",
+  "linkedRecord",
   "patientNote",
   "paymentStatus",
   "source",
@@ -113,6 +121,34 @@ export interface PracticeOnlineAppointment {
   cancelledBy?: CANCELLED_BY;
   cancelledAt?: string;
   createdAt?: string;
+  /** The medical history (patient record) the booking is in, when it is in one. */
+  medicalHistoryId?: string;
+  /**
+   * Whether the booking sits in a medical history that is linked to the
+   * account that booked it.
+   */
+  linked: boolean;
+}
+
+/** POST /appointments/:id/link. */
+export interface LinkBookingBody {
+  medicalHistoryId: string;
+}
+
+/** The answer of POST /appointments/:id/link. */
+export interface LinkBookingResult {
+  medicalHistoryId: string;
+  linkedAt: string;
+  /** Online bookings of the account given this medical history by this call. */
+  attachedAppointments: number;
+}
+
+/**
+ * The answer of DELETE /medical-histories/:id/link and POST
+ * /bookings/:id/unlink, read after the write: whether a link exists now.
+ */
+export interface UnlinkResult {
+  linked: boolean;
 }
 
 export type PracticeOnlineAppointmentsPage = PaginatedResult<PracticeOnlineAppointment>;

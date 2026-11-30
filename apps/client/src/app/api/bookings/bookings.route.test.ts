@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cookies } from "next/headers";
 
 import { POST as cancel } from "./[id]/cancel/route";
+import { POST as unlink } from "./[id]/unlink/route";
 import { GET, POST } from "./route";
 import { GET as getProfile, PATCH as patchProfile } from "../profile/route";
 
@@ -96,6 +97,7 @@ const appointment = {
   canCancel: true,
   cancelUntil: "2026-11-30T08:00:00.000Z",
   timezone: "Africa/Tunis",
+  linkedRecord: false,
 };
 
 beforeEach(() => {
@@ -118,11 +120,14 @@ describe("every route needs the session", () => {
       cancel(new Request("https://localhost/api/bookings/x/cancel", { method: "POST" }), {
         params: Promise.resolve({ id: ACT }),
       }),
+      unlink(new Request("https://localhost/api/bookings/x/unlink", { method: "POST" }), {
+        params: Promise.resolve({ id: ACT }),
+      }),
       getProfile(new Request("https://localhost/api/profile")),
       patchProfile(jsonRequest("https://localhost/api/profile", "PATCH", {})),
     ]);
 
-    expect(answers401.map((response) => response.status)).toEqual([401, 401, 401, 401, 401]);
+    expect(answers401.map((response) => response.status)).toEqual([401, 401, 401, 401, 401, 401]);
     expect(calls).toHaveLength(0);
   });
 });
@@ -329,5 +334,46 @@ describe("POST /api/bookings/:id/cancel", () => {
     expect(malformed.status).toBe(404);
     expect(late.status).toBe(409);
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe("POST /api/bookings/:id/unlink", () => {
+  const post = (id: string) =>
+    unlink(new Request(`https://localhost/api/bookings/${id}/unlink`, { method: "POST" }), {
+      params: Promise.resolve({ id }),
+    });
+
+  it("removes the connection through the API with the session's token", async () => {
+    const token = await signedIn();
+    answers.length = 0;
+    answers.push({ status: 200, data: { linked: false, extra: "secret" } });
+
+    const response = await post("65f0000000000000000000b1");
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ linked: false });
+    answers.length = 0;
+    answers.push({ status: 200, data: { linked: true } });
+    expect(await (await post("65f0000000000000000000b1")).json()).toEqual({ linked: true });
+    expect(calls[0]).toMatchObject({
+      token,
+      config: {
+        method: "post",
+        url: "https://gateway.test/api/v1/medical-histories/bookings/65f0000000000000000000b1/unlink",
+      },
+    });
+  });
+
+  it("answers 404 for a malformed id without calling the API, and passes a 404 and a failure on", async () => {
+    await signedIn();
+    const malformed = await post("../../users");
+    answers.push({ fail: { status: 404, data: { message: "Appointment not found" } } });
+    const notFound = await post("65f0000000000000000000b1");
+    answers.length = 0;
+    answers.push("down");
+    const down = await post("65f0000000000000000000b1");
+
+    expect([malformed.status, notFound.status, down.status]).toEqual([404, 404, 502]);
+    expect(calls).toHaveLength(2);
   });
 });

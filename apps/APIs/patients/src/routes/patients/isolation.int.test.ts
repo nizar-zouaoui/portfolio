@@ -346,6 +346,7 @@ describe("a token without a practice", () => {
   const id = fakeObjectId();
   const routes: ["get" | "post" | "patch" | "delete", string, unknown][] = [
     ["get", PATIENTS, undefined],
+    ["get", `${PATIENTS}/matches?birthDate=1990-05-17`, undefined],
     ["post", PATIENTS, newPatient()],
     ["post", `${PATIENTS}/bulk`, [newPatient()]],
     ["get", `${PATIENTS}/${id}`, undefined],

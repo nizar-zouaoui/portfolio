@@ -279,9 +279,30 @@ export class Api {
 
   /** As a practice member: the practice's online bookings, upcoming first. */
   onlineAppointments(query: Record<string, string | number> = {}) {
-    return this.ok<{ items: { _id: string; status: string; startsAt: string; patientSnapshot?: { fullName: string; phoneNumber: string } }[]; totalCount: number }>(
-      this.get("/medical-histories/appointments/online", query)
-    );
+    return this.ok<{
+      items: {
+        _id: string;
+        status: string;
+        startsAt: string;
+        patientSnapshot?: { fullName: string; phoneNumber: string };
+        medicalHistoryId?: string;
+        linked: boolean;
+      }[];
+      totalCount: number;
+    }>(this.get("/medical-histories/appointments/online", query));
+  }
+
+  /** As any account: saves the account's own profile (name, birth date, phone). */
+  async saveMyProfile(body: { fullName: string; birthDate: string; phoneNumber: string }) {
+    await this.ok(this.patch("/auth/users/me", body));
+  }
+
+  /** As any account: its own appointments, as the patient sees them (raw JSON text included). */
+  async myBookings() {
+    const response = await this.get("/medical-histories/bookings/mine", { limit: 50 });
+    expect(response.status()).toBe(200);
+    const text = await response.text();
+    return { text, ...(JSON.parse(text) as { items: Record<string, unknown>[]; totalCount: number }) };
   }
 
   /** The caller's own doctor profile. */

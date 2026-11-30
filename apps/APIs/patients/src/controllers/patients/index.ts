@@ -1,4 +1,7 @@
-import { PatientRouteTypes } from "@nizar-repo/patients-types";
+import {
+  PatientListFilter,
+  PatientRouteTypes,
+} from "@nizar-repo/patients-types";
 import { callerPracticeId } from "@nizar-repo/route-protection";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
@@ -14,15 +17,44 @@ export const getPatientData = async (
   >,
   res: Response<
     PatientRouteTypes["/patients/"]["GET"]["response"],
-    { token: TokenPayloadType; pagination: ValidPaginationQuery }
+    {
+      token: TokenPayloadType;
+      pagination: ValidPaginationQuery;
+      patientFilter: PatientListFilter;
+    }
   >
 ) => {
   // Validated and defaulted by getPatientDataValidator.
   const response = await patientServices.getPatientData(
     callerPracticeId(res),
-    res.locals.pagination
+    res.locals.pagination,
+    res.locals.patientFilter
   );
   res.status(200).send(response);
+};
+
+/** Suggestions only: the query details were validated as single texts. */
+export const getPatientMatches = async (
+  req: Request<
+    unknown,
+    unknown,
+    unknown,
+    PatientRouteTypes["/patients/matches"]["GET"]["query"]
+  >,
+  res: Response<
+    PatientRouteTypes["/patients/matches"]["GET"]["response"],
+    { token: TokenPayloadType }
+  >
+) => {
+  const { fullName, birthDate, phoneNumber, email } = req.query;
+  res.status(200).send(
+    await patientServices.getPatientMatches(callerPracticeId(res), {
+      fullName,
+      birthDate,
+      phoneNumber,
+      email,
+    })
+  );
 };
 
 export const getPatientDataById = async (

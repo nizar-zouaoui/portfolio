@@ -2,7 +2,8 @@
  * The browser's side of the profile and of booking.
  *
  * - Calls for the signed-in account go to this app's own routes
- *   (/api/profile, /api/bookings, /api/bookings/:id/cancel), which add the
+ *   (/api/profile, /api/bookings, /api/bookings/:id/cancel,
+ *   /api/bookings/:id/unlink), which add the
  *   session's token on the server: the browser never holds it.
  * - Public data (free times, doctor names) is read straight from the
  *   gateway's public routes, without any token, so the gateway's per-visitor
@@ -115,6 +116,18 @@ export const cancelAppointment = (id: string) =>
     `${BOOKINGS_ROUTE}/${encodeURIComponent(id)}/cancel`,
     json("POST"),
     toPatientAppointment
+  );
+
+/**
+ * Removes the account's connection to the practice of one of its
+ * appointments: the appointments the practice entered in its record are no
+ * longer shown; the account's own bookings stay.
+ */
+export const removeConnection = (appointmentId: string) =>
+  call<{ linked: boolean }>(
+    `${BOOKINGS_ROUTE}/${encodeURIComponent(appointmentId)}/unlink`,
+    json("POST"),
+    (body) => ({ linked: (body as { linked?: unknown } | undefined)?.linked === true })
   );
 
 /** The free start times (UTC ISO strings) of an act, for `days` local dates from `from`. */

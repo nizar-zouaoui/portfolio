@@ -294,6 +294,50 @@ export class MedicalHistoriesSDK extends ServerSDK {
     return response.data;
   }
 
+  /**
+   * Links the account that made an online booking to a medical history of
+   * the practice (WRITE on MEDICAL_HISTORIES and APPOINTMENTS). Safe to repeat.
+   */
+  async linkBooking({
+    params,
+    body,
+  }: {
+    params: BookingRouteTypes["/appointments/:id/link"]["POST"]["params"];
+    body: BookingRouteTypes["/appointments/:id/link"]["POST"]["body"];
+  }) {
+    const response = await this.api.post<
+      BookingRouteTypes["/appointments/:id/link"]["POST"]["response"]
+    >(`${this.baseUrl}/appointments/${encodeURIComponent(params.id)}/link`, body);
+    return response.data;
+  }
+
+  /** The practice removes a medical history's account link (idempotent). */
+  async unlinkMedicalHistory({
+    params,
+  }: {
+    params: MedicalHistoryRouteTypes["/medical-histories/:id/link"]["DELETE"]["params"];
+  }) {
+    const response = await this.api.delete<
+      MedicalHistoryRouteTypes["/medical-histories/:id/link"]["DELETE"]["response"]
+    >(`${this.baseUrl}/medical-histories/${encodeURIComponent(params.id)}/link`);
+    return response.data;
+  }
+
+  /**
+   * The signed-in account removes its link to the practice of one of its
+   * visible appointments (idempotent).
+   */
+  async unlinkMyRecord({
+    params,
+  }: {
+    params: BookingRouteTypes["/bookings/:id/unlink"]["POST"]["params"];
+  }) {
+    const response = await this.api.post<
+      BookingRouteTypes["/bookings/:id/unlink"]["POST"]["response"]
+    >(`${this.baseUrl}/bookings/${encodeURIComponent(params.id)}/unlink`);
+    return response.data;
+  }
+
   /** Cancels one of the signed-in account's own bookings. */
   async cancelMyBooking({
     params,

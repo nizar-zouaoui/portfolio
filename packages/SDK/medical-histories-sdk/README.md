@@ -11,6 +11,8 @@ Typed SDK for medical-histories API operations covering acts, medical histories,
 - Working hours and booking settings (build step 5a): `getBookingSettings`, `saveBookingSettings({ body })`, `getMyAvailability`, `saveMyAvailability({ body: { rules } })`, `getMyAvailabilityExceptions`, `addAvailabilityException({ body })`, `deleteAvailabilityException({ params: { id } })`, and the public `getPublicBookingInfo({ params: { doctorId } })` and `getPublicSlots({ params: { doctorId }, query: { actId, from?, days? } })`, which need no token. Online booking (build step 5b): `getOnlineAppointments({ query: { page?, limit?, status? } })` for the practice, and `createBooking({ body })`, `getMyBookings({ query? })`, `cancelMyBooking({ params: { id } })` for any signed-in account (the Next client calls these routes from its own server routes instead, with the session's token). The practices API's service-only `POST /booking-settings/suspension` has no SDK method (that API calls it with Node's own HTTP client).
 - Encapsulates medical-history domain endpoint patterns behind a stable API consumed by dashboards and services.
 
+- Build step 6a: `linkBooking({ params: { id }, body: { medicalHistoryId } })` (POST `/appointments/:id/link`), `unlinkMedicalHistory({ params: { id } })` (DELETE `/medical-histories/:id/link`) and `unlinkMyRecord({ params: { id } })` (POST `/bookings/:id/unlink`).
+
 ## Tech Stack
 
 - TypeScript

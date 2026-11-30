@@ -257,3 +257,24 @@ describe("MedicalHistoriesSDK online bookings", () => {
     expect(lastRequest().url).toBe(`${BASE}/bookings/b%2F1/cancel`);
   });
 });
+
+describe("MedicalHistoriesSDK account links", () => {
+  it("linkBooking posts the medical history to /appointments/:id/link", async () => {
+    await sdk.linkBooking({ params: { id: "b/1" }, body: { medicalHistoryId: "h1" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/appointments/b%2F1/link`);
+    expect(bodyOf()).toEqual({ medicalHistoryId: "h1" });
+  });
+
+  it("unlinkMedicalHistory deletes /medical-histories/:id/link", async () => {
+    await sdk.unlinkMedicalHistory({ params: { id: "h/1" } });
+    expect(lastRequest().method).toBe("delete");
+    expect(lastRequest().url).toBe(`${BASE}/medical-histories/h%2F1/link`);
+  });
+
+  it("unlinkMyRecord posts to /bookings/:id/unlink", async () => {
+    await sdk.unlinkMyRecord({ params: { id: "b1" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/bookings/b1/unlink`);
+  });
+});

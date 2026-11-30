@@ -10,8 +10,13 @@ import {
   plusMinutes,
 } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { makeToken } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  STILL_LINKED_MESSAGE,
+  UNLINK_CONFIRMATION,
+} from "./AppointmentsList/useAppointmentsList";
 import patientRoutes from "..";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
@@ -361,5 +366,94 @@ describe("EditAppointment", () => {
     expect(medical.updateAppointmentData.mock.calls[0][0].body).toEqual({
       notes: "Previous visit notes!",
     });
+  });
+});
+
+describe("AppointmentsList account link", () => {
+  const withWrite = makeToken({
+    userId: "u2",
+    practiceId: "000000000000000000000001",
+    role: {
+      name: "DOCTOR",
+      accessResources: [
+        { resource: "PATIENTS", accessPrivilege: "READ_ALL" },
+        { resource: "MEDICAL_HISTORIES", accessPrivilege: "WRITE" },
+      ],
+    },
+  });
+  const readOnly = makeToken({
+    userId: "u3",
+    practiceId: "000000000000000000000001",
+    role: { name: "READER", accessResources: [{ resource: "PATIENTS", accessPrivilege: "READ_ALL" }] },
+  });
+  const openAs = (token: string) =>
+    renderRoutes([{ path: "/patients", children: patientRoutes }], {
+      route: LIST,
+      auth: { token },
+    });
+  const linked = () =>
+    medical.getMedicalHistoryDataById.mockResolvedValue({
+      ...paged([paid]),
+      link: {
+        linkedAt: "2026-11-30T10:00:00.000Z",
+        accountEmail: "ann@example.com",
+        linkedByEmail: "doctor@example.com",
+      },
+    } as never);
+
+  it("says nothing about a link when the record is not linked", async () => {
+    medical.getMedicalHistoryDataById.mockResolvedValue({ ...paged([paid]), link: null } as never);
+    openAs(withWrite);
+    await screen.findByRole("table");
+
+    expect(screen.queryByText("Linked to an online account")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unlink" })).not.toBeInTheDocument();
+  });
+
+  it("shows a linked record, and Unlink only to an account that may change medical histories", async () => {
+    linked();
+    openAs(readOnly);
+
+    expect(await screen.findByText("Linked to an online account")).toBeInTheDocument();
+    expect(screen.getByText(/^Account:/)).toHaveTextContent(
+      "Account: ann@example.com · linked by doctor@example.com on November 30, 2026"
+    );
+    expect(screen.queryByRole("button", { name: "Unlink" })).not.toBeInTheDocument();
+  });
+
+  it("says so when the record was linked again meanwhile", async () => {
+    linked();
+    medical.unlinkMedicalHistory.mockResolvedValue({ linked: true } as never);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    openAs(withWrite);
+
+    await user.click(await screen.findByRole("button", { name: "Unlink" }));
+
+    expect(await screen.findByText(STILL_LINKED_MESSAGE)).toBeInTheDocument();
+  });
+
+  it("unlinks after the confirmation, and not without it, then reloads the page", async () => {
+    linked();
+    medical.unlinkMedicalHistory.mockResolvedValue({ linked: false } as never);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const user = userEvent.setup();
+    openAs(withWrite);
+
+    const unlink = await screen.findByRole("button", { name: "Unlink" });
+    await user.click(unlink);
+    expect(medical.unlinkMedicalHistory).not.toHaveBeenCalled();
+    medical.getMedicalHistoryDataById.mockResolvedValue({ ...paged([paid]), link: null } as never);
+    await user.click(unlink);
+
+    expect(confirm).toHaveBeenLastCalledWith(UNLINK_CONFIRMATION);
+    expect(UNLINK_CONFIRMATION).toMatch(/no longer see the appointments the practice entered/);
+    await waitFor(() =>
+      expect(medical.unlinkMedicalHistory).toHaveBeenCalledWith({ params: { id: "mh1" } })
+    );
+    expect(await screen.findByText("The online account is no longer linked")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Linked to an online account")).not.toBeInTheDocument()
+    );
   });
 });

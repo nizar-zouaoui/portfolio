@@ -47,6 +47,7 @@ The dashboard is a different app behind the same gateway, so links to it use a p
 - `/appointments` lists the account's appointments, names the doctor and practice from the practices API's public `GET /public/doctors-by-id` (read by the browser, no token) or "Your dentist" when the doctor is no longer public, and cancels after an inline confirmation.
 - The session token never reaches the browser for these calls: `/api/profile` and `/api/bookings` read the httpOnly `AUTH_SESSION` cookie on the server (`src/helpers/patientApi.server.ts`).
 - The navbar links a signed-in account to "My appointments" and "Profile".
+- Linked records (build step 6a): appointments the practice entered in its patient record of this account (shown because the practice linked the account to that record; `linkedRecord` in the answer) are marked "From your record at this practice", are never cancellable online, and offer "Remove my connection to this practice". After an inline confirmation that explains what disappears (those appointments, not the account's own bookings), the browser calls `POST /api/bookings/:id/unlink`, which reads the session cookie on the server and calls the medical-histories API's `POST /bookings/:id/unlink`; the list is then loaded again.
 
 ## Sign-up as patient or dentist, and the application page
 

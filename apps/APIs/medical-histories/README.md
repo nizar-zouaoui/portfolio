@@ -84,8 +84,10 @@ Every route needs, in this order: a valid bearer token (401), the privilege belo
 | `GET /medical-histories/:id` | `READ` on `MEDICAL_HISTORIES` | yes | yes | 403 |
 | `POST /medical-histories` | `WRITE` on `MEDICAL_HISTORIES` (also the patients service token, which carries the practice of the user it acts for) | yes | yes | 403 |
 | `DELETE /medical-histories/:id` | `DELETE` on `MEDICAL_HISTORIES` | yes | yes | 403 |
+| `DELETE /medical-histories/:id/link` | `WRITE` on `MEDICAL_HISTORIES`; an account, never a service token | yes | yes | 403 |
 | `GET /appointments/:id` | `READ` on `APPOINTMENTS` | yes | yes | 403 |
 | `POST /appointments/:medicalHistoryId` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
+| `POST /appointments/:id/link` | `WRITE` on `MEDICAL_HISTORIES` and `WRITE` on `APPOINTMENTS`; an account, never a service token | yes | yes | 403 |
 | `PATCH /appointments/:id` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
 | `DELETE /appointments/:id` | `DELETE` on `APPOINTMENTS` | yes | yes | 403 |
 | `GET /booking-settings` | `READ` on `AVAILABILITY` | yes | yes | 403 |
@@ -150,11 +152,22 @@ Routes for any signed-in account (`authenticate()`, never `requirePractice`; ser
 - `GET /bookings/mine?page=&limit=` (limit at most 50): the caller's appointments, upcoming (soonest first) then past (latest first).
 - `POST /bookings/:id/cancel`: own booking only (404 otherwise), while BOOKED and online, until `cancellationDeadlineHours` before the start (409 telling to call the practice); already cancelled is answered as it is.
 
-The patient's view is built from an explicit allow-list: exactly `id, startsAt, endsAt, status, source, doctorId, acts[{ name, price }], confirmedPrice, paymentStatus, patientNote, cancelledBy, cancelledAt, canCancel, cancelUntil, timezone`.
+The patient's view is built from an explicit allow-list: exactly `id, startsAt, endsAt, status, source, doctorId, acts[{ name, price }], confirmedPrice, paymentStatus, patientNote, cancelledBy, cancelledAt, canCancel, cancelUntil, timezone, linkedRecord` (`linkedRecord` since build step 6a).
 
 For the practice (`protectRoute` + `requirePractice`): `GET /appointments/online?page=&limit=&status=` (READ on APPOINTMENTS) lists its online bookings with the snapshot and the note. `PATCH /appointments/:id` setting `status: CANCELLED` records `cancelledBy: PRACTICE` and `cancelledAt`; it never writes `patientUserId`, `patientSnapshot`, `source` or `slots`; moving an online booking recomputes `endsAt` and `slots` (on the practice's grid, units touched by an off-grid time included).
 
 **No double booking** without transactions: the unique partial index `online_booking_slots_unique` on `{ doctorId, slots }` over `{ status: BOOKED, source: ONLINE }`. Two BOOKED online bookings of one doctor can never share a unit; the losing insert, move or re-booking gets a duplicate key, answered 409. A cancelled booking leaves the index. Created by the start-up migration `helpers/migrateBookingIndex.ts` (repeatable) and declared on the schema.
+
+## Linking an account to a patient record (build step 6a)
+
+Only a member of the practice links an online account to one of the practice's medical histories (D21); matching details never link anything (the patients API's `GET /patients/matches` only suggests). The link lives on the medical history: `linkedUserId`, `linkedAt`, `linkedBy`, `linkedAccountEmail` (the booking snapshot's email, which came from the account's token at booking time) and `linkedByEmail` (the linking member's token email); and `unlinkedUserId`, the account whose link was removed last, used only to answer that account's repeated unlink the same way and cleared by the next link. A member can never link its own account (409 `You cannot link your own account to a patient record`).
+
+- `POST /appointments/:id/link` `{ medicalHistoryId }` (WRITE on MEDICAL_HISTORIES and on APPOINTMENTS, `requirePractice`, no service token): the booking and the history must both be the caller's practice's (404, exactly like a missing one); 422 naming `id` or `medicalHistoryId` for a malformed id or a non-text. 409 when the booking is not an online booking with an account, is already in another history, the history is linked to another account, or the account is already linked to another history of this practice (also the duplicate key of the unique index when two links race). Otherwise the history gets the link (only if it has none, or already this account's) and then every online booking of the account in this practice that is in no history yet gets this `medicalHistoryId`; the link is then read again, and if it is no longer this account's (removed or replaced meanwhile) the bookings this call filed are taken out again and the answer is a 409 (`The link was removed while it was being made. Please try again.`, or the other-account message). 200 `{ medicalHistoryId, linkedAt, attachedAppointments }`. Repeating it changes nothing (`attachedAppointments: 0`); after a failure between the two writes, repeating it finishes the job.
+- `DELETE /medical-histories/:id/link` (WRITE on MEDICAL_HISTORIES, `requirePractice`, no service token): removes the link and its emails; 200 `{ linked }` read after the write (`false`, or `true` when a racing request linked it again). The appointments keep their `medicalHistoryId`.
+- `POST /bookings/:id/unlink` (any account, `authenticate()`, no service token): the caller removes its own link to the practice of an appointment it can see (its own online booking, or an appointment the practice entered in a history linked to it); 404 for any other appointment, 422 for a malformed id. 200 `{ linked: false }`, idempotent.
+- `GET /appointments/online` items gain `linked` (the booking's history is linked to the account that booked) and `medicalHistoryId` when set. `GET /medical-histories/:id` gains `link: { linkedAt, accountEmail, linkedByEmail } | null` (never the account id; never in a patient-facing answer) and lists the linked online bookings with the record's other appointments.
+- A new online booking of an account linked to a history of the doctor's practice goes into that history at once (looked up after the insert, so a link made meanwhile is never missed; the link is read again after the write and the booking taken out if it is gone).
+- `GET /bookings/mine` lists the caller's own online bookings and, for every history linked to the caller, that history's practice-entered appointments (`source: PRACTICE`, matched on the history's own practice), through the same allow-list, with one more key, `linkedRecord` (true for those). They are never cancellable by the patient (`canCancel: false`, `cancelUntil: null`), and their act names and prices are read from the acts of the same practice.
 
 ## Free slots (`src/helpers/slots.ts`)
 
@@ -199,6 +212,10 @@ It never deletes a document, and a second run changes nothing:
 3. the appointment index `{ practiceId, medicalHistoryId, startsAt }` is created unless it exists, then the old `{ medicalHistoryId, startsAt }` is dropped if it is still there.
 
 Indexes are replaced by `src/helpers/replaceIndex.ts` (Mongoose's `autoIndex` only creates, never drops). It logs one line, for example `Practice migration: 3 acts, 4 appointments and 2 medical histories placed in 000000000000000000000001; unique index on practiceId, name created, 1 old unique index on name dropped; appointment index on practiceId, medicalHistoryId, startsAt created, 1 old index on medicalHistoryId, startsAt dropped`.
+
+### Account link index (build step 6a)
+
+`migrateLinkIndex()` runs after the online booking index: when the index `medical_history_account_link_unique` on `medicalhistories` (`{ practiceId, linkedUserId }`, unique, partial on `linkedUserId` existing) is missing or differs, it drops the differing one and creates it; otherwise it changes nothing. No history had a link before this step, so it cannot fail on existing data. No document is changed.
 
 ### Online booking index (build step 5b)
 

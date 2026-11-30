@@ -20,20 +20,33 @@ type MedicalHistoryPage =
 /**
  * One page of the appointments of a medical history of the practice (404 if
  * it does not exist in the practice). The appointments and their joined acts
- * are matched on the practice too.
+ * are matched on the practice too. `link` tells whether the history is
+ * linked to an online account: since when, that account's email (as its
+ * booking gave it) and who linked it; never the account's id.
  */
 export const getMedicalHistoryDataById = async (
   practiceId: string,
   id: string,
   query: ValidPaginationQuery
 ): Promise<MedicalHistoryPage> => {
-  if (!(await MedicalHistories.exists({ _id: id, practiceId })))
-    throw createHttpError(404, "MedicalHistory not found");
+  const history = await MedicalHistories.findOne(
+    { _id: id, practiceId },
+    { linkedUserId: 1, linkedAt: 1, linkedAccountEmail: 1, linkedByEmail: 1 }
+  ).lean();
+  if (!history) throw createHttpError(404, "MedicalHistory not found");
 
-  const [page] = await Appointments.aggregate<MedicalHistoryPage>(
+  const [page] = await Appointments.aggregate<Omit<MedicalHistoryPage, "link">>(
     getAppointmentsPaginationPipeline(practiceId, id, query)
   );
-  return page ?? emptyPage(query.page);
+  const link =
+    history.linkedUserId && history.linkedAt
+      ? {
+          linkedAt: new Date(history.linkedAt).toISOString(),
+          accountEmail: history.linkedAccountEmail ?? null,
+          linkedByEmail: history.linkedByEmail ?? null,
+        }
+      : null;
+  return { ...(page ?? emptyPage(query.page)), link };
 };
 
 /** Creates an empty medical history of the practice and answers its id. */

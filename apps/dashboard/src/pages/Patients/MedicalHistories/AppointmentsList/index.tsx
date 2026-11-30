@@ -7,11 +7,14 @@ import {
 } from "@nizar-repo/medical-histories-types/enums";
 import { Button, ControlledDataTable } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
+import useAccess from "contexts/AuthContext/useAccess";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { format } from "date-fns";
 import { appointmentStatusLabel } from "pages/Patients/Forms/AppointmentForm/labels";
 
 import SEOHelmet from "components/SEO";
+
+import { WRITE_MEDICAL_HISTORIES } from "helpers/clinicAccess";
 
 import useAppointmentsList from "./useAppointmentsList";
 
@@ -39,7 +42,11 @@ const AppointmentsList = () => {
     patient,
     deleteAppointment,
     isDeleteLoading,
+    unlinkAccount,
+    isUnlinking,
   } = useAppointmentsList();
+  const { can } = useAccess();
+  const link = medicalHistory?.link ?? null;
 
   usePageHeaderInit({
     title: "Appointments",
@@ -83,6 +90,38 @@ const AppointmentsList = () => {
           </div>
         </div>
       </div>
+
+      {link && (
+        <div
+          role="status"
+          className="unified-card mb-6 p-4 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <p className="font-semibold text-gray-900 dark:text-white">
+              Linked to an online account
+            </p>
+            <p className="text-gray-800 dark:text-gray-200">
+              Account: <strong>{link.accountEmail ?? "unknown"}</strong>
+              {link.linkedByEmail ? ` · linked by ${link.linkedByEmail}` : ""}
+              {` on ${format(new Date(link.linkedAt), "MMMM dd, yyyy")}`}
+            </p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              The account sees this record's appointments (never your notes),
+              and its new online bookings come into this record.
+            </p>
+          </div>
+          {can(WRITE_MEDICAL_HISTORIES) && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isUnlinking}
+              onClick={unlinkAccount}
+            >
+              Unlink
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* Data Table Container */}
       <div className="unified-card overflow-hidden">

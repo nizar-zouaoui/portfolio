@@ -24,6 +24,7 @@ const id = fakeObjectId();
 
 const routes: [Method, string, RoleName[]][] = [
   ["get", "/patients", CLINIC],
+  ["get", "/patients/matches?birthDate=1990-01-01", CLINIC],
   ["post", "/patients", CLINIC],
   ["post", "/patients/bulk", CLINIC],
   ["get", `/patients/${id}`, CLINIC],

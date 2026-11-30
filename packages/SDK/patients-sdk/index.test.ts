@@ -91,6 +91,19 @@ describe("PatientsSDK", () => {
     });
   });
 
+  it("getPatientMatches gets /patients/matches with the details as params", async () => {
+    const query = { fullName: "Amira", birthDate: "1990-04-17", phoneNumber: "+216 71", email: "a@b.c" };
+    await sdk.getPatientMatches({ query });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/patients/matches`);
+    expect(lastRequest().params).toEqual(query);
+  });
+
+  it("getPatientData passes medicalHistoryIds along", async () => {
+    await sdk.getPatientData({ query: { medicalHistoryIds: "h1,h2", limit: 100 } });
+    expect(lastRequest().params).toEqual({ medicalHistoryIds: "h1,h2", limit: 100 });
+  });
+
   it("deletePatientData deletes /patients/:id", async () => {
     await sdk.deletePatientData({ params: { id: "p1" } });
     expect(lastRequest().method).toBe("delete");

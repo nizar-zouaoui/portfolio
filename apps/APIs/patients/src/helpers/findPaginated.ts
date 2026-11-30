@@ -1,3 +1,4 @@
+import { PatientListFilter } from "@nizar-repo/patients-types";
 import {
   paginationStages,
   sortStage,
@@ -18,7 +19,8 @@ export const PATIENT_SEARCH_FIELDS = ["fullName", "phoneNumber", "email"];
  */
 const getPaginationPipeline = (
   practiceId: string,
-  query: ValidPaginationQuery
+  query: ValidPaginationQuery,
+  filter: PatientListFilter = {}
 ): PipelineStage[] => {
   const { page, limit, keyword } = query;
   const pattern = keyword && escapeRegex(keyword);
@@ -27,6 +29,9 @@ const getPaginationPipeline = (
     {
       $match: {
         practiceId,
+        ...(filter.medicalHistoryIds && {
+          medicalHistoryId: { $in: filter.medicalHistoryIds },
+        }),
         ...(pattern && {
           $or: PATIENT_SEARCH_FIELDS.map((field) => ({
             [field]: { $regex: pattern, $options: "i" },
