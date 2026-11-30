@@ -4,8 +4,15 @@ import {
 } from "@nizar-repo/shared-types/pagination";
 import { SortDirection } from "@nizar-repo/shared-types/PaginationTypes";
 import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
-import { PipelineStage, Types } from "mongoose";
+import { PipelineStage } from "mongoose";
 
+/**
+ * One page of the appointments of a medical history, run on the appointments
+ * collection: those whose `medicalHistoryId` is the given id (index
+ * `{ medicalHistoryId: 1, startsAt: -1 }`), each act filled in from the acts
+ * collection with its stored `id` and `teeth` kept, sorted (default:
+ * `startsAt`, newest first).
+ */
 const getAppointmentsPaginationPipeline = (
   medicalHistoryId: string,
   query: ValidPaginationQuery
@@ -14,43 +21,19 @@ const getAppointmentsPaginationPipeline = (
     page,
     limit,
     "sort-direction": sortDirection = SortDirection.desc,
-    "sort-field": sortField = "date",
+    "sort-field": sortField = "startsAt",
   } = query;
 
   const pipeline = [
     {
-      $match: {
-        _id: new Types.ObjectId(medicalHistoryId),
-      },
-    },
-    {
-      $addFields: {
-        appointmentObjectIds: {
-          $map: {
-            input: "$appointmentIds",
-            as: "id",
-            in: { $toObjectId: "$$id" },
-          },
-        },
-      },
-    },
-    {
-      $lookup: {
-        from: "appointments",
-        localField: "appointmentObjectIds",
-        foreignField: "_id",
-        as: "appointments",
-      },
-    },
-    {
-      $unwind: "$appointments",
+      $match: { medicalHistoryId },
     },
     {
       // Convert each `acts.id` to ObjectId
       $addFields: {
-        "appointments.actObjectIds": {
+        actObjectIds: {
           $map: {
-            input: "$appointments.acts",
+            input: "$acts",
             as: "act",
             in: { $toObjectId: "$$act.id" },
           },
@@ -60,16 +43,16 @@ const getAppointmentsPaginationPipeline = (
     {
       $lookup: {
         from: "acts",
-        localField: "appointments.actObjectIds",
+        localField: "actObjectIds",
         foreignField: "_id",
-        as: "appointments.populatedActs",
+        as: "populatedActs",
       },
     },
     {
       $addFields: {
-        "appointments.acts": {
+        acts: {
           $map: {
-            input: "$appointments.acts",
+            input: "$acts",
             as: "originalAct",
             in: {
               $mergeObjects: [
@@ -78,7 +61,7 @@ const getAppointmentsPaginationPipeline = (
                   $arrayElemAt: [
                     {
                       $filter: {
-                        input: "$appointments.populatedActs",
+                        input: "$populatedActs",
                         as: "populated",
                         cond: {
                           $eq: [
@@ -95,11 +78,6 @@ const getAppointmentsPaginationPipeline = (
             },
           },
         },
-      },
-    },
-    {
-      $replaceRoot: {
-        newRoot: "$appointments",
       },
     },
     {

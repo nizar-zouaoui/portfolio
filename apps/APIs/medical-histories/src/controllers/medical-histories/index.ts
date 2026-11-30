@@ -35,9 +35,7 @@ export const addMedicalHistoryData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  const medicalHistoryId = await medicalHistoryServices.addMedicalHistoryData(
-    req.body
-  );
+  const medicalHistoryId = await medicalHistoryServices.addMedicalHistoryData();
   res.status(201).send(medicalHistoryId);
 };
 

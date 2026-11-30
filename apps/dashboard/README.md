@@ -2,8 +2,11 @@
 
 The authenticated staff workspace of the dental clinic management application.
 Staff manage patients, a catalog of acts (treatments with a price) and
-per-patient appointments (date, acts performed with tooth numbers, confirmed
-price, payment status PAID / PENDING / FREE, notes). It also serves a public
+per-patient appointments (start date and time, a duration of 15 minutes to
+2 hours, status Booked / Cancelled / Completed / No show, acts performed with
+tooth numbers, confirmed price, payment status PAID / PENDING / FREE, notes).
+The appointments list shows each appointment's day, start and end time and
+status, newest first. It also serves a public
 Home page, an About page and the login page.
 
 It is a single-page app built with Vite 8, React 19 and React Router 8, served at the base

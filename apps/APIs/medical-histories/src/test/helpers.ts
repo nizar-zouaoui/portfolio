@@ -8,7 +8,11 @@ import {
   godRole,
   userRole,
 } from "@nizar-repo/auth-types/enums/defaultRoles";
-import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { bearer, tokenForRole } from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
 import Acts from "models/acts";
@@ -54,15 +58,17 @@ export const newAct = (overrides: Record<string, unknown> = {}) => ({
 export const createAct = (overrides: Record<string, unknown> = {}) =>
   Acts.create(newAct(overrides));
 
-export const createMedicalHistory = () =>
-  MedicalHistories.create({ appointmentIds: [] });
+export const createMedicalHistory = () => MedicalHistories.create({});
+
+/** A start in the future, so its default status is BOOKED. */
+export const FUTURE_START = "2999-12-01T09:30:00.000Z";
 
 /** A valid appointment body for the given act ids. */
 export const newAppointment = (
   actIds: string[],
   overrides: Record<string, unknown> = {}
 ) => ({
-  date: "2026-12-01T09:30:00.000Z",
+  startsAt: FUTURE_START,
   paymentStatus: PAYMENT_STATUS.PENDING,
   confirmedPrice: 120,
   notes: "Check-up",
@@ -70,19 +76,24 @@ export const newAppointment = (
   ...overrides,
 });
 
-/** An appointment saved directly and linked to `medicalHistoryId`. */
+/**
+ * An appointment saved directly in `medicalHistoryId`, 30 minutes long,
+ * BOOKED and made by the practice unless `overrides` say otherwise.
+ */
 export const createAppointment = async (
   medicalHistoryId: string,
   overrides: Record<string, unknown> = {}
 ) => {
   const act = await createAct();
-  const appointment = await Appointments.create(
-    newAppointment([act._id.toString()], overrides)
-  );
-  await MedicalHistories.updateOne(
-    { _id: medicalHistoryId },
-    { $push: { appointmentIds: appointment._id.toString() } }
-  );
+  const body = newAppointment([act._id.toString()], overrides);
+  const startsAt = new Date(body.startsAt as string);
+  const appointment = await Appointments.create({
+    endsAt: new Date(startsAt.getTime() + 30 * 60 * 1000),
+    status: APPOINTMENT_STATUS.BOOKED,
+    source: APPOINTMENT_SOURCE.PRACTICE,
+    medicalHistoryId,
+    ...body,
+  });
   return { appointment, act };
 };
 

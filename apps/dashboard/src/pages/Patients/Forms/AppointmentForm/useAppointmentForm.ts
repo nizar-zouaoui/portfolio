@@ -1,26 +1,87 @@
 import { useEffect, useMemo, useRef } from "react";
-import { SubmitHandler, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
-import { LeanActDocument } from "@nizar-repo/medical-histories-types";
-import { AppointmentRouteTypes } from "@nizar-repo/medical-histories-types";
-import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import {
+  AppointmentRouteTypes,
+  LeanActDocument,
+} from "@nizar-repo/medical-histories-types";
+import {
+  APPOINTMENT_STATUS,
+  DEFAULT_APPOINTMENT_MINUTES,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
-
-import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
+import { addMinutes, differenceInMinutes, format } from "date-fns";
 
 export type AddAppointmentType =
   AppointmentRouteTypes["/appointments/:medicalHistoryId"]["POST"]["body"];
 
 export type EditAppointmentType =
   AppointmentRouteTypes["/appointments/:id"]["PATCH"]["body"];
+
+/** An appointment as the API answers it (JSON: dates are strings). */
+export type StoredAppointment =
+  AppointmentRouteTypes["/appointments/:id"]["GET"]["response"];
+
+/** The durations the form offers, in minutes. */
+export const DURATION_CHOICES = [15, 30, 45, 60, 90, 120] as const;
+
+/** What the form holds: a local start, a duration and the other fields. */
+export type AppointmentFormValues = {
+  /** Local date and time, as a datetime-local input holds it. */
+  startsAt: string;
+  /** Minutes, as the duration select holds it. */
+  duration: string;
+  status: APPOINTMENT_STATUS;
+  notes?: string;
+  acts: { id: string; teeth?: string }[];
+  confirmedPrice: number;
+  paymentStatus: PAYMENT_STATUS;
+};
+
 type FormProps = {
-  defaultValues?: EditAppointmentType;
-  onSubmit: SubmitHandler<AddAppointmentType>;
+  defaultValues?: StoredAppointment;
+  onSubmit: (body: AddAppointmentType | EditAppointmentType) => void;
   acts: PaginatedResult<LeanActDocument>;
 };
 
-const toDateInputValue = (date: Date | string) =>
-  new Date(date).toISOString().split("T")[0];
+/** A date as a datetime-local input shows it, in local time. */
+export const toDateTimeInputValue = (date: Date | string) =>
+  format(new Date(date), "yyyy-MM-dd'T'HH:mm");
+
+/** The next quarter of an hour from now: the start a new appointment proposes. */
+const nextQuarterHour = (now = new Date()) => {
+  const start = new Date(now);
+  start.setSeconds(0, 0);
+  return addMinutes(start, 15 - (start.getMinutes() % 15));
+};
+
+/** The form values of a stored appointment. */
+export const toFormValues = (
+  appointment: StoredAppointment
+): AppointmentFormValues => ({
+  startsAt: toDateTimeInputValue(appointment.startsAt),
+  duration: String(
+    differenceInMinutes(
+      new Date(appointment.endsAt),
+      new Date(appointment.startsAt)
+    )
+  ),
+  status: appointment.status,
+  notes: appointment.notes,
+  acts: appointment.acts.map(({ id, teeth }) => ({ id, teeth })),
+  confirmedPrice: appointment.confirmedPrice,
+  paymentStatus: appointment.paymentStatus,
+});
+
+/** The start and end the API expects, from a local start and a duration. */
+export const toTimes = (startsAt: string, duration: string) => {
+  const start = new Date(startsAt);
+  return {
+    startsAt: start,
+    endsAt: addMinutes(start, Number(duration)),
+  };
+};
 
 /**
  * Cleans what the form holds before it is submitted: a number for the price,
@@ -28,7 +89,7 @@ const toDateInputValue = (date: Date | string) =>
  * state of an existing appointment also carries database fields).
  */
 export const cleanAppointmentValues = <
-  T extends Partial<AddAppointmentType> | EditAppointmentType,
+  T extends Partial<Pick<AddAppointmentType, "acts" | "confirmedPrice">>,
 >(
   values: T
 ): T => {
@@ -41,6 +102,32 @@ export const cleanAppointmentValues = <
       ...(teeth ? { teeth } : {}),
     }));
   return cleaned as T;
+};
+
+/** The body of a new appointment: every field, with the times as dates. */
+export const toCreateBody = ({
+  startsAt,
+  duration,
+  ...rest
+}: AppointmentFormValues): AddAppointmentType =>
+  cleanAppointmentValues({ ...rest, ...toTimes(startsAt, duration) });
+
+/**
+ * The body of a change: only the fields that changed. A new start or a new
+ * duration sends both times, so the end always follows the form.
+ */
+export const toUpdateBody = (
+  values: AppointmentFormValues,
+  dirty: Partial<Record<keyof AppointmentFormValues, unknown>>
+): EditAppointmentType => {
+  const { startsAt, duration, ...rest } = values;
+  const changed = Object.fromEntries(
+    Object.entries(rest).filter(([field]) => field in dirty)
+  ) as Partial<AppointmentFormValues>;
+  return cleanAppointmentValues({
+    ...changed,
+    ...(dirty.startsAt || dirty.duration ? toTimes(startsAt, duration) : {}),
+  }) as EditAppointmentType;
 };
 
 /**
@@ -61,17 +148,32 @@ export const computeConfirmedPrice = (
 
 const useAppointmentForm = ({ defaultValues, onSubmit, acts }: FormProps) => {
   const isEdit = !!defaultValues;
-  const initialDate = defaultValues?.date
-    ? toDateInputValue(defaultValues.date)
-    : toDateInputValue(new Date());
+  const initialValues = useMemo<AppointmentFormValues>(
+    () =>
+      defaultValues
+        ? toFormValues(defaultValues)
+        : {
+            startsAt: toDateTimeInputValue(nextQuarterHour()),
+            duration: String(DEFAULT_APPOINTMENT_MINUTES),
+            status: APPOINTMENT_STATUS.BOOKED,
+            confirmedPrice: 0,
+            acts: [],
+          } as unknown as AppointmentFormValues,
+    [defaultValues]
+  );
+  const initialStartsAt = initialValues.startsAt;
 
-  const formMethods = useForm<AddAppointmentType>({
-    defaultValues: {
-      ...(isEdit ? {} : { confirmedPrice: 0, acts: [] }),
-      ...defaultValues,
-      date: initialDate as unknown as Date,
-    },
+  const formMethods = useForm<AppointmentFormValues>({
+    defaultValues: initialValues,
   });
+
+  // A stored duration that is not one of the choices stays selectable.
+  const durationChoices = useMemo(() => {
+    const minutes: number[] = [...DURATION_CHOICES];
+    const stored = Number(initialValues.duration);
+    if (stored > 0 && !minutes.includes(stored)) minutes.push(stored);
+    return minutes.sort((a, b) => a - b);
+  }, [initialValues.duration]);
 
   const prices = useMemo(
     () => new Map(acts.items.map((act) => [act._id.toString(), act.price])),
@@ -108,22 +210,21 @@ const useAppointmentForm = ({ defaultValues, onSubmit, acts }: FormProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosenKey, isFree]);
 
-  // Creating sends every field (a date left at its default is not "dirty" but
-  // is still required); editing sends only what changed.
-  const submit: SubmitHandler<AddAppointmentType> = (data) =>
-    onSubmit(cleanAppointmentValues(data));
-  const handleSubmit = formMethods.handleSubmit(
-    isEdit
-      ? omitUnchangedFormFields(formMethods.formState.dirtyFields, submit)
-      : submit
+  // Creating sends every field (a start left at its default is not "dirty"
+  // but is still required); editing sends only what changed. dirtyFields is
+  // read while rendering, which subscribes the form to it.
+  const { dirtyFields } = formMethods.formState;
+  const handleSubmit = formMethods.handleSubmit((values) =>
+    onSubmit(isEdit ? toUpdateBody(values, dirtyFields) : toCreateBody(values))
   );
 
   return {
     formMethods,
     handleSubmit,
     isEdit,
-    initialDate,
+    initialStartsAt,
     isFree,
+    durationChoices,
   };
 };
 

@@ -18,9 +18,11 @@ import getInitalQueryParams from "helpers/getInitialQueryParams";
 const useAppointmentsList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [query, setQuery] = useState<PaginationQuery>(
-    getInitalQueryParams(searchParams)
-  );
+  // Newest appointment first unless the URL says otherwise.
+  const [query, setQuery] = useState<PaginationQuery>({
+    ...getInitalQueryParams(searchParams),
+    ["sort-field"]: searchParams.get("sort-field") || "startsAt",
+  });
 
   useEffect(() => {
     setSearchParams(
@@ -29,7 +31,7 @@ const useAppointmentsList = () => {
         limit: (query.limit || 10).toString(),
         keyword: query.keyword || "",
         ["sort-direction"]: query["sort-direction"] || SortDirection.desc,
-        ["sort-field"]: query["sort-field"] || "createdAt",
+        ["sort-field"]: query["sort-field"] || "startsAt",
       },
       {
         replace: true,

@@ -22,11 +22,8 @@ const useEditAppointment = () => {
   const navigate = useNavigate();
   const { toast } = useToastContext();
   const { mutate: addAppointment, isPending: isLoading } = useMutation({
-    mutationFn: async (data: EditAppointmentType) => {
-      const body = {
-        ...data,
-        ...(data.date ? { date: new Date(data.date) } : {}),
-      };
+    // The form sends only what changed, the start and end as dates.
+    mutationFn: async (body: EditAppointmentType) => {
       await Api.medicalHistoriesSDK.updateAppointmentData({
         params: { id: appointment._id.toString() },
         body,

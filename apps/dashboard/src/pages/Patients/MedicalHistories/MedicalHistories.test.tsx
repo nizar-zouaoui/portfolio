@@ -1,7 +1,14 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
-import { makeAct, makeAppointment, makePatient, paged } from "testing/fixtures";
+import {
+  localIso,
+  makeAct,
+  makeAppointment,
+  makePatient,
+  paged,
+  plusMinutes,
+} from "testing/fixtures";
 import { renderRoutes } from "testing/render";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,7 +29,9 @@ const filling = makeAct({ _id: "a2", name: "Filling", price: 120.5 });
 
 const paid = makeAppointment({
   _id: "ap1",
-  date: "2030-03-05T12:00:00.000Z",
+  startsAt: localIso(2030, 3, 5, 12, 0),
+  endsAt: localIso(2030, 3, 5, 12, 45),
+  status: "COMPLETED",
   paymentStatus: "PAID",
   acts: [
     { _id: "x1", id: "a1", name: "Scaling", teeth: "11" },
@@ -31,10 +40,14 @@ const paid = makeAppointment({
 });
 const pending = makeAppointment({
   _id: "ap2",
-  date: "2030-04-10T12:00:00.000Z",
+  startsAt: localIso(2030, 4, 10, 9, 15),
+  endsAt: localIso(2030, 4, 10, 9, 45),
+  status: "NO_SHOW",
   paymentStatus: "PENDING",
   acts: [{ _id: "x3", id: "a1", name: "Scaling" }],
 });
+
+const STORED_START = localIso(2001, 2, 3, 8, 0);
 
 const LIST = "/patients/p1/medical-histories";
 const ADD = `${LIST}/mh1/appointments/add`;
@@ -54,7 +67,8 @@ beforeEach(() => {
   medical.getAppointmentDataById.mockResolvedValue(
     makeAppointment({
       _id: "ap1",
-      date: "2001-02-03T00:00:00.000Z",
+      startsAt: STORED_START,
+      endsAt: plusMinutes(STORED_START, 30),
       notes: "Previous visit notes",
       confirmedPrice: 70,
       paymentStatus: "PAID",
@@ -87,6 +101,33 @@ describe("AppointmentsList", () => {
     expect(screen.getByText("March 05, 2030")).toBeInTheDocument();
     expect(screen.getByText("Paid")).toBeInTheDocument();
     expect(screen.getByText("Pending")).toBeInTheDocument();
+  });
+
+  it("shows the start and end time of each appointment", async () => {
+    open(LIST);
+    await screen.findByRole("table");
+    const row = screen.getByText("March 05, 2030").closest("tr")!;
+    expect(row).toHaveTextContent("Tuesday, 12:00 to 12:45");
+    const other = screen.getByText("April 10, 2030").closest("tr")!;
+    expect(other).toHaveTextContent("Wednesday, 09:15 to 09:45");
+  });
+
+  it("shows the status of each appointment", async () => {
+    open(LIST);
+    await screen.findByRole("table");
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
+    const row = screen.getByText("March 05, 2030").closest("tr")!;
+    expect(within(row).getByText("Completed")).toBeInTheDocument();
+    const other = screen.getByText("April 10, 2030").closest("tr")!;
+    expect(within(other).getByText("No show")).toBeInTheDocument();
+  });
+
+  it("asks for the appointments newest first by start", async () => {
+    const { router } = open(LIST);
+    await screen.findByRole("table");
+    await waitFor(() =>
+      expect(router.state.location.search).toContain("sort-field=startsAt")
+    );
   });
 
   it("shows the acts of an appointment with their teeth", async () => {
@@ -125,13 +166,13 @@ describe("AppointmentsList delete", () => {
       name: /Delete/,
     });
 
-  it("asks for confirmation naming the appointment date", async () => {
+  it("asks for confirmation naming the appointment date and time", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     open(LIST);
     await screen.findByRole("table");
     await userEvent.click(deleteButton("March 05, 2030"));
     expect(confirm).toHaveBeenCalledWith(
-      "Delete appointment of March 05, 2030? This cannot be undone."
+      "Delete appointment of March 05, 2030 at 12:00? This cannot be undone."
     );
   });
 
@@ -201,7 +242,7 @@ describe("AddAppointment", () => {
     });
   });
 
-  it("creates the appointment with a single act id, a total and a date", async () => {
+  it("creates the appointment with a single act id, a total, the times and a status", async () => {
     medical.addAppointmentData.mockResolvedValue("created" as never);
     const user = userEvent.setup();
     open(ADD);
@@ -224,7 +265,13 @@ describe("AddAppointment", () => {
     expect(body.acts).toEqual([{ id: "a2", teeth: "24" }]);
     expect(body.confirmedPrice).toBe(120.5);
     expect(body.paymentStatus).toBe("PENDING");
-    expect(body.date).toBeInstanceOf(Date);
+    expect(body.startsAt).toBeInstanceOf(Date);
+    expect(body.endsAt).toBeInstanceOf(Date);
+    expect(new Date(body.endsAt!).getTime() - new Date(body.startsAt).getTime()).toBe(
+      30 * 60 * 1000
+    );
+    expect(body.status).toBe("BOOKED");
+    expect(body).not.toHaveProperty("source");
     expect(
       await screen.findByText("Successfully added the appointment")
     ).toBeInTheDocument();
@@ -265,7 +312,8 @@ describe("EditAppointment", () => {
 
   it("shows the stored values, with the act selected", async () => {
     await openEdit();
-    expect(screen.getByLabelText(/Appointment Date/)).toHaveValue("2001-02-03");
+    expect(screen.getByLabelText(/Appointment Start/)).toHaveValue("2001-02-03T08:00");
+    expect(screen.getByRole("combobox", { name: /Duration/ })).toHaveValue("30");
     expect(screen.getByLabelText(/Total Cost/)).toHaveValue(70);
     expect(screen.getByRole("combobox", { name: "Medical Act 1" })).toHaveValue(
       "a2"
@@ -273,24 +321,37 @@ describe("EditAppointment", () => {
     expect(screen.getByRole("radio", { name: "Paid" })).toBeChecked();
   });
 
-  it("sends only what changed, with the date as a Date when it changed", async () => {
+  it("sends only what changed, with the start and end as Dates when the start changed", async () => {
     medical.updateAppointmentData.mockResolvedValue("updated" as never);
     const user = userEvent.setup();
     await openEdit();
-    await user.clear(screen.getByLabelText(/Appointment Date/));
-    await user.type(screen.getByLabelText(/Appointment Date/), "2999-01-01");
+    await user.clear(screen.getByLabelText(/Appointment Start/));
+    await user.type(screen.getByLabelText(/Appointment Start/), "2999-01-01T10:00");
     await user.click(screen.getByRole("button", { name: "Update Appointment" }));
     await waitFor(() => expect(medical.updateAppointmentData).toHaveBeenCalledOnce());
     const { body, params } = medical.updateAppointmentData.mock.calls[0][0];
     expect(params).toEqual({ id: "ap1" });
-    expect(Object.keys(body)).toEqual(["date"]);
-    expect(body.date).toEqual(new Date("2999-01-01"));
+    expect(Object.keys(body).sort()).toEqual(["endsAt", "startsAt"]);
+    expect(body.startsAt).toEqual(new Date(2999, 0, 1, 10, 0));
+    expect(body.endsAt).toEqual(new Date(2999, 0, 1, 10, 30));
     expect(
       await screen.findByText("Successfully updated the appointment")
     ).toBeInTheDocument();
   });
 
-  it("sends no date when only the notes changed", async () => {
+  it("sends only the status when only the status changed", async () => {
+    medical.updateAppointmentData.mockResolvedValue("updated" as never);
+    const user = userEvent.setup();
+    await openEdit();
+    await user.selectOptions(screen.getByRole("combobox", { name: /^Status/ }), "Cancelled");
+    await user.click(screen.getByRole("button", { name: "Update Appointment" }));
+    await waitFor(() => expect(medical.updateAppointmentData).toHaveBeenCalledOnce());
+    expect(medical.updateAppointmentData.mock.calls[0][0].body).toEqual({
+      status: "CANCELLED",
+    });
+  });
+
+  it("sends no times when only the notes changed", async () => {
     medical.updateAppointmentData.mockResolvedValue("updated" as never);
     const user = userEvent.setup();
     await openEdit();

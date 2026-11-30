@@ -39,7 +39,7 @@ const medicalHistoriesSDK = () =>
 const createMedicalHistory = async (): Promise<string> => {
   try {
     const id = await medicalHistoriesSDK().addMedicalHistoryData({
-      body: { appointmentIds: [] },
+      body: {},
     });
     return id.toString();
   } catch (error) {

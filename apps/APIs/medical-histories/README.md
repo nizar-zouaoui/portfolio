@@ -13,18 +13,18 @@ This service records treatment activity over time. It links clinical procedures,
 ### Key Features
 
 - Acts/procedures catalog management: supports creation and maintenance of billable or trackable acts with pricing and optional descriptions.
-- Medical history container management: creates and retrieves per-patient medical history aggregates that organize appointment references.
-- Appointment lifecycle operations: supports creating, updating, retrieving, and deleting appointment events with associated acts, notes, and dates.
+- Medical history management: a medical history is the patient file (the patients API stores its id on the patient); each appointment points to its medical history with `medicalHistoryId`.
+- Appointment lifecycle operations: supports creating, updating, retrieving, and deleting appointments with a start and end time, a status, associated acts and notes.
 - Financial state tracking: appointment records capture payment status (`PAID`, `PENDING`, `FREE`) to support operational follow-up.
-- Relational consistency logic: appointment create/delete operations push/pull identifiers from medical history records to keep links synchronized.
-- Query-ready retrieval patterns: aggregation pipelines support paginated medical-history appointment retrieval for UI tables and workflow navigation.
+- Query-ready retrieval patterns: an aggregation on the appointments collection (index `{ medicalHistoryId: 1, startsAt: -1 }`) answers a medical history's appointments page by page, acts filled in.
+- Start-up migration: before listening, the API converts appointments stored in the previous shape (see Start-up migration below).
 
 ### User Flows / Primary Endpoints
 
 - Primary business entities:
   - `Act` (`name`, `price`, optional `description`)
-  - `MedicalHistory` (`appointmentIds` linkage list)
-  - `Appointment` (`acts`, `date`, `notes`, `confirmedPrice`, `paymentStatus`)
+  - `MedicalHistory` (no field of its own yet; the patient file its appointments point to)
+  - `Appointment` (`medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`)
 - Primary endpoints:
   - Acts: `GET/POST/PATCH/DELETE /acts/*`
   - Medical histories: `GET /medical-histories/:id`, `POST /medical-histories/`, `DELETE /medical-histories/:id`
@@ -86,10 +86,24 @@ This service records treatment activity over time. It links clinical procedures,
 | `PATCH /appointments/:id` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
 | `DELETE /appointments/:id` | `DELETE` on `APPOINTMENTS` | yes | yes | 403 |
 
-- Acts: `name` (unique), `price` (number >= 0, a numeric string is accepted), `description`. Appointments: `date`, `paymentStatus` (`PENDING`, `PAID`, `FREE`), `confirmedPrice` (number >= 0), `acts` (non-empty array of `{ id, teeth? }`, each `id` one id string of an existing act), `notes` (optional). Nothing else is written.
+- Acts: `name` (unique), `price` (number >= 0, a numeric string is accepted), `description`.
+- Appointments: `startsAt` (date), `endsAt` (date, strictly after `startsAt`; optional, default `startsAt` + 30 minutes on create), `status` (`BOOKED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`; optional, default on create `BOOKED` for a start in the future, else `COMPLETED`), `paymentStatus` (`PENDING`, `PAID`, `FREE`), `confirmedPrice` (number >= 0), `acts` (non-empty array of `{ id, teeth? }`, each `id` one id string of an existing act), `notes` (optional). `medicalHistoryId` is taken from the path of `POST /appointments/:medicalHistoryId` and `source` is always `PRACTICE` on these routes; neither is ever read from the body. `date` was replaced by `startsAt` and `endsAt`: a body that sends it is a 422 naming `date`. On `PATCH`, every field is optional; a new `startsAt` without `endsAt` keeps the appointment's duration, and an `endsAt` alone must be after the stored start (422 naming `endsAt`).
+- Answers (`GET /appointments/:id`, the items of `GET /medical-histories/:id`) carry `_id`, `medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`; in the list, each act is merged with the stored act (`name`, `price`, `description`).
+- `POST /medical-histories` takes no field (a body is ignored) and answers the new id. `DELETE /medical-histories/:id` deletes the medical history only: its appointments stay, still pointing to the deleted id, as they stayed before this change.
 - `POST /appointments/:medicalHistoryId` answers 404 when the medical history does not exist; an unknown act is a 422 naming `acts[n].id`.
-- `GET /acts` and `GET /medical-histories/:id` take `page` (1 to 10000), `limit` (1 to 100), `sort-field` (acts: `name`, `price`, `description`, `createdAt`, `updatedAt`; appointments: `date`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`), `sort-direction`, and for acts `keyword` (literal, case-insensitive, in name or description). The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage` (zeros when empty). `GET /medical-histories/:id` answers 404 for an unknown medical history.
+- `GET /acts` and `GET /medical-histories/:id` take `page` (1 to 10000), `limit` (1 to 100), `sort-field` (acts: `name`, `price`, `description`, `createdAt`, `updatedAt`; appointments: `startsAt` (the default, newest first), `endsAt`, `status`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`), `sort-direction`, and for acts `keyword` (literal, case-insensitive, in name or description). The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage` (zeros when empty). `GET /medical-histories/:id` answers 404 for an unknown medical history.
 - Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404, 422 (with `fields`), 400 (malformed JSON, duplicate act name), 500 (server fault, no details).
+
+## Start-up migration
+
+`src/start.ts` connects to the database, runs `migrateAppointments` (`src/helpers/migrateAppointments.ts`), and only then listens; when the migration throws, the API does not start. It works on the raw collections, never deletes an appointment or a medical history, and a second run changes nothing:
+
+1. each medical history that still has `appointmentIds` sets `medicalHistoryId` on the listed appointments that have none (histories in `_id` order: when two lists name the same appointment, the older history keeps it and the other listing is logged), then the list is removed;
+2. an appointment with `date` and no `startsAt` gets `startsAt = date`, `endsAt = date + 30 minutes`, and loses `date`;
+3. an appointment without `status` becomes `COMPLETED` if it started in the past, else `BOOKED`; one without `source` becomes `PRACTICE`;
+4. appointments left without `medicalHistoryId` (orphans) are left alone; their number is logged as a warning.
+
+It logs one summary line, for example `Appointment migration: 2 appointments linked from 1 medical history lists (0 listed twice, 0 listed but missing), 2 dates converted, 2 statuses and 2 sources set, 0 orphans`.
 
 ## Infrastructure & Deployment
 

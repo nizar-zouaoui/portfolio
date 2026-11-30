@@ -4,10 +4,23 @@ import {
 } from "@nizar-repo/shared-types/PaginationTypes";
 import { FlattenMaps, HydratedDocument, Model, Types } from "mongoose";
 
-import { PAYMENT_STATUS } from "../enums";
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "../enums";
 
 export interface IAppointment {
-  date: Date;
+  /**
+   * The medical history (patient file) the appointment belongs to. Set from
+   * the path by POST /appointments/:medicalHistoryId; optional in the schema
+   * because online bookings (a later step) may not have one yet.
+   */
+  medicalHistoryId?: string;
+  startsAt: Date;
+  endsAt: Date;
+  status: APPOINTMENT_STATUS;
+  source: APPOINTMENT_SOURCE;
   notes?: string;
   acts: {
     id: string;
@@ -16,11 +29,31 @@ export interface IAppointment {
   confirmedPrice: number;
   paymentStatus: PAYMENT_STATUS;
 }
+
+/** What a request may send to create an appointment. */
+export type AppointmentCreateBody = Omit<
+  IAppointment,
+  "medicalHistoryId" | "source" | "endsAt" | "status"
+> & {
+  /** Defaults to `startsAt` + 30 minutes. */
+  endsAt?: Date;
+  /** Defaults to BOOKED for a future start, COMPLETED otherwise. */
+  status?: APPOINTMENT_STATUS;
+};
+
+/**
+ * What a request may send to change an appointment. When `startsAt` changes
+ * and `endsAt` is not sent, the appointment keeps its duration.
+ */
+export type AppointmentUpdateBody = Partial<AppointmentCreateBody>;
+
 export interface IAppointmentDocument extends IAppointment {}
 export type HydratedAppointmentDocument =
   HydratedDocument<IAppointmentDocument>;
 export type LeanAppointmentDocument = FlattenMaps<IAppointmentDocument> & {
   _id: Types.ObjectId;
+  createdAt?: Date;
+  updatedAt?: Date;
 };
 
 export type AppointmentModel = Model<LeanAppointmentDocument> &

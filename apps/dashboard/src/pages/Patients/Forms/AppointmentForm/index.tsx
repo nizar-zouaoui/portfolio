@@ -1,19 +1,38 @@
 import { FormProvider, useFieldArray } from "react-hook-form";
 
 import { LeanActDocument } from "@nizar-repo/medical-histories-types";
-import { PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import {
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
-import { Button, IBasicForm, Input, RadioInput, Select } from "@nizar-repo/ui";
+import { Button, Input, RadioInput, Select } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
+import { format } from "date-fns";
 
-import useAppointmentForm, { AddAppointmentType } from "./useAppointmentForm";
+import { appointmentStatusLabel, durationLabel } from "./labels";
+import useAppointmentForm, {
+  AddAppointmentType,
+  EditAppointmentType,
+  StoredAppointment,
+} from "./useAppointmentForm";
 
-type IAppointmentFormProps = IBasicForm<AddAppointmentType> & {
+type IAppointmentFormProps = {
+  /** The stored appointment when editing. */
+  defaultValues?: StoredAppointment;
+  /** Gets the whole body when creating, only what changed when editing. */
+  onSubmit: (body: AddAppointmentType | EditAppointmentType) => void;
+  loading: boolean;
   acts: PaginatedResult<LeanActDocument>;
 };
 
 const paymentStatusOptions = Object.values(PAYMENT_STATUS).map((status) => ({
   label: status.charAt(0).toUpperCase() + status.slice(1).toLowerCase(),
+  value: status,
+}));
+
+const statusOptions = Object.values(APPOINTMENT_STATUS).map((status) => ({
+  label: appointmentStatusLabel(status),
   value: status,
 }));
 
@@ -23,12 +42,18 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
   loading,
   acts,
 }) => {
-  const { formMethods, handleSubmit, isEdit, initialDate, isFree } =
-    useAppointmentForm({
-      defaultValues,
-      onSubmit,
-      acts,
-    });
+  const {
+    formMethods,
+    handleSubmit,
+    isEdit,
+    initialStartsAt,
+    isFree,
+    durationChoices,
+  } = useAppointmentForm({
+    defaultValues,
+    onSubmit,
+    acts,
+  });
 
   const actsOptions = acts.items.map((act) => ({
     label: `${act.name} - $${act.price}`,
@@ -44,8 +69,13 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
   });
   const actsError = formMethods.formState.errors.acts?.root?.message;
 
-  // Today's date in YYYY-MM-DD format
-  const today = new Date().toISOString().split("T")[0];
+  // Today's date in YYYY-MM-DD format, local time
+  const today = format(new Date(), "yyyy-MM-dd");
+
+  const durationOptions = durationChoices.map((minutes) => ({
+    label: durationLabel(minutes),
+    value: String(minutes),
+  }));
 
   return (
     <FormProvider {...formMethods}>
@@ -75,28 +105,50 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
           <div className="space-y-6">
             <Input
               control={formMethods.control}
-              name="date"
-              label="Appointment Date"
-              displayName="Date"
-              placeholder="Select appointment date"
+              name="startsAt"
+              label="Appointment Start"
+              displayName="Start"
+              placeholder="Select appointment date and time"
               autoComplete="off"
-              type="date"
+              type="datetime-local"
               size="lg"
               leftIcon={<Icons.Clock className="w-4 h-4" />}
               rules={{
-                required: "Appointment date is required",
+                required: "Appointment start is required",
                 validate: (value) => {
                   if (typeof value !== "string") return true;
-                  // An existing appointment keeps its date, even a past one.
-                  if (isEdit && value === initialDate) return true;
+                  // An existing appointment keeps its start, even a past one.
+                  if (isEdit && value === initialStartsAt) return true;
+                  // Any time today is fine; an earlier day is not.
                   return (
-                    new Date(value) >= new Date(today) ||
+                    value.slice(0, 10) >= today ||
                     "Appointment date cannot be in the past"
                   );
                 },
               }}
-              helpText="Select the date for this appointment"
+              helpText="Select the date and time the appointment starts"
             />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Select
+                  control={formMethods.control}
+                  name="duration"
+                  label="Duration"
+                  options={durationOptions}
+                  rules={{ required: "Duration is required" }}
+                />
+              </div>
+              <div>
+                <Select
+                  control={formMethods.control}
+                  name="status"
+                  label="Status"
+                  options={statusOptions}
+                  rules={{ required: "Status is required" }}
+                />
+              </div>
+            </div>
 
             <div className="space-y-2">
               <div className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800">
@@ -305,7 +357,10 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
           <div className="text-sm text-gray-600 dark:text-gray-400">
             <p className="font-medium mb-1">Appointment Guidelines:</p>
             <ul className="list-disc list-inside space-y-1">
-              <li>Select a future date for new appointments</li>
+              <li>
+                Select the start and the duration; new appointments cannot be
+                on a past day
+              </li>
               <li>
                 Provide detailed notes about the patient&apos;s condition or
                 treatment plan

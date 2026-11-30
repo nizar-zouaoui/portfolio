@@ -1,23 +1,23 @@
-import { body, param } from "express-validator";
+import { param } from "express-validator";
 
 import { paginationValidator } from "helpers/validation";
 
 /** Fields the appointments of a medical history can be sorted on. */
 export const APPOINTMENT_SORT_FIELDS = [
-  "date",
+  "startsAt",
+  "endsAt",
+  "status",
   "confirmedPrice",
   "paymentStatus",
   "createdAt",
   "updatedAt",
 ] as const;
 
-export const addMedicalHistoryDataValidator = [
-  body("appointmentIds", "Invalid Appointment IDs").isArray(),
-  body("appointmentIds.*", "Invalid Appointment ID")
-    .isString()
-    .bail()
-    .isMongoId(),
-];
+/**
+ * A medical history has no field of its own: the body is ignored (an older
+ * caller's `appointmentIds` list included).
+ */
+export const addMedicalHistoryDataValidator = [];
 
 export const getMedicalHistoryDataByIdValidator = [
   param("id", "Invalid Object ID").isMongoId(),

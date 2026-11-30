@@ -1,6 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { makeAct, makeAppointment, paged } from "testing/fixtures";
+import {
+  localIso,
+  makeAct,
+  makeAppointment,
+  paged,
+  plusMinutes,
+} from "testing/fixtures";
 import { renderWithProviders } from "testing/render";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -54,6 +60,17 @@ const fillRest = async (user: User) => {
 
 const submit = (user: User, name = "Schedule Appointment") =>
   user.click(screen.getByRole("button", { name }));
+
+const start = () => screen.getByLabelText(/Appointment Start/);
+const duration = () => screen.getByRole("combobox", { name: /Duration/ });
+const status = () => screen.getByRole("combobox", { name: /^Status/ });
+
+const setStart = async (user: User, value: string) => {
+  await user.clear(start());
+  await user.type(start(), value);
+};
+
+const MINUTE = 60 * 1000;
 
 afterEach(() => vi.clearAllMocks());
 
@@ -247,7 +264,7 @@ describe("AppointmentForm submit", () => {
     ]);
   });
 
-  it("sends the total as a number, the status, the notes and a date", async () => {
+  it("sends the total as a number, the payment status, the notes and the times", async () => {
     const { user, onSubmit } = setup();
     await addProcedure(user);
     await addProcedure(user);
@@ -260,7 +277,47 @@ describe("AppointmentForm submit", () => {
     expect(sent.confirmedPrice).toBe(200.5);
     expect(sent.paymentStatus).toBe("PENDING");
     expect(sent.notes).toBe("Routine cleaning visit");
-    expect(sent.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(sent.startsAt).toBeInstanceOf(Date);
+    expect(sent.endsAt.getTime() - sent.startsAt.getTime()).toBe(30 * MINUTE);
+    expect(sent.status).toBe("BOOKED");
+    expect(sent).not.toHaveProperty("date");
+    expect(sent).not.toHaveProperty("duration");
+  });
+
+  it("sends the start that was typed, as local time", async () => {
+    const { user, onSubmit } = setup();
+    await addProcedure(user);
+    await chooseAct(user, 1, "Scaling");
+    await fillRest(user);
+    await setStart(user, "2999-05-06T14:15");
+    await submit(user);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    const [sent] = onSubmit.mock.calls[0];
+    expect(sent.startsAt).toEqual(new Date(2999, 4, 6, 14, 15));
+    expect(sent.endsAt).toEqual(new Date(2999, 4, 6, 14, 45));
+  });
+
+  it("ends the appointment after the chosen duration", async () => {
+    const { user, onSubmit } = setup();
+    await addProcedure(user);
+    await chooseAct(user, 1, "Scaling");
+    await fillRest(user);
+    await user.selectOptions(duration(), "90");
+    await submit(user);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    const [sent] = onSubmit.mock.calls[0];
+    expect(sent.endsAt.getTime() - sent.startsAt.getTime()).toBe(90 * MINUTE);
+  });
+
+  it("sends the chosen status", async () => {
+    const { user, onSubmit } = setup();
+    await addProcedure(user);
+    await chooseAct(user, 1, "Scaling");
+    await fillRest(user);
+    await user.selectOptions(status(), "Cancelled");
+    await submit(user);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0].status).toBe("CANCELLED");
   });
 
   it("sends an overridden total as a number", async () => {
@@ -304,8 +361,7 @@ describe("AppointmentForm submit", () => {
     await addProcedure(user);
     await chooseAct(user, 1, "Scaling");
     await fillRest(user);
-    await user.clear(screen.getByLabelText(/Appointment Date/));
-    await user.type(screen.getByLabelText(/Appointment Date/), "2001-01-01");
+    await setStart(user, "2001-01-01T10:00");
     await submit(user);
     expect(
       await screen.findByText("Appointment date cannot be in the past")
@@ -319,20 +375,73 @@ describe("AppointmentForm submit", () => {
   });
 });
 
+describe("AppointmentForm start, duration and status", () => {
+  it("starts on a quarter of an hour that is not in the past", () => {
+    setup();
+    const value = (start() as HTMLInputElement).value;
+    expect(value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:(00|15|30|45)$/);
+    expect(new Date(value).getTime()).toBeGreaterThan(Date.now() - MINUTE);
+  });
+
+  it("offers durations from 15 minutes to 2 hours, 30 minutes by default", () => {
+    setup();
+    expect(
+      within(duration())
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+    ).toEqual([
+      "15 minutes",
+      "30 minutes",
+      "45 minutes",
+      "1 hour",
+      "1 hour 30 minutes",
+      "2 hours",
+    ]);
+    expect(duration()).toHaveValue("30");
+  });
+
+  it("offers every status, Booked by default", () => {
+    setup();
+    expect(
+      within(status())
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+    ).toEqual(["Booked", "Cancelled", "Completed", "No show"]);
+    expect(status()).toHaveValue("BOOKED");
+  });
+
+  it("asks for the start", async () => {
+    const { user, onSubmit } = setup();
+    await addProcedure(user);
+    await chooseAct(user, 1, "Scaling");
+    await fillRest(user);
+    await user.clear(start());
+    await submit(user);
+    expect(await screen.findByText("Appointment start is required")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
 describe("AppointmentForm editing", () => {
+  const startsAt = localIso(2001, 2, 3, 9, 0);
   const stored = makeAppointment({
-    date: "2001-02-03T00:00:00.000Z",
+    startsAt,
+    endsAt: plusMinutes(startsAt, 45),
+    status: "COMPLETED",
     notes: "Previous visit notes",
     confirmedPrice: 70,
     paymentStatus: "PAID",
     acts: [{ _id: "x1", id: "a2", teeth: "11" }],
   }) as never;
 
-  const setupEdit = () => setup({ defaultValues: stored });
+  const setupEdit = (over: Record<string, unknown> = {}) =>
+    setup({ defaultValues: { ...(stored as object), ...over } as never });
 
   it("shows the stored appointment", () => {
     setupEdit();
-    expect(screen.getByLabelText(/Appointment Date/)).toHaveValue("2001-02-03");
+    expect(start()).toHaveValue("2001-02-03T09:00");
+    expect(duration()).toHaveValue("45");
+    expect(status()).toHaveValue("COMPLETED");
     expect(screen.getByLabelText(/Appointment Notes/)).toHaveValue(
       "Previous visit notes"
     );
@@ -361,8 +470,7 @@ describe("AppointmentForm editing", () => {
 
   it("rejects a new date in the past", async () => {
     const { user, onSubmit } = setupEdit();
-    await user.clear(screen.getByLabelText(/Appointment Date/));
-    await user.type(screen.getByLabelText(/Appointment Date/), "2001-02-04");
+    await setStart(user, "2001-02-04T09:00");
     await submit(user, "Update Appointment");
     expect(
       await screen.findByText("Appointment date cannot be in the past")
@@ -395,6 +503,42 @@ describe("AppointmentForm editing", () => {
     await submit(user, "Update Appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0].acts).toEqual([{ id: "a2", teeth: "112" }]);
+  });
+
+  it("sends both times, keeping the duration, when only the start changes", async () => {
+    const { user, onSubmit } = setupEdit();
+    await setStart(user, "2999-01-01T10:00");
+    await submit(user, "Update Appointment");
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0]).toEqual({
+      startsAt: new Date(2999, 0, 1, 10, 0),
+      endsAt: new Date(2999, 0, 1, 10, 45),
+    });
+  });
+
+  it("sends both times when only the duration changes", async () => {
+    const { user, onSubmit } = setupEdit();
+    await user.selectOptions(duration(), "60");
+    await submit(user, "Update Appointment");
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0]).toEqual({
+      startsAt: new Date(startsAt),
+      endsAt: new Date(plusMinutes(startsAt, 60)),
+    });
+  });
+
+  it("sends only the status when only the status changes", async () => {
+    const { user, onSubmit } = setupEdit();
+    await user.selectOptions(status(), "No show");
+    await submit(user, "Update Appointment");
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0]).toEqual({ status: "NO_SHOW" });
+  });
+
+  it("keeps a stored duration that is not one of the choices", () => {
+    setupEdit({ endsAt: plusMinutes(startsAt, 50) });
+    expect(duration()).toHaveValue("50");
+    expect(within(duration()).getByRole("option", { name: "50 minutes" })).toBeInTheDocument();
   });
 
   it("says Updating while loading", () => {
