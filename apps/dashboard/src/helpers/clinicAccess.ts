@@ -109,6 +109,16 @@ export const WRITE_ALL_PRACTICES: Access = {
   privilege: ACCESS_PRIVILEGE.WRITE_ALL,
   resource: RESOURCE.PRACTICES,
 };
+/** What a doctor needs to see its working hours and the booking settings. */
+export const READ_AVAILABILITY: Access = {
+  privilege: ACCESS_PRIVILEGE.READ,
+  resource: RESOURCE.AVAILABILITY,
+};
+/** What a doctor needs to change its working hours and the booking settings. */
+export const WRITE_AVAILABILITY: Access = {
+  privilege: ACCESS_PRIVILEGE.WRITE,
+  resource: RESOURCE.AVAILABILITY,
+};
 /** What an administrator needs to see doctor applications (the Doctor applications page). */
 export const READ_ALL_APPLICATIONS: Access = {
   privilege: ACCESS_PRIVILEGE.READ_ALL,

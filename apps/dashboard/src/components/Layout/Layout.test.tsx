@@ -212,3 +212,35 @@ describe("UserIcon", () => {
     expect(screen.getByRole("button", { name: "ave..." })).toBeInTheDocument();
   });
 });
+
+describe("Layout working hours links", () => {
+  const tokenWith = (entries: [string, string][]) =>
+    makeToken({
+      userId: "u",
+      email: "a@b.co",
+      role: {
+        name: "DOCTOR",
+        accessResources: entries.map(([resource, accessPrivilege]) => ({
+          resource,
+          accessPrivilege,
+        })),
+      },
+    });
+  const availabilityLinks = () =>
+    ["Working hours", "Booking settings"].filter((name) => screen.queryByRole("link", { name }));
+
+  it("shows Working hours and Booking settings with READ on AVAILABILITY", () => {
+    renderLayout({ token: tokenWith([["PATIENTS", "READ_ALL"], ["AVAILABILITY", "READ"]]) });
+    expect(availabilityLinks()).toEqual(["Working hours", "Booking settings"]);
+    expect(screen.getByRole("link", { name: "Working hours" })).toHaveAttribute("href", "/working-hours");
+    expect(screen.getByRole("link", { name: "Booking settings" })).toHaveAttribute(
+      "href",
+      "/booking-settings"
+    );
+  });
+
+  it("shows neither without it (a doctor whose token predates the role migration)", () => {
+    renderLayout({ token: tokenWith([["PATIENTS", "READ_ALL"]]) });
+    expect(availabilityLinks()).toEqual([]);
+  });
+});

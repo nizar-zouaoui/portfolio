@@ -53,6 +53,12 @@ export interface IAppointmentDocument extends IAppointment {
    * caller's token on create; never read from a request and never changed.
    */
   practiceId: string;
+  /**
+   * The doctor (account id) the appointment is with: the caller's userId when
+   * the practice creates it; never read from a request. Appointments made
+   * before build step 5a have none, and block every doctor of the practice.
+   */
+  doctorId?: string;
 }
 export type HydratedAppointmentDocument =
   HydratedDocument<IAppointmentDocument>;

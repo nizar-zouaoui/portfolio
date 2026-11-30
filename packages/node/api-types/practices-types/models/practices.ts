@@ -28,6 +28,15 @@ export interface IPractice {
 }
 
 export interface IPracticeDocument extends IPractice {
+  /** When an administrator last set the status (PATCH /practices/:id/status). */
+  statusChangedAt?: Date;
+  /**
+   * Whether the medical-histories API has applied the last status change to
+   * online booking (suspended practice: no public booking). false after a
+   * failed call: repeating the same status change repeats the call. Absent
+   * on a practice whose status was never changed through the route.
+   */
+  onlineBookingSynced?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }

@@ -16,7 +16,10 @@ import {
   unique,
   useTestDatabase,
 } from "test/helpers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// A status change calls the medical-histories API; no request leaves the process.
+vi.mock("helpers/httpJson", () => import("test/httpJsonStub"));
 
 import { PUBLIC_DOCTOR_KEYS, PUBLIC_PRACTICE_KEYS } from "helpers/publicDoctors";
 
@@ -26,6 +29,7 @@ const DOCTORS = `${BASE}/public/doctors`;
 
 /** The exact keys a public doctor may have, and its practice. */
 const ALLOWED_DOCTOR_KEYS = [
+  "doctorId",
   "slug",
   "displayName",
   "title",
@@ -208,6 +212,7 @@ describe("the public answer", () => {
     const page = await request(app).get(`${DOCTORS}/${profile.slug}`);
 
     const expected = {
+      doctorId: profile.userId,
       slug: profile.slug,
       displayName: "Amira Ben Salah",
       title: "Dr.",
@@ -230,7 +235,7 @@ describe("the public answer", () => {
     expect(Object.keys(page.body.practice).sort()).toEqual([...ALLOWED_PRACTICE_KEYS].sort());
   });
 
-  it("never contains ids, the account, the listing flag, the status or timestamps", async () => {
+  it("never contains ids other than the doctor's account id, the listing flag, the status or timestamps", async () => {
     const practice = await fullPractice();
     const profile = await createProfile(practice._id.toString(), { title: "Dr.", bio: "Bio" });
 
@@ -239,8 +244,12 @@ describe("the public answer", () => {
 
     for (const doctor of [listed.body.items[0], page.body]) {
       expectOnlyPublicKeys(doctor);
-      const text = JSON.stringify(doctor);
+      // The account id is public only as doctorId (the key of its free slots).
+      expect(doctor.doctorId).toBe(profile.userId);
+      const { doctorId: _doctorId, ...rest } = doctor;
+      const text = JSON.stringify(rest);
       expect(text).not.toContain(profile.userId);
+      expect(text).not.toContain("userId");
       expect(text).not.toContain(practice._id.toString());
       expect(text).not.toContain(profile._id.toString());
       expect(text).not.toContain("ACTIVE");
@@ -256,6 +265,7 @@ describe("the public answer", () => {
     const page = await request(app).get(`${DOCTORS}/${profile.slug}`);
 
     expect(page.body).toEqual({
+      doctorId: profile.userId,
       slug: profile.slug,
       displayName: profile.displayName,
       specialities: [],

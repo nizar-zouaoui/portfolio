@@ -85,8 +85,15 @@ describe("seedDefaultRoles", () => {
         RESOURCE.APPOINTMENTS,
         RESOURCE.MEDICAL_HISTORIES,
         RESOURCE.PRACTICES,
+        RESOURCE.AVAILABILITY,
       ])
     );
+    // Its own working hours and booking settings: READ and WRITE only.
+    expect(
+      accessKeys(doctor!.accessResources).filter((entry) =>
+        entry.startsWith("AVAILABILITY:")
+      )
+    ).toEqual(["AVAILABILITY:READ", "AVAILABILITY:WRITE"]);
     // Only its own practice: no READ_ALL or WRITE_ALL on PRACTICES.
     expect(
       accessKeys(doctor!.accessResources).filter((entry) =>

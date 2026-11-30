@@ -23,7 +23,10 @@ import {
   useTestDatabase,
 } from "test/helpers";
 import { normaliseTags } from "validators/doctorProfiles";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// A status change calls the medical-histories API; no request leaves the process.
+vi.mock("helpers/httpJson", () => import("test/httpJsonStub"));
 
 useTestDatabase();
 

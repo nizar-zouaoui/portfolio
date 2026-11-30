@@ -14,10 +14,11 @@ import { normaliseEmail } from "helpers/email";
 import logger from "helpers/logger";
 import { hashPassword } from "helpers/password";
 
+import { migrateAvailabilityAccess } from "./availabilityMigrations";
 import { migrateAccountEmails } from "./migrateAccountEmails";
 import { migratePractices } from "./practiceMigrations";
 
-export { migrateAccountEmails, migratePractices };
+export { migrateAccountEmails, migrateAvailabilityAccess, migratePractices };
 
 const sameAccessResources = (a: IAccessResource[], b: IAccessResource[]) => {
   const key = ({ resource, accessPrivilege }: IAccessResource) =>
@@ -139,6 +140,9 @@ export const seed = async (env: NodeJS.ProcessEnv = process.env) => {
   // existing GOD and DOCTOR accounts go into the first practice. Before the
   // root account, which gets the first practice when it is created.
   await migratePractices();
+  // One-off, recorded in appliedmigrations: DOCTOR gains READ and WRITE on
+  // AVAILABILITY (working hours and booking settings, build step 5a).
+  await migrateAvailabilityAccess();
   await seedRootAccount({
     email: env.USER_EMAIL,
     password: env.USER_PASSWORD,

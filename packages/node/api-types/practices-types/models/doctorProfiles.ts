@@ -94,6 +94,11 @@ export type PublicDoctorPractice = {
  * account, the listing flag, the practice status or timestamps).
  */
 export type PublicDoctor = {
+  /**
+   * The doctor's account id, the key of its booking info and free slots in
+   * the medical-histories API (GET /public/doctors/:doctorId/...).
+   */
+  doctorId: string;
   slug: string;
   displayName: string;
   title?: string;

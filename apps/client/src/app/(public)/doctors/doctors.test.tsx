@@ -17,6 +17,7 @@ const search = vi.mocked(searchDoctors);
 const find = vi.mocked(findDoctor);
 
 const doctor = (over: Partial<PublicDoctor> = {}): PublicDoctor => ({
+  doctorId: "65f0000000000000000000d1",
   slug: "amira-ben-salah",
   displayName: "Amira Ben Salah",
   title: "Dr.",

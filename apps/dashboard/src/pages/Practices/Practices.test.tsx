@@ -305,6 +305,30 @@ describe("Practices page (admin list)", () => {
     expect(await screen.findByText("Practice reactivated")).toBeInTheDocument();
   });
 
+  it("shows when online booking was not updated and retries the same status", async () => {
+    getPracticesPaginated.mockResolvedValue(
+      paged([practice({ status: "SUSPENDED", onlineBookingSynced: false }), smile]) as never
+    );
+    updatePracticeStatus.mockResolvedValue("OK" as never);
+    const user = userEvent.setup();
+    openList(tokens.god);
+
+    expect(await screen.findByText("Online booking not updated")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Retry updating online booking of Smile Street" })
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Retry updating online booking of First practice" })
+    );
+
+    await waitFor(() =>
+      expect(updatePracticeStatus).toHaveBeenCalledWith({
+        params: { id: PRACTICE_ID },
+        body: { status: "SUSPENDED" },
+      })
+    );
+  });
+
   it("offers no status action with READ_ALL but not WRITE_ALL", async () => {
     getPracticesPaginated.mockResolvedValue(paged([practice()]) as never);
 

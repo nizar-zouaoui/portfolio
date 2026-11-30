@@ -107,7 +107,17 @@ Every route except the two `/public/doctors` routes needs a valid token (401 oth
 - `PATCH /practices/mine` (200, body `"OK"`): writes only `name` (text, trimmed, 1 to 100 characters), `phoneNumber` (digits, spaces and `+ ( ) - .`, 3 to 30 characters) and `address.street`, `address.postalCode`, `address.city`, `address.country` (text, at most 200 characters each). An empty `phoneNumber` or address part removes it; an address part not sent stays as it is. Everything else is ignored, in particular `slug`, `status`, `_id` and timestamps; the slug does not change with the name. Invalid fields: 422 naming each one. 404 as above.
 - `GET /practices` query: `page` (1 to 10000), `limit` (1 to 100), `sort-field` (`name`, `slug`, `status`, `createdAt`, `updatedAt`; default `createdAt`), `sort-direction` (`asc`/`desc`, default `desc`), `keyword` (literal, case-insensitive substring of name, slug or city). Anything else is a 422 naming the parameter. The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage`.
 - `GET /practices/:id`: the practice; 404 `Practice not found`; 422 naming `id` when it is not an id.
-- `PATCH /practices/:id/status` (200, `"OK"`): body `{ status: "ACTIVE" | "SUSPENDED" }`, nothing else is written; 422 naming `status` for anything else; 404 for an unknown id; 422 naming `id` for a bad id.
+- `PATCH /practices/:id/status` (200, `"OK"`): body `{ status: "ACTIVE" | "SUSPENDED" }`, nothing else is written; 422 naming `status` for anything else; 404 for an unknown id; 422 naming `id` for a bad id. It also switches the practice's online booking off or back on in the medical-histories API (build step 5a), see below.
+
+### Suspension and online booking (build step 5a)
+
+`PATCH /practices/:id/status` (`services/practices.updatePracticeStatus`):
+
+1. One write sets `status`, `statusChangedAt` (now) and `onlineBookingSynced: false`. From here the status change stands whatever happens next.
+2. `services/medicalHistoriesApi.setBookingSuspension` mints a 60-second service token (`service:practices`, only `WRITE_ALL` on `BOOKING_SUSPENSIONS`, `practiceId` = this practice) and POSTs `{ suspended, changedAt }` to the medical-histories API's `POST /booking-settings/suspension`, reached like the auth API (gateway `https://localhost:3000` outside production, certificate not checked; `http://medical-histories:3000` in production), timeout 10 s. That API applies a change only when it is not older than the one it has, so calls arriving out of order end with the latest change.
+3. On a 200, `onlineBookingSynced: true`, only while `statusChangedAt` is still the one sent.
+
+If the call fails (network error, timeout, any other status): **502** `The practice status was changed, but online booking could not be updated; retry`. The practice keeps its new status and `onlineBookingSynced: false`; the dashboard's All practices list shows "Online booking not updated" and a Retry button, which sends the same status again. Repeating the same status change always repeats the call. A practice whose status was never changed through the route has no `onlineBookingSynced` (no call was ever needed).
 - Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404 (unknown route or practice), 422 (invalid input), 400 (malformed JSON), 500 (server fault, no details).
 
 ### Doctor applications
@@ -151,7 +161,7 @@ These two routes are in their own router file (`src/routes/publicDoctors`), use 
 
 **Visibility**, decided on every request: the profile has `isListed: true` **and** its practice exists and has `status: "ACTIVE"` now (a `$lookup` on `practices` at read time, not a copied flag). Suspending a practice hides all its doctors from both routes at once; reactivating it shows them again.
 
-**Public shape**, built by an explicit `$project` allow-list (nothing is deleted afterwards): `{ slug, displayName, title?, specialities, languages, bio?, practice: { name, slug, city?, street?, postalCode?, country?, phoneNumber? } }`. A missing value is left out, never `null`. Never `_id`, `userId`, `practiceId`, `isListed`, the practice's id or status, emails or timestamps.
+**Public shape**, built by an explicit `$project` allow-list (nothing is deleted afterwards): `{ doctorId, slug, displayName, title?, specialities, languages, bio?, practice: { name, slug, city?, street?, postalCode?, country?, phoneNumber? } }`. `doctorId` is the doctor's account id (the profile's `userId`, build step 5a): the key of its booking information and free slots in the medical-histories API (`GET /api/v1/medical-histories/public/doctors/:doctorId/...`); nothing else of the account is public. A missing value is left out, never `null`. Never `_id`, `userId` under its own name, `practiceId`, `isListed`, the practice's id or status, emails or timestamps.
 
 - `GET /public/doctors` (200): `{ items, totalCount, totalPages, currentPage, hasNextPage, hasPreviousPage }` of public doctors.
   - `city`: substring of the practice's city; `q`: substring of the display name, of a speciality or of the practice's name; `speciality`: one whole speciality. All case-insensitive, trimmed (blank means no filter), literal (regular expression characters escaped), at most 100 characters each, one value each.

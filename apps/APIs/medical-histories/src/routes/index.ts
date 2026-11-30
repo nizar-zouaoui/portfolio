@@ -2,6 +2,8 @@ import { router } from "init";
 import "./acts";
 import "./medical-histories";
 import "./appointments";
+import "./availability";
+import "./publicBooking";
 
 // Each module registers its routes on the shared router when imported.
 // (Mounting the router on itself, as before, made any unmatched path recurse

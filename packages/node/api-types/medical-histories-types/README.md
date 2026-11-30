@@ -12,6 +12,8 @@ Medical histories domain type contracts for acts, appointments, and medical hist
 - An appointment (`IAppointment`) has `medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice` and `paymentStatus`; `AppointmentCreateBody` and `AppointmentUpdateBody` are what the create and update routes accept (no `medicalHistoryId`, no `source`; `endsAt` and `status` optional). A medical history (`IMedicalHistory`) has no field of its own.
 - Stored acts, appointments and medical histories (`IActDocument`, `IAppointmentDocument`, `IMedicalHistoryDocument` and their `Lean...` forms) have `practiceId`, the owning practice, set by the API from the caller's token. The bodies (`IAct`, `AppointmentCreateBody`, `AppointmentUpdateBody`, `IMedicalHistory`) have none: the API never reads one from a request. `ActModel.findPaginated(practiceId, query)` lists one practice's acts.
 
+- Build step 5a (`models/availability.ts`, `routes/availability.ts`): `SLOT_MINUTES_CHOICES` (15, 20, 30, 45, 60), `BOOKING_LIMITS`, `ACT_DURATION_LIMITS` (5 to 480, default 30), `DEFAULT_BOOKING_SETTINGS` (Africa/Tunis, 30, 60, 120, 24, false, false), `IBookingSettings` / `IBookingSettingsBody`, `IAvailabilityRule` (weekday 0 = Sunday, `HH:mm` times), `IAvailabilityExceptionBody`, the public shapes `PublicBookingInfo`, `PublicBookableAct`, `PublicSlots`, `BookingSuspensionBody` and `AvailabilityRouteTypes`. Acts gain `durationMinutes` and `bookableOnline`; stored appointments gain an optional `doctorId`.
+
 ## Tech Stack
 
 - TypeScript type package

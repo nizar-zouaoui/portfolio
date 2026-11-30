@@ -116,9 +116,11 @@ test("a listed doctor is found by a visitor and disappears when the practice is 
     await anonymous.dispose();
     expect(items).toHaveLength(1);
     expect(Object.keys(items[0]).sort()).toEqual(
-      ["bio", "displayName", "languages", "practice", "slug", "specialities", "title"].sort()
+      ["bio", "displayName", "doctorId", "languages", "practice", "slug", "specialities", "title"].sort()
     );
     expect(JSON.stringify(items[0])).not.toContain(practiceId);
+    // The doctor's account id is public as doctorId: the key of its free slots.
+    expect(items[0].doctorId).toBe(decodeToken(token).userId);
   });
 
   await test.step("after the administrator suspends the practice, the doctor is gone", async () => {

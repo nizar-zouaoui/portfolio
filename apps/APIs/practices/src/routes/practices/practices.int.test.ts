@@ -1,4 +1,5 @@
 import { PRACTICE_STATUS } from "@nizar-repo/practices-types";
+import { validateTokenSecure } from "@nizar-repo/route-protection/secureJWT";
 import { fakeObjectId } from "@nizar-repo/route-protection/testing";
 import Practices from "models/practices";
 import {
@@ -12,7 +13,13 @@ import {
   unique,
   useTestDatabase,
 } from "test/helpers";
-import { describe, expect, it } from "vitest";
+import { httpStub } from "test/httpJsonStub";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// A status change calls the medical-histories API; no request leaves the process.
+vi.mock("helpers/httpJson", () => import("test/httpJsonStub"));
+
+beforeEach(() => httpStub.reset());
 
 useTestDatabase();
 
@@ -466,5 +473,112 @@ describe("PATCH /practices/:id/status", () => {
 
     expect(response.status).toBe(422);
     expect(fieldPaths(response.body)).toContain("id");
+  });
+});
+
+describe("PATCH /practices/:id/status tells the medical-histories API", () => {
+  const setStatus = (id: string, status: string) =>
+    request(app)
+      .patch(`${PRACTICES}/${id}/status`)
+      .set("Authorization", as.GOD())
+      .send({ status });
+
+  it("sends the suspension with the practice's service token and records the success", async () => {
+    const practice = await createPractice();
+    const id = practice._id.toString();
+
+    const response = await setStatus(id, "SUSPENDED");
+
+    expect(response.status).toBe(200);
+    expect(httpStub.calls).toHaveLength(1);
+    const [call] = httpStub.calls;
+    expect(call.url).toBe(
+      "https://localhost:3000/api/v1/medical-histories/booking-settings/suspension"
+    );
+    const after = await stored(practice._id);
+    expect(call.body).toEqual({
+      suspended: true,
+      changedAt: after!.statusChangedAt!.toISOString(),
+    });
+    expect(validateTokenSecure(call.options.headers!.Authorization)).toMatchObject({
+      userId: "service:practices",
+      practiceId: id,
+      role: {
+        name: "SERVICE",
+        accessResources: [{ accessPrivilege: "WRITE_ALL", resource: "BOOKING_SUSPENSIONS" }],
+      },
+    });
+    expect(after).toMatchObject({ status: "SUSPENDED", onlineBookingSynced: true });
+  });
+
+  it("sends suspended false on reactivation", async () => {
+    const practice = await createPractice({ status: PRACTICE_STATUS.SUSPENDED });
+
+    await setStatus(practice._id.toString(), "ACTIVE");
+
+    expect(httpStub.calls[0].body).toMatchObject({ suspended: false });
+  });
+
+  it.each<[string, () => void]>([
+    ["a network error", () => (httpStub.failWith = new Error("ECONNREFUSED"))],
+    ["a timeout", () => (httpStub.failWith = new Error("No answer within 10000 ms"))],
+    ["an error answer", () => (httpStub.answer = { status: 500, body: { message: "boom" } })],
+    ["a refusal", () => (httpStub.answer = { status: 403, body: { message: "No practice" } })],
+  ])("keeps the status but answers a retryable 502 after %s", async (_case, fail) => {
+    const practice = await createPractice();
+    fail();
+
+    const response = await setStatus(practice._id.toString(), "SUSPENDED");
+
+    expect(response.status).toBe(502);
+    expect(response.body.message).toBe(
+      "The practice status was changed, but online booking could not be updated; retry"
+    );
+    expect(await stored(practice._id)).toMatchObject({
+      status: "SUSPENDED",
+      onlineBookingSynced: false,
+    });
+  });
+
+  it("repeats the call when the same status change is repeated, and records the success", async () => {
+    const practice = await createPractice();
+    httpStub.failWith = new Error("ECONNREFUSED");
+    await setStatus(practice._id.toString(), "SUSPENDED");
+    httpStub.failWith = undefined;
+
+    const retry = await setStatus(practice._id.toString(), "SUSPENDED");
+
+    expect(retry.status).toBe(200);
+    expect(httpStub.calls).toHaveLength(2);
+    expect(
+      httpStub.calls.map((call) => (call.body as { suspended: boolean }).suspended)
+    ).toEqual([true, true]);
+    expect(await stored(practice._id)).toMatchObject({
+      status: "SUSPENDED",
+      onlineBookingSynced: true,
+    });
+  });
+
+  it("never marks a newer status change as applied when an older call succeeds late", async () => {
+    const practice = await createPractice();
+    httpStub.beforeAnswer = async () => {
+      // A newer change lands while this call is on its way.
+      await Practices.updateOne(
+        { _id: practice._id },
+        { $set: { statusChangedAt: new Date(Date.now() + 60_000), onlineBookingSynced: false } }
+      );
+    };
+
+    await setStatus(practice._id.toString(), "SUSPENDED");
+
+    expect((await stored(practice._id))!.onlineBookingSynced).toBe(false);
+  });
+
+  it("makes no call for an unknown practice or an invalid body", async () => {
+    const practice = await createPractice();
+
+    expect((await setStatus(fakeObjectId(), "SUSPENDED")).status).toBe(404);
+    expect((await setStatus(practice._id.toString(), "CLOSED")).status).toBe(422);
+    expect(httpStub.calls).toHaveLength(0);
   });
 });

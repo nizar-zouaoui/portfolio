@@ -46,10 +46,19 @@ export const doctorPracticeAccessResources: IAccessResource[] = [
 ];
 
 /**
+ * What a doctor may do on AVAILABILITY: read and change its own working
+ * hours and closed days, and its practice's booking settings.
+ */
+export const doctorAvailabilityAccessResources: IAccessResource[] = [
+  { resource: RESOURCE.AVAILABILITY, accessPrivilege: ACCESS_PRIVILEGE.READ },
+  { resource: RESOURCE.AVAILABILITY, accessPrivilege: ACCESS_PRIVILEGE.WRITE },
+];
+
+/**
  * Doctor: full access to the clinic data (patients, acts, appointments,
- * medical histories), read and write on its own practice, nothing on users
- * and roles. Includes READ_ALL on PATIENTS, which is what the dashboard
- * checks to let an account in.
+ * medical histories), read and write on its own practice and on its working
+ * hours and booking settings, nothing on users and roles. Includes READ_ALL
+ * on PATIENTS, which is what the dashboard checks to let an account in.
  */
 export const doctorRole: IRole = {
   name: DEFAULT_ROLES_NAMES.DOCTOR,
@@ -60,7 +69,8 @@ export const doctorRole: IRole = {
         (accessPrivilege): IAccessResource => ({ resource, accessPrivilege })
       )
     ),
-    doctorPracticeAccessResources
+    doctorPracticeAccessResources,
+    doctorAvailabilityAccessResources
   ),
 };
 

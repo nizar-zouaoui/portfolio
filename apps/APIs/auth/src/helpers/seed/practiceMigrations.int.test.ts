@@ -39,11 +39,16 @@ const doctorKeys = async () =>
 const practiceOf = async (id: unknown) =>
   (await User.findById(id).lean())!.practiceId;
 
-/** A DOCTOR role as databases seeded before practices existed have it. */
+/**
+ * A DOCTOR role as databases seeded before practices existed have it (so
+ * also without AVAILABILITY, which came later, in build step 5a).
+ */
 const preStep2DoctorRole = () => ({
   name: DOCTOR,
   accessResources: doctorRole.accessResources.filter(
-    (entry) => entry.resource !== RESOURCE.PRACTICES
+    (entry) =>
+      entry.resource !== RESOURCE.PRACTICES &&
+      entry.resource !== RESOURCE.AVAILABILITY
   ),
 });
 
@@ -111,7 +116,11 @@ describe("DOCTOR role gains PRACTICES access on an existing database", () => {
 
     const after = await doctorKeys();
     expect(after).toEqual([...before, "PRACTICES:READ", "PRACTICES:WRITE"].sort());
-    expect(after).toEqual(accessKeys(doctorRole.accessResources));
+    expect(after).toEqual(
+      accessKeys(doctorRole.accessResources).filter(
+        (entry) => !entry.startsWith("AVAILABILITY:")
+      )
+    );
   });
 
   it("keeps entries an admin added and adds only what is missing", async () => {
@@ -222,7 +231,8 @@ describe("existing GOD and DOCTOR accounts go into the first practice, once", ()
     await seed({ USER_EMAIL: "", USER_PASSWORD: "", USER_USERNAME: "" });
 
     expect(await practiceOf(doctor._id)).toBeUndefined();
-    expect(await AppliedMigration.countDocuments()).toBe(2);
+    // The two practice migrations and the availability one (build step 5a).
+    expect(await AppliedMigration.countDocuments()).toBe(3);
   });
 
   it("gives the root account seeded on a fresh database the first practice", async () => {
