@@ -12,7 +12,13 @@ import Acts from "models/acts";
  */
 
 /** The fields a request may write on an act. */
-export const WRITABLE_ACT_FIELDS = ["name", "price", "description"] as const;
+export const WRITABLE_ACT_FIELDS = [
+  "name",
+  "price",
+  "description",
+  "durationMinutes",
+  "bookableOnline",
+] as const;
 
 /**
  * A duplicate name names `name` only, never `practiceId` (the caller's own

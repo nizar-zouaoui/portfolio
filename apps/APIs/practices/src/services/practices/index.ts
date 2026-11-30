@@ -9,7 +9,9 @@ import { isPracticeId } from "@nizar-repo/shared-types/practices";
 import createHttpError from "http-errors";
 import Practices from "models/practices";
 import { isValidObjectId } from "mongoose";
+import { setBookingSuspension } from "services/medicalHistoriesApi";
 
+import logger from "helpers/logger";
 import { firstFreeSlug, slugify } from "helpers/slug";
 
 /** The fields a member may write on its own practice. */
@@ -129,14 +131,48 @@ export const getPracticeById = async (id: string) => {
   return practice;
 };
 
+export const BOOKING_NOT_UPDATED_MESSAGE =
+  "The practice status was changed, but online booking could not be updated; retry";
+
+/**
+ * Sets the status, then tells the medical-histories API, which switches the
+ * practice's public booking off (SUSPENDED) or back on (ACTIVE):
+ *
+ * 1. One write sets `status`, `statusChangedAt` (now) and
+ *    `onlineBookingSynced: false`. The status change stands from here on,
+ *    whatever happens next.
+ * 2. The call (setBookingSuspension) with the status and `statusChangedAt`.
+ *    The other API applies a change only when it is not older than the one
+ *    it has, so calls arriving out of order end with the latest change.
+ *    A failure (network, timeout, any non-200 answer) is a 502
+ *    BOOKING_NOT_UPDATED_MESSAGE; the practice keeps `onlineBookingSynced:
+ *    false`. Repeating the same status change repeats both steps.
+ * 3. `onlineBookingSynced: true`, only while `statusChangedAt` is still the
+ *    one sent (a newer change keeps its own state).
+ */
 export const updatePracticeStatus = async (
   id: string,
   status: PRACTICE_STATUS
 ) => {
+  const changedAt = new Date();
   const practice = await Practices.findOneAndUpdate(
     { _id: id },
-    { $set: { status } },
+    { $set: { status, statusChangedAt: changedAt, onlineBookingSynced: false } },
     { returnDocument: "after", runValidators: true }
   );
   if (!practice) throw notFound();
+  try {
+    await setBookingSuspension(
+      practice._id.toString(),
+      status === PRACTICE_STATUS.SUSPENDED,
+      changedAt
+    );
+  } catch (error) {
+    logger.error(error);
+    throw createHttpError(502, BOOKING_NOT_UPDATED_MESSAGE);
+  }
+  await Practices.updateOne(
+    { _id: practice._id, statusChangedAt: changedAt },
+    { $set: { onlineBookingSynced: true } }
+  );
 };

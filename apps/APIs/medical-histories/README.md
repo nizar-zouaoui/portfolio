@@ -88,14 +88,71 @@ Every route needs, in this order: a valid bearer token (401), the privilege belo
 | `POST /appointments/:medicalHistoryId` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
 | `PATCH /appointments/:id` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
 | `DELETE /appointments/:id` | `DELETE` on `APPOINTMENTS` | yes | yes | 403 |
+| `GET /booking-settings` | `READ` on `AVAILABILITY` | yes | yes | 403 |
+| `PUT /booking-settings` | `WRITE` on `AVAILABILITY` | yes | yes | 403 |
+| `POST /booking-settings/suspension` | `WRITE_ALL` on `BOOKING_SUSPENSIONS`, then `requireService("practices")` (the practices API's own service token only) | 403 | 403 | 403 |
+| `GET /availability/mine` | `READ` on `AVAILABILITY` | yes | yes | 403 |
+| `PUT /availability/mine` | `WRITE` on `AVAILABILITY` | yes | yes | 403 |
+| `GET /availability/mine/exceptions` | `READ` on `AVAILABILITY` | yes | yes | 403 |
+| `POST /availability/mine/exceptions` | `WRITE` on `AVAILABILITY` | yes | yes | 403 |
+| `DELETE /availability/mine/exceptions/:id` | `WRITE` on `AVAILABILITY` | yes | yes | 403 |
+| `GET /public/doctors/:doctorId/booking-info` | nothing: public, no token | - | - | - |
+| `GET /public/doctors/:doctorId/slots` | nothing: public, no token | - | - | - |
 
-- Acts: `name` (unique within the practice: two practices may both have "Scaling"), `price` (number >= 0, a numeric string is accepted), `description`. `practiceId` in a body is ignored on every route.
-- Appointments: `startsAt` (date), `endsAt` (date, strictly after `startsAt`; optional, default `startsAt` + 30 minutes on create), `status` (`BOOKED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`; optional, default on create `BOOKED` for a start in the future, else `COMPLETED`), `paymentStatus` (`PENDING`, `PAID`, `FREE`), `confirmedPrice` (number >= 0), `acts` (non-empty array of `{ id, teeth? }`, each `id` one id string of an existing act), `notes` (optional). `medicalHistoryId` is taken from the path of `POST /appointments/:medicalHistoryId`, `source` is always `PRACTICE` on these routes and `practiceId` is the caller's; none is ever read from the body. `date` was replaced by `startsAt` and `endsAt`: a body that sends it is a 422 naming `date`. On `PATCH`, every field is optional; a new `startsAt` without `endsAt` keeps the appointment's duration, and an `endsAt` alone must be after the stored start (422 naming `endsAt`).
-- Answers (`GET /appointments/:id`, the items of `GET /medical-histories/:id`) carry `_id`, `medicalHistoryId`, `practiceId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`; in the list, each act is merged with the stored act of the same practice (`name`, `price`, `description`); an act id of another practice is never joined (the entry keeps only `id` and `teeth`).
+- Acts: `name` (unique within the practice: two practices may both have "Scaling"), `price` (number >= 0, a numeric string is accepted), `description`, `durationMinutes` (whole minutes 5 to 480, a JSON number or digits; default 30) and `bookableOnline` (JSON boolean; default false), both optional on create and update. `practiceId` in a body is ignored on every route.
+- Appointments: `startsAt` (date), `endsAt` (date, strictly after `startsAt`; optional, default `startsAt` + 30 minutes on create), `status` (`BOOKED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`; optional, default on create `BOOKED` for a start in the future, else `COMPLETED`), `paymentStatus` (`PENDING`, `PAID`, `FREE`), `confirmedPrice` (number >= 0), `acts` (non-empty array of `{ id, teeth? }`, each `id` one id string of an existing act), `notes` (optional). `medicalHistoryId` is taken from the path of `POST /appointments/:medicalHistoryId`, `source` is always `PRACTICE` on these routes, `practiceId` is the caller's and `doctorId` is the caller's account id (the token's `userId`); none is ever read from the body, and `doctorId` never changes on `PATCH`. Appointments created before build step 5a have no `doctorId`. `date` was replaced by `startsAt` and `endsAt`: a body that sends it is a 422 naming `date`. On `PATCH`, every field is optional; a new `startsAt` without `endsAt` keeps the appointment's duration, and an `endsAt` alone must be after the stored start (422 naming `endsAt`).
+- Answers (`GET /appointments/:id`, the items of `GET /medical-histories/:id`) carry `_id`, `medicalHistoryId`, `practiceId`, `doctorId` (when set), `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`; in the list, each act is merged with the stored act of the same practice (`name`, `price`, `description`); an act id of another practice is never joined (the entry keeps only `id` and `teeth`).
 - `POST /medical-histories` takes no field (a body is ignored) and answers the new id. `DELETE /medical-histories/:id` deletes the medical history only: its appointments stay, still pointing to the deleted id, as they stayed before this change.
 - `POST /appointments/:medicalHistoryId` answers 404 when the medical history does not exist in the caller's practice; an act that is not one of the practice's is a 422 "Act not found" naming `acts[n].id` (also on `PATCH`).
 - `GET /acts` and `GET /medical-histories/:id` take `page` (1 to 10000), `limit` (1 to 100), `sort-field` (acts: `name`, `price`, `description`, `createdAt`, `updatedAt`; appointments: `startsAt` (the default, newest first), `endsAt`, `status`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`), `sort-direction`, and for acts `keyword` (literal, case-insensitive, in name or description). The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage` (zeros when empty). `GET /medical-histories/:id` answers 404 for an unknown medical history.
 - Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404, 422 (with `fields`), 400 (malformed JSON, duplicate act name in the same practice; `fields` names `name`, never `practiceId`), 500 (server fault, no details).
+
+## Working hours, closed days and booking settings (build step 5a)
+
+All of these are scoped to the practice of the token, and "the doctor" is always the caller (`doctorId` = the token's `userId`). Times are local clock times `HH:mm` of the practice's time zone, dates are local dates `YYYY-MM-DD`.
+
+**Collections**
+- `bookingsettings`: one document per practice (unique `practiceId`): `timezone`, `slotMinutes`, `horizonDays`, `minNoticeMinutes`, `cancellationDeadlineHours`, `onlineBookingEnabled`, `practiceSuspended`, `suspensionChangedAt`.
+- `availabilityrules`: one document per doctor (unique `doctorId`) holding the whole week (`rules: [{ weekday, startTime, endTime }]`, weekday 0 = Sunday) and `practiceId`. One document, so a save replaces the week in a single write.
+- `availabilityexceptions`: `{ practiceId, doctorId, fromDate, toDate, reason? }`, index `{ practiceId, doctorId, toDate }`.
+- Appointments gain `doctorId` and the index `{ practiceId, status, startsAt }` (the slot query).
+
+**`GET /booking-settings`** answers exactly `{ timezone, slotMinutes, horizonDays, minNoticeMinutes, cancellationDeadlineHours, onlineBookingEnabled, practiceSuspended }`; before the practice saves anything: `Africa/Tunis`, 30, 60, 120, 24, false, false (nothing is stored by a read).
+
+**`PUT /booking-settings`** needs every writable field and writes only them (`practiceSuspended`, ids and anything else are ignored); answers the settings (200).
+- `timezone`: a name of the platform's list (`Intl.supportedValuesOf("timeZone")`); `slotMinutes`: 15, 20, 30, 45 or 60; `horizonDays` 1 to 180; `minNoticeMinutes` 0 to 10080; `cancellationDeadlineHours` 0 to 168 (whole JSON numbers); `onlineBookingEnabled` a JSON boolean. Otherwise 422 naming the field, nothing written.
+- **Slot length rule:** a new `slotMinutes` is refused (422 naming `slotMinutes`, nothing written) while any stored week of a doctor of the practice has a start or end that is not a multiple of it, counted from midnight. The message names up to five ranges, for example `Working hours of this practice do not fit 60-minute slots: Monday 09:30-12:00. Change those hours first.` A finer grid that every range fits is accepted.
+- Two first saves at once: one inserts, the other updates (unique `practiceId`, one retry on the duplicate key).
+
+**`GET /availability/mine`** answers `{ rules }` (weekday, then start); `{ rules: [] }` before the first save. **`PUT /availability/mine`** with `{ rules: [...] }` (at most 70) replaces the whole week and answers it. Each range: `weekday` a whole JSON number 0 to 6, `startTime` and `endTime` `HH:mm` (00:00 to 23:59), end after start, both on the practice's grid, and no two ranges of a weekday overlapping or touching (join them into one). Any invalid range: 422 naming `rules[n].field`, nothing changes. Other fields of a range or the body are ignored. `[]` clears the week.
+
+**Closed days**
+- `GET /availability/mine/exceptions`: the periods ending today or later (today in the practice's time zone), earliest first (at most 500), then the 50 most recent past ones, latest first.
+- `POST /availability/mine/exceptions` with `{ fromDate, toDate, reason? }`: real dates from 2000-01-01 to 2100-12-31, `toDate` not before `fromDate`, at most 366 days both included; `reason` optional text of at most 200 (trimmed; empty is not stored; never public). 201 with the stored document. At most 500 upcoming periods per doctor.
+- `DELETE /availability/mine/exceptions/:id`: 200 `"OK"`; 404 `Closed period not found` for an unknown id, a colleague's or another practice's; 422 for a malformed id.
+
+**`POST /booking-settings/suspension`** (the practices API only): body `{ suspended: boolean, changedAt: ISO date }`; the practice is the service token's `practiceId`. Sets `practiceSuspended` (creating the settings document with the defaults when needed) unless the stored `suspensionChangedAt` is newer; answers `{ practiceSuspended }` (the value stored afterwards). A repeated call with the same `changedAt` applies again; an older one changes nothing. GOD, DOCTOR, other services' tokens and a practices token without the privilege get 403; a practices token without a practice 403 `No practice`.
+
+## Public booking routes (no token)
+
+`routes/publicBooking`: never `protectRoute`, `authenticate` or `requirePractice`. The gateway rate-limits `/api/v1/medical-histories/public` (5 per second, bursts of 20; see [../../../nginx/README.md](../../../nginx/README.md)).
+
+- **`GET /public/doctors/:doctorId/booking-info`**: exactly `{ timezone, slotMinutes, horizonDays, acts }`, each act exactly `{ id, name, durationMinutes, price }`, only the practice's acts with `bookableOnline: true` (by name, at most 100).
+- **`GET /public/doctors/:doctorId/slots?actId=&from=&days=`**: exactly `{ timezone, slots }`, `slots` the free start times as UTC ISO strings, ascending. `from` is a date (default today in the practice's time zone), `days` 1 to 14 (default 7); a bad `from` or `days` is a 422 naming it.
+- **One 404 `Booking not available`** for both routes when: the doctor id is not 24 lower-case hex, the doctor has no stored hours or an empty week, the practice of those hours has not switched online booking on, or is suspended; and on the slots route when `actId` is missing, malformed, unknown, not `bookableOnline`, or of another practice. The doctor's practice is the `practiceId` of its stored hours; no other service is asked.
+- Nothing about patients, appointments, notes, reasons or practice ids is ever in an answer.
+
+## Free slots (`src/helpers/slots.ts`)
+
+A pure function (`computeFreeSlots`), no database or clock, unit-tested in `slots.test.ts`. It uses `Temporal` (Node 26, typed by TypeScript's `esnext` lib) for the time zone's offsets and their changes. Rules:
+
+1. Candidates are the grid times (from midnight, every `slotMinutes`) of each working range of the date's weekday, before the range's end.
+2. A local time that does not exist (clocks go forward) gives no slot; one that occurs twice (clocks go back) gives one slot per real instant; any other gives its one instant.
+3. The act's whole duration must fit, in real time, inside the same working range (the real instants whose local time on that date is inside the range).
+4. No slot on a date inside a closed period.
+5. Only `BOOKED` appointments block: one without `doctorId` blocks every doctor of the practice, one with `doctorId` that doctor only; `CANCELLED`, `NO_SHOW` and `COMPLETED` never block, a `COMPLETED` one in the future included. Overlap is half-open (back-to-back is free).
+6. A slot starts at or after now + `minNoticeMinutes` and on a local date no later than today (in the practice's time zone) + `horizonDays`.
+7. Impossible input (unknown time zone, slot length not offered, a range off the grid or overlapping, a date that does not exist, an appointment ending before it starts...) throws `SlotInputError`; the public route then answers the 404 and logs a warning.
 
 ## Practice isolation
 
@@ -106,7 +163,7 @@ Every route needs, in this order: a valid bearer token (401), the privilege belo
 
 ## Start-up migrations
 
-`src/start.ts` connects to the database, runs `migrateAppointments` (`src/helpers/migrateAppointments.ts`), then `migrateClinicalDataToPractices` (`src/helpers/migratePractice.ts`), and only then listens; when either throws, the API does not start.
+`src/start.ts` connects to the database, runs `migrateAppointments` (`src/helpers/migrateAppointments.ts`), then `migrateClinicalDataToPractices` (`src/helpers/migratePractice.ts`), then `migrateActBookingFields` (`src/helpers/migrateActBooking.ts`), and only then listens; when one throws, the API does not start.
 
 ### Appointment migration (build step 1)
 
@@ -129,10 +186,14 @@ It never deletes a document, and a second run changes nothing:
 
 Indexes are replaced by `src/helpers/replaceIndex.ts` (Mongoose's `autoIndex` only creates, never drops). It logs one line, for example `Practice migration: 3 acts, 4 appointments and 2 medical histories placed in 000000000000000000000001; unique index on practiceId, name created, 1 old unique index on name dropped; appointment index on practiceId, medicalHistoryId, startsAt created, 1 old index on medicalHistoryId, startsAt dropped`.
 
+### Act booking migration (build step 5a)
+
+Every act without `durationMinutes` gets 30, every act without `bookableOnline` gets false (so no existing act becomes bookable by itself). It filters on what it changes, never deletes, and a second run changes nothing. It logs `Act booking migration: N durations set to 30 minutes, M acts marked not bookable online`. Existing appointments are left without `doctorId`: nothing stored says which doctor they were with; for free slots they block every doctor of their practice.
+
 ## Infrastructure & Deployment
 
 - Default runtime with `.env.example` is `PORT=4006`.
-- Nginx proxy: `/api/v1/medical-histories` -> `http://host.docker.internal:4006`.
+- Nginx proxy: `/api/v1/medical-histories` -> `http://host.docker.internal:4006`; `/api/v1/medical-histories/public` the same, rate limited.
 
 Related infrastructure docs:
 

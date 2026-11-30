@@ -47,6 +47,7 @@ No local scripts defined in this directory.
   - `/api/v1/medical-histories` -> `http://host.docker.internal:4006`
   - `/api/v1/practices` -> `http://host.docker.internal:4007` (added with the practices API: rebuild the development gateway image, `dev-env-web-1`, after pulling it, or `/api/v1/practices` is answered by the Next app instead)
   - `/api/v1/practices/public` -> `http://host.docker.internal:4007`, rate limited (see [Rate limit on the public doctor routes](#rate-limit-on-the-public-doctor-routes))
+  - `/api/v1/medical-histories/public` -> `http://host.docker.internal:4006`, rate limited (see [Rate limit on the public booking routes](#rate-limit-on-the-public-booking-routes))
   - `/dashboard` -> `https://host.docker.internal:3002`
   - `/_next/webpack-hmr` -> `http://host.docker.internal:3001/_next/webpack-hmr`
   - `/` -> `http://host.docker.internal:3001`
@@ -72,6 +73,26 @@ location /api/v1/practices/public {
 - **Only these paths:** Nginx picks the longest matching prefix, so the rest of `/api/v1/practices` (the doctors' and administrators' routes, which need a token) is not limited by this zone.
 - **Who counts as one address:** the address that connects to the gateway. In development, the Next client renders the doctor pages on the server and calls the API through this gateway, so all visitors' page views share the Next server's address (on Docker Desktop, every browser of the machine also arrives from one Docker address). The burst still covers normal use there. In production the client's server code calls the practices API on the internal network (`http://practices:3000`), not through this gateway, so the limit applies to whoever calls the public API from outside.
 - **After pulling this change:** rebuild the development gateway image (`cd dev-env && docker compose build web && docker compose up -d --no-deps web`); the e2e suite builds its gateway from this same folder (`dental-clinic-test-gateway`, `dev-env/docker-compose.test.yml`), so it uses the same limit.
+
+## Rate limit on the public booking routes
+
+The medical-histories API's public booking routes (`GET /api/v1/medical-histories/public/doctors/:doctorId/booking-info` and `/public/doctors/:doctorId/slots`, build step 5a) need no token either. They have their own, stricter zone:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=public_booking:10m rate=5r/s;   # http level, top of conf.d/default.conf
+location /api/v1/medical-histories/public {
+    limit_req zone=public_booking burst=20 nodelay;
+    limit_req_status 429;
+    ...
+}
+```
+
+- **Numbers:** 5 requests per second per address on average, a burst of 20 answered at once (`nodelay`), then **429**. The bucket refills in 4 seconds.
+- **Why stricter than the doctor search:** every slots request computes the free times from the doctor's hours, closed days and booked appointments (several database reads), so a scraper costs more per request. A patient picking a time asks for the booking information once and then one week of slots per week it looks at, far below 5 per second. The end-to-end suite makes about ten such calls in its whole run.
+- **A separate zone:** the doctor search and the booking routes do not share a bucket, so browsing doctors never uses up the booking allowance (and back).
+- **Only these paths:** the longest prefix wins, so the rest of `/api/v1/medical-histories` (clinical routes, with a token) is not limited by it.
+- **Who counts as one address:** as for the doctor search above.
+- **After pulling this change:** rebuild the development gateway image (`cd dev-env && docker compose build web && docker compose up -d --no-deps web`). Until then the old config serves these paths through the general `/api/v1/medical-histories` location, unlimited; everything still works.
 
 ## Development TLS certificate
 

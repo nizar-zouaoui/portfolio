@@ -114,14 +114,16 @@ export const getAppointmentDataById = async (
 
 /**
  * Creates a PRACTICE appointment in a medical history of the practice (404
- * otherwise), with acts of the practice only (422 otherwise). `endsAt`
+ * otherwise), with acts of the practice only (422 otherwise), with
+ * `doctorId` (the caller's account id; never from the body). `endsAt`
  * defaults to `startsAt` + 30 minutes; `status` to BOOKED for a start in the
  * future, COMPLETED otherwise.
  */
 export const addAppointmentData = async (
   practiceId: string,
   medicalHistoryId: string,
-  data: AppointmentCreateBody
+  data: AppointmentCreateBody,
+  { doctorId }: { doctorId: string }
 ) => {
   if (!(await MedicalHistories.exists({ _id: medicalHistoryId, practiceId })))
     throw createHttpError(404, "MedicalHistory not found");
@@ -145,6 +147,7 @@ export const addAppointmentData = async (
     status,
     medicalHistoryId,
     practiceId,
+    doctorId,
     source: APPOINTMENT_SOURCE.PRACTICE,
   });
 

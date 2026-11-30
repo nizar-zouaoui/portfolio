@@ -43,6 +43,9 @@ const practicesSchema = new Schema<LeanPracticeDocument, PracticeModel>(
       default: PRACTICE_STATUS.ACTIVE,
       required: true,
     },
+    // Set by PATCH /practices/:id/status; see services/practices.
+    statusChangedAt: { type: Date, required: false },
+    onlineBookingSynced: { type: Boolean, required: false },
   },
   { timestamps: true }
 );

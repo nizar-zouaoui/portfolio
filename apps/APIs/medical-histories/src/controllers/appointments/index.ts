@@ -35,10 +35,13 @@ export const addAppointmentData = async (
     { token: TokenPayloadType }
   >
 ) => {
+  // The appointment is with the caller (its account id), never a doctor
+  // named in the body.
   await appointmentServices.addAppointmentData(
     callerPracticeId(res),
     req.params.medicalHistoryId,
-    req.body
+    req.body,
+    { doctorId: res.locals.token.userId }
   );
   res.status(201).send("OK");
 };

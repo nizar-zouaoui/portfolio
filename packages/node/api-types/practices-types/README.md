@@ -7,6 +7,8 @@ Practice domain type contracts (route contracts, the practice, doctor applicatio
 ## Capabilities & Exports
 
 - `PRACTICE_STATUS` (`ACTIVE`, `SUSPENDED`).
+- `IPracticeDocument` has `statusChangedAt` and `onlineBookingSynced` (build step 5a: whether the medical-histories API applied the last status change to online booking).
+- `PublicDoctor` has `doctorId`, the doctor's account id (the key of its free slots in the medical-histories API).
 - `IPractice`, `IPracticeAddress`, `LeanPracticeDocument`, `PracticeModel` (with the `findPaginated` static) and the request bodies `PracticeMineUpdateBody` (`name`, `address`, `phoneNumber`) and `PracticeStatusBody` (`status`).
 - `DOCTOR_APPLICATION_STATUS` (`PENDING`, `APPROVED`, `REJECTED`); `IDoctorApplication`, `IDoctorApplicationAddress` (city required), `LeanDoctorApplicationDocument`, `DoctorApplicationModel` (with `findPaginated`), `DoctorApplicationCreateBody`, `DoctorApplicationRejectBody` and `DoctorApplicationsQuery` (pagination plus `status`).
 - `DoctorApplicationRouteTypes` for `/applications/` (POST, GET), `/applications/mine` (GET), `/applications/:id` (GET), `/applications/:id/approve` (POST) and `/applications/:id/reject` (POST).

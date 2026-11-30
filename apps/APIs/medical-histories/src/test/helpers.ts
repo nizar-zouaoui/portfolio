@@ -17,6 +17,7 @@ import {
 } from "@nizar-repo/medical-histories-types/enums";
 import {
   bearer,
+  fakeObjectId,
   TEST_PRACTICE_A,
   TEST_PRACTICE_B,
   tokenInPractice,
@@ -24,6 +25,9 @@ import {
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
 import Acts from "models/acts";
 import Appointments from "models/appointments";
+import AvailabilityExceptions from "models/availabilityExceptions";
+import AvailabilityRules from "models/availabilityRules";
+import BookingSettings from "models/bookingSettings";
 import MedicalHistories from "models/medical-histories";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
@@ -41,6 +45,9 @@ export const useTestDatabase = () => {
       Acts.init(),
       Appointments.init(),
       MedicalHistories.init(),
+      BookingSettings.init(),
+      AvailabilityRules.init(),
+      AvailabilityExceptions.init(),
     ]);
   });
   afterAll(() => dropTestDatabase(mongoose));
@@ -66,6 +73,16 @@ export const as = {
 };
 
 export const unique = () => randomUUID().slice(0, 8);
+
+/** A new doctor account id (24 hex), unique in the test process. */
+export const newDoctorId = () => fakeObjectId();
+
+/**
+ * The Authorization header of the DOCTOR account `userId` in `practiceId`
+ * (default PRACTICE_A): the same doctor across requests.
+ */
+export const asDoctor = (userId: string, practiceId: string | null = PRACTICE_A) =>
+  bearer(tokenInPractice(doctorRole, practiceId, { userId }));
 
 export const newAct = (overrides: Record<string, unknown> = {}) => ({
   name: `Act ${unique()}`,

@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 
 useTestDatabase();
 
-type Method = "get" | "post" | "patch" | "delete";
+type Method = "get" | "post" | "put" | "patch" | "delete";
 type RoleName = keyof typeof as;
 const ROLES: RoleName[] = ["GOD", "DOCTOR", "USER"];
 const CLINIC: RoleName[] = ["GOD", "DOCTOR"];
@@ -35,6 +35,15 @@ const routes: [Method, string, RoleName[], boolean][] = [
   ["get", `/appointments/${id}`, CLINIC, false],
   ["patch", `/appointments/${id}`, CLINIC, false],
   ["delete", `/appointments/${id}`, CLINIC, false],
+  ["get", "/booking-settings", CLINIC, false],
+  ["put", "/booking-settings", CLINIC, false],
+  // Only the practices API's own service token (availability.int.test.ts).
+  ["post", "/booking-settings/suspension", [], false],
+  ["get", "/availability/mine", CLINIC, false],
+  ["put", "/availability/mine", CLINIC, false],
+  ["get", "/availability/mine/exceptions", CLINIC, false],
+  ["post", "/availability/mine/exceptions", CLINIC, false],
+  ["delete", `/availability/mine/exceptions/${id}`, CLINIC, false],
 ];
 
 const badHeaders = invalidAuthorizationHeaders(

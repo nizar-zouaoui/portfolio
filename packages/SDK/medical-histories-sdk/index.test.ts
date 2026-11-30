@@ -155,3 +155,69 @@ describe("MedicalHistoriesSDK appointments", () => {
     );
   });
 });
+
+describe("MedicalHistoriesSDK working hours and booking settings", () => {
+  const settings = {
+    timezone: "Europe/Berlin",
+    slotMinutes: 30 as const,
+    horizonDays: 30,
+    minNoticeMinutes: 60,
+    cancellationDeadlineHours: 12,
+    onlineBookingEnabled: true,
+  };
+
+  it("getBookingSettings gets /booking-settings", async () => {
+    await sdk.getBookingSettings();
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/booking-settings`);
+  });
+
+  it("saveBookingSettings puts the settings to /booking-settings", async () => {
+    await sdk.saveBookingSettings({ body: settings });
+    expect(lastRequest().method).toBe("put");
+    expect(lastRequest().url).toBe(`${BASE}/booking-settings`);
+    expect(bodyOf()).toEqual(settings);
+  });
+
+  it("getMyAvailability and saveMyAvailability use /availability/mine", async () => {
+    await sdk.getMyAvailability();
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/availability/mine`);
+
+    const body = { rules: [{ weekday: 1, startTime: "09:00", endTime: "12:00" }] };
+    await sdk.saveMyAvailability({ body });
+    expect(lastRequest().method).toBe("put");
+    expect(lastRequest().url).toBe(`${BASE}/availability/mine`);
+    expect(bodyOf()).toEqual(body);
+  });
+
+  it("the closed-day methods use /availability/mine/exceptions", async () => {
+    await sdk.getMyAvailabilityExceptions();
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/availability/mine/exceptions`);
+
+    const body = { fromDate: "2027-01-01", toDate: "2027-01-02", reason: "r" };
+    await sdk.addAvailabilityException({ body });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/availability/mine/exceptions`);
+    expect(bodyOf()).toEqual(body);
+
+    await sdk.deleteAvailabilityException({ params: { id: "e/1" } });
+    expect(lastRequest().method).toBe("delete");
+    expect(lastRequest().url).toBe(`${BASE}/availability/mine/exceptions/e%2F1`);
+  });
+
+  it("the public methods get the booking info and the slots, without a token", async () => {
+    await sdk.getPublicBookingInfo({ params: { doctorId: "d1" } });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/public/doctors/d1/booking-info`);
+    expect(lastRequest().headers.Authorization).toBeUndefined();
+
+    await sdk.getPublicSlots({
+      params: { doctorId: "d1" },
+      query: { actId: "a1", from: "2027-01-04", days: 7 },
+    });
+    expect(lastRequest().url).toBe(`${BASE}/public/doctors/d1/slots`);
+    expect(lastRequest().params).toEqual({ actId: "a1", from: "2027-01-04", days: 7 });
+  });
+});

@@ -1,25 +1,34 @@
 import React from "react";
-import { FormProvider } from "react-hook-form";
+import { Controller, FormProvider } from "react-hook-form";
 
-import { ActRouteTypes } from "@nizar-repo/medical-histories-types";
+import {
+  ACT_DURATION_LIMITS,
+  ActRouteTypes,
+} from "@nizar-repo/medical-histories-types";
 import { Button, IBasicForm, Input } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
+import { isDuration } from "./actFields";
 import useActForm from "./useActForm";
 
 export type AddActType = ActRouteTypes["/acts/"]["POST"]["body"];
 export type EditActType = ActRouteTypes["/acts/:id"]["PATCH"]["body"];
 
-type IActFormProps = IBasicForm<AddActType>;
+type IActFormProps = IBasicForm<AddActType> & {
+  /** The last failed request: its 422 fields are shown on their inputs. */
+  error?: unknown;
+};
 
 const ActForm: React.FC<IActFormProps> = ({
   defaultValues,
   onSubmit,
   loading,
+  error,
 }) => {
   const { formMethods, handleSubmit } = useActForm({
     defaultValues,
     onSubmit,
+    error,
   });
 
   const isEdit = !!defaultValues;
@@ -141,6 +150,54 @@ const ActForm: React.FC<IActFormProps> = ({
               }}
               helpText="Standard price for this procedure (can be adjusted per patient)"
             />
+          </div>
+
+          {/* Duration Field */}
+          <div>
+            <Input
+              control={formMethods.control}
+              name="durationMinutes"
+              label="Duration (minutes)"
+              defaultValue={ACT_DURATION_LIMITS.DEFAULT}
+              displayName="Duration"
+              autoComplete="off"
+              type="number"
+              size="lg"
+              rules={{
+                validate: (value) =>
+                  isDuration(value) ||
+                  `Duration must be a whole number of minutes from ${ACT_DURATION_LIMITS.MIN} to ${ACT_DURATION_LIMITS.MAX}`,
+              }}
+              helpText="How long the procedure takes; an online booking needs this much free time"
+            />
+          </div>
+
+          {/* Bookable Online Switch */}
+          <div className="space-y-1">
+            <Controller
+              name="bookableOnline"
+              control={formMethods.control}
+              defaultValue={false}
+              render={({ field }) => (
+                <label className="flex items-center gap-3 text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={!!field.value}
+                    onChange={(event) => field.onChange(event.target.checked)}
+                    onBlur={field.onBlur}
+                    aria-checked={!!field.value}
+                    aria-describedby="bookable-online-help"
+                    className="h-5 w-9 accent-primary-600"
+                  />
+                  Bookable online
+                </label>
+              )}
+            />
+            <p id="bookable-online-help" className="text-xs text-neutral-500 dark:text-neutral-400">
+              Patients can choose this procedure when they book online, once your practice switches
+              online booking on.
+            </p>
           </div>
         </div>
 

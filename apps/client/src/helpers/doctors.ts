@@ -17,6 +17,11 @@ export type PublicDoctorPractice = {
 
 /** A doctor as the public sees it: these keys only. */
 export type PublicDoctor = {
+  /**
+   * The doctor's account id: the key of its booking info and free slots in
+   * the medical-histories API (build step 5a).
+   */
+  doctorId: string;
   slug: string;
   displayName: string;
   title?: string;
@@ -44,7 +49,7 @@ export const SEARCH_MAX_PAGE = 10000;
 /** Results per page. */
 export const SEARCH_PAGE_SIZE = 10;
 
-const DOCTOR_KEYS = ["slug", "displayName", "title", "bio"] as const;
+const DOCTOR_KEYS = ["doctorId", "slug", "displayName", "title", "bio"] as const;
 const PRACTICE_KEYS = [
   "name",
   "slug",
@@ -77,7 +82,8 @@ export const toPublicDoctor = (raw: unknown): PublicDoctor => {
     if (value !== undefined) practice[key] = value;
   }
   return {
-    ...(doctor as Pick<PublicDoctor, "slug" | "displayName" | "title" | "bio">),
+    ...(doctor as Pick<PublicDoctor, "doctorId" | "slug" | "displayName" | "title" | "bio">),
+    doctorId: String(doctor.doctorId ?? ""),
     slug: String(doctor.slug ?? ""),
     displayName: String(doctor.displayName ?? ""),
     specialities: texts(source.specialities),

@@ -13,6 +13,7 @@ import { PipelineStage } from "mongoose";
  * nothing is removed afterwards.
  */
 export const PUBLIC_DOCTOR_KEYS = [
+  "doctorId",
   "slug",
   "displayName",
   "title",
@@ -103,6 +104,10 @@ const visibleStages = (profileMatch: Record<string, unknown>): PipelineStage[] =
 const publicProjection: PipelineStage = {
   $project: {
     _id: 0,
+    // The doctor's account id: the key of its working hours and free slots
+    // in the medical-histories API (build step 5a). Nothing else of the
+    // account is public.
+    doctorId: "$userId",
     slug: 1,
     displayName: 1,
     title: 1,

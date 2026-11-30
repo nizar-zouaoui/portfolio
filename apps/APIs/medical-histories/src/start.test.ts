@@ -3,6 +3,7 @@ import { connect } from "mongoose";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { migrateActBookingFields } from "helpers/migrateActBooking";
 import { migrateAppointments } from "helpers/migrateAppointments";
 import { migrateClinicalDataToPractices } from "helpers/migratePractice";
 
@@ -16,6 +17,9 @@ vi.mock("helpers/migrateAppointments", () => ({
 vi.mock("helpers/migratePractice", () => ({
   migrateClinicalDataToPractices: vi.fn(),
 }));
+vi.mock("helpers/migrateActBooking", () => ({
+  migrateActBookingFields: vi.fn(),
+}));
 vi.mock("app", () => ({ default: { listen: vi.fn() } }));
 
 const order: string[] = [];
@@ -27,17 +31,22 @@ afterEach(() => {
   order.length = 0;
   vi.mocked(migrateAppointments).mockReset();
   vi.mocked(migrateClinicalDataToPractices).mockReset();
+  vi.mocked(migrateActBookingFields).mockReset();
   vi.mocked(app.listen).mockReset();
 });
 
 describe("start", () => {
-  it("migrates the appointments, then the practices, after connecting, and listens only then", async () => {
+  it("migrates the appointments, then the practices, then the acts, after connecting, and listens only then", async () => {
     vi.mocked(migrateAppointments).mockImplementation(async () => {
       order.push("migrate appointments");
       return {} as never;
     });
     vi.mocked(migrateClinicalDataToPractices).mockImplementation(async () => {
       order.push("migrate practices");
+      return {} as never;
+    });
+    vi.mocked(migrateActBookingFields).mockImplementation(async () => {
+      order.push("migrate acts");
       return {} as never;
     });
     vi.mocked(app.listen).mockImplementation((() => {
@@ -50,6 +59,7 @@ describe("start", () => {
       "connect",
       "migrate appointments",
       "migrate practices",
+      "migrate acts",
       "listen",
     ]);
   });
@@ -69,6 +79,15 @@ describe("start", () => {
     );
 
     await expect(start()).rejects.toThrow("practice migration failed");
+
+    expect(migrateActBookingFields).not.toHaveBeenCalled();
+    expect(app.listen).not.toHaveBeenCalled();
+  });
+
+  it("never listens when the act migration fails", async () => {
+    vi.mocked(migrateActBookingFields).mockRejectedValue(new Error("act migration failed"));
+
+    await expect(start()).rejects.toThrow("act migration failed");
 
     expect(app.listen).not.toHaveBeenCalled();
   });

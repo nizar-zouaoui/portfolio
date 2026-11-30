@@ -27,7 +27,7 @@ const PracticesList = () => {
   });
   const { can } = useAccess();
   const canChangeStatus = can(WRITE_ALL_PRACTICES);
-  const { data, isLoading, query, setQuery, toggleStatus, isStatusLoading } =
+  const { data, isLoading, query, setQuery, toggleStatus, retryStatus, isStatusLoading } =
     usePracticesList();
 
   return (
@@ -70,7 +70,16 @@ const PracticesList = () => {
             },
             {
               title: "Status",
-              cell: (row) => <PracticeStatusBadge status={row.status} />,
+              cell: (row) => (
+                <div>
+                  <PracticeStatusBadge status={row.status} />
+                  {row.onlineBookingSynced === false && (
+                    <div className="text-xs text-error-600 dark:text-error-400 mt-1">
+                      Online booking not updated
+                    </div>
+                  )}
+                </div>
+              ),
               selector: "status",
               sortable: true,
             },
@@ -81,17 +90,30 @@ const PracticesList = () => {
                     cell: (row: Practice) => {
                       const active = row.status === PRACTICE_STATUS.ACTIVE;
                       return (
-                        <Button
-                          disabled={isStatusLoading}
-                          variant={active ? "error" : "secondary"}
-                          size="sm"
-                          aria-label={`${active ? "Suspend" : "Reactivate"} ${row.name}`}
-                          onClick={() =>
-                            toggleStatus(row._id.toString(), row.name, row.status)
-                          }
-                        >
-                          {active ? "Suspend" : "Reactivate"}
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button
+                            disabled={isStatusLoading}
+                            variant={active ? "error" : "secondary"}
+                            size="sm"
+                            aria-label={`${active ? "Suspend" : "Reactivate"} ${row.name}`}
+                            onClick={() =>
+                              toggleStatus(row._id.toString(), row.name, row.status)
+                            }
+                          >
+                            {active ? "Suspend" : "Reactivate"}
+                          </Button>
+                          {row.onlineBookingSynced === false && (
+                            <Button
+                              disabled={isStatusLoading}
+                              variant="outline"
+                              size="sm"
+                              aria-label={`Retry updating online booking of ${row.name}`}
+                              onClick={() => retryStatus(row._id.toString(), row.status)}
+                            >
+                              Retry
+                            </Button>
+                          )}
+                        </div>
                       );
                     },
                   },

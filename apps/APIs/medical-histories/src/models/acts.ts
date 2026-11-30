@@ -1,4 +1,5 @@
 import {
+  ACT_DURATION_LIMITS,
   ActModel,
   ActsTypeStaticMethods,
   LeanActDocument,
@@ -33,6 +34,16 @@ const actsSchema = new Schema<LeanActDocument, ActModel>(
       required: false,
       trim: true,
     },
+    // How long the act takes; an online booking needs this much free time.
+    durationMinutes: {
+      type: Number,
+      required: true,
+      min: ACT_DURATION_LIMITS.MIN,
+      max: ACT_DURATION_LIMITS.MAX,
+      default: ACT_DURATION_LIMITS.DEFAULT,
+    },
+    // Whether patients may book the act online (public booking routes).
+    bookableOnline: { type: Boolean, required: true, default: false },
     // The owning practice, from the caller's token; never from a request.
     practiceId: { type: String, required: true },
   },

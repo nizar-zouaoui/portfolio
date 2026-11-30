@@ -65,6 +65,10 @@ export const appointmentsSchema = new Schema<
     // The owning practice (always the practice of the medical history and of
     // the acts), from the caller's token; never from a request.
     practiceId: { type: String, required: true },
+    // The doctor (account id) the appointment is with: the caller's userId on
+    // the practice routes, never read from a body. Missing on appointments
+    // made before build step 5a; those block every doctor of the practice.
+    doctorId: { type: String, required: false },
   },
   { timestamps: true }
 );
@@ -86,6 +90,18 @@ export const APPOINTMENT_HISTORY_INDEX_BEFORE_PRACTICES = {
 } as const;
 
 appointmentsSchema.index(APPOINTMENT_HISTORY_INDEX);
+
+/**
+ * The free-slot query: the BOOKED appointments of a practice that start
+ * before the end of the asked range (and end after its start).
+ */
+export const APPOINTMENT_SLOT_INDEX = {
+  practiceId: 1,
+  status: 1,
+  startsAt: 1,
+} as const;
+
+appointmentsSchema.index(APPOINTMENT_SLOT_INDEX);
 
 const Appointments = model<LeanAppointmentDocument, AppointmentModel>(
   "Appointments",

@@ -6,7 +6,7 @@ import useEditAct from "./useEditAct";
 import ActForm from "../Forms/ActForm";
 
 const EditAct = () => {
-  const { defaultValues, onSubmit, isLoading } = useEditAct();
+  const { defaultValues, onSubmit, isLoading, error } = useEditAct();
   usePageHeaderInit({
     title: "Edit Act",
     description: "Edit Act page is destined to edit a act.",
@@ -18,6 +18,7 @@ const EditAct = () => {
         defaultValues={defaultValues}
         loading={isLoading}
         onSubmit={onSubmit}
+        error={error}
       />
     </div>
   );

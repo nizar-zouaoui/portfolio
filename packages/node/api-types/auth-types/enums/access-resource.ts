@@ -25,5 +25,18 @@ export enum RESOURCE {
    * that service token itself.
    */
   PRACTICE_MEMBERSHIPS = "PRACTICE_MEMBERSHIPS",
+  /**
+   * A doctor's own working hours and closed days, and the practice's booking
+   * settings, in the medical-histories API. DOCTOR has READ and WRITE.
+   */
+  AVAILABILITY = "AVAILABILITY",
+  /**
+   * Switching a practice's online booking off or on when an administrator
+   * suspends or reactivates it (the medical-histories API's
+   * POST /booking-settings/suspension). Only the practices API's service
+   * token carries it; no default role has it, and the route also requires
+   * that service token itself.
+   */
+  BOOKING_SUSPENSIONS = "BOOKING_SUSPENSIONS",
   "*" = "*",
 }

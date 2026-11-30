@@ -1,6 +1,7 @@
 import {
   ActRouteTypes,
   AppointmentRouteTypes,
+  AvailabilityRouteTypes,
   MedicalHistoryRouteTypes,
 } from "@nizar-repo/medical-histories-types";
 import ApiSDK from "@nizar-repo/server-sdk";
@@ -161,6 +162,101 @@ export class MedicalHistoriesSDK extends ServerSDK {
     const response = await this.api.delete<
       AppointmentRouteTypes["/appointments/:id"]["DELETE"]["response"]
     >(`${this.baseUrl}/appointments/${params.id}`);
+    return response.data;
+  }
+
+  async getBookingSettings() {
+    const response = await this.api.get<
+      AvailabilityRouteTypes["/booking-settings"]["GET"]["response"]
+    >(`${this.baseUrl}/booking-settings`);
+    return response.data;
+  }
+
+  async saveBookingSettings({
+    body,
+  }: {
+    body: AvailabilityRouteTypes["/booking-settings"]["PUT"]["body"];
+  }) {
+    const response = await this.api.put<
+      AvailabilityRouteTypes["/booking-settings"]["PUT"]["response"]
+    >(`${this.baseUrl}/booking-settings`, body);
+    return response.data;
+  }
+
+  async getMyAvailability() {
+    const response = await this.api.get<
+      AvailabilityRouteTypes["/availability/mine"]["GET"]["response"]
+    >(`${this.baseUrl}/availability/mine`);
+    return response.data;
+  }
+
+  async saveMyAvailability({
+    body,
+  }: {
+    body: AvailabilityRouteTypes["/availability/mine"]["PUT"]["body"];
+  }) {
+    const response = await this.api.put<
+      AvailabilityRouteTypes["/availability/mine"]["PUT"]["response"]
+    >(`${this.baseUrl}/availability/mine`, body);
+    return response.data;
+  }
+
+  async getMyAvailabilityExceptions() {
+    const response = await this.api.get<
+      AvailabilityRouteTypes["/availability/mine/exceptions"]["GET"]["response"]
+    >(`${this.baseUrl}/availability/mine/exceptions`);
+    return response.data;
+  }
+
+  async addAvailabilityException({
+    body,
+  }: {
+    body: AvailabilityRouteTypes["/availability/mine/exceptions"]["POST"]["body"];
+  }) {
+    const response = await this.api.post<
+      AvailabilityRouteTypes["/availability/mine/exceptions"]["POST"]["response"]
+    >(`${this.baseUrl}/availability/mine/exceptions`, body);
+    return response.data;
+  }
+
+  async deleteAvailabilityException({
+    params,
+  }: {
+    params: AvailabilityRouteTypes["/availability/mine/exceptions/:id"]["DELETE"]["params"];
+  }) {
+    const response = await this.api.delete<
+      AvailabilityRouteTypes["/availability/mine/exceptions/:id"]["DELETE"]["response"]
+    >(`${this.baseUrl}/availability/mine/exceptions/${encodeURIComponent(params.id)}`);
+    return response.data;
+  }
+
+  /** Public: needs no token. */
+  async getPublicBookingInfo({
+    params,
+  }: {
+    params: AvailabilityRouteTypes["/public/doctors/:doctorId/booking-info"]["GET"]["params"];
+  }) {
+    const response = await this.api.get<
+      AvailabilityRouteTypes["/public/doctors/:doctorId/booking-info"]["GET"]["response"]
+    >(
+      `${this.baseUrl}/public/doctors/${encodeURIComponent(params.doctorId)}/booking-info`
+    );
+    return response.data;
+  }
+
+  /** Public: needs no token. */
+  async getPublicSlots({
+    params,
+    query,
+  }: {
+    params: AvailabilityRouteTypes["/public/doctors/:doctorId/slots"]["GET"]["params"];
+    query: AvailabilityRouteTypes["/public/doctors/:doctorId/slots"]["GET"]["query"];
+  }) {
+    const response = await this.api.get<
+      AvailabilityRouteTypes["/public/doctors/:doctorId/slots"]["GET"]["response"]
+    >(`${this.baseUrl}/public/doctors/${encodeURIComponent(params.doctorId)}/slots`, {
+      params: query,
+    });
     return response.data;
   }
 }

@@ -54,6 +54,7 @@ afterEach(() => {
 });
 
 const apiDoctor = {
+  doctorId: "65f0000000000000000000d1",
   slug: "amira-ben-salah",
   displayName: "Amira Ben Salah",
   title: "Dr.",
@@ -134,10 +135,16 @@ describe("toPublicDoctor", () => {
       expect(text).not.toContain(leak);
   });
 
+  it("keeps the doctor's account id (doctorId), the key of its free slots, and only as text", () => {
+    expect(toPublicDoctor(apiDoctor).doctorId).toBe("65f0000000000000000000d1");
+    expect(toPublicDoctor({ ...apiDoctor, doctorId: { $ne: null } }).doctorId).toBe("");
+  });
+
   it("drops values that are not text", () => {
     expect(
       toPublicDoctor({ slug: "s", displayName: "D", title: { html: "<b>" }, specialities: ["A", 3], practice: {} })
     ).toEqual({
+      doctorId: "",
       slug: "s",
       displayName: "D",
       specialities: ["A"],

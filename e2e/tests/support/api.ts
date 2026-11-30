@@ -66,6 +66,7 @@ export type DoctorApplication = {
   roleGranted: boolean;
 };
 export type PublicDoctor = {
+  doctorId: string;
   slug: string;
   displayName: string;
   title?: string;
@@ -231,6 +232,16 @@ export class Api {
   /** Public, no token needed: one doctor page (the raw response, 404 included). */
   publicDoctor(slug: string) {
     return this.get(`/practices/public/doctors/${encodeURIComponent(slug)}`);
+  }
+
+  /** Public, no token needed: a doctor's booking information (raw response, 404 included). */
+  publicBookingInfo(doctorId: string) {
+    return this.get(`/medical-histories/public/doctors/${encodeURIComponent(doctorId)}/booking-info`);
+  }
+
+  /** Public, no token needed: a doctor's free slots (raw response, 404 included). */
+  publicSlots(doctorId: string, query: Record<string, string | number>) {
+    return this.get(`/medical-histories/public/doctors/${encodeURIComponent(doctorId)}/slots`, query);
   }
 
   /** The caller's own doctor profile. */

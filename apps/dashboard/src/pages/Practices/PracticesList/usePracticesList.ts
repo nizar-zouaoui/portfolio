@@ -82,7 +82,13 @@ const usePracticesList = () => {
     }
   };
 
-  return { data, isLoading, query, setQuery, toggleStatus, isStatusLoading };
+  /**
+   * Repeats the practice's current status: the practices API then repeats
+   * its call that switches online booking off or on (after a failed one).
+   */
+  const retryStatus = (id: string, status: PRACTICE_STATUS) => mutate({ id, status });
+
+  return { data, isLoading, query, setQuery, toggleStatus, retryStatus, isStatusLoading };
 };
 
 export default usePracticesList;
