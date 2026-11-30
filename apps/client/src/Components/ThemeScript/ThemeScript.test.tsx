@@ -1,6 +1,9 @@
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { THEME_INIT_SCRIPT } from ".";
+import ThemeScript, { THEME_INIT_SCRIPT } from ".";
 
 type ThemeWindow = Window & {
   __setPreferredTheme?: (theme: string) => void;
@@ -113,5 +116,26 @@ describe("theme init script", () => {
     });
     expect(() => runScript()).not.toThrow();
     vi.restoreAllMocks();
+  });
+});
+
+describe("ThemeScript component", () => {
+  it("is an inline script without a type when rendered on the server", () => {
+    // No window, as on the server.
+    vi.stubGlobal("window", undefined);
+    const html = renderToStaticMarkup(<ThemeScript />);
+    vi.unstubAllGlobals();
+    expect(html.startsWith("<script id=\"theme-init\">")).toBe(true);
+    expect(html).toContain("__setPreferredTheme");
+    expect(html).not.toContain("type=");
+  });
+
+  it("is a data block when React renders it in the browser, and React logs no error", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { container } = render(<ThemeScript />);
+    const script = container.querySelector("script#theme-init");
+    expect(script).toHaveAttribute("type", "application/json");
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });

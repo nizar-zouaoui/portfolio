@@ -27,7 +27,7 @@ export default function RootLayout({
     // before React hydrates, so the server markup and the client differ there.
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.className}`}>
-        {/* A beforeInteractive script is only allowed in the root layout */}
+        {/* First in the body, so the theme is set before anything is painted */}
         <ThemeScript />
         {children}
       </body>
