@@ -7,6 +7,7 @@ import {
   APPOINTMENT_STATUS,
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
+import { CANCELLED_BY } from "@nizar-repo/medical-histories-types/models/bookings";
 import { model, Schema } from "mongoose";
 export const appointmentsSchema = new Schema<
   LeanAppointmentDocument,
@@ -29,6 +30,10 @@ export const appointmentsSchema = new Schema<
           type: String,
           required: false,
         },
+        // Copied from the act at booking time (online bookings), so the
+        // patient's view does not change when the practice edits its acts.
+        name: { type: String, required: false },
+        price: { type: Number, required: false },
       },
     ],
     confirmedPrice: {
@@ -69,6 +74,32 @@ export const appointmentsSchema = new Schema<
     // the practice routes, never read from a body. Missing on appointments
     // made before build step 5a; those block every doctor of the practice.
     doctorId: { type: String, required: false },
+    // Online bookings (source ONLINE, POST /bookings). Never written by a
+    // practice request (services/appointments WRITABLE_APPOINTMENT_FIELDS).
+    patientUserId: { type: String, required: false },
+    patientSnapshot: {
+      type: new Schema(
+        {
+          fullName: { type: String, required: true },
+          birthDate: { type: String, required: true },
+          phoneNumber: { type: String, required: true },
+          email: { type: String, required: true },
+        },
+        { _id: false }
+      ),
+      required: false,
+    },
+    reasonActId: { type: String, required: false },
+    patientNote: { type: String, required: false },
+    cancelledBy: {
+      type: String,
+      enum: Object.values(CANCELLED_BY),
+      required: false,
+    },
+    cancelledAt: { type: Date, required: false },
+    // The start of every slot-grid unit the appointment occupies (online
+    // bookings only); see ONLINE_BOOKING_SLOTS_INDEX.
+    slots: { type: [Date], default: undefined },
   },
   { timestamps: true }
 );
@@ -102,6 +133,40 @@ export const APPOINTMENT_SLOT_INDEX = {
 } as const;
 
 appointmentsSchema.index(APPOINTMENT_SLOT_INDEX);
+
+/**
+ * No double booking, without transactions (a standalone MongoDB): a unique
+ * index on (doctor, slot-grid unit) over the BOOKED ONLINE appointments only.
+ * Two online bookings of one doctor that share a unit cannot both be BOOKED;
+ * the second insert (or move, or re-booking) fails with a duplicate key.
+ * A cancelled booking leaves the index, so its units are free again.
+ * Practice-entered appointments are not in it: they are checked when a
+ * booking is made, but may themselves overlap anything (A24).
+ *
+ * Created by the start-up migration (helpers/migrateBookingIndex.ts) and
+ * declared here with the same name and options for autoIndex.
+ */
+export const ONLINE_BOOKING_SLOTS_INDEX = { doctorId: 1, slots: 1 } as const;
+export const ONLINE_BOOKING_SLOTS_INDEX_OPTIONS = {
+  name: "online_booking_slots_unique",
+  unique: true,
+  partialFilterExpression: {
+    status: APPOINTMENT_STATUS.BOOKED,
+    source: APPOINTMENT_SOURCE.ONLINE,
+  },
+};
+
+appointmentsSchema.index(ONLINE_BOOKING_SLOTS_INDEX, ONLINE_BOOKING_SLOTS_INDEX_OPTIONS);
+
+/** GET /bookings/mine and the per-account limit. */
+export const PATIENT_APPOINTMENTS_INDEX = { patientUserId: 1, startsAt: 1 } as const;
+appointmentsSchema.index(PATIENT_APPOINTMENTS_INDEX, {
+  partialFilterExpression: { patientUserId: { $exists: true } },
+});
+
+/** GET /appointments/online. */
+export const PRACTICE_ONLINE_INDEX = { practiceId: 1, source: 1, startsAt: 1 } as const;
+appointmentsSchema.index(PRACTICE_ONLINE_INDEX);
 
 const Appointments = model<LeanAppointmentDocument, AppointmentModel>(
   "Appointments",

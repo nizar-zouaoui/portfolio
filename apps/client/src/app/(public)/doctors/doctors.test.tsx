@@ -12,6 +12,8 @@ vi.mock("helpers/doctors.server", () => ({
   searchDoctors: vi.fn(),
   findDoctor: vi.fn(),
 }));
+// Booking not available unless a test says otherwise (BookingSection.test.tsx covers it).
+vi.mock("helpers/patientApi.server", () => ({ findBookingInfo: vi.fn(async () => null) }));
 
 const search = vi.mocked(searchDoctors);
 const find = vi.mocked(findDoctor);
@@ -217,14 +219,14 @@ describe("/doctors, the doctor search", () => {
     );
   });
 
-  it("describes booking as coming, never offers it", async () => {
+  it("says booking happens on the dentist's page, with no booking control of its own", async () => {
     search.mockResolvedValue({ ok: true, page: page([doctor()]) });
 
     await openSearch();
 
-    expect(screen.getByText(/Online booking is coming/)).toBeInTheDocument();
+    expect(screen.getByText(/book a free time online/)).toBeInTheDocument();
+    expect(screen.queryByText(/coming/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /book/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /book/i })).not.toBeInTheDocument();
   });
 });
 
@@ -283,12 +285,13 @@ describe("/doctors/[slug], the doctor page", () => {
     expect(screen.getByText("Not given")).toBeInTheDocument();
   });
 
-  it("describes booking as coming, never offers it", async () => {
+  it("without online booking for the doctor, offers no booking and says to call the practice", async () => {
     find.mockResolvedValue(doctor());
 
     await openDoctor();
 
-    expect(screen.getByText(/Online booking is coming/)).toBeInTheDocument();
+    expect(screen.getByText(/does not take online bookings/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Book an appointment" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 

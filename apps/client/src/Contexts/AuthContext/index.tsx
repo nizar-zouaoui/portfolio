@@ -30,6 +30,7 @@ import { useAuthStatus } from "hooks/useAuthStatus";
 import { saveDraft, sendApplication } from "helpers/applicationClient";
 import { ApplicationBody, toApplicationInput } from "helpers/applications";
 import generateApiMessage from "helpers/generateApiMessage";
+import { returnPathFromLocation } from "helpers/returnPath";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
 import { createSession, deleteSession, updateSession } from "./sessionHandlers";
@@ -151,7 +152,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           username: res.username,
         });
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
-        router.push("/");
+        // Back to where the visitor was sent from (?next=, same-site only).
+        router.push(returnPathFromLocation() ?? "/");
       },
       onError: (error) => {
         toast({
@@ -191,7 +193,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
         if (!variables.application) {
-          router.push("/");
+          router.push(returnPathFromLocation() ?? "/");
           return;
         }
         // A dentist: the account exists and the session is set, so the

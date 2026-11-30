@@ -44,6 +44,11 @@ const routes: [Method, string, RoleName[], boolean][] = [
   ["get", "/availability/mine/exceptions", CLINIC, false],
   ["post", "/availability/mine/exceptions", CLINIC, false],
   ["delete", `/availability/mine/exceptions/${id}`, CLINIC, false],
+  ["get", "/appointments/online", CLINIC, false],
+  // Any signed-in account (a patient), never a service token.
+  ["post", "/bookings", ROLES, false],
+  ["get", "/bookings/mine", ROLES, false],
+  ["post", `/bookings/${id}/cancel`, ROLES, false],
 ];
 
 const badHeaders = invalidAuthorizationHeaders(

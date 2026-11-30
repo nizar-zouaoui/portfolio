@@ -19,7 +19,7 @@ import {
   apiFieldErrors,
   BookingSettingsFormValues,
   ONLINE_BOOKING_EXPLANATION,
-  ONLINE_BOOKING_NOT_YET,
+  ONLINE_BOOKING_WHERE,
   SETTINGS_FIELDS,
   timeZoneGroups,
   toSettingsBody,
@@ -220,7 +220,7 @@ const BookingSettings = () => {
               )}
             />
             <p id="online-booking-help" className={helpClass}>
-              {ONLINE_BOOKING_EXPLANATION} {ONLINE_BOOKING_NOT_YET}
+              {ONLINE_BOOKING_EXPLANATION} {ONLINE_BOOKING_WHERE}
             </p>
             {fieldError("onlineBookingEnabled")}
           </div>

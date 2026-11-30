@@ -22,6 +22,7 @@ Typed SDK for the practices API (own practice, admin list, one practice, status,
   - `saveMyDoctorProfile({ body })`: `PUT /doctor-profiles/mine`
   - `searchPublicDoctors({ query })`: `GET /public/doctors` (no token needed)
   - `getPublicDoctor({ params })`: `GET /public/doctors/:slug` (no token needed; the slug is URL-encoded)
+  - `getPublicDoctorsById({ ids })`: `GET /public/doctors-by-id?ids=a,b` (no token needed; at most 20 ids; the doctors no longer visible are left out)
 - Every method returns the response body, typed from `@nizar-repo/practices-types`.
 
 ## Tech Stack

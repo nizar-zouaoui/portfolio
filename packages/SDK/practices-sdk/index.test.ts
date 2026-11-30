@@ -191,6 +191,14 @@ describe("PracticesSDK doctor profiles", () => {
     expect(lastRequest().url).toBe(`${BASE}/public/doctors/a%2F..%2Fb`);
   });
 
+  it("getPublicDoctorsById gets /public/doctors-by-id with the ids joined by commas", async () => {
+    await sdk.getPublicDoctorsById({ ids: ["a1", "b2"] });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/public/doctors-by-id`);
+    expect(lastRequest().params).toEqual({ ids: "a1,b2" });
+    expect(lastRequest().headers.Authorization).toBeUndefined();
+  });
+
   it("searchPublicDoctors sends no Authorization header on an SDK without a token", async () => {
     await sdk.searchPublicDoctors({ query: {} });
     expect(lastRequest().headers.Authorization).toBeUndefined();

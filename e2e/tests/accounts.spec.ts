@@ -235,9 +235,11 @@ test.describe("redirects", () => {
     await expectClinicDashboard(page);
   });
 
-  test("an unknown client path sends a signed-out visitor to /login", async ({ page }) => {
+  test("an unknown client path sends a signed-out visitor to /login, with that path to come back to", async ({
+    page,
+  }) => {
     await page.goto("/no-such-page");
-    await expect(page).toHaveURL("/login");
+    await expect(page).toHaveURL("/login?next=%2Fno-such-page");
     await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
   });
 

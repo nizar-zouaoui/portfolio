@@ -216,6 +216,24 @@ describe("AuthProvider login", () => {
     await waitFor(() => expect(email()).toBe("ann@example.com"));
   });
 
+  it.each([
+    ["/book?doctor=amira&act=65f0000000000000000000a1&at=2026-12-01T08:00:00.000Z", "/book?doctor=amira&act=65f0000000000000000000a1&at=2026-12-01T08:00:00.000Z"],
+    ["https://evil.example/steal", "/"],
+    ["//evil.example/steal", "/"],
+    [String.raw`/\evil.example`, "/"],
+  ])("after login follows the return path %s only when it is a path of this site", async (next, expected) => {
+    window.history.replaceState(null, "", `/login?${new URLSearchParams({ next }).toString()}`);
+    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue({
+      accessToken: "a.b.c",
+      email: "ann@example.com",
+      username: "ann",
+    });
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "login" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(expected));
+    window.history.replaceState(null, "", "/");
+  });
+
   it("shows the rate limit message of a refused login (429)", async () => {
     vi.mocked(Api.authSDK.classicSignIn).mockRejectedValue(tooManyAttempts());
     const user = setup();
@@ -246,6 +264,19 @@ describe("AuthProvider sign-up", () => {
     const { body } = vi.mocked(Api.authSDK.classicSignUp).mock.calls[0][0];
     expect(Object.keys(body).sort()).toEqual(["email", "password", "username"]);
     expect(body.password).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("after a patient's sign-up follows a same-site return path", async () => {
+    window.history.replaceState(null, "", "/sign-up?next=%2Fbook%3Fdoctor%3Damira");
+    vi.mocked(Api.authSDK.classicSignUp).mockResolvedValue({
+      accessToken: "a.b.c",
+      email: "ann@example.com",
+      username: "ann",
+    });
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/book?doctor=amira"));
+    window.history.replaceState(null, "", "/");
   });
 
   it("creates the session and goes to the home page on success", async () => {

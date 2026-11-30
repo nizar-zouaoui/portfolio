@@ -4,6 +4,7 @@ import {
 } from "@nizar-repo/shared-types/PaginationTypes";
 import { FlattenMaps, HydratedDocument, Model, Types } from "mongoose";
 
+import { CANCELLED_BY, PatientSnapshot } from "./bookings";
 import {
   APPOINTMENT_SOURCE,
   APPOINTMENT_STATUS,
@@ -25,6 +26,9 @@ export interface IAppointment {
   acts: {
     id: string;
     teeth?: string;
+    /** The act's name and price copied at booking time (online bookings). */
+    name?: string;
+    price?: number;
   }[];
   confirmedPrice: number;
   paymentStatus: PAYMENT_STATUS;
@@ -59,6 +63,27 @@ export interface IAppointmentDocument extends IAppointment {
    * before build step 5a have none, and block every doctor of the practice.
    */
   doctorId?: string;
+  /*
+   * Online bookings (source ONLINE, build step 5b). None of these is ever
+   * written by a practice request.
+   */
+  /** The account that booked (the token's userId). */
+  patientUserId?: string;
+  /** The patient's details at booking time and the account's email. */
+  patientSnapshot?: PatientSnapshot;
+  /** The act the patient booked for. */
+  reasonActId?: string;
+  /** The patient's own short note for the practice. */
+  patientNote?: string;
+  /** Who cancelled it, and when. */
+  cancelledBy?: CANCELLED_BY;
+  cancelledAt?: Date;
+  /**
+   * The start of every slot-grid unit the appointment occupies; the unique
+   * partial index { doctorId, slots } over BOOKED ONLINE appointments makes a
+   * double booking impossible.
+   */
+  slots?: Date[];
 }
 export type HydratedAppointmentDocument =
   HydratedDocument<IAppointmentDocument>;

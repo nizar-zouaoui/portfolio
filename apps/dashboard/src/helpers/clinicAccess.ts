@@ -119,6 +119,16 @@ export const WRITE_AVAILABILITY: Access = {
   privilege: ACCESS_PRIVILEGE.WRITE,
   resource: RESOURCE.AVAILABILITY,
 };
+/** What a practice member needs to see appointments (the Online bookings page). */
+export const READ_APPOINTMENTS: Access = {
+  privilege: ACCESS_PRIVILEGE.READ,
+  resource: RESOURCE.APPOINTMENTS,
+};
+/** What a practice member needs to change an appointment (cancel an online booking). */
+export const WRITE_APPOINTMENTS: Access = {
+  privilege: ACCESS_PRIVILEGE.WRITE,
+  resource: RESOURCE.APPOINTMENTS,
+};
 /** What an administrator needs to see doctor applications (the Doctor applications page). */
 export const READ_ALL_APPLICATIONS: Access = {
   privilege: ACCESS_PRIVILEGE.READ_ALL,

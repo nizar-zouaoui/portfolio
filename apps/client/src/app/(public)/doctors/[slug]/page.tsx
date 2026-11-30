@@ -1,16 +1,23 @@
 import { APP_NAME } from "@nizar-repo/ui/src/brand";
+import BookingSection from "Components/Booking/BookingSection";
 
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { parseDoctorPreselection } from "helpers/booking";
 import { doctorDescription, doctorName, practiceAddress } from "helpers/doctors";
 import { findDoctor } from "helpers/doctors.server";
+import { findBookingInfo } from "helpers/patientApi.server";
 
 // Rendered on every request: a suspended practice's doctors disappear at once.
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  /** ?act=&at=: a choice to show again (coming back from a later step). */
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const doctor = await findDoctor((await params).slug);
@@ -28,12 +35,19 @@ const Detail = ({ label, children }: { label: string; children: React.ReactNode 
   </div>
 );
 
-/** /doctors/[slug]: a listed doctor's public page; anything else is the 404 page. */
-export default async function DoctorPage({ params }: Props): Promise<React.JSX.Element> {
+/**
+ * /doctors/[slug]: a listed doctor's public page; anything else is the 404
+ * page. When the doctor can be booked online (the public booking
+ * information answers), it offers "Book an appointment"; otherwise the
+ * practice's address and phone only.
+ */
+export default async function DoctorPage({ params, searchParams }: Props): Promise<React.JSX.Element> {
   const doctor = await findDoctor((await params).slug);
   if (!doctor) notFound();
   const { practice } = doctor;
   const address = practiceAddress(practice);
+  const bookingInfo = doctor.doctorId ? await findBookingInfo(doctor.doctorId) : null;
+  const preselect = parseDoctorPreselection((await searchParams) ?? {});
 
   return (
     <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
@@ -91,11 +105,21 @@ export default async function DoctorPage({ params }: Props): Promise<React.JSX.E
                 </Detail>
               )}
             </dl>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              Online booking is coming to {APP_NAME}. For now, call the practice to make an
-              appointment.
-            </p>
+            {!bookingInfo && (
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                This dentist does not take online bookings on {APP_NAME}. Call the practice to
+                make an appointment.
+              </p>
+            )}
           </section>
+
+          {bookingInfo && (
+            <BookingSection
+              doctor={{ doctorId: doctor.doctorId, slug: doctor.slug }}
+              info={bookingInfo}
+              preselect={preselect}
+            />
+          )}
         </div>
       </section>
     </main>

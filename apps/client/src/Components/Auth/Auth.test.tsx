@@ -195,17 +195,37 @@ describe("SignUp component", () => {
 });
 
 describe("login and sign-up pages", () => {
-  it("the login page shows one prompt to sign up, linking to /sign-up", () => {
-    render(withAuth(makeAuth(), <LoginPage />));
+  it("the login page shows one prompt to sign up, linking to /sign-up", async () => {
+    render(withAuth(makeAuth(), await LoginPage({})));
     const links = screen.getAllByRole("link", { name: /sign up/i });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute("href", "/sign-up");
   });
 
-  it("the sign-up page shows one prompt to sign in, linking to /login", () => {
-    render(withAuth(makeAuth(), <SignUpPage />));
+  it("the sign-up page shows one prompt to sign in, linking to /login", async () => {
+    render(withAuth(makeAuth(), await SignUpPage({})));
     const links = screen.getAllByRole("link", { name: /sign in/i });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute("href", "/login");
+  });
+
+  it("both pages carry a same-site return path to the other one", async () => {
+    const next = "/book?doctor=amira&act=a1";
+    render(withAuth(makeAuth(), await LoginPage({ searchParams: Promise.resolve({ next }) })));
+    expect(screen.getByRole("link", { name: /sign up/i })).toHaveAttribute(
+      "href",
+      `/sign-up?next=${encodeURIComponent(next)}`
+    );
+    render(withAuth(makeAuth(), await SignUpPage({ searchParams: Promise.resolve({ next }) })));
+    expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute(
+      "href",
+      `/login?next=${encodeURIComponent(next)}`
+    );
+  });
+
+  it("both pages drop an off-site return path", async () => {
+    const next = "https://evil.example/";
+    render(withAuth(makeAuth(), await LoginPage({ searchParams: Promise.resolve({ next }) })));
+    expect(screen.getByRole("link", { name: /sign up/i })).toHaveAttribute("href", "/sign-up");
   });
 });

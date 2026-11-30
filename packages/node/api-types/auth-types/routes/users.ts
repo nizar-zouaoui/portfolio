@@ -1,4 +1,9 @@
-import { FullUserType, IUser, LeanUserDocument } from "../models/users";
+import {
+  FullUserType,
+  IUser,
+  LeanUserDocument,
+  UserProfileUpdate,
+} from "../models/users";
 export type UserRouteTypes = {
   "/users/": {
     POST: {
@@ -53,8 +58,13 @@ export type UserRouteTypes = {
     GET: {
       response: FullUserType;
     };
+    /**
+     * `username`, `email` and the profile fields (`fullName`, `birthDate`,
+     * `phoneNumber`; null or "" clears one). Nothing else is ever written:
+     * not the role, not the practice.
+     */
     PATCH: {
-      body: Partial<IUser>;
+      body: Partial<IUser> & UserProfileUpdate;
       response: string;
     };
   };

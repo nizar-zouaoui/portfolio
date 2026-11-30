@@ -160,6 +160,19 @@ export const publicDoctorsPipeline = (
   ];
 };
 
+/** At most this many ids in one GET /public/doctors-by-id. */
+export const DOCTORS_BY_ID_MAX = 20;
+
+/**
+ * GET /public/doctors-by-id: the visible profiles among these doctor
+ * (account) ids, in the public shape; the others are simply absent.
+ */
+export const publicDoctorsByIdPipeline = (doctorIds: string[]): PipelineStage[] => [
+  ...visibleStages({ userId: { $in: doctorIds } }),
+  publicProjection,
+  { $limit: DOCTORS_BY_ID_MAX },
+];
+
 /** GET /public/doctors/:slug: the one visible profile with this slug. */
 export const publicDoctorPipeline = (slug: string): PipelineStage[] => [
   ...visibleStages({ slug }),

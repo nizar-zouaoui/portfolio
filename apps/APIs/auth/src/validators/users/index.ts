@@ -1,4 +1,10 @@
 import { isPracticeId } from "@nizar-repo/shared-types/practices";
+import {
+  isBirthDate,
+  normaliseFullName,
+  normalisePhoneNumber,
+  PROFILE_LIMITS,
+} from "@nizar-repo/shared-types/profile";
 import { body, param } from "express-validator";
 import { username } from "validators/auth";
 
@@ -38,7 +44,30 @@ export const setPracticeMembershipValidator = [
   ),
 ];
 
-export const updateMeValidator =[username().optional(), email().optional()];
+/** null or "" means "clear this field". */
+const isClear = (value: unknown) => value === null || value === "";
+
+/**
+ * The profile fields of PATCH /users/me: optional; null or "" clears one;
+ * otherwise the rules of @nizar-repo/shared-types/profile (the same as the
+ * patient details of an online booking). The value is normalised (trimmed).
+ */
+export const profileFields = () => [
+  body("fullName", `Full name must be ${PROFILE_LIMITS.FULL_NAME_MIN} to ${PROFILE_LIMITS.FULL_NAME_MAX} letters, spaces, hyphens, apostrophes or dots`)
+    .optional()
+    .custom((value: unknown) => isClear(value) || normaliseFullName(value) !== null)
+    .customSanitizer((value: unknown) => (isClear(value) ? null : normaliseFullName(value))),
+  body("birthDate", `Birth date must be a real date (YYYY-MM-DD) from ${PROFILE_LIMITS.BIRTH_DATE_MIN}, before today`)
+    .optional()
+    .custom((value: unknown) => isClear(value) || isBirthDate(value))
+    .customSanitizer((value: unknown) => (isClear(value) ? null : value)),
+  body("phoneNumber", "Invalid Phone Number: digits, spaces and + ( ) - . (3 to 30 characters)")
+    .optional()
+    .custom((value: unknown) => isClear(value) || normalisePhoneNumber(value) !== null)
+    .customSanitizer((value: unknown) => (isClear(value) ? null : normalisePhoneNumber(value))),
+];
+
+export const updateMeValidator = [username().optional(), email().optional(), ...profileFields()];
 
 export const getUserByIdValidator = [id()];
 

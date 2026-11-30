@@ -17,6 +17,12 @@ const userSchema = new Schema<LeanUserDocument, Model<LeanUserDocument>>(
     // practices API's service route POST /users/:id/practice-membership sets
     // it together with the DOCTOR role when a doctor application is approved.
     practiceId: { type: String, required: false },
+    // The account's own patient profile (PATCH /users/me), validated by
+    // validators/users with @nizar-repo/shared-types/profile. Never in a token.
+    fullName: { type: String, required: false },
+    // A calendar date "YYYY-MM-DD" (no time, no zone).
+    birthDate: { type: String, required: false },
+    phoneNumber: { type: String, required: false },
   },
   { timestamps: true }
 );

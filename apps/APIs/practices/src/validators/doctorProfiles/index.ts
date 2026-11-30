@@ -145,3 +145,30 @@ export const publicDoctorsQueryValidator = (
   res.locals.publicQuery = { page, limit, filters } satisfies ValidPublicDoctorsQuery;
   next();
 };
+
+/** At most this many ids in one GET /public/doctors-by-id (DOCTORS_BY_ID_MAX). */
+export const DOCTORS_BY_ID_LIMIT = 20;
+const DOCTOR_ID = /^[0-9a-f]{24}$/;
+
+/**
+ * GET /public/doctors-by-id?ids=a,b,c: `ids` is one text of 1 to 20
+ * comma-separated 24-hex doctor ids (any case; lower-cased, duplicates
+ * removed, order kept). Anything else is a 422 naming `ids`. The result goes
+ * to `res.locals.doctorIds`.
+ */
+export const doctorsByIdQueryValidator = (req: Request, res: Response, next: NextFunction) => {
+  const raw = (req.query as Record<string, unknown>).ids;
+  const reject = (msg: string) =>
+    createHttpError(422, {
+      fields: [{ type: "field", location: "query", path: "ids", value: raw, msg }],
+    });
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw reject("ids must be one text of comma-separated doctor ids");
+  const ids = [...new Set(raw.split(",").map((id) => id.trim().toLowerCase()))];
+  if (ids.length > DOCTORS_BY_ID_LIMIT)
+    throw reject(`At most ${DOCTORS_BY_ID_LIMIT} doctor ids`);
+  if (!ids.every((id) => DOCTOR_ID.test(id)))
+    throw reject("Each id must be a 24-character hexadecimal id");
+  res.locals.doctorIds = ids;
+  next();
+};

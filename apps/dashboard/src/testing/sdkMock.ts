@@ -39,6 +39,10 @@ export const createApiMock = () => ({
     deleteAvailabilityException: vi.fn(),
     getPublicBookingInfo: vi.fn(),
     getPublicSlots: vi.fn(),
+    getOnlineAppointments: vi.fn(),
+    createBooking: vi.fn(),
+    getMyBookings: vi.fn(),
+    cancelMyBooking: vi.fn(),
   },
   practicesSDK: {
     getMyPractice: vi.fn(),
@@ -56,6 +60,7 @@ export const createApiMock = () => ({
     saveMyDoctorProfile: vi.fn(),
     searchPublicDoctors: vi.fn(),
     getPublicDoctor: vi.fn(),
+    getPublicDoctorsById: vi.fn(),
   },
   mainApi: { setBearerToken: vi.fn() },
   updateApiToken: vi.fn(),

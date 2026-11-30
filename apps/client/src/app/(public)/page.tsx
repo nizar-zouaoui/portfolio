@@ -25,8 +25,8 @@ const PATIENT_FEATURES: Feature[] = [
     tone: "secondary",
   },
   {
-    title: "Book online, soon",
-    text: "Online booking is not available yet. Until it is, call the practice with the number on the dentist's page.",
+    title: "Book online",
+    text: "Pick a reason and a free time on the dentist's page and you are booked at once. See your appointments and cancel online until the practice's deadline.",
     icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
     tone: "success",
   },

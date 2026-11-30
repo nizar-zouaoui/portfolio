@@ -133,8 +133,8 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
             Search by city, by name or by speciality. Each dentist&apos;s page shows the
-            practice&apos;s address and phone number. Online booking is coming; for now,
-            call the practice.
+            practice&apos;s address and phone number, and you can book a free time online
+            when the practice offers it.
           </p>
 
           <SearchForm search={search} />

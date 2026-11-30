@@ -135,6 +135,22 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     );
   });
 
+  it("links a signed-in account to My appointments and Profile, and nobody else", () => {
+    render(<Navbar />);
+    expect(screen.queryByRole("link", { name: "My appointments" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
+  });
+
+  it("shows My appointments and Profile once signed in", () => {
+    setStatusCookie(true);
+    render(<Navbar />);
+    for (const link of screen.getAllByRole("link", { name: "My appointments" }))
+      expect(link).toHaveAttribute("href", "/appointments");
+    for (const link of screen.getAllByRole("link", { name: "Profile" }))
+      expect(link).toHaveAttribute("href", "/profile");
+    expect(screen.getAllByRole("link", { name: "My appointments" }).length).toBeGreaterThan(0);
+  });
+
   it("has a theme toggle", () => {
     render(<Navbar />);
     expect(

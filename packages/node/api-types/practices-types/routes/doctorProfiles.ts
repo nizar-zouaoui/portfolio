@@ -24,6 +24,17 @@ export type DoctorProfileRouteTypes = {
       response: PublicDoctorsPage;
     };
   };
+  /**
+   * Public, no token: the visible doctors among `ids` (comma-separated
+   * doctor account ids, at most 20), in the order asked; the others are
+   * left out.
+   */
+  "/public/doctors-by-id": {
+    GET: {
+      query: { ids: string };
+      response: PublicDoctor[];
+    };
+  };
   "/public/doctors/:slug": {
     GET: {
       params: { slug: string };

@@ -35,13 +35,14 @@ describe("public pages", () => {
     );
   });
 
-  it("the patients' section explains the search, the profile and booking to come, and leads to the doctor search", () => {
+  it("the patients' section explains the search, the profile and online booking, and leads to the doctor search", () => {
     render(<HomePage />);
     const patients = within(section("For patients"));
     expect(patients.getByRole("heading", { name: "Find a dentist near you" })).toBeInTheDocument();
     expect(patients.getByRole("heading", { name: "See the profile" })).toBeInTheDocument();
-    expect(patients.getByRole("heading", { name: "Book online, soon" })).toBeInTheDocument();
-    expect(patients.getByText(/Online booking is not available yet/)).toBeInTheDocument();
+    expect(patients.getByRole("heading", { name: "Book online" })).toBeInTheDocument();
+    expect(patients.getByText(/you are booked at once/)).toBeInTheDocument();
+    expect(screen.queryByText(/not available yet|soon/i)).not.toBeInTheDocument();
     expect(patients.getByRole("link", { name: "Find a dentist" })).toHaveAttribute(
       "href",
       "/doctors"
@@ -60,7 +61,7 @@ describe("public pages", () => {
     expect(dentists.getByText(/An administrator reviews your application/)).toBeInTheDocument();
   });
 
-  it("the home page never offers booking as available", () => {
+  it("the home page has no booking control of its own (booking starts on a dentist's page)", () => {
     render(<HomePage />);
     expect(screen.queryByRole("link", { name: /^book/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /book/i })).not.toBeInTheDocument();

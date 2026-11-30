@@ -108,6 +108,10 @@ export class Api {
     return this.context.post(`${apiUrl()}${path}`, { data });
   }
 
+  put(path: string, data?: unknown) {
+    return this.context.put(`${apiUrl()}${path}`, { data });
+  }
+
   patch(path: string, data?: unknown) {
     return this.context.patch(`${apiUrl()}${path}`, { data });
   }
@@ -244,6 +248,42 @@ export class Api {
     return this.get(`/medical-histories/public/doctors/${encodeURIComponent(doctorId)}/slots`, query);
   }
 
+  /** Public, no token needed: the visible doctors among these account ids. */
+  publicDoctorsById(ids: string[]) {
+    return this.ok<PublicDoctor[]>(this.get("/practices/public/doctors-by-id", { ids: ids.join(",") }));
+  }
+
+  /** As a doctor: saves (and lists or not) the caller's own public profile. */
+  saveMyDoctorProfile(body: { displayName: string; title?: string; isListed: boolean }) {
+    return this.ok<PublicDoctor & { isListed: boolean }>(
+      this.put("/practices/doctor-profiles/mine", { specialities: [], languages: [], ...body })
+    );
+  }
+
+  /** As a doctor: replaces the caller's weekly working hours. */
+  async saveMyWeek(rules: { weekday: number; startTime: string; endTime: string }[]) {
+    await this.ok(this.put("/medical-histories/availability/mine", { rules }));
+  }
+
+  /** As a practice member: saves every booking setting. */
+  async saveBookingSettings(body: {
+    timezone: string;
+    slotMinutes: number;
+    horizonDays: number;
+    minNoticeMinutes: number;
+    cancellationDeadlineHours: number;
+    onlineBookingEnabled: boolean;
+  }) {
+    await this.ok(this.put("/medical-histories/booking-settings", body));
+  }
+
+  /** As a practice member: the practice's online bookings, upcoming first. */
+  onlineAppointments(query: Record<string, string | number> = {}) {
+    return this.ok<{ items: { _id: string; status: string; startsAt: string; patientSnapshot?: { fullName: string; phoneNumber: string } }[]; totalCount: number }>(
+      this.get("/medical-histories/appointments/online", query)
+    );
+  }
+
   /** The caller's own doctor profile. */
   myDoctorProfile() {
     return this.ok<PublicDoctor & { isListed: boolean; userId: string; practiceId: string }>(
@@ -283,6 +323,11 @@ export class Api {
   async createAct(act: { name: string; description: string; price: number }): Promise<Act> {
     await this.ok(this.post("/medical-histories/acts", act));
     return this.findAct(act.name);
+  }
+
+  /** As a practice member: changes an act (for example its booking fields). */
+  async updateAct(id: string, body: Record<string, unknown>) {
+    await this.ok(this.patch(`/medical-histories/acts/${id}`, body));
   }
 
   async findActs(keyword: string) {

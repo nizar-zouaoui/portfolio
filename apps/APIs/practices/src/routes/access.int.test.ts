@@ -84,7 +84,11 @@ describe.each(routes)("%s %s", (method, path, allowed) => {
 });
 
 describe("the public routes", () => {
-  it.each(["/public/doctors", "/public/doctors/some-doctor"])(
+  it.each([
+    "/public/doctors",
+    "/public/doctors/some-doctor",
+    `/public/doctors-by-id?ids=${"a".repeat(24)}`,
+  ])(
     "answer %s without any token, never 401 or 403",
     async (path) => {
       for (const [, header] of badHeaders) {
