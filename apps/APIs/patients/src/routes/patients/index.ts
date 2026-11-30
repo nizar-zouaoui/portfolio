@@ -17,6 +17,16 @@ router.get(
   patientsValidator.getPatientDataValidator,
   patientsController.getPatientData
 );
+// Possible matches for details someone gave (suggestions for the doctor;
+// nothing is linked). Declared before /:id, which would take "matches".
+router.get(
+  `${BASE_ROUTE}/matches`,
+  protectRoute(ACCESS_PRIVILEGE.READ_ALL, RESOURCE.PATIENTS),
+  requirePractice(),
+  ...patientsValidator.getPatientMatchesValidator,
+  validateRequest,
+  patientsController.getPatientMatches
+);
 router.get(
   `${BASE_ROUTE}/:id`,
   protectRoute(ACCESS_PRIVILEGE.READ, RESOURCE.PATIENTS),

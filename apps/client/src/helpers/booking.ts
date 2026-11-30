@@ -39,6 +39,11 @@ export type PatientAppointment = {
   canCancel: boolean;
   cancelUntil: string | null;
   timezone: string;
+  /**
+   * True for an appointment the practice entered in its patient record,
+   * visible because the practice linked the account to that record.
+   */
+  linkedRecord: boolean;
 };
 
 export type PatientAppointmentsPage = {
@@ -124,6 +129,7 @@ export const toPatientAppointment = (raw: unknown): PatientAppointment => {
     canCancel: source.canCancel === true,
     cancelUntil: nullableText(source.cancelUntil),
     timezone: text(source.timezone),
+    linkedRecord: source.linkedRecord === true,
   };
 };
 

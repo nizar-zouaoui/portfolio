@@ -129,6 +129,24 @@ export const WRITE_APPOINTMENTS: Access = {
   privilege: ACCESS_PRIVILEGE.WRITE,
   resource: RESOURCE.APPOINTMENTS,
 };
+/** What a practice member needs to find patients (the possible matches of a booking). */
+export const READ_ALL_PATIENTS: Access = {
+  privilege: ACCESS_PRIVILEGE.READ_ALL,
+  resource: RESOURCE.PATIENTS,
+};
+/** What a practice member needs to create a patient (from a booking). */
+export const WRITE_PATIENTS: Access = {
+  privilege: ACCESS_PRIVILEGE.WRITE,
+  resource: RESOURCE.PATIENTS,
+};
+/**
+ * What a practice member needs to link a booking's account to a patient
+ * record or remove a link (with WRITE_APPOINTMENTS to link).
+ */
+export const WRITE_MEDICAL_HISTORIES: Access = {
+  privilege: ACCESS_PRIVILEGE.WRITE,
+  resource: RESOURCE.MEDICAL_HISTORIES,
+};
 /** What an administrator needs to see doctor applications (the Doctor applications page). */
 export const READ_ALL_APPLICATIONS: Access = {
   privilege: ACCESS_PRIVILEGE.READ_ALL,

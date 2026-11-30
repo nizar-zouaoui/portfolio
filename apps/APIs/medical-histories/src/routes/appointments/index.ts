@@ -7,6 +7,8 @@ import { router } from "init";
 import * as appointmentsValidator from "validators/appointments";
 import * as bookingsValidator from "validators/bookings";
 
+import { refuseServiceTokens } from "helpers/refuseServiceTokens";
+
 const BASE_ROUTE = "/appointments";
 
 // Every route: a valid token (401), the privilege (403), then a practice in
@@ -21,6 +23,20 @@ router.get(
   ...bookingsValidator.getOnlineAppointmentsValidator,
   validateRequest,
   bookingsController.getOnlineAppointments
+);
+// A member of the practice links the account of an online booking to one of
+// the practice's medical histories: it writes the history (the link) and
+// appointments (attached to it), so both privileges are needed. Only an
+// account (the member who links), never a service token.
+router.post(
+  `${BASE_ROUTE}/:id/link`,
+  protectRoute(ACCESS_PRIVILEGE.WRITE, RESOURCE.MEDICAL_HISTORIES),
+  protectRoute(ACCESS_PRIVILEGE.WRITE, RESOURCE.APPOINTMENTS),
+  requirePractice(),
+  refuseServiceTokens,
+  ...bookingsValidator.linkBookingValidator,
+  validateRequest,
+  bookingsController.linkBooking
 );
 router.get(
   `${BASE_ROUTE}/:id`,

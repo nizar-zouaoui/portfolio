@@ -15,6 +15,13 @@ import confirmDelete from "helpers/confirmDelete";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 
+/** The question asked before the practice removes a record's account link. */
+export const UNLINK_CONFIRMATION =
+  "Unlink this patient record from the online account? The account will no longer see the appointments the practice entered in this record. Its online bookings stay in the record.";
+
+export const STILL_LINKED_MESSAGE =
+  "This record was linked to an online account again meanwhile. Check it before unlinking again.";
+
 const useAppointmentsList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -79,6 +86,29 @@ const useAppointmentsList = () => {
     if (confirmDelete(`appointment of ${label}`)) deleteAppointmentMutation(id);
   };
 
+  const { mutate: unlinkMutation, isPending: isUnlinking } = useMutation({
+    mutationFn: () =>
+      Api.medicalHistoriesSDK.unlinkMedicalHistory({
+        params: { id: patient.medicalHistoryId },
+      }),
+    onSuccess: (result) => {
+      revalidator.revalidate();
+      // The answer is read after the write: linked again meanwhile.
+      if (result?.linked)
+        toast({ type: "error", message: STILL_LINKED_MESSAGE, timer: 4000 });
+      else
+        toast({ type: "success", message: "The online account is no longer linked", timer: 2000 });
+    },
+    onError: (error) => {
+      toast({ type: "error", message: generateApiMessage(error), timer: 2000 });
+    },
+  });
+
+  /** Removes the record's account link once the user has confirmed. */
+  const unlinkAccount = () => {
+    if (window.confirm(UNLINK_CONFIRMATION)) unlinkMutation();
+  };
+
   return {
     medicalHistory,
     patient,
@@ -86,6 +116,8 @@ const useAppointmentsList = () => {
     setQuery,
     deleteAppointment,
     isDeleteLoading,
+    unlinkAccount,
+    isUnlinking,
   };
 };
 

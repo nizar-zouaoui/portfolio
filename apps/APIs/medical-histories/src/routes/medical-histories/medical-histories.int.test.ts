@@ -121,6 +121,7 @@ describe("GET /medical-histories/:id", () => {
       currentPage: 1,
       hasNextPage: false,
       hasPreviousPage: false,
+      link: null,
     });
   });
 

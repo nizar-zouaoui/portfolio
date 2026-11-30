@@ -15,10 +15,20 @@ import {
   zoneLabel,
 } from "helpers/booking";
 import { doctorName, PublicDoctor } from "helpers/doctors";
-import { cancelAppointment, fetchDoctorsById, fetchMyAppointments } from "helpers/patientClient";
+import {
+  cancelAppointment,
+  fetchDoctorsById,
+  fetchMyAppointments,
+  removeConnection,
+} from "helpers/patientClient";
 
 /** Shown instead of the doctor's name when the doctor is no longer public. */
 export const UNKNOWN_DOCTOR_LABEL = "Your dentist";
+/** The mark of an appointment that comes from the practice's patient record. */
+export const FROM_RECORD_LABEL = "From your record at this practice";
+export const REMOVE_CONNECTION_LABEL = "Remove my connection to this practice";
+export const REMOVE_CONNECTION_EXPLANATION =
+  "The practice connected your account to your patient record there, so you see the appointments it entered. If you remove the connection, those appointments disappear from this list. Your own online bookings stay, and the practice keeps your record.";
 
 type Props = { now?: Date };
 
@@ -31,16 +41,71 @@ const Detail = ({ label, children }: { label: string; children: React.ReactNode 
 
 const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
 
+/** The connection to a practice's record, and its removal with a confirmation. */
+const ConnectionNotice = ({
+  appointmentId,
+  onRemoved,
+}: {
+  appointmentId: string;
+  onRemoved: () => void;
+}) => {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    const result = await removeConnection(appointmentId);
+    setBusy(false);
+    if (result.ok) {
+      setConfirming(false);
+      onRemoved();
+    } else setError(result.message);
+  };
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-primary-700 dark:text-primary-300">{FROM_RECORD_LABEL}</p>
+      {!confirming && (
+        <Button variant="outline" onClick={() => setConfirming(true)}>
+          {REMOVE_CONNECTION_LABEL}
+        </Button>
+      )}
+      {confirming && (
+        <div role="group" aria-label="Confirm removing the connection" className="space-y-2">
+          <p className="text-gray-900 dark:text-white">{REMOVE_CONNECTION_EXPLANATION}</p>
+          <div className="flex gap-3">
+            <Button variant="primary" disabled={busy} onClick={() => void remove()}>
+              {busy ? "Removing..." : "Yes, remove the connection"}
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>
+              Keep it
+            </Button>
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+};
+
 const AppointmentCard = ({
   appointment,
   doctor,
   isUpcoming,
   onCancelled,
+  onConnectionRemoved,
 }: {
   appointment: PatientAppointment;
   doctor: PublicDoctor | undefined;
   isUpcoming: boolean;
   onCancelled: (updated: PatientAppointment) => void;
+  onConnectionRemoved: () => void;
 }) => {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -128,6 +193,9 @@ const AppointmentCard = ({
           {error}
         </p>
       )}
+      {appointment.linkedRecord && (
+        <ConnectionNotice appointmentId={appointment.id} onRemoved={onConnectionRemoved} />
+      )}
     </article>
   );
 };
@@ -137,13 +205,17 @@ const AppointmentCard = ({
  * first) then past, each with the doctor and practice when they are still
  * public ("Your dentist" otherwise), the reason, the time in the practice's
  * time zone, the status, the price and the payment. Upcoming bookings can be
- * cancelled online until the practice's deadline.
+ * cancelled online until the practice's deadline. Appointments the practice
+ * entered in its record of this account are marked "From your record at
+ * this practice", with "Remove my connection to this practice".
  */
 const MyAppointments = ({ now }: Props) => {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PatientAppointmentsPage | null>(null);
   const [doctors, setDoctors] = useState<Map<string, PublicDoctor>>(new Map());
   const [error, setError] = useState<string | null>(null);
+  // Bumped after the connection to a practice was removed: reloads the list.
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -162,7 +234,7 @@ const MyAppointments = ({ now }: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [page]);
+  }, [page, reloads]);
 
   if (error)
     return (
@@ -198,6 +270,10 @@ const MyAppointments = ({ now }: Props) => {
         doctor={appointment.doctorId ? doctors.get(appointment.doctorId) : undefined}
         isUpcoming={isUpcoming}
         onCancelled={replace}
+        onConnectionRemoved={() => {
+          setPage(1);
+          setReloads((count) => count + 1);
+        }}
       />
     ));
 

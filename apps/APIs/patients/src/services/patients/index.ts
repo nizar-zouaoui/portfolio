@@ -2,7 +2,7 @@ import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { handleDuplicateFieldsError } from "@nizar-repo/custom-router/errors";
 import { pick } from "@nizar-repo/custom-router/pick";
 import { MedicalHistoriesSDK } from "@nizar-repo/medical-histories-sdk";
-import { IPatient } from "@nizar-repo/patients-types";
+import { IPatient, PatientMatch } from "@nizar-repo/patients-types";
 import { createServiceToken } from "@nizar-repo/route-protection";
 import ApiSDK from "@nizar-repo/server-sdk";
 import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
@@ -10,6 +10,18 @@ import createHttpError from "http-errors";
 import Patients from "models/patients";
 
 import logger from "helpers/logger";
+import {
+  compareMatches,
+  dayRange,
+  isCandidate,
+  matchedFieldsOf,
+  MatchInput,
+  MAX_MATCH_SCAN,
+  MAX_MATCHES,
+  normalisePhone,
+  StoredPatient,
+  storedPhonePattern,
+} from "helpers/patientMatching";
 
 /** The fields a request may write on a patient. */
 export const WRITABLE_PATIENT_FIELDS = [
@@ -68,8 +80,58 @@ const createMedicalHistory = async (practiceId: string): Promise<string> => {
 
 export const getPatientData = async (
   practiceId: string,
-  query: PaginationQuery
-) => Patients.findPaginated(practiceId, query);
+  query: PaginationQuery,
+  filter: { medicalHistoryIds?: string[] } = {}
+) => Patients.findPaginated(practiceId, query, filter);
+
+/**
+ * At most MAX_MATCHES of the practice's patients that plausibly are the
+ * person described (rules in helpers/patientMatching.ts), best first. Only
+ * the practice's patients that share the birth date or the phone are read
+ * (at most MAX_MATCH_SCAN), then compared field by field.
+ */
+export const getPatientMatches = async (
+  practiceId: string,
+  input: MatchInput
+): Promise<PatientMatch[]> => {
+  const or: Record<string, unknown>[] = [];
+  if (input.birthDate) {
+    const { start, end } = dayRange(input.birthDate);
+    or.push({ birthDate: { $gte: start, $lt: end } });
+  }
+  const phone = input.phoneNumber ? normalisePhone(input.phoneNumber) : "";
+  if (phone) or.push({ phoneNumber: { $regex: storedPhonePattern(phone) } });
+  if (or.length === 0) return [];
+
+  const stored = await Patients.find(
+    { practiceId, $or: or },
+    {
+      fullName: 1,
+      birthDate: 1,
+      phoneNumber: 1,
+      email: 1,
+      medicalHistoryId: 1,
+    }
+  )
+    .sort({ _id: 1 })
+    .limit(MAX_MATCH_SCAN)
+    .lean<StoredPatient[]>();
+
+  return stored
+    .map((patient) => ({ patient, fields: matchedFieldsOf(input, patient) }))
+    .filter(({ fields }) => isCandidate(fields))
+    .sort(compareMatches)
+    .slice(0, MAX_MATCHES)
+    .map(({ patient, fields }) => ({
+      _id: patient._id.toString(),
+      fullName: patient.fullName,
+      birthDate: new Date(patient.birthDate).toISOString(),
+      phoneNumber: patient.phoneNumber,
+      ...(patient.email && { email: patient.email }),
+      ...(patient.medicalHistoryId && { medicalHistoryId: patient.medicalHistoryId }),
+      matchedFields: fields,
+    }));
+};
 
 export const getPatientDataById = async (practiceId: string, id: string) => {
   const patientData = await Patients.findOne({ _id: id, practiceId }).lean();

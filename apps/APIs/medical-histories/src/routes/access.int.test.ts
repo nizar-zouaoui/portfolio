@@ -31,7 +31,9 @@ const routes: [Method, string, RoleName[], boolean][] = [
   ["post", "/medical-histories", CLINIC, true],
   ["get", `/medical-histories/${id}`, CLINIC, false],
   ["delete", `/medical-histories/${id}`, CLINIC, false],
+  ["delete", `/medical-histories/${id}/link`, CLINIC, false],
   ["post", `/appointments/${id}`, CLINIC, false],
+  ["post", `/appointments/${id}/link`, CLINIC, false],
   ["get", `/appointments/${id}`, CLINIC, false],
   ["patch", `/appointments/${id}`, CLINIC, false],
   ["delete", `/appointments/${id}`, CLINIC, false],
@@ -49,6 +51,7 @@ const routes: [Method, string, RoleName[], boolean][] = [
   ["post", "/bookings", ROLES, false],
   ["get", "/bookings/mine", ROLES, false],
   ["post", `/bookings/${id}/cancel`, ROLES, false],
+  ["post", `/bookings/${id}/unlink`, ROLES, false],
 ];
 
 const badHeaders = invalidAuthorizationHeaders(

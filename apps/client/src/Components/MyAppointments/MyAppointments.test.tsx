@@ -3,7 +3,12 @@ import userEvent from "@testing-library/user-event";
 import AppointmentsPage, { metadata } from "app/(app)/appointments/page";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import MyAppointments, { UNKNOWN_DOCTOR_LABEL } from ".";
+import MyAppointments, {
+  FROM_RECORD_LABEL,
+  REMOVE_CONNECTION_EXPLANATION,
+  REMOVE_CONNECTION_LABEL,
+  UNKNOWN_DOCTOR_LABEL,
+} from ".";
 
 // userEvent typing in a busy full run takes seconds; keep far from the 5 s default.
 vi.setConfig({ testTimeout: 20_000 });
@@ -28,6 +33,7 @@ const appointment = (over: Record<string, unknown> = {}) => ({
   canCancel: true,
   cancelUntil: "2026-12-04T08:30:00.000Z",
   timezone: "Africa/Tunis",
+  linkedRecord: false,
   ...over,
 });
 
@@ -54,7 +60,7 @@ const publicDoctor = {
 type Route = { status?: number; body: unknown };
 
 /** /api/bookings (pages in turn), the cancel route and the public doctor lookup. */
-const serve = ({ pages, cancel }: { pages: Route[]; cancel?: Route }) => {
+const serve = ({ pages, cancel, unlink }: { pages: Route[]; cancel?: Route; unlink?: Route }) => {
   const asked: string[] = [];
   const answers = [...pages];
   vi.stubGlobal(
@@ -67,6 +73,8 @@ const serve = ({ pages, cancel }: { pages: Route[]; cancel?: Route }) => {
       }
       if (url.endsWith("/cancel") && init?.method === "POST")
         return new Response(JSON.stringify(cancel!.body), { status: cancel!.status ?? 200 });
+      if (url.endsWith("/unlink") && init?.method === "POST")
+        return new Response(JSON.stringify(unlink!.body), { status: unlink!.status ?? 200 });
       if (url.startsWith("/api/v1/practices/public/doctors-by-id?")) {
         expect(init?.credentials).toBe("omit");
         return new Response(JSON.stringify([publicDoctor]), { status: 200 });
@@ -240,3 +248,81 @@ describe("/appointments, My appointments", () => {
   });
 });
 
+
+describe("My appointments: the practice's record", () => {
+  const RECORD_VISIT = "65f0000000000000000000c1";
+  const fromRecord = appointment({
+    id: RECORD_VISIT,
+    startsAt: "2026-10-01T08:00:00.000Z",
+    endsAt: "2026-10-01T08:30:00.000Z",
+    status: "COMPLETED",
+    source: "PRACTICE",
+    acts: [{ name: "Filling", price: 70 }],
+    confirmedPrice: 70,
+    canCancel: false,
+    cancelUntil: null,
+    linkedRecord: true,
+  });
+
+  it(`marks the appointments from the practice's record "${FROM_RECORD_LABEL}", and only those`, async () => {
+    serve({ pages: [{ body: page([appointment(), fromRecord]) }] });
+
+    render(<MyAppointments now={NOW} />);
+
+    const past = within(await screen.findByRole("region", { name: "Past" }));
+    expect(past.getByText(FROM_RECORD_LABEL)).toBeInTheDocument();
+    expect(past.getByText("Filling")).toBeInTheDocument();
+    expect(past.getByRole("button", { name: REMOVE_CONNECTION_LABEL })).toBeInTheDocument();
+    expect(past.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();
+    const upcoming = within(screen.getByRole("region", { name: "Upcoming" }));
+    expect(upcoming.queryByText(FROM_RECORD_LABEL)).not.toBeInTheDocument();
+    expect(upcoming.queryByRole("button", { name: REMOVE_CONNECTION_LABEL })).not.toBeInTheDocument();
+  });
+
+  it("removes the connection after a confirmation that says what disappears, then shows the list without the record's appointments", async () => {
+    const asked = serve({
+      pages: [{ body: page([appointment(), fromRecord]) }, { body: page([appointment()]) }],
+      unlink: { body: { linked: false } },
+    });
+    const user = userEvent.setup();
+    render(<MyAppointments now={NOW} />);
+
+    await user.click(await screen.findByRole("button", { name: REMOVE_CONNECTION_LABEL }));
+    const confirm = within(screen.getByRole("group", { name: "Confirm removing the connection" }));
+    expect(confirm.getByText(REMOVE_CONNECTION_EXPLANATION)).toBeInTheDocument();
+    expect(REMOVE_CONNECTION_EXPLANATION).toMatch(/those appointments disappear from this list/);
+    expect(REMOVE_CONNECTION_EXPLANATION).toMatch(/Your own online bookings stay/);
+    await user.click(confirm.getByRole("button", { name: "Keep it" }));
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringMatching(/unlink$/), expect.anything());
+
+    await user.click(screen.getByRole("button", { name: REMOVE_CONNECTION_LABEL }));
+    await user.click(screen.getByRole("button", { name: "Yes, remove the connection" }));
+
+    await waitFor(() => expect(screen.queryByText(FROM_RECORD_LABEL)).not.toBeInTheDocument());
+    expect(screen.queryByRole("region", { name: "Past" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Upcoming" })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      `/api/bookings/${RECORD_VISIT}/unlink`,
+      expect.objectContaining({ method: "POST" })
+    );
+    expect(asked.filter((url) => url.startsWith("/api/bookings?"))).toEqual([
+      "/api/bookings?page=1",
+      "/api/bookings?page=1",
+    ]);
+  });
+
+  it("shows a refused removal and keeps the appointment", async () => {
+    serve({
+      pages: [{ body: page([fromRecord]) }],
+      unlink: { status: 404, body: { message: "Appointment not found" } },
+    });
+    const user = userEvent.setup();
+    render(<MyAppointments now={NOW} />);
+
+    await user.click(await screen.findByRole("button", { name: REMOVE_CONNECTION_LABEL }));
+    await user.click(screen.getByRole("button", { name: "Yes, remove the connection" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Appointment not found");
+    expect(screen.getByText(FROM_RECORD_LABEL)).toBeInTheDocument();
+  });
+});

@@ -11,6 +11,8 @@ Patient domain type contracts (route contracts and patient model definitions) sh
 - Exports shared patient payload contracts consumed by SDK and dashboard form/list workflows.
 - A stored patient (`IPatientDocument`, `LeanPatientDocument`) has `practiceId`, the owning practice, set by the API from the caller's token. `IPatient`, the create and update body, has no `practiceId`: the API never reads one from a request. `findPaginated(practiceId, query)` lists one practice's patients.
 
+- Build step 6a: `PatientMatchQuery`, `PatientMatch` (`_id, fullName, birthDate, phoneNumber, email?, medicalHistoryId?, matchedFields`), `PatientMatchField` and the route `/patients/matches`; `PatientListFilter` (`medicalHistoryIds`) and the `medicalHistoryIds` query of `GET /patients`.
+
 ## Tech Stack
 
 - TypeScript type package

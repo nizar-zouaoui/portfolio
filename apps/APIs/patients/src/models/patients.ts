@@ -50,7 +50,7 @@ export const PATIENT_IDENTITY_INDEX_BEFORE_PRACTICES = {
 patientsSchema.index(PATIENT_IDENTITY_INDEX, { unique: true });
 
 const findPaginatedPatients: PatientsTypeStaticMethods["findPaginated"] =
-  async function (this: PatientModel, practiceId, query) {
+  async function (this: PatientModel, practiceId, query, filter = {}) {
     const validQuery: ValidPaginationQuery = {
       ...query,
       page: query.page ?? DEFAULT_PAGINATION_LIMITS.DEFAULT_PAGE,
@@ -59,7 +59,7 @@ const findPaginatedPatients: PatientsTypeStaticMethods["findPaginated"] =
 
     const [paginatedResult] = await this.aggregate<
       PaginatedResult<LeanPatientDocument>
-    >(getPaginationPipeline(practiceId, validQuery));
+    >(getPaginationPipeline(practiceId, validQuery, filter));
 
     return paginatedResult ?? emptyPage(validQuery.page);
   };

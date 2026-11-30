@@ -3,6 +3,7 @@ import { callerPracticeId } from "@nizar-repo/route-protection";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { Request, Response } from "express";
+import * as linkServices from "services/links";
 import * as medicalHistoryServices from "services/medical-histories";
 
 export const getMedicalHistoryDataById = async (
@@ -60,4 +61,16 @@ export const deleteMedicalHistoryData = async (
     req.params.id
   );
   res.status(200).send("OK");
+};
+
+export const unlinkMedicalHistory = async (
+  req: Request<MedicalHistoryRouteTypes["/medical-histories/:id/link"]["DELETE"]["params"]>,
+  res: Response<
+    MedicalHistoryRouteTypes["/medical-histories/:id/link"]["DELETE"]["response"],
+    { token: TokenPayloadType }
+  >
+) => {
+  res
+    .status(200)
+    .send(await linkServices.unlinkMedicalHistory(callerPracticeId(res), req.params.id));
 };

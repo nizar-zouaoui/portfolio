@@ -21,6 +21,13 @@
  *
  * Every answer to the patient is built by `toPatientAppointment` from an
  * explicit allow-list (PATIENT_APPOINTMENT_KEYS).
+ *
+ * Linked records (build step 6a): when the account is linked to a medical
+ * history of the doctor's practice, a new booking goes into that history at
+ * once (looked up after the insert, so a link made while booking is never
+ * missed). GET /bookings/mine also lists the appointments the practice
+ * entered in a history linked to the account, through the same allow-list,
+ * marked `linkedRecord: true`; they are never cancellable by the patient.
  */
 import {
   CANCELLED_BY,
@@ -40,9 +47,12 @@ import {
 } from "@nizar-repo/medical-histories-types/enums";
 import { paginationStages } from "@nizar-repo/shared-types/pagination";
 import createHttpError from "http-errors";
+import Acts from "models/acts";
 import Appointments from "models/appointments";
-import { PipelineStage, Types } from "mongoose";
+import MedicalHistories from "models/medical-histories";
+import { isValidObjectId, PipelineStage, Types } from "mongoose";
 import { getBookingSettings } from "services/availability";
+import { fileNewBooking, linkedHistoriesOf } from "services/links";
 import { bookableAct, bookableDoctor, freeSlotsOf } from "services/publicBooking";
 
 import logger from "helpers/logger";
@@ -87,6 +97,9 @@ type StoredAppointment = Pick<
   | "practiceId"
 >;
 
+/** A stored appointment as GET /bookings/mine reads it. */
+type ListedAppointment = StoredAppointment & { _linkedRecord?: boolean };
+
 const iso = (value: Date | string | undefined | null) =>
   value === undefined || value === null ? null : new Date(value).toISOString();
 
@@ -94,18 +107,22 @@ const iso = (value: Date | string | undefined | null) =>
  * The patient's view of an appointment: exactly PATIENT_APPOINTMENT_KEYS,
  * each built here from the stored fields it is allowed to show. Never the
  * doctor's notes, the practice, the medical history, the patient snapshot,
- * act ids or the slot units.
+ * act ids or the slot units. `linkedRecord` is true for an appointment the
+ * practice entered, seen through a link (GET /bookings/mine). Only a BOOKED
+ * online booking has a cancellation deadline.
  */
 export const toPatientAppointment = (
   stored: StoredAppointment,
   settings: Pick<IBookingSettings, "timezone" | "cancellationDeadlineHours">,
-  now: Date
+  now: Date,
+  linkedRecord = false
 ): PatientAppointment => {
   const startsAt = new Date(stored.startsAt);
   const booked = stored.status === APPOINTMENT_STATUS.BOOKED;
-  const cancelUntil = booked
-    ? new Date(startsAt.getTime() - settings.cancellationDeadlineHours * HOUR)
-    : null;
+  const cancelUntil =
+    booked && stored.source === APPOINTMENT_SOURCE.ONLINE
+      ? new Date(startsAt.getTime() - settings.cancellationDeadlineHours * HOUR)
+      : null;
   return {
     id: stored._id.toString(),
     startsAt: startsAt.toISOString(),
@@ -129,6 +146,7 @@ export const toPatientAppointment = (
       now.getTime() <= cancelUntil.getTime(),
     cancelUntil: iso(cancelUntil),
     timezone: settings.timezone,
+    linkedRecord,
   };
 };
 
@@ -224,6 +242,12 @@ export const createBooking = async (
     throw createHttpError(409, TOO_MANY_BOOKINGS_MESSAGE);
   }
 
+  // Linked to a record of this practice: the booking goes into it at once.
+  // Read after the insert: a link made meanwhile either sees this booking
+  // (its own attach step) or is seen here.
+  // The link is checked again after the write (services/links).
+  await fileNewBooking(doctor.practiceId, caller.userId, created._id);
+
   return toPatientAppointment(created.toObject() as StoredAppointment, settings, now);
 };
 
@@ -255,27 +279,81 @@ const settingsByPractice = async (practiceIds: string[]) => {
   return new Map(unique.map((id, index) => [id, settings[index]]));
 };
 
+/**
+ * The acts of practice-entered appointments carry only their ids: their
+ * names and prices are read from the acts of the same practice.
+ */
+const withActNames = async (items: ListedAppointment[]) => {
+  const ids = [
+    ...new Set(
+      items.flatMap((item) =>
+        (item.acts ?? [])
+          .filter((act) => typeof act.name !== "string" && isValidObjectId(act.id))
+          .map((act) => act.id)
+      )
+    ),
+  ];
+  if (ids.length === 0) return items;
+  const acts = new Map(
+    (await Acts.find({ _id: { $in: ids } }, { name: 1, price: 1, practiceId: 1 }).lean()).map(
+      (act) => [act._id.toString(), act]
+    )
+  );
+  return items.map((item) => ({
+    ...item,
+    acts: (item.acts ?? []).map((entry) => {
+      if (typeof entry.name === "string") return entry;
+      const act = acts.get(entry.id);
+      // Only an act of the appointment's own practice is ever joined.
+      return act && act.practiceId === item.practiceId
+        ? { ...entry, name: act.name, price: act.price }
+        : entry;
+    }),
+  }));
+};
+
+/**
+ * The caller's appointments: its own online bookings (whatever history they
+ * are in), and the appointments the practice entered in a medical history
+ * linked to the caller, matched on that history's own practice. Nothing
+ * else: a link is the only way an account sees an appointment it did not
+ * book, and only through this list.
+ */
 export const getMyBookings = async (
   userId: string,
   { page, limit }: { page: number; limit: number },
   now: Date = new Date()
 ): Promise<PatientAppointmentsPage> => {
+  const linked = await linkedHistoriesOf(userId);
   const [result] = await Appointments.aggregate<{
-    items: StoredAppointment[];
+    items: ListedAppointment[];
     totalCount: number;
     totalPages: number;
     currentPage: number;
     hasNextPage: boolean;
     hasPreviousPage: boolean;
   }>([
-    { $match: { patientUserId: userId } },
+    {
+      $match: {
+        $or: [
+          { patientUserId: userId },
+          ...linked.map((history) => ({
+            practiceId: history.practiceId,
+            medicalHistoryId: history.id,
+            source: APPOINTMENT_SOURCE.PRACTICE,
+          })),
+        ],
+      },
+    },
+    { $addFields: { _linkedRecord: { $ne: ["$patientUserId", userId] } } },
     ...upcomingFirstStages(now),
     ...(paginationStages(page, limit) as PipelineStage[]),
   ]);
-  const settings = await settingsByPractice((result?.items ?? []).map((item) => item.practiceId));
+  const items = await withActNames(result?.items ?? []);
+  const settings = await settingsByPractice(items.map((item) => item.practiceId));
   return {
-    items: (result?.items ?? []).map((item) =>
-      toPatientAppointment(item, settings.get(item.practiceId)!, now)
+    items: items.map((item) =>
+      toPatientAppointment(item, settings.get(item.practiceId)!, now, item._linkedRecord === true)
     ),
     totalCount: result?.totalCount ?? 0,
     totalPages: result?.totalPages ?? 0,
@@ -349,6 +427,7 @@ export const PRACTICE_ONLINE_KEYS = [
   "cancelledBy",
   "cancelledAt",
   "createdAt",
+  "medicalHistoryId",
 ] as const;
 
 export const getPracticeOnlineAppointments = async (
@@ -365,12 +444,38 @@ export const getPracticeOnlineAppointments = async (
       },
     },
     ...upcomingFirstStages(now),
-    { $project: Object.fromEntries(PRACTICE_ONLINE_KEYS.map((key) => [key, 1])) },
+    {
+      $project: {
+        ...Object.fromEntries(PRACTICE_ONLINE_KEYS.map((key) => [key, 1])),
+        // Read to tell whether the booking's history is linked to its
+        // account; never answered.
+        patientUserId: 1,
+      },
+    },
     ...(paginationStages(page, limit) as PipelineStage[]),
   ]);
-  const items = (result?.items ?? []).map((item) => ({
+  const rows = (result?.items ?? []) as unknown as (PracticeOnlineAppointment & {
+    patientUserId?: string;
+  })[];
+  const historyIds = [
+    ...new Set(
+      rows
+        .map((row) => row.medicalHistoryId)
+        .filter((id): id is string => typeof id === "string" && isValidObjectId(id))
+    ),
+  ];
+  const linkedTo = new Map(
+    (
+      await MedicalHistories.find({ _id: { $in: historyIds }, practiceId }, { linkedUserId: 1 }).lean()
+    ).map((history) => [history._id.toString(), history.linkedUserId])
+  );
+  const items = rows.map(({ patientUserId, ...item }) => ({
     ...item,
     _id: (item._id as unknown as Types.ObjectId).toString(),
+    linked:
+      typeof item.medicalHistoryId === "string" &&
+      typeof patientUserId === "string" &&
+      linkedTo.get(item.medicalHistoryId) === patientUserId,
   })) as PracticeOnlineAppointment[];
   return {
     items,

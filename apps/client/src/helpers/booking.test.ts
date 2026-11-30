@@ -129,9 +129,13 @@ describe("allow-lists", () => {
       canCancel: true,
       cancelUntil: "2026-11-30T08:00:00.000Z",
       timezone: "Africa/Tunis",
+      linkedRecord: true,
       notes: "doctor's notes",
       practiceId: "p1",
+      medicalHistoryId: "h1",
     });
+    expect(appointment.linkedRecord).toBe(true);
+    expect(toPatientAppointment({ linkedRecord: "yes" }).linkedRecord).toBe(false);
     expect(Object.keys(appointment).sort()).toEqual([
       "acts",
       "canCancel",
@@ -142,6 +146,7 @@ describe("allow-lists", () => {
       "doctorId",
       "endsAt",
       "id",
+      "linkedRecord",
       "patientNote",
       "paymentStatus",
       "source",

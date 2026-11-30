@@ -3,7 +3,10 @@ import { validateRequest } from "@nizar-repo/custom-router";
 import { protectRoute, requirePractice } from "@nizar-repo/route-protection";
 import * as medicalHistoriesController from "controllers/medical-histories";
 import { router } from "init";
+import * as bookingsValidator from "validators/bookings";
 import * as medicalHistoriesValidator from "validators/medical-histories";
+
+import { refuseServiceTokens } from "helpers/refuseServiceTokens";
 
 const BASE_ROUTE = "/medical-histories";
 
@@ -28,6 +31,16 @@ router.post(
   medicalHistoriesController.addMedicalHistoryData
 );
 
+// The practice removes the account link of one of its histories.
+router.delete(
+  `${BASE_ROUTE}/:id/link`,
+  protectRoute(ACCESS_PRIVILEGE.WRITE, RESOURCE.MEDICAL_HISTORIES),
+  requirePractice(),
+  refuseServiceTokens,
+  ...bookingsValidator.unlinkMedicalHistoryValidator,
+  validateRequest,
+  medicalHistoriesController.unlinkMedicalHistory
+);
 router.delete(
   `${BASE_ROUTE}/:id`,
   protectRoute(ACCESS_PRIVILEGE.DELETE, RESOURCE.MEDICAL_HISTORIES),
