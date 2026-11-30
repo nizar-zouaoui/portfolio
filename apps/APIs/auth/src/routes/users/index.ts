@@ -1,11 +1,18 @@
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { validateRequest } from "@nizar-repo/custom-router";
-import { authenticate, protectRoute } from "@nizar-repo/route-protection";
+import {
+  authenticate,
+  protectRoute,
+  requireService,
+} from "@nizar-repo/route-protection";
 import * as usersController from "controllers/users";
 import { router } from "init";
 import * as usersValidator from "validators/users";
 
 const BASE_ROUTE = "/users";
+
+/** The service name the practices API mints its service tokens with. */
+export const PRACTICES_SERVICE_NAME = "practices";
 
 // Self-service: any valid token, whatever the role. Declared before /:id.
 router.get(`${BASE_ROUTE}/me`, authenticate(), usersController.getMe);
@@ -44,6 +51,19 @@ router.patch(
   ...usersValidator.updateUserValidator,
   validateRequest,
   usersController.updateUser
+);
+// Service route: the practices API, when an administrator approves a doctor
+// application, makes the applicant a DOCTOR of the new practice. Only that
+// API's short-lived service token passes: it alone carries WRITE_ALL on
+// PRACTICE_MEMBERSHIPS (no role has it), and requireService also refuses any
+// token that is not the practices service's own, GOD included.
+router.post(
+  `${BASE_ROUTE}/:id/practice-membership`,
+  protectRoute(ACCESS_PRIVILEGE.WRITE_ALL, RESOURCE.PRACTICE_MEMBERSHIPS),
+  requireService(PRACTICES_SERVICE_NAME),
+  ...usersValidator.setPracticeMembershipValidator,
+  validateRequest,
+  usersController.setPracticeMembership
 );
 router.delete(
   `${BASE_ROUTE}/:id`,

@@ -10,6 +10,8 @@ Auth domain type contracts for routes, models, enums, and access-resource metada
 - Exports role and access-resource enums/constants used to model authorization rules.
 - Exports auth/user/role model typings shared by service, middleware, and UI-auth integration layers. A user may carry `practiceId?: string` (its practice; only the admin route `PATCH /users/:id` changes it, with a 24-hex id or `null`).
 - `RESOURCE` includes `PRACTICES` (the practices API). The default `DOCTOR` role (`enums/defaultRoles.ts`) holds `READ` and `WRITE` on it (`doctorPracticeAccessResources`), for its own practice only; `READ_ALL` and `WRITE_ALL` on `PRACTICES` stay with administrators.
+- `RESOURCE.DOCTOR_APPLICATIONS`: doctor applications in the practices API; `READ_ALL` lists and reads them, `WRITE_ALL` approves and rejects. No default role holds it; GOD has it through its wildcard.
+- `RESOURCE.PRACTICE_MEMBERSHIPS`: the auth API's service route `POST /users/:id/practice-membership` (`UserRouteTypes`). Only the practices API's service token carries `WRITE_ALL` on it; no role is given it, and the route also requires that service token itself.
 
 ## Tech Stack
 

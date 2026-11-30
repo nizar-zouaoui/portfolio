@@ -35,6 +35,20 @@ export type UserRouteTypes = {
       };
     };
   };
+  /**
+   * Service route of the practices API (its service token only): makes the
+   * account a DOCTOR of `practiceId` in one update. Same practice again: 200,
+   * nothing changes. GOD accounts and accounts of another practice: 409.
+   */
+  "/users/:id/practice-membership": {
+    POST: {
+      body: { practiceId: string };
+      response: string;
+      params: {
+        id: string;
+      };
+    };
+  };
   "/users/me": {
     GET: {
       response: FullUserType;

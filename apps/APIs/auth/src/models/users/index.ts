@@ -13,7 +13,9 @@ const userSchema = new Schema<LeanUserDocument, Model<LeanUserDocument>>(
     roleId: { type: String, ref: "Role", required: true },
     auths: [{ type: String, ref: "Auth", required: true }],
     // The practice the account belongs to (a 24-hex id of the practices
-    // API). Only the admin route PATCH /users/:id sets or clears it.
+    // API). The admin route PATCH /users/:id sets or clears it; the
+    // practices API's service route POST /users/:id/practice-membership sets
+    // it together with the DOCTOR role when a doctor application is approved.
     practiceId: { type: String, required: false },
   },
   { timestamps: true }

@@ -2,12 +2,14 @@
 
 ## Title & Description
 
-Practice domain type contracts (route contracts, the practice model and its status enum) shared across the practices API, the practices SDK and the dashboard.
+Practice domain type contracts (route contracts, the practice and doctor application models and their status enums) shared across the practices API, the practices SDK and the dashboard.
 
 ## Capabilities & Exports
 
 - `PRACTICE_STATUS` (`ACTIVE`, `SUSPENDED`).
 - `IPractice`, `IPracticeAddress`, `LeanPracticeDocument`, `PracticeModel` (with the `findPaginated` static) and the request bodies `PracticeMineUpdateBody` (`name`, `address`, `phoneNumber`) and `PracticeStatusBody` (`status`).
+- `DOCTOR_APPLICATION_STATUS` (`PENDING`, `APPROVED`, `REJECTED`); `IDoctorApplication`, `IDoctorApplicationAddress` (city required), `LeanDoctorApplicationDocument`, `DoctorApplicationModel` (with `findPaginated`), `DoctorApplicationCreateBody`, `DoctorApplicationRejectBody` and `DoctorApplicationsQuery` (pagination plus `status`).
+- `DoctorApplicationRouteTypes` for `/applications/` (POST, GET), `/applications/mine` (GET), `/applications/:id` (GET), `/applications/:id/approve` (POST) and `/applications/:id/reject` (POST).
 - `PracticeRouteTypes` for `/practices/mine` (GET, PATCH), `/practices/` (GET, paginated), `/practices/:id` (GET) and `/practices/:id/status` (PATCH).
 
 `FIRST_PRACTICE_ID` lives in `@nizar-repo/shared-types/practices`, so that the auth API can use it without depending on this package.

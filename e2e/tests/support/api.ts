@@ -52,6 +52,19 @@ export type Practice = {
   address?: { street?: string; postalCode?: string; city?: string; country?: string };
   phoneNumber?: string;
 };
+export type DoctorApplication = {
+  _id: string;
+  userId: string;
+  applicantEmail: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  practiceName: string;
+  address: { street?: string; postalCode?: string; city: string; country?: string };
+  phoneNumber: string;
+  licenceNumber: string;
+  rejectionReason?: string;
+  practiceId?: string;
+  roleGranted: boolean;
+};
 type Page<T> = { items: T[]; totalCount: number };
 
 export class Api {
@@ -152,6 +165,28 @@ export class Api {
   /** As an administrator: suspends or reactivates a practice. */
   async setPracticeStatus(id: string, status: Practice["status"]) {
     await this.ok(this.patch(`/practices/practices/${id}/status`, { status }));
+  }
+
+  // ------------------------------------------------- doctor applications ---
+
+  /** The caller's own applications, newest first. */
+  myApplications() {
+    return this.ok<DoctorApplication[]>(this.get("/practices/applications/mine"));
+  }
+
+  /** As an administrator: applications, paginated, optionally of one status. */
+  applications(query: Record<string, string | number>) {
+    return this.ok<Page<DoctorApplication>>(this.get("/practices/applications", query));
+  }
+
+  /** As an administrator: practices whose name, slug or city match. */
+  findPractices(keyword: string) {
+    return this.ok<Page<Practice>>(this.get("/practices/practices", { keyword, limit: 100 }));
+  }
+
+  /** As an administrator: one application by id. */
+  application(id: string) {
+    return this.ok<DoctorApplication>(this.get(`/practices/applications/${id}`));
   }
 
   // ------------------------------------------------------------ patients ---

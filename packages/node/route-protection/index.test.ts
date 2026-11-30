@@ -16,6 +16,8 @@ import {
   NO_PRACTICE_MESSAGE,
   protectRoute,
   requirePractice,
+  requireService,
+  SERVICE_ONLY_MESSAGE,
   SERVICE_ROLE_NAME,
 } from "./index";
 import { validateTokenSecure } from "./secureJWT";
@@ -374,6 +376,84 @@ describe("requirePractice", () => {
 
     expect(withPractice.body).toEqual({ practiceId: TEST_PRACTICE_A });
     expect(without.status).toBe(403);
+  });
+});
+
+describe("requireService", () => {
+  const MEMBERSHIPS = {
+    accessPrivilege: WRITE_ALL,
+    resource: RESOURCE.PRACTICE_MEMBERSHIPS,
+  };
+  const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+    res.status(error.status ?? 500).json({ message: error.message });
+  };
+  /** protectRoute(WRITE_ALL, PRACTICE_MEMBERSHIPS), requireService("practices"), then 200. */
+  const serviceOnly = () => {
+    const app = express();
+    app.post(
+      "/",
+      protectRoute(WRITE_ALL, RESOURCE.PRACTICE_MEMBERSHIPS),
+      requireService("practices"),
+      (_req, res) => {
+        res.status(200).json({ ok: true });
+      }
+    );
+    app.use(onError);
+    return app;
+  };
+  const call = (token: string) =>
+    request(serviceOnly()).post("/").set("Authorization", bearer(token));
+
+  it("lets the named service's token through", async () => {
+    const response = await call(createServiceToken("practices", [MEMBERSHIPS]));
+
+    expect(response.status).toBe(200);
+  });
+
+  it("refuses GOD, whose wildcard passes protectRoute", async () => {
+    const response = await call(tokenForRole(godRole));
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(SERVICE_ONLY_MESSAGE);
+  });
+
+  it("refuses an account whose role holds the privilege, even a role named SERVICE", async () => {
+    for (const name of ["custom-admin", SERVICE_ROLE_NAME]) {
+      const response = await call(tokenForRole({ name, accessResources: [MEMBERSHIPS] }));
+
+      expect(response.status).toBe(403);
+      expect(response.body.message).toBe(SERVICE_ONLY_MESSAGE);
+    }
+  });
+
+  it("refuses the service token of another service holding the privilege", async () => {
+    const response = await call(createServiceToken("patients", [MEMBERSHIPS]));
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(SERVICE_ONLY_MESSAGE);
+  });
+
+  it("leaves the privilege check to protectRoute (403 without the privilege)", async () => {
+    const response = await call(
+      createServiceToken("practices", [
+        { accessPrivilege: WRITE, resource: RESOURCE.MEDICAL_HISTORIES },
+      ])
+    );
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe("Insufficient permissions for this resource");
+  });
+
+  it("answers 401 when no token was verified before it", async () => {
+    const app = express();
+    app.post("/", requireService("practices"), (_req, res) => {
+      res.status(200).end();
+    });
+    app.use(onError);
+
+    const response = await request(app).post("/");
+
+    expect(response.status).toBe(401);
   });
 });
 

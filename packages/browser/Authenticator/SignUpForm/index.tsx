@@ -8,9 +8,16 @@ import useSignUpForm from "./useSignUpForm";
 import { ClassicSignUpBodyType } from "../types";
 import { EMAIL_PATTERN } from "../validation";
 
-interface ISignUpForm extends IBasicForm<ClassicSignUpBodyType> {}
+interface ISignUpForm extends IBasicForm<ClassicSignUpBodyType> {
+  /**
+   * More fields, shown after the account's own and submitted with them.
+   * They are rendered inside the form's FormProvider, so they register
+   * through `useFormContext()`; `onSubmit` then receives their values too.
+   */
+  children?: React.ReactNode;
+}
 
-const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
+const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
   const { formMethods, handleSubmit } = useSignUpForm({ onSubmit });
   const submitError = formMethods.formState.errors.root?.submit?.message;
   const busy = loading || formMethods.formState.isSubmitting;
@@ -172,6 +179,8 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading }) => {
               helpText="Must match the password entered above"
             />
           </div>
+
+          {children}
         </div>
 
         {/* Form Actions */}

@@ -98,6 +98,39 @@ export const createServiceToken = (
   return createSecureToken(payload, { expiresIn: SERVICE_TOKEN_EXPIRES_IN });
 };
 
+/** The message of the 403 answered by `requireService` to any other token. */
+export const SERVICE_ONLY_MESSAGE = "Only a service may call this route";
+
+/** Whether a verified token is the service token `createServiceToken(serviceName, ...)` mints. */
+export const isServiceToken = (
+  token: TokenPayloadType | undefined,
+  serviceName: string
+): boolean =>
+  !!token &&
+  token.role?.name === SERVICE_ROLE_NAME &&
+  token.userId === `service:${serviceName}`;
+
+/**
+ * Requires the verified token (put on `res.locals.token` by `protectRoute`,
+ * which must run first) to be the service token of `serviceName`: role
+ * SERVICE and subject `service:<serviceName>`. Anything else, GOD included,
+ * gets 403; no verified token before it is a 401 (a wiring mistake). Use it
+ * on routes meant for one other API only, after `protectRoute` with a
+ * privilege that only that service token carries. GOD's wildcard passes
+ * `protectRoute`, but a user token's subject is the account's id, never
+ * `service:<name>`, so no account passes this check, whatever its role is
+ * called or holds.
+ */
+export const requireService =
+  (serviceName: string) =>
+  (_req: AnyRequest, res: AnyResponse, next: NextFunction) => {
+    const token = res.locals.token as TokenPayloadType | undefined;
+    if (!token) return next(createError(401, "Authorization header is required"));
+    if (!isServiceToken(token, serviceName))
+      return next(createError(403, SERVICE_ONLY_MESSAGE));
+    return next();
+  };
+
 /** The message of the 403 answered to a token without a practice. */
 export const NO_PRACTICE_MESSAGE = "No practice";
 

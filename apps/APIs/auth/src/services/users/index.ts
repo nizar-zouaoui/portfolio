@@ -165,6 +165,40 @@ export const updateUserAsAdmin = async (
     allowPracticeId: true,
   });
 
+/**
+ * Makes the account a DOCTOR of `practiceId` in one update (role and practice
+ * together), for the practices API when a doctor application is approved.
+ * Repeatable: the same practice again changes nothing and succeeds. The
+ * update matches only an account that is not GOD and has no practice or
+ * already this one, so a concurrent change can never be overwritten; when it
+ * matches nothing, the account is re-read to answer 404 (no such account) or
+ * 409 (a GOD account, or an account of another practice).
+ */
+export const setPracticeMembership = async (id: string, practiceId: string) => {
+  const practice = practiceId.toLowerCase();
+  const [godId, doctorRole] = await Promise.all([
+    godRoleId(),
+    rolesServices.getRoleByName(DEFAULT_ROLES_NAMES.DOCTOR),
+  ]);
+  const { matchedCount } = await User.updateOne(
+    {
+      _id: id,
+      roleId: { $ne: godId },
+      // null matches a missing practiceId too.
+      $or: [{ practiceId: null }, { practiceId: practice }],
+    },
+    { $set: { roleId: doctorRole._id.toString(), practiceId: practice } },
+    { runValidators: true }
+  );
+  if (matchedCount === 1) return;
+
+  const user = await User.findById(id).lean();
+  if (!user) throw createHttpError(404, "User Not Found!");
+  if (user.roleId === godId)
+    throw createHttpError(409, "A GOD account cannot be made a doctor of a practice");
+  throw createHttpError(409, "The account already belongs to another practice");
+};
+
 /** Deletes a user and its auths. Nobody deletes their own account here. */
 export const deleteUser = async (id: string, caller: Caller) => {
   if (id === caller.userId)

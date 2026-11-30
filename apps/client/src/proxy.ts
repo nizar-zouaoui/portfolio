@@ -4,13 +4,19 @@ import { redirectAuth } from "./helpers/authRedirection";
 import { isAuthenticated } from "./helpers/authStatus.server";
 export const publicPaths = ["/", "/about-us"];
 export const authPaths = ["/login", "/sign-up"];
+/**
+ * Route handlers that check the session themselves and answer JSON (401
+ * when signed out): a redirect to the login page would mean nothing to a
+ * fetch.
+ */
+export const selfCheckedApiPaths = ["/api/session", "/api/application"];
 
 // Next 16 renamed the middleware file convention to proxy (src/proxy.ts,
 // exported function "proxy"). Proxy always runs on the Node.js runtime; the
 // former middleware ran on the Edge runtime. The JWT check uses WebCrypto,
 // which both runtimes provide.
 export async function proxy(req: NextRequest) {
-  if (req.nextUrl.pathname === "/api/session") {
+  if (selfCheckedApiPaths.includes(req.nextUrl.pathname)) {
     return NextResponse.next();
   }
 

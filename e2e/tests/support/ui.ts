@@ -16,13 +16,46 @@ export const fillLoginForm = async (page: Page, email: string, password: string)
   await passwordField(page).fill(password);
 };
 
-/** Client sign-up page. Ends on the client home page, signed in. */
-export const signUpThroughClient = async (page: Page, account: Account) => {
-  await page.goto("/sign-up");
+const fillAccountFields = async (page: Page, account: Account) => {
   await page.getByRole("textbox", { name: "Username" }).fill(account.username);
   await page.getByRole("textbox", { name: "Email Address" }).fill(account.email);
   await passwordField(page).fill(account.password);
   await page.getByRole("textbox", { name: "Confirm Password" }).fill(account.password);
+};
+
+/** Client sign-up page, as a patient. Ends on the client home page, signed in. */
+export const signUpThroughClient = async (page: Page, account: Account) => {
+  await page.goto("/sign-up");
+  await page.getByRole("button", { name: "I am a patient" }).click();
+  await fillAccountFields(page, account);
+  await page.getByRole("button", { name: "Create Account" }).click();
+};
+
+export type PracticeDetails = {
+  name: string;
+  city: string;
+  street?: string;
+  phone: string;
+  licence: string;
+};
+
+/**
+ * Client sign-up page, as a dentist: the account and the practice details.
+ * Ends on the application page, signed in.
+ */
+export const signUpAsDentistThroughClient = async (
+  page: Page,
+  account: Account,
+  practice: PracticeDetails
+) => {
+  await page.goto("/sign-up");
+  await page.getByRole("button", { name: "I am a dentist" }).click();
+  await fillAccountFields(page, account);
+  await page.getByRole("textbox", { name: "Practice Name" }).fill(practice.name);
+  await page.getByRole("textbox", { name: "City" }).fill(practice.city);
+  if (practice.street) await page.getByRole("textbox", { name: "Street" }).fill(practice.street);
+  await page.getByRole("textbox", { name: "Phone Number" }).fill(practice.phone);
+  await page.getByRole("textbox", { name: "Licence Number" }).fill(practice.licence);
   await page.getByRole("button", { name: "Create Account" }).click();
 };
 

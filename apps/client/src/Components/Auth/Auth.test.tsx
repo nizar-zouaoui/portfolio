@@ -51,11 +51,121 @@ describe("Login component", () => {
   });
 });
 
+const fillAccount = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(screen.getByLabelText(/Username/), "dan_o");
+  await user.type(screen.getByLabelText(/Email Address/), "dan@example.com");
+  await user.type(screen.getByLabelText(/^Password/), "Secret1!");
+  await user.type(screen.getByLabelText(/Confirm Password/), "Secret1!");
+};
+
+describe("SignUp choice", () => {
+  it("starts with the choice between patient and dentist, and no form", () => {
+    render(withAuth(makeAuth(), <SignUp />));
+    expect(screen.getByRole("heading", { name: "Who are you?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "I am a patient" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "I am a dentist" })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Username/)).not.toBeInTheDocument();
+  });
+
+  it("shows the account form without practice fields to a patient", async () => {
+    const user = userEvent.setup();
+    render(withAuth(makeAuth(), <SignUp />));
+    await user.click(screen.getByRole("button", { name: "I am a patient" }));
+    expect(screen.getByLabelText(/Username/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Practice Name/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Signing up as a patient/)).toBeInTheDocument();
+  });
+
+  it("shows the account form and the practice fields to a dentist", async () => {
+    const user = userEvent.setup();
+    render(withAuth(makeAuth(), <SignUp />));
+    await user.click(screen.getByRole("button", { name: "I am a dentist" }));
+    for (const label of [
+      /Username/,
+      /Practice Name/,
+      /City/,
+      /Street/,
+      /Postal Code/,
+      /Country/,
+      /Phone Number/,
+      /Licence Number/,
+    ])
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+  });
+
+  it("goes back to the choice with Change", async () => {
+    const user = userEvent.setup();
+    render(withAuth(makeAuth(), <SignUp />));
+    await user.click(screen.getByRole("button", { name: "I am a dentist" }));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    expect(screen.getByRole("button", { name: "I am a patient" })).toBeInTheDocument();
+  });
+});
+
+describe("SignUp as a dentist", () => {
+  const openDentist = async () => {
+    const classicSignUp = vi.fn();
+    const user = userEvent.setup();
+    render(withAuth(makeAuth({ classicSignUp }), <SignUp />));
+    await user.click(screen.getByRole("button", { name: "I am a dentist" }));
+    return { user, classicSignUp };
+  };
+
+  it("sends the account with the trimmed application, empty optional parts left out", async () => {
+    const { user, classicSignUp } = await openDentist();
+    await fillAccount(user);
+    await user.type(screen.getByLabelText(/Practice Name/), " Smile Street ");
+    await user.type(screen.getByLabelText(/City/), "Tunis");
+    await user.type(screen.getByLabelText(/Street/), "1 Rue de Rome");
+    await user.type(screen.getByLabelText(/Phone Number/), "+216 71 000 000");
+    await user.type(screen.getByLabelText(/Licence Number/), "TN-1");
+    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    expect(classicSignUp).toHaveBeenCalledWith({
+      username: "dan_o",
+      email: "dan@example.com",
+      password: "Secret1!",
+      verifyPassword: "Secret1!",
+      application: {
+        practiceName: "Smile Street",
+        address: { city: "Tunis", street: "1 Rue de Rome" },
+        phoneNumber: "+216 71 000 000",
+        licenceNumber: "TN-1",
+      },
+    });
+  });
+
+  it("asks for the required practice fields with the API's rules", async () => {
+    const { user, classicSignUp } = await openDentist();
+    await fillAccount(user);
+    await user.type(screen.getByLabelText(/Phone Number/), "call me");
+    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    expect(await screen.findByText("Practice name is required")).toBeInTheDocument();
+    expect(screen.getByText("City is required")).toBeInTheDocument();
+    expect(screen.getByText("Licence number is required")).toBeInTheDocument();
+    expect(
+      screen.getByText("Enter a phone number: 3 to 30 digits, spaces and + ( ) - .")
+    ).toBeInTheDocument();
+    expect(classicSignUp).not.toHaveBeenCalled();
+  });
+
+  it("refuses a practice name longer than the API allows", async () => {
+    const { user, classicSignUp } = await openDentist();
+    await fillAccount(user);
+    await user.type(screen.getByLabelText(/Practice Name/), "x".repeat(101));
+    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    expect(
+      await screen.findByText("Practice name must not exceed 100 characters")
+    ).toBeInTheDocument();
+    expect(classicSignUp).not.toHaveBeenCalled();
+  });
+});
+
 describe("SignUp component", () => {
   it("sends the new account to classicSignUp", async () => {
     const classicSignUp = vi.fn();
     const user = userEvent.setup();
     render(withAuth(makeAuth({ classicSignUp }), <SignUp />));
+    await user.click(screen.getByRole("button", { name: "I am a patient" }));
     await user.type(screen.getByLabelText(/Username/), "ann_o");
     await user.type(screen.getByLabelText(/Email Address/), "ann@example.com");
     await user.type(screen.getByLabelText(/^Password/), "Secret1!");
@@ -69,8 +179,9 @@ describe("SignUp component", () => {
     });
   });
 
-  it("is busy while the account is created", () => {
+  it("is busy while the account is created", async () => {
     render(withAuth(makeAuth({ classicSignUpLoading: true }), <SignUp />));
+    await userEvent.click(screen.getByRole("button", { name: "I am a patient" }));
     expect(
       screen.getByRole("button", { name: "Creating Account..." })
     ).toBeDisabled();

@@ -1,3 +1,6 @@
+import { useFormContext } from "react-hook-form";
+
+import { Input } from "@nizar-repo/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -181,5 +184,36 @@ describe("SignUpForm", () => {
     ).toBeDisabled();
     finish();
     expect(await screen.findByRole("button", { name: "Create Account" })).toBeEnabled();
+  });
+
+  it("shows extra fields given as children and submits their values too", async () => {
+    const Extra = () => {
+      const { control } = useFormContext();
+      return (
+        <Input
+          control={control}
+          name="practiceName"
+          label="Practice Name"
+          defaultValue=""
+          rules={{ required: "Practice name is required" }}
+        />
+      );
+    };
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <SignUpForm loading={false} onSubmit={onSubmit}>
+        <Extra />
+      </SignUpForm>
+    );
+    await fill(user, VALID);
+
+    await submit(user);
+    expect(await screen.findByText("Practice name is required")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(/Practice Name/), "Smile Street");
+    await submit(user);
+    expect(onSubmit.mock.calls[0][0]).toEqual({ ...VALID, practiceName: "Smile Street" });
   });
 });

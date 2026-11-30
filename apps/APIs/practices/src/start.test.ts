@@ -1,4 +1,5 @@
 import app from "app";
+import DoctorApplications from "models/doctorApplications";
 import { connect } from "mongoose";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +14,7 @@ vi.mock("helpers/ensureFirstPractice", () => ({
   ensureFirstPractice: vi.fn(),
 }));
 vi.mock("app", () => ({ default: { listen: vi.fn() } }));
+vi.mock("models/doctorApplications", () => ({ default: { init: vi.fn() } }));
 
 const order: string[] = [];
 vi.mocked(connect).mockImplementation((async () => {
@@ -31,13 +33,16 @@ describe("start", () => {
       order.push("first practice");
       return "created";
     });
+    vi.mocked(DoctorApplications.init).mockImplementation((async () => {
+      order.push("application indexes");
+    }) as never);
     vi.mocked(app.listen).mockImplementation((() => {
       order.push("listen");
     }) as never);
 
     await start();
 
-    expect(order).toEqual(["connect", "first practice", "listen"]);
+    expect(order).toEqual(["connect", "first practice", "application indexes", "listen"]);
   });
 
   it("never listens when the first practice cannot be made", async () => {
