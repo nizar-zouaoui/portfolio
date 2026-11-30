@@ -11,7 +11,13 @@ export interface IPatient {
   medicalHistoryId: string;
 }
 
-export interface IPatientDocument extends IPatient {}
+export interface IPatientDocument extends IPatient {
+  /**
+   * The practice that owns the patient (a 24-hex id). Set by the API from the
+   * caller's token on create; never read from a request and never changed.
+   */
+  practiceId: string;
+}
 export type HydratedPatientDocument = HydratedDocument<IPatientDocument>;
 export type LeanPatientDocument = FlattenMaps<IPatientDocument> & {
   _id: Types.ObjectId;
@@ -23,6 +29,7 @@ export type PatientModel = Model<LeanPatientDocument> &
 export type PatientsTypeStaticMethods = {
   findPaginated: (
     this: PatientModel,
+    practiceId: string,
     args: PaginationQuery
   ) => Promise<PaginatedResult<LeanPatientDocument>>;
 };

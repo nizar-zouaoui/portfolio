@@ -10,7 +10,7 @@ import {
   invalidAuthorizationHeaders,
   payloadForRole,
 } from "@nizar-repo/route-protection/testing";
-import { app, as, BASE, request, useTestDatabase } from "test/helpers";
+import { app, as, BASE, PRACTICE_A, request, useTestDatabase } from "test/helpers";
 import { describe, expect, it } from "vitest";
 
 useTestDatabase();
@@ -41,14 +41,19 @@ const badHeaders = invalidAuthorizationHeaders(
   payloadForRole({ name: "GOD", accessResources: [] })
 );
 
+/** As the patients API mints it: for the practice of the user it acts for. */
 const patientsServiceToken = () =>
   bearer(
-    createServiceToken("patients", [
-      {
-        accessPrivilege: ACCESS_PRIVILEGE.WRITE,
-        resource: RESOURCE.MEDICAL_HISTORIES,
-      },
-    ])
+    createServiceToken(
+      "patients",
+      [
+        {
+          accessPrivilege: ACCESS_PRIVILEGE.WRITE,
+          resource: RESOURCE.MEDICAL_HISTORIES,
+        },
+      ],
+      { practiceId: PRACTICE_A }
+    )
   );
 
 describe.each(routes)("%s %s", (method, path, allowed, forService) => {

@@ -37,6 +37,16 @@ describe("handleDuplicateFieldsError", () => {
     ]);
   });
 
+  it("leaves the hidden fields out of the answer", () => {
+    const error = handleDuplicateFieldsError(
+      duplicateKeyError({ practiceId: "0000000000000000000000a1", name: "Scaling" }),
+      { hiddenFields: ["practiceId"] }
+    ) as { fields: { path: string; value: unknown }[] };
+
+    expect(error.fields).toEqual([duplicateField("name", "Scaling")]);
+    expect(JSON.stringify(error)).not.toContain("0000000000000000000000a1");
+  });
+
   it("answers a generic 400 for a bulk write error", () => {
     const bulk = Object.assign(new Error("E11000"), {
       name: "MongoBulkWriteError",

@@ -62,12 +62,30 @@ export const appointmentsSchema = new Schema<
       enum: Object.values(PAYMENT_STATUS),
       default: PAYMENT_STATUS.PENDING,
     },
+    // The owning practice (always the practice of the medical history and of
+    // the acts), from the caller's token; never from a request.
+    practiceId: { type: String, required: true },
   },
   { timestamps: true }
 );
 
-// A medical history's appointments, newest first (GET /medical-histories/:id).
-appointmentsSchema.index({ medicalHistoryId: 1, startsAt: -1 });
+/**
+ * A medical history's appointments in a practice, newest first (GET
+ * /medical-histories/:id matches both fields). Replaces
+ * APPOINTMENT_HISTORY_INDEX_BEFORE_PRACTICES, which the start-up migration
+ * drops (helpers/migratePractice.ts).
+ */
+export const APPOINTMENT_HISTORY_INDEX = {
+  practiceId: 1,
+  medicalHistoryId: 1,
+  startsAt: -1,
+} as const;
+export const APPOINTMENT_HISTORY_INDEX_BEFORE_PRACTICES = {
+  medicalHistoryId: 1,
+  startsAt: -1,
+} as const;
+
+appointmentsSchema.index(APPOINTMENT_HISTORY_INDEX);
 
 const Appointments = model<LeanAppointmentDocument, AppointmentModel>(
   "Appointments",

@@ -1,13 +1,20 @@
 /**
  * Shared helpers for the patients API tests: a per-file test database,
- * tokens for the default roles and a patient factory.
+ * tokens for the default roles (in practice A unless said otherwise) and a
+ * patient factory (also in practice A by default).
  */
+import { IRole } from "@nizar-repo/auth-types";
 import {
   doctorRole,
   godRole,
   userRole,
 } from "@nizar-repo/auth-types/enums/defaultRoles";
-import { bearer, tokenForRole } from "@nizar-repo/route-protection/testing";
+import {
+  bearer,
+  TEST_PRACTICE_A,
+  TEST_PRACTICE_B,
+  tokenInPractice,
+} from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
 import Patients from "models/patients";
 import mongoose from "mongoose";
@@ -31,11 +38,23 @@ export const useTestDatabase = () => {
   beforeEach(() => sdkStub.reset());
 };
 
-/** Authorization headers for each default role. */
+/** The practice every token and fixture is in unless a test says otherwise. */
+export const PRACTICE_A = TEST_PRACTICE_A;
+/** The other practice, whose data practice A must never see (and back). */
+export const PRACTICE_B = TEST_PRACTICE_B;
+
+const header = (role: IRole, practiceId: string | null) =>
+  bearer(tokenInPractice(role, practiceId));
+
+/**
+ * Authorization headers for each default role, in PRACTICE_A by default;
+ * pass another practice id, or `null` for an account in no practice.
+ */
 export const as = {
-  GOD: () => bearer(tokenForRole(godRole)),
-  DOCTOR: () => bearer(tokenForRole(doctorRole)),
-  USER: () => bearer(tokenForRole(userRole)),
+  GOD: (practiceId: string | null = PRACTICE_A) => header(godRole, practiceId),
+  DOCTOR: (practiceId: string | null = PRACTICE_A) =>
+    header(doctorRole, practiceId),
+  USER: (practiceId: string | null = PRACTICE_A) => header(userRole, practiceId),
 };
 
 export const unique = () => randomUUID().slice(0, 8);
@@ -55,11 +74,12 @@ export const newPatient = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** A patient saved directly in the database. */
+/** A patient saved directly in the database, in PRACTICE_A unless overridden. */
 export const createPatient = (overrides: Record<string, unknown> = {}) =>
   Patients.create({
     ...newPatient(),
     medicalHistoryId: randomUUID().replace(/-/g, "").slice(0, 24),
+    practiceId: PRACTICE_A,
     ...overrides,
   });
 

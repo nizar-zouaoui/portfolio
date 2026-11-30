@@ -23,17 +23,34 @@ const patientsSchema = new Schema<LeanPatientDocument, PatientModel>(
       type: String,
       required: false,
     },
+    // The owning practice, from the caller's token; never from a request.
+    // Indexed through the identity index below (practiceId comes first).
+    practiceId: { type: String, required: true },
   },
   { timestamps: true }
 );
 
-patientsSchema.index(
-  { fullName: 1, birthDate: 1, phoneNumber: 1 },
-  { unique: true }
-);
+/**
+ * One patient identity per practice: the same person may be a patient of two
+ * practices. Replaces PATIENT_IDENTITY_INDEX_BEFORE_PRACTICES (dropped by the
+ * start-up migration, helpers/migratePractice.ts).
+ */
+export const PATIENT_IDENTITY_INDEX = {
+  practiceId: 1,
+  fullName: 1,
+  birthDate: 1,
+  phoneNumber: 1,
+} as const;
+export const PATIENT_IDENTITY_INDEX_BEFORE_PRACTICES = {
+  fullName: 1,
+  birthDate: 1,
+  phoneNumber: 1,
+} as const;
+
+patientsSchema.index(PATIENT_IDENTITY_INDEX, { unique: true });
 
 const findPaginatedPatients: PatientsTypeStaticMethods["findPaginated"] =
-  async function (this: PatientModel, query) {
+  async function (this: PatientModel, practiceId, query) {
     const validQuery: ValidPaginationQuery = {
       ...query,
       page: query.page ?? DEFAULT_PAGINATION_LIMITS.DEFAULT_PAGE,
@@ -42,7 +59,7 @@ const findPaginatedPatients: PatientsTypeStaticMethods["findPaginated"] =
 
     const [paginatedResult] = await this.aggregate<
       PaginatedResult<LeanPatientDocument>
-    >(getPaginationPipeline(validQuery));
+    >(getPaginationPipeline(practiceId, validQuery));
 
     return paginatedResult ?? emptyPage(validQuery.page);
   };

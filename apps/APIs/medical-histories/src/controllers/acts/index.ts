@@ -1,4 +1,5 @@
 import { ActRouteTypes } from "@nizar-repo/medical-histories-types";
+import { callerPracticeId } from "@nizar-repo/route-protection";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import { ValidPaginationQuery } from "@nizar-repo/shared-types/validation";
 import { Request, Response } from "express";
@@ -17,7 +18,10 @@ export const getActsPaginated = async (
   >
 ) => {
   // Validated and defaulted by getActDataValidator.
-  const response = await actServices.getActsPaginated(res.locals.pagination);
+  const response = await actServices.getActsPaginated(
+    callerPracticeId(res),
+    res.locals.pagination
+  );
   res.status(200).send(response);
 };
 
@@ -33,7 +37,7 @@ export const getActById = async (
     { token: TokenPayloadType }
   >
 ) => {
-  const response = await actServices.getActById(req.params.id);
+  const response = await actServices.getActById(callerPracticeId(res), req.params.id);
   res.status(200).send(response);
 };
 
@@ -49,7 +53,7 @@ export const addAct = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await actServices.addAct(req.body);
+  await actServices.addAct(callerPracticeId(res), req.body);
   res.status(201).send("OK");
 };
 
@@ -65,7 +69,7 @@ export const updateAct = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await actServices.updateAct(req.params.id, req.body);
+  await actServices.updateAct(callerPracticeId(res), req.params.id, req.body);
   res.status(200).send("OK");
 };
 
@@ -81,6 +85,6 @@ export const deleteActData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await actServices.deleteActData(req.params.id);
+  await actServices.deleteActData(callerPracticeId(res), req.params.id);
   res.status(200).send("OK");
 };

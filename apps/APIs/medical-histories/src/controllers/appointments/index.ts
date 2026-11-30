@@ -1,4 +1,5 @@
 import { AppointmentRouteTypes } from "@nizar-repo/medical-histories-types";
+import { callerPracticeId } from "@nizar-repo/route-protection";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import { Request, Response } from "express";
 import * as appointmentServices from "services/appointments";
@@ -16,6 +17,7 @@ export const getAppointmentDataById = async (
   >
 ) => {
   const appointment = await appointmentServices.getAppointmentDataById(
+    callerPracticeId(res),
     req.params.id
   );
   res.status(200).send(appointment);
@@ -34,6 +36,7 @@ export const addAppointmentData = async (
   >
 ) => {
   await appointmentServices.addAppointmentData(
+    callerPracticeId(res),
     req.params.medicalHistoryId,
     req.body
   );
@@ -52,7 +55,10 @@ export const deleteAppointmentData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await appointmentServices.deleteAppointmentData(req.params.id);
+  await appointmentServices.deleteAppointmentData(
+    callerPracticeId(res),
+    req.params.id
+  );
   res.status(200).send("OK");
 };
 
@@ -68,6 +74,10 @@ export const updateAppointmentData = async (
     { token: TokenPayloadType }
   >
 ) => {
-  await appointmentServices.updateAppointmentData(req.params.id, req.body);
+  await appointmentServices.updateAppointmentData(
+    callerPracticeId(res),
+    req.params.id,
+    req.body
+  );
   res.status(200).send("OK");
 };

@@ -13,16 +13,17 @@ This service is the source of truth for patient identity and contact records. It
 ### Key Features
 
 - Patient master records: stores and manages full name, phone, birth date, optional email, and linked medical history identifier.
+- Practice isolation: every patient belongs to one practice (`practiceId`). Each route works only on the caller's practice, taken from the verified token (see Practice isolation below).
 - Paginated patient discovery: list endpoints support query-driven pagination to keep large patient registries manageable in operational UIs.
 - Full lifecycle operations: supports create, retrieve, update, and delete actions for individual patient records.
 - Bulk registration support: allows multi-record insertion to accelerate onboarding from external lists or migration files.
-- Data consistency safeguards: schema-level uniqueness and duplicate-error handling reduce accidental duplicate patient entries.
+- Data consistency safeguards: a unique index on `{ practiceId, fullName, birthDate, phoneNumber }` (one identity per practice; the same person may be a patient of two practices) and duplicate-error handling reduce accidental duplicate patient entries.
 - Cross-service workflow integration: patient creation automatically provisions a medical history record via the medical-histories SDK and persists the relationship.
 
 ### User Flows / Primary Endpoints
 
 - Primary business entity:
-  - `Patient` with identity/contact fields and `medicalHistoryId` linkage.
+  - `Patient` with identity/contact fields, `medicalHistoryId` linkage and `practiceId` (the owning practice).
 - Primary endpoints:
   - `GET /patients/` (paginated listing/search)
   - `GET /patients/:id` (single patient retrieval)
@@ -73,6 +74,8 @@ This service is the source of truth for patient identity and contact records. It
 
 ## Routes (Base URL `/api/v1/patients`)
 
+Every route needs, in this order: a valid bearer token (401), the privilege below (403 "Insufficient permissions for this resource"), and a `practiceId` in the token (403 "No practice", GOD included).
+
 | Route | Requires | GOD | DOCTOR | USER |
 | --- | --- | --- | --- | --- |
 | `GET /patients` | `READ_ALL` on `PATIENTS` | yes | yes | 403 |
@@ -82,10 +85,25 @@ This service is the source of truth for patient identity and contact records. It
 | `PATCH /patients/:id` | `WRITE` on `PATIENTS` | yes | yes | 403 |
 | `DELETE /patients/:id` | `DELETE` on `PATIENTS` | yes | yes | 403 |
 
-- Body fields: `fullName` (letters of any script, spaces, apostrophes, hyphens), `phoneNumber` (a Tunisian number, checked as `+216-<value>`; a product decision), `birthDate` (a date), `email` (optional; empty means none). Nothing else is written.
-- `POST /patients` and each element of `POST /patients/bulk` (a JSON array of 1 to 100 patients, as the SDK sends it) get a new medical history from the medical-histories API, called with a service token minted for that call (`createServiceToken`, 60 seconds, `WRITE` on `MEDICAL_HISTORIES` only). If that call fails: 502 and no patient is created.
+- Body fields: `fullName` (letters of any script, spaces, apostrophes, hyphens), `phoneNumber` (a Tunisian number, checked as `+216-<value>`; a product decision), `birthDate` (a date), `email` (optional; empty means none). Nothing else is written: `practiceId`, `medicalHistoryId` and `_id` in a body are ignored.
+- `POST /patients` and each element of `POST /patients/bulk` (a JSON array of 1 to 100 patients, as the SDK sends it) get a new medical history from the medical-histories API, called with a service token minted for that call (`createServiceToken`, 60 seconds, `WRITE` on `MEDICAL_HISTORIES` only, carrying the caller's `practiceId`, so the history is created in the same practice). If that call fails: 502 and no patient is created. The history is created first: if the patient then cannot be saved (for example a duplicate, 400), the new history stays behind, empty, in the same practice (unchanged behaviour, F47).
 - `GET /patients` query: `page` (1 to 10000), `limit` (1 to 100), `sort-field` (`fullName`, `birthDate`, `phoneNumber`, `email`, `createdAt`, `updatedAt`), `sort-direction` (`asc`/`desc`), `keyword` (literal, case-insensitive substring of name, phone or email). Anything else is a 422 naming the parameter. The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage` (zeros when nothing matches).
-- Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404 (unknown route or patient), 422 (invalid input), 400 (malformed JSON, duplicate name + birth date + phone), 502 (medical history not created), 500 (server fault, no details).
+- Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404 (unknown route or patient), 422 (invalid input), 400 (malformed JSON, duplicate name + birth date + phone in the same practice; `fields` names those three, never `practiceId`), 502 (medical history not created), 500 (server fault, no details).
+
+## Practice isolation
+
+- The caller's practice is `practiceId` in the verified token, put on `res.locals.practiceId` by `requirePractice()` from `@nizar-repo/route-protection` and read with `callerPracticeId(res)`. It is never taken from the path, the query or the body.
+- Create (single and bulk) stamps it; read by id, update and delete filter by `_id` and `practiceId`, so a patient of another practice answers exactly like a missing one (404 "Patient not found"); the list matches the practice first, so search, sort, pages and counts only see the practice's patients.
+- GOD has every privilege but sees only its own practice's patients, like everyone else; a GOD token without `practiceId` gets 403 "No practice".
+
+## Start-up migration
+
+`src/start.ts` connects to the database, runs `migratePatientsToPractices` (`src/helpers/migratePractice.ts`), and only then listens; when the migration throws, the API does not start (`src/index.ts` logs the error and sets exit code 1). It never deletes a document and a second run changes nothing:
+
+1. every patient without `practiceId` gets `FIRST_PRACTICE_ID` (`000000000000000000000001`, from `@nizar-repo/shared-types/practices`); a patient that has one is not touched;
+2. the unique index `{ practiceId, fullName, birthDate, phoneNumber }` is created unless it exists, then the old unique index `{ fullName, birthDate, phoneNumber }` is dropped if it is still there (`src/helpers/replaceIndex.ts`; Mongoose's `autoIndex` only creates, never drops).
+
+It logs one line, for example `Practice migration: 12 patients placed in 000000000000000000000001; unique index on practiceId, fullName, birthDate, phoneNumber created; 1 old unique index on fullName, birthDate, phoneNumber dropped`.
 
 ## Infrastructure & Deployment
 

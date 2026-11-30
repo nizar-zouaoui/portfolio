@@ -56,6 +56,17 @@ path typed by hand shows "No access" instead of the page. The APIs check
 every request anyway. An account in no practice sees "No practice" on the
 Practice page (the API answers 404).
 
+Clinical data (patients, their appointments, acts) belongs to the account's
+practice; the dashboard sends nothing practice-specific, the APIs take the
+practice from the token. An account with clinic access but no `practiceId` in
+its token (the APIs would answer 403 "No practice") gets the No practice
+notice (`src/components/NoPractice`) on every `/patients/*` and `/acts/*`
+path instead of the pages: `getPrivateRoutes({ hasPractice })` in
+`src/Wrappers/PrivateRoutes` swaps them, so no loader runs and nothing is
+requested. The sidebar keeps its entries. Once an administrator places the
+account in a practice, the next session refresh (a reload) brings the pages
+back.
+
 ## Authentication and session
 
 - On startup the app calls `PUT /api/session` to refresh the session; the

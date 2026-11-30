@@ -12,6 +12,7 @@ describe("Acts model (test database)", () => {
       name: "  Scaling  ",
       price: 80,
       description: "Tartar removal",
+      practiceId: "0000000000000000000000a1",
     });
 
     const found = await Acts.findById(created._id).lean();
@@ -20,6 +21,13 @@ describe("Acts model (test database)", () => {
       name: "Scaling", // trimmed by the schema
       price: 80,
       description: "Tartar removal",
+      practiceId: "0000000000000000000000a1",
     });
+  });
+
+  it("refuses an act without a practice", async () => {
+    await expect(
+      Acts.create({ name: "No practice", price: 1, description: "x" })
+    ).rejects.toThrow(/practiceId/);
   });
 });

@@ -3,11 +3,12 @@ import { connect, ConnectOptions } from "mongoose";
 
 import logger from "helpers/logger";
 import { migrateAppointments } from "helpers/migrateAppointments";
+import { migrateClinicalDataToPractices } from "helpers/migratePractice";
 
 /**
- * Connects to the database, migrates the stored appointments, then listens.
- * When the connection or the migration fails, the returned promise rejects
- * and the server never listens.
+ * Connects to the database, migrates the stored appointments, places the
+ * stored clinical data in a practice, then listens. When the connection or a
+ * migration fails, the returned promise rejects and the server never listens.
  */
 export const start = async () => {
   const databaseConfig: ConnectOptions = {
@@ -18,6 +19,7 @@ export const start = async () => {
 
   await connect(`${process.env.DATABASE_URI}`, databaseConfig);
   await migrateAppointments();
+  await migrateClinicalDataToPractices();
   app.listen(PORT, (error) => {
     // Express 5 passes listen errors (e.g. EADDRINUSE) here instead of throwing.
     if (error) throw error;

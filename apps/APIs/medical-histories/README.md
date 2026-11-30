@@ -16,15 +16,16 @@ This service records treatment activity over time. It links clinical procedures,
 - Medical history management: a medical history is the patient file (the patients API stores its id on the patient); each appointment points to its medical history with `medicalHistoryId`.
 - Appointment lifecycle operations: supports creating, updating, retrieving, and deleting appointments with a start and end time, a status, associated acts and notes.
 - Financial state tracking: appointment records capture payment status (`PAID`, `PENDING`, `FREE`) to support operational follow-up.
-- Query-ready retrieval patterns: an aggregation on the appointments collection (index `{ medicalHistoryId: 1, startsAt: -1 }`) answers a medical history's appointments page by page, acts filled in.
-- Start-up migration: before listening, the API converts appointments stored in the previous shape (see Start-up migration below).
+- Query-ready retrieval patterns: an aggregation on the appointments collection (index `{ practiceId: 1, medicalHistoryId: 1, startsAt: -1 }`) answers a medical history's appointments page by page, acts of the same practice filled in.
+- Practice isolation: every act, medical history and appointment belongs to one practice (`practiceId`). Each route works only on the caller's practice, taken from the verified token (see Practice isolation below).
+- Start-up migrations: before listening, the API converts appointments stored in the previous shape, then places the stored data in a practice (see Start-up migrations below).
 
 ### User Flows / Primary Endpoints
 
 - Primary business entities:
-  - `Act` (`name`, `price`, optional `description`)
-  - `MedicalHistory` (no field of its own yet; the patient file its appointments point to)
-  - `Appointment` (`medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`)
+  - `Act` (`name`, `price`, optional `description`, `practiceId`)
+  - `MedicalHistory` (`practiceId` only; the patient file its appointments point to)
+  - `Appointment` (`medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `practiceId`)
 - Primary endpoints:
   - Acts: `GET/POST/PATCH/DELETE /acts/*`
   - Medical histories: `GET /medical-histories/:id`, `POST /medical-histories/`, `DELETE /medical-histories/:id`
@@ -71,6 +72,8 @@ This service records treatment activity over time. It links clinical procedures,
 
 ## Routes (Base URL `/api/v1/medical-histories`)
 
+Every route needs, in this order: a valid bearer token (401), the privilege below (403 "Insufficient permissions for this resource"), and a `practiceId` in the token (403 "No practice", GOD and service tokens included).
+
 | Route | Requires | GOD | DOCTOR | USER |
 | --- | --- | --- | --- | --- |
 | `GET /acts` | `READ_ALL` on `ACTS` | yes | yes | 403 |
@@ -79,31 +82,52 @@ This service records treatment activity over time. It links clinical procedures,
 | `PATCH /acts/:id` | `WRITE` on `ACTS` | yes | yes | 403 |
 | `DELETE /acts/:id` | `DELETE` on `ACTS` | yes | yes | 403 |
 | `GET /medical-histories/:id` | `READ` on `MEDICAL_HISTORIES` | yes | yes | 403 |
-| `POST /medical-histories` | `WRITE` on `MEDICAL_HISTORIES` (also the patients service token) | yes | yes | 403 |
+| `POST /medical-histories` | `WRITE` on `MEDICAL_HISTORIES` (also the patients service token, which carries the practice of the user it acts for) | yes | yes | 403 |
 | `DELETE /medical-histories/:id` | `DELETE` on `MEDICAL_HISTORIES` | yes | yes | 403 |
 | `GET /appointments/:id` | `READ` on `APPOINTMENTS` | yes | yes | 403 |
 | `POST /appointments/:medicalHistoryId` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
 | `PATCH /appointments/:id` | `WRITE` on `APPOINTMENTS` | yes | yes | 403 |
 | `DELETE /appointments/:id` | `DELETE` on `APPOINTMENTS` | yes | yes | 403 |
 
-- Acts: `name` (unique), `price` (number >= 0, a numeric string is accepted), `description`.
-- Appointments: `startsAt` (date), `endsAt` (date, strictly after `startsAt`; optional, default `startsAt` + 30 minutes on create), `status` (`BOOKED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`; optional, default on create `BOOKED` for a start in the future, else `COMPLETED`), `paymentStatus` (`PENDING`, `PAID`, `FREE`), `confirmedPrice` (number >= 0), `acts` (non-empty array of `{ id, teeth? }`, each `id` one id string of an existing act), `notes` (optional). `medicalHistoryId` is taken from the path of `POST /appointments/:medicalHistoryId` and `source` is always `PRACTICE` on these routes; neither is ever read from the body. `date` was replaced by `startsAt` and `endsAt`: a body that sends it is a 422 naming `date`. On `PATCH`, every field is optional; a new `startsAt` without `endsAt` keeps the appointment's duration, and an `endsAt` alone must be after the stored start (422 naming `endsAt`).
-- Answers (`GET /appointments/:id`, the items of `GET /medical-histories/:id`) carry `_id`, `medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`; in the list, each act is merged with the stored act (`name`, `price`, `description`).
+- Acts: `name` (unique within the practice: two practices may both have "Scaling"), `price` (number >= 0, a numeric string is accepted), `description`. `practiceId` in a body is ignored on every route.
+- Appointments: `startsAt` (date), `endsAt` (date, strictly after `startsAt`; optional, default `startsAt` + 30 minutes on create), `status` (`BOOKED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`; optional, default on create `BOOKED` for a start in the future, else `COMPLETED`), `paymentStatus` (`PENDING`, `PAID`, `FREE`), `confirmedPrice` (number >= 0), `acts` (non-empty array of `{ id, teeth? }`, each `id` one id string of an existing act), `notes` (optional). `medicalHistoryId` is taken from the path of `POST /appointments/:medicalHistoryId`, `source` is always `PRACTICE` on these routes and `practiceId` is the caller's; none is ever read from the body. `date` was replaced by `startsAt` and `endsAt`: a body that sends it is a 422 naming `date`. On `PATCH`, every field is optional; a new `startsAt` without `endsAt` keeps the appointment's duration, and an `endsAt` alone must be after the stored start (422 naming `endsAt`).
+- Answers (`GET /appointments/:id`, the items of `GET /medical-histories/:id`) carry `_id`, `medicalHistoryId`, `practiceId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`; in the list, each act is merged with the stored act of the same practice (`name`, `price`, `description`); an act id of another practice is never joined (the entry keeps only `id` and `teeth`).
 - `POST /medical-histories` takes no field (a body is ignored) and answers the new id. `DELETE /medical-histories/:id` deletes the medical history only: its appointments stay, still pointing to the deleted id, as they stayed before this change.
-- `POST /appointments/:medicalHistoryId` answers 404 when the medical history does not exist; an unknown act is a 422 naming `acts[n].id`.
+- `POST /appointments/:medicalHistoryId` answers 404 when the medical history does not exist in the caller's practice; an act that is not one of the practice's is a 422 "Act not found" naming `acts[n].id` (also on `PATCH`).
 - `GET /acts` and `GET /medical-histories/:id` take `page` (1 to 10000), `limit` (1 to 100), `sort-field` (acts: `name`, `price`, `description`, `createdAt`, `updatedAt`; appointments: `startsAt` (the default, newest first), `endsAt`, `status`, `confirmedPrice`, `paymentStatus`, `createdAt`, `updatedAt`), `sort-direction`, and for acts `keyword` (literal, case-insensitive, in name or description). The answer always has `items`, `totalCount`, `totalPages`, `currentPage`, `hasNextPage`, `hasPreviousPage` (zeros when empty). `GET /medical-histories/:id` answers 404 for an unknown medical history.
-- Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404, 422 (with `fields`), 400 (malformed JSON, duplicate act name), 500 (server fault, no details).
+- Errors: JSON `{ message, timestamp, fields? }`; 401, 403, 404, 422 (with `fields`), 400 (malformed JSON, duplicate act name in the same practice; `fields` names `name`, never `practiceId`), 500 (server fault, no details).
 
-## Start-up migration
+## Practice isolation
 
-`src/start.ts` connects to the database, runs `migrateAppointments` (`src/helpers/migrateAppointments.ts`), and only then listens; when the migration throws, the API does not start. It works on the raw collections, never deletes an appointment or a medical history, and a second run changes nothing:
+- The caller's practice is `practiceId` in the verified token, put on `res.locals.practiceId` by `requirePractice()` from `@nizar-repo/route-protection` and read with `callerPracticeId(res)`. It is never taken from the path, the query or the body.
+- Creates stamp it; reads by id, updates and deletes filter by `_id` and `practiceId`, so a document of another practice answers exactly like a missing one (404, same message: "Act not found", "MedicalHistory not found", "Appointment not found"); lists match the practice first, so search, sort, pages and counts only see the practice's documents.
+- Cross-references stay in the practice: an appointment is created only under a medical history of the practice (else 404) and with acts of the practice (else 422 "Act not found"); the act join of `GET /medical-histories/:id` matches the practice inside the `$lookup`.
+- GOD has every privilege but sees only its own practice's data; a token without `practiceId` (GOD, or a service token minted without one) gets 403 "No practice".
+
+## Start-up migrations
+
+`src/start.ts` connects to the database, runs `migrateAppointments` (`src/helpers/migrateAppointments.ts`), then `migrateClinicalDataToPractices` (`src/helpers/migratePractice.ts`), and only then listens; when either throws, the API does not start.
+
+### Appointment migration (build step 1)
+
+It works on the raw collections, never deletes an appointment or a medical history, and a second run changes nothing:
 
 1. each medical history that still has `appointmentIds` sets `medicalHistoryId` on the listed appointments that have none (histories in `_id` order: when two lists name the same appointment, the older history keeps it and the other listing is logged), then the list is removed;
 2. an appointment with `date` and no `startsAt` gets `startsAt = date`, `endsAt = date + 30 minutes`, and loses `date`;
 3. an appointment without `status` becomes `COMPLETED` if it started in the past, else `BOOKED`; one without `source` becomes `PRACTICE`;
-4. appointments left without `medicalHistoryId` (orphans) are left alone; their number is logged as a warning.
+4. appointments left without `medicalHistoryId` (orphans) are left alone; the number of those with `source` `PRACTICE` is logged as a warning (an online booking may have no medical history yet and is not counted).
 
 It logs one summary line, for example `Appointment migration: 2 appointments linked from 1 medical history lists (0 listed twice, 0 listed but missing), 2 dates converted, 2 statuses and 2 sources set, 0 orphans`.
+
+### Practice migration (build step 2b)
+
+It never deletes a document, and a second run changes nothing:
+
+1. every act, appointment (including one without `medicalHistoryId`) and medical history without `practiceId` gets `FIRST_PRACTICE_ID` (`000000000000000000000001`, from `@nizar-repo/shared-types/practices`); a document that has one is not touched;
+2. the unique act index `{ practiceId, name }` is created unless it exists, then the old unique index on `name` is dropped if it is still there;
+3. the appointment index `{ practiceId, medicalHistoryId, startsAt }` is created unless it exists, then the old `{ medicalHistoryId, startsAt }` is dropped if it is still there.
+
+Indexes are replaced by `src/helpers/replaceIndex.ts` (Mongoose's `autoIndex` only creates, never drops). It logs one line, for example `Practice migration: 3 acts, 4 appointments and 2 medical histories placed in 000000000000000000000001; unique index on practiceId, name created, 1 old unique index on name dropped; appointment index on practiceId, medicalHistoryId, startsAt created, 1 old index on medicalHistoryId, startsAt dropped`.
 
 ## Infrastructure & Deployment
 

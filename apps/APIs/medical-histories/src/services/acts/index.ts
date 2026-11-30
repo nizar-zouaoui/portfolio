@@ -5,47 +5,67 @@ import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
 import createHttpError from "http-errors";
 import Acts from "models/acts";
 
+/*
+ * Every function takes the caller's practice (from the verified token) and
+ * reads or writes only that practice's acts. An act of another practice is
+ * answered exactly like a missing one: 404 "Act not found".
+ */
+
 /** The fields a request may write on an act. */
 export const WRITABLE_ACT_FIELDS = ["name", "price", "description"] as const;
 
-export const getActsPaginated = async (query: PaginationQuery) =>
-  Acts.findPaginated(query);
+/**
+ * A duplicate name names `name` only, never `practiceId` (the caller's own
+ * practice, which the request did not write).
+ */
+const duplicateError = (error: unknown) =>
+  handleDuplicateFieldsError(error, { hiddenFields: ["practiceId"] });
 
-export const getActById = async (id: string) => {
-  const actData = await Acts.findById(id).lean();
+export const getActsPaginated = async (
+  practiceId: string,
+  query: PaginationQuery
+) => Acts.findPaginated(practiceId, query);
+
+export const getActById = async (practiceId: string, id: string) => {
+  const actData = await Acts.findOne({ _id: id, practiceId }).lean();
   if (!actData) {
     throw createHttpError(404, "Act not found");
   }
   return actData;
 };
 
-export const addAct = async (data: IAct) => {
+export const addAct = async (practiceId: string, data: IAct) => {
   try {
-    await Acts.create(pick(data, WRITABLE_ACT_FIELDS));
+    await Acts.create({ ...pick(data, WRITABLE_ACT_FIELDS), practiceId });
   } catch (error) {
-    throw handleDuplicateFieldsError(error);
+    throw duplicateError(error);
   }
 };
 
-export const updateAct = async (id: string, data: Partial<IAct>) => {
+export const updateAct = async (
+  practiceId: string,
+  id: string,
+  data: Partial<IAct>
+) => {
   let actData;
   try {
     actData = await Acts.findOneAndUpdate(
-      { _id: id },
+      { _id: id, practiceId },
       { $set: pick(data, WRITABLE_ACT_FIELDS) },
       { returnDocument: "after", runValidators: true }
     );
   } catch (error) {
-    throw handleDuplicateFieldsError(error);
+    throw duplicateError(error);
   }
   if (!actData) {
     throw createHttpError(404, "Act not found");
   }
 };
 
-export const deleteActData = async (id: string) => {
+export const deleteActData = async (practiceId: string, id: string) => {
   const actData = await Acts.findOneAndDelete({
     _id: id,
+    practiceId,
   });
   if (!actData) {
     throw createHttpError(404, "Act not found");

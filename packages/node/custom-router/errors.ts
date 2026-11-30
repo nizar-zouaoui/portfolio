@@ -45,8 +45,13 @@ const isDuplicateKeyError = (error: unknown): error is DuplicateKeyErrorLike =>
 /**
  * Turns a MongoDB duplicate key error (single write or bulk write) into a 400
  * naming the duplicated fields; returns any other error unchanged.
+ * `hiddenFields` are left out of the answer: fields of a unique index that
+ * the request did not write (for example the caller's own `practiceId`).
  */
-export const handleDuplicateFieldsError = (error: unknown): unknown => {
+export const handleDuplicateFieldsError = (
+  error: unknown,
+  { hiddenFields = [] }: { hiddenFields?: readonly string[] } = {}
+): unknown => {
   if (!isDuplicateKeyError(error)) return error;
 
   // A bulk write (insertMany) error: the offending element is not a field.
@@ -56,7 +61,9 @@ export const handleDuplicateFieldsError = (error: unknown): unknown => {
     });
   }
 
-  const duplicateFields = Object.keys(error.keyPattern ?? {});
+  const duplicateFields = Object.keys(error.keyPattern ?? {}).filter(
+    (field) => !hiddenFields.includes(field)
+  );
   if (!duplicateFields.length)
     return createHttpError(400, { message: "Duplicate keys" });
   return getDuplicateFieldsError(duplicateFields, error);

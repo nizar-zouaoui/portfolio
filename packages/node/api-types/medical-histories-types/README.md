@@ -10,6 +10,7 @@ Medical histories domain type contracts for acts, appointments, and medical hist
 - Exports appointment and medical-history route/model contracts that represent clinical workflow state.
 - Exports enums and domain model typings used by services and dashboard features: `PAYMENT_STATUS`, `APPOINTMENT_STATUS` (`BOOKED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`), `APPOINTMENT_SOURCE` (`ONLINE`, `PRACTICE`) and `DEFAULT_APPOINTMENT_MINUTES` (30).
 - An appointment (`IAppointment`) has `medicalHistoryId`, `startsAt`, `endsAt`, `status`, `source`, `acts`, `notes`, `confirmedPrice` and `paymentStatus`; `AppointmentCreateBody` and `AppointmentUpdateBody` are what the create and update routes accept (no `medicalHistoryId`, no `source`; `endsAt` and `status` optional). A medical history (`IMedicalHistory`) has no field of its own.
+- Stored acts, appointments and medical histories (`IActDocument`, `IAppointmentDocument`, `IMedicalHistoryDocument` and their `Lean...` forms) have `practiceId`, the owning practice, set by the API from the caller's token. The bodies (`IAct`, `AppointmentCreateBody`, `AppointmentUpdateBody`, `IMedicalHistory`) have none: the API never reads one from a request. `ActModel.findPaginated(practiceId, query)` lists one practice's acts.
 
 ## Tech Stack
 

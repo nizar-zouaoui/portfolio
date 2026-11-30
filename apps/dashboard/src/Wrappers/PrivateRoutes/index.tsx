@@ -8,15 +8,32 @@ import {
   practicesRoutes,
 } from "pages/Practices";
 
-const routes: RouteObject[] = [
-  {
-    path: "/patients",
-    children: patientRoutes,
-  },
-  {
-    path: "/acts",
-    children: actsRoutes,
-  },
+import NoPractice from "components/NoPractice";
+
+/**
+ * The clinical pages (patients, their medical histories and appointments,
+ * acts). Their data belongs to a practice, and the APIs answer 403 "No
+ * practice" to a token without one: such an account gets the No practice
+ * notice on every clinical path instead (no loader runs, nothing is asked).
+ */
+const clinicalRoutes = (hasPractice: boolean): RouteObject[] =>
+  hasPractice
+    ? [
+        { path: "/patients", children: patientRoutes },
+        { path: "/acts", children: actsRoutes },
+      ]
+    : [
+        { path: "/patients/*", element: <NoPractice /> },
+        { path: "/acts/*", element: <NoPractice /> },
+      ];
+
+/** The pages of an account with clinic access. */
+export const getPrivateRoutes = ({
+  hasPractice,
+}: {
+  hasPractice: boolean;
+}): RouteObject[] => [
+  ...clinicalRoutes(hasPractice),
   {
     path: "/practice",
     children: myPracticeRoutes,
@@ -30,8 +47,6 @@ const routes: RouteObject[] = [
     element: <Navigate to="/" />, // Redirect to login if route doesn't match
   },
 ];
-
-export default routes;
 
 export const privateLinks = [
   ...patientsLinks,

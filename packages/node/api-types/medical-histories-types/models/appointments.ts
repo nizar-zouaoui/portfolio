@@ -47,7 +47,13 @@ export type AppointmentCreateBody = Omit<
  */
 export type AppointmentUpdateBody = Partial<AppointmentCreateBody>;
 
-export interface IAppointmentDocument extends IAppointment {}
+export interface IAppointmentDocument extends IAppointment {
+  /**
+   * The practice that owns the appointment (always the practice of its medical history and of its acts) (a 24-hex id). Set by the API from the
+   * caller's token on create; never read from a request and never changed.
+   */
+  practiceId: string;
+}
 export type HydratedAppointmentDocument =
   HydratedDocument<IAppointmentDocument>;
 export type LeanAppointmentDocument = FlattenMaps<IAppointmentDocument> & {

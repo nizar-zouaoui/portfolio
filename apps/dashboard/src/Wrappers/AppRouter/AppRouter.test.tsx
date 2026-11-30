@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import Api from "sdks";
 import { renderWithoutRouter } from "testing/render";
+import { DOCTOR_PAYLOAD, makeToken } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AppRouter from ".";
@@ -20,9 +21,22 @@ const emptyPage = {
 const visit = (path: string) =>
   window.history.pushState({}, "", `/dashboard${path}`);
 
+const PRACTICE_ID = "0000000000000000000000a1";
+
 const signedOut = { isAuthenticated: false, hasClinicAccess: false };
 const waiting = { isAuthenticated: true, hasClinicAccess: false };
-const doctor = { isAuthenticated: true, hasClinicAccess: true };
+/** A doctor in a practice: its token carries the practiceId. */
+const doctor = {
+  isAuthenticated: true,
+  hasClinicAccess: true,
+  token: makeToken({ ...DOCTOR_PAYLOAD, practiceId: PRACTICE_ID }),
+};
+/** A doctor whose account is in no practice (the APIs answer 403 No practice). */
+const doctorWithoutPractice = {
+  isAuthenticated: true,
+  hasClinicAccess: true,
+  token: makeToken(DOCTOR_PAYLOAD),
+};
 
 beforeEach(() => {
   vi.mocked(Api.patientsSDK.getPatientData).mockResolvedValue(emptyPage);
@@ -37,8 +51,14 @@ afterEach(() => {
 });
 
 describe("getChildRoutes", () => {
-  const paths = (access: Parameters<typeof getChildRoutes>[0]) =>
-    getChildRoutes(access).map((route) => route.path ?? "(index)");
+  const paths = (
+    access: Omit<Parameters<typeof getChildRoutes>[0], "hasPractice"> & {
+      hasPractice?: boolean;
+    }
+  ) =>
+    getChildRoutes({ hasPractice: true, ...access }).map(
+      (route) => route.path ?? "(index)"
+    );
 
   it("offers login and the public pages to a signed-out visitor", () => {
     expect(paths(signedOut)).toEqual(
@@ -60,6 +80,13 @@ describe("getChildRoutes", () => {
     );
     expect(paths(waiting)).not.toContain("/practice");
     expect(paths(signedOut)).not.toContain("/practices");
+  });
+
+  it("offers the No practice notice instead of the clinic pages to an account in no practice", () => {
+    const noPractice = paths({ ...doctor, hasPractice: false });
+    expect(noPractice).toEqual(expect.arrayContaining(["/patients/*", "/acts/*", "/practice"]));
+    expect(noPractice).not.toContain("/patients");
+    expect(noPractice).not.toContain("/acts");
   });
 
   it("offers no clinic page to an account waiting for access", () => {
@@ -99,6 +126,32 @@ describe("AppRouter", () => {
     renderWithoutRouter(<AppRouter />, { auth: doctor });
     expect(await screen.findByText("Medical Acts")).toBeInTheDocument();
   });
+
+  it.each([
+    "/patients",
+    "/patients/add",
+    "/patients/0123456789abcdef01234567/medical-histories",
+    "/acts",
+    "/acts/edit/0123456789abcdef01234567",
+  ])(
+    "shows No practice on %s to a doctor in no practice and asks no clinical API",
+    async (path) => {
+      visit(path);
+      renderWithoutRouter(<AppRouter />, { auth: doctorWithoutPractice });
+      expect(
+        await screen.findByRole("heading", { name: "No practice" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Your account is not in a practice yet/)
+      ).toBeInTheDocument();
+      // The sidebar is still there: only the clinical pages are replaced.
+      expect(screen.getByRole("link", { name: "Patients" })).toBeInTheDocument();
+      expect(Api.patientsSDK.getPatientData).not.toHaveBeenCalled();
+      expect(Api.patientsSDK.getPatientDataById).not.toHaveBeenCalled();
+      expect(Api.medicalHistoriesSDK.getActsPaginated).not.toHaveBeenCalled();
+      expect(Api.medicalHistoriesSDK.getActById).not.toHaveBeenCalled();
+    }
+  );
 
   it("sends a signed-in account away from the login page", async () => {
     visit("/login");

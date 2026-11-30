@@ -32,16 +32,25 @@ export const WRITABLE_APPOINTMENT_FIELDS = [
 
 const MINUTE = 60 * 1000;
 
+/*
+ * Every function takes the caller's practice (from the verified token). An
+ * appointment, a medical history or an act of another practice is answered
+ * exactly like a missing one.
+ */
+
 /** Each act as stored: its id and, when given, the teeth. */
 const cleanActs = (acts: IAppointment["acts"]) =>
   acts.map(({ id, teeth }) => ({ id, ...(teeth !== undefined && { teeth }) }));
 
-/** 422 naming each `acts[n].id` that is not an existing act. */
-const assertActsExist = async (acts: IAppointment["acts"]) => {
+/** 422 naming each `acts[n].id` that is not an act of the practice. */
+const assertActsExist = async (
+  practiceId: string,
+  acts: IAppointment["acts"]
+) => {
   const ids = [...new Set(acts.map((act) => act.id))];
   const found = new Set(
-    (await Acts.find({ _id: { $in: ids } }, { _id: 1 }).lean()).map((act) =>
-      act._id.toString()
+    (await Acts.find({ _id: { $in: ids }, practiceId }, { _id: 1 }).lean()).map(
+      (act) => act._id.toString()
     )
   );
   const fields = acts.flatMap((act, index) =>
@@ -88,9 +97,13 @@ const toWritable = (data: AppointmentUpdateBody): Writable => {
 };
 
 export const getAppointmentDataById = async (
+  practiceId: string,
   id: string
 ): Promise<AppointmentRouteTypes["/appointments/:id"]["GET"]["response"]> => {
-  const appointmentData = await Appointments.findById(id).lean();
+  const appointmentData = await Appointments.findOne({
+    _id: id,
+    practiceId,
+  }).lean();
 
   if (!appointmentData) {
     throw createHttpError(404, "Appointment not found");
@@ -100,17 +113,19 @@ export const getAppointmentDataById = async (
 };
 
 /**
- * Creates a PRACTICE appointment in the medical history. `endsAt` defaults to
- * `startsAt` + 30 minutes; `status` to BOOKED for a start in the future,
- * COMPLETED otherwise.
+ * Creates a PRACTICE appointment in a medical history of the practice (404
+ * otherwise), with acts of the practice only (422 otherwise). `endsAt`
+ * defaults to `startsAt` + 30 minutes; `status` to BOOKED for a start in the
+ * future, COMPLETED otherwise.
  */
 export const addAppointmentData = async (
+  practiceId: string,
   medicalHistoryId: string,
   data: AppointmentCreateBody
 ) => {
-  if (!(await MedicalHistories.exists({ _id: medicalHistoryId })))
+  if (!(await MedicalHistories.exists({ _id: medicalHistoryId, practiceId })))
     throw createHttpError(404, "MedicalHistory not found");
-  await assertActsExist(data.acts);
+  await assertActsExist(practiceId, data.acts);
 
   const writable = toWritable(data);
   const startsAt = writable.startsAt!;
@@ -129,6 +144,7 @@ export const addAppointmentData = async (
     endsAt,
     status,
     medicalHistoryId,
+    practiceId,
     source: APPOINTMENT_SOURCE.PRACTICE,
   });
 
@@ -140,17 +156,18 @@ export const addAppointmentData = async (
  * appointment's duration; an `endsAt` alone must be after the stored start.
  */
 export const updateAppointmentData = async (
+  practiceId: string,
   id: string,
   data: AppointmentUpdateBody
 ) => {
   const update = toWritable(data);
-  if (update.acts) await assertActsExist(update.acts);
+  if (update.acts) await assertActsExist(practiceId, update.acts);
 
   if (update.startsAt || update.endsAt) {
-    const stored = await Appointments.findById(id, {
-      startsAt: 1,
-      endsAt: 1,
-    }).lean();
+    const stored = await Appointments.findOne(
+      { _id: id, practiceId },
+      { startsAt: 1, endsAt: 1 }
+    ).lean();
     if (!stored) throw createHttpError(404, "Appointment not found");
     if (update.startsAt && !update.endsAt) {
       const duration =
@@ -163,7 +180,7 @@ export const updateAppointmentData = async (
   }
 
   const appointmentData = await Appointments.findOneAndUpdate(
-    { _id: id },
+    { _id: id, practiceId },
     { $set: update },
     { runValidators: true }
   );
@@ -172,9 +189,13 @@ export const updateAppointmentData = async (
   }
 };
 
-export const deleteAppointmentData = async (id: string) => {
+export const deleteAppointmentData = async (
+  practiceId: string,
+  id: string
+) => {
   const appointmentData = await Appointments.findOneAndDelete({
     _id: id,
+    practiceId,
   });
   if (!appointmentData) {
     throw createHttpError(404, "Appointment not found");
