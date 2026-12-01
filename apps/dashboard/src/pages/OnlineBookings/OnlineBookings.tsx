@@ -11,6 +11,7 @@ import {
   Field,
   PageHeader,
   SelectField,
+  TablePager,
 } from "@nizar-repo/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
@@ -164,16 +165,17 @@ const OnlineBookings = () => {
       )}
 
       {data && data.items.length > 0 && (
-        <div className="unified-card overflow-x-auto">
-          <table className="w-full text-left">
+        <div className="table-card">
+          <div className="table-scroll">
+          <table className="data-table">
             <thead>
-              <tr className="text-sm text-gray-500 dark:text-gray-400">
-                <th className="p-3">Time</th>
-                <th className="p-3">Reason</th>
-                <th className="p-3">Patient</th>
-                <th className="p-3">Note</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">
+              <tr>
+                <th className="cell-nowrap">Time</th>
+                <th>Reason</th>
+                <th>Patient</th>
+                <th>Note</th>
+                <th className="cell-nowrap">Status</th>
+                <th>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -184,12 +186,12 @@ const OnlineBookings = () => {
                 const record = recordOf(row.medicalHistoryId);
                 return (
                   <Fragment key={row._id}>
-                    <tr className="border-t border-neutral-200 dark:border-neutral-700 align-top">
-                      <td className="p-3 text-gray-900 dark:text-white">{formatBookingTime(row.startsAt, timezone)}</td>
-                      <td className="p-3 text-gray-900 dark:text-white">
+                    <tr>
+                      <td className="cell-nowrap">{formatBookingTime(row.startsAt, timezone)}</td>
+                      <td className="min-w-32">
                         {row.acts.map((act) => act.name).filter(Boolean).join(", ") || "-"}
                       </td>
-                      <td className="p-3 text-gray-900 dark:text-white">
+                      <td className="cell-text">
                         {patient ? (
                           <>
                             <div className="font-semibold">{patient.fullName}</div>
@@ -223,14 +225,15 @@ const OnlineBookings = () => {
                           )}
                         </div>
                       </td>
-                      <td className="p-3 text-gray-700 dark:text-gray-300 whitespace-pre-line">{row.patientNote || "-"}</td>
-                      <td className="p-3 text-gray-900 dark:text-white">
+                      <td className="cell-muted min-w-40 whitespace-pre-line">{row.patientNote || "-"}</td>
+                      <td className="cell-nowrap">
                         {STATUS_LABELS[row.status]}
                         {row.status === APPOINTMENT_STATUS.CANCELLED && row.cancelledBy && (
                           <span className="block text-xs text-gray-500">{CANCELLED_BY_LABELS[row.cancelledBy]}</span>
                         )}
                       </td>
-                      <td className="p-3 space-y-2">
+                      <td className="cell-nowrap">
+                        <div className="row-actions">
                         {canLink && !row.linked && patient && (
                           <Button
                             variant="secondary"
@@ -252,11 +255,12 @@ const OnlineBookings = () => {
                             Cancel
                           </Button>
                         )}
+                        </div>
                       </td>
                     </tr>
                     {linking === row._id && patient && (
                       <tr>
-                        <td colSpan={6} className="p-3">
+                        <td colSpan={6}>
                           <LinkPatientPanel
                             booking={{ ...row, patientSnapshot: patient }}
                             canCreatePatient={canCreatePatient}
@@ -270,20 +274,20 @@ const OnlineBookings = () => {
               })}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
       {data && data.totalPages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-between">
-          <Button variant="outline" disabled={!data.hasPreviousPage} onClick={() => setPage(page - 1)}>
-            Previous
-          </Button>
-          <span>
-            Page {data.currentPage} of {data.totalPages}
-          </span>
-          <Button variant="outline" disabled={!data.hasNextPage} onClick={() => setPage(page + 1)}>
-            Next
-          </Button>
+        <nav aria-label="Pages">
+          <TablePager
+            page={page}
+            currentPage={data.currentPage}
+            totalPages={data.totalPages}
+            hasPreviousPage={data.hasPreviousPage}
+            hasNextPage={data.hasNextPage}
+            handlePageChange={setPage}
+          />
         </nav>
       )}
     </div>

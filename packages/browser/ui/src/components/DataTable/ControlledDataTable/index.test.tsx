@@ -126,10 +126,10 @@ describe("ControlledDataTable rendering", () => {
     expect(document.querySelector("tbody b")).toBeNull();
   });
 
-  it("gives every column an equal share of the width by inline style", () => {
+  it("sizes columns by their content, not by equal inline widths", () => {
     setup();
     for (const header of screen.getAllByRole("columnheader")) {
-      expect(parseFloat(header.style.width)).toBeCloseTo(100 / 3, 2);
+      expect(header.style.width).toBe("");
     }
   });
 

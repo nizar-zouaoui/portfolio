@@ -24,3 +24,4 @@ export { default as DarkModeProvider } from "./src/DarkModeProvider";
 export { default as DarkMode } from "./src/DarkModeProvider/DarkMode";
 export { useDarkMode } from "./src/DarkModeProvider/useDarkMode";
 export * from "./src/format";
+export { default as TablePager } from "./src/components/DataTable/Components/TableFooter";

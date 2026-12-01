@@ -94,8 +94,6 @@ const ActsList = () => {
         )}
       </div>
 
-      {/* Data Table Container */}
-      <div className="unified-card overflow-hidden">
         <ControlledDataTable<
           ActRouteTypes["/acts/"]["GET"]["response"]["items"][number]
         >
@@ -107,24 +105,21 @@ const ActsList = () => {
                   <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
                     <Icons.Heart className="w-5 h-5 text-secondary-600" />
                   </div>
-                  <div>
-                    <div className="font-semibold text-gray-900 dark:text-white">
-                      {row.name}
-                    </div>
-                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                      Act ID: {row._id.toString().slice(-8)}
-                    </div>
+                  <div className="font-semibold text-gray-900 dark:text-white">
+                    {row.name}
                   </div>
                 </div>
               ),
               selector: "name",
               sortable: true,
+              className: "cell-text",
             },
             {
               title: "Description",
               cell: (row) => <Description text={row.description} />,
               selector: "description",
               sortable: true,
+              className: "min-w-64",
             },
             {
               title: "Price",
@@ -138,9 +133,11 @@ const ActsList = () => {
               ),
               selector: "price",
               sortable: true,
+              className: "cell-nowrap",
             },
             {
               title: "Duration",
+              className: "cell-nowrap",
               cell: (row) => (
                 <span className="text-gray-900 dark:text-white">
                   {formatDuration(row.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT)}
@@ -149,6 +146,7 @@ const ActsList = () => {
             },
             {
               title: "Actions",
+              className: "cell-nowrap",
               cell: (row) =>
                 row.archived ? (
                   <div className="flex items-center gap-2">
@@ -208,54 +206,6 @@ const ActsList = () => {
           query={query}
           setQuery={setQuery}
         />
-      </div>
-
-      {/* Quick Stats */}
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-secondary-100 dark:bg-secondary-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.Heart className="w-6 h-6 text-secondary-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {data?.totalCount ?? 0}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Total Acts
-          </div>
-        </div>
-
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-success-100 dark:bg-success-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.Check className="w-6 h-6 text-success-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            $
-            {data?.items?.reduce((sum, act) => sum + act.price, 0).toFixed(2) ||
-              "0.00"}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Total Value (on this page)
-          </div>
-        </div>
-
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.ChevronUp className="w-6 h-6 text-primary-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            $
-            {data?.items?.length
-              ? (
-                  data.items.reduce((sum, act) => sum + act.price, 0) /
-                  data.items.length
-                ).toFixed(2)
-              : "0.00"}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Average Price (on this page)
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

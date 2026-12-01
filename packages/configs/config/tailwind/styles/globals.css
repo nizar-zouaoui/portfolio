@@ -623,6 +623,56 @@
            dark:border-neutral-600 dark:accent-primary-400;
   }
 
+  /* Tables (shared DataTable and the hand-written online bookings table):
+     the card scrolls sideways, the page never does. */
+  .table-card {
+    @apply min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-700 dark:bg-neutral-800;
+  }
+
+  .table-scroll {
+    @apply w-full overflow-x-auto;
+  }
+
+  .data-table {
+    @apply w-full min-w-full border-collapse text-left text-sm;
+  }
+
+  .data-table > thead > tr > th {
+    @apply border-b border-neutral-200 bg-neutral-50 px-4 py-3 text-xs font-semibold tracking-wide text-neutral-600 uppercase
+           dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-300;
+  }
+
+  .data-table > tbody > tr > td {
+    @apply border-b border-neutral-200 px-4 py-3 align-top text-neutral-900 dark:border-neutral-700 dark:text-neutral-100;
+  }
+
+  .data-table > tbody > tr:last-child > td {
+    @apply border-b-0;
+  }
+
+  .data-table > tbody > tr:hover > td {
+    @apply bg-neutral-50 dark:bg-neutral-700/40;
+  }
+
+  /* A column of dates, times, amounts or badges: never wraps. */
+  .cell-nowrap {
+    @apply whitespace-nowrap;
+  }
+
+  /* A column of names or addresses: wraps (anywhere for a long address). */
+  .cell-text {
+    @apply min-w-40 wrap-anywhere;
+  }
+
+  .cell-muted {
+    @apply text-sm text-neutral-600 dark:text-neutral-300;
+  }
+
+  /* The actions of a table row: small buttons side by side. */
+  .row-actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
   /* Navbar parts (shared NavBar, UserMenu): the brand link, a page link and
      an icon or text control. */
   .nav-brand {

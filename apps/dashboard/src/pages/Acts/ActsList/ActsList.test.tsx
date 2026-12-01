@@ -101,16 +101,13 @@ describe("ActsList", () => {
   it("shows the real total of acts, not the size of the page", async () => {
     await setup();
     expect(screen.getByText("30 acts")).toBeInTheDocument();
-    const totalCard = screen.getByText("Total Acts").parentElement!;
-    expect(within(totalCard).getByText("30")).toBeInTheDocument();
   });
 
-  it("labels the sums computed from the page as such", async () => {
+  it("shows no statistics cards and no record ids under the table", async () => {
     await setup();
-    const value = screen.getByText("Total Value (on this page)").parentElement!;
-    expect(within(value).getByText("$330.50")).toBeInTheDocument();
-    const average = screen.getByText("Average Price (on this page)").parentElement!;
-    expect(within(average).getByText("$165.25")).toBeInTheDocument();
+    expect(screen.queryByText("Total Acts")).not.toBeInTheDocument();
+    expect(screen.queryByText(/on this page/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Act ID/)).not.toBeInTheDocument();
   });
 
   it("changes the query to the typed keyword after the debounce", async () => {

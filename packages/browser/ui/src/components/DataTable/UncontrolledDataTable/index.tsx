@@ -40,7 +40,7 @@ const DataTable = <T extends {}>({
   } = useDataTable(fetchFunction, initialQuery);
 
   return (
-    <div className="flex flex-col gap-4 p-4 bg-white dark:bg-gray-900 shadow-lg rounded-lg">
+    <div className="table-card flex flex-col gap-4 p-4">
       {showSearch && (
         <SearchInput
           className="relative w-1/3"
@@ -48,8 +48,8 @@ const DataTable = <T extends {}>({
           setSearchTerm={setSearchTerm}
         />
       )}
-      <div className="overflow-x-auto">
-        <table className="min-w-full border-collapse border border-gray-200 dark:border-gray-700">
+      <div className="table-scroll">
+        <table className="data-table">
           <TableHeader<T>
             columns={columns}
             sortField={query["sort-field"]}

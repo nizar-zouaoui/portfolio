@@ -95,26 +95,15 @@ describe("PatientsList", () => {
   it("shows the real total of patients, not the size of the page", async () => {
     await setup();
     expect(screen.getByText("42 patients")).toBeInTheDocument();
-    const totalCard = screen.getByText("Total Patients").parentElement!;
-    expect(within(totalCard).getByText("42")).toBeInTheDocument();
   });
 
-  it("labels the figures it can only compute from the page as such", async () => {
+  it("shows no statistics cards and no record ids under the table", async () => {
     await setup();
-    expect(
-      screen.getByText("Birthdays This Month (on this page)")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("With Email Contacts (on this page)")
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Birthdays This Month")).not.toBeInTheDocument();
+    expect(screen.queryByText("Total Patients")).not.toBeInTheDocument();
+    expect(screen.queryByText(/on this page/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^ID:/)).not.toBeInTheDocument();
   });
 
-  it("counts the patients of the page that have an email", async () => {
-    await setup();
-    const card = screen.getByText("With Email Contacts (on this page)").parentElement!;
-    expect(within(card).getByText("1")).toBeInTheDocument();
-  });
 
   it("shows 0 patients for an empty result", async () => {
     getPatientData.mockResolvedValue(paged([], { totalCount: 0 }) as never);

@@ -16,13 +16,9 @@ const TableHeader = <T,>({
   columns,
   handleSortChange,
 }: ITableHeader<T>) => {
-  // Equal widths by inline style: Tailwind cannot generate a class built at
-  // run time (`w-${width}`).
-  const width = `${100 / columns.length}%`;
-
   return (
     <thead>
-      <tr className="bg-gray-100 dark:bg-gray-800">
+      <tr>
         {columns.map((column, index) => {
           const isSorted = column.sortable && sortField === column.selector;
           const ariaSort = !isSorted
@@ -35,14 +31,13 @@ const TableHeader = <T,>({
             <th
               key={index}
               scope="col"
-              style={{ width }}
               aria-sort={column.sortable ? (ariaSort ?? "none") : undefined}
-              className="p-3 border border-gray-200 dark:border-gray-700 text-left text-gray-600 dark:text-gray-300"
+              className={column.className}
             >
               {column.sortable ? (
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-sm uppercase tracking-wide hover:text-neutral-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-white"
                   onClick={() => handleSortChange(column.selector as string)}
                 >
                   {column.title}

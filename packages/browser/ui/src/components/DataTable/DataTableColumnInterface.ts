@@ -3,6 +3,8 @@ export interface DataTableColumn<T> {
   selector?: KeyOfNestedObjectWithoutArray<T>;
   cell?: (item: T) => React.ReactNode;
   sortable?: boolean;
+  /** Classes of the column's header and cells: `cell-nowrap` for dates and short values, `cell-text` for names. */
+  className?: string;
 }
 type Prev = [never, 0, 1, 2, 3, 4, 5, ...0[]];
 

@@ -139,14 +139,13 @@ const AppointmentsList = () => {
         </div>
       )}
 
-      {/* Data Table Container */}
-      <div className="unified-card overflow-hidden">
         <ControlledDataTable<
           MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"]["items"][number]
         >
           columns={[
             {
               title: "Appointment Date",
+              className: "cell-nowrap",
               cell: (row) => (
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
@@ -167,6 +166,7 @@ const AppointmentsList = () => {
             },
             {
               title: "Medical Acts",
+              className: "cell-text",
               cell: (row) => (
                 <div className="flex flex-col gap-2">
                   {row.acts.map((act, index) => (
@@ -194,6 +194,7 @@ const AppointmentsList = () => {
             },
             {
               title: "Status",
+              className: "cell-nowrap",
               cell: (row) => (
                 <span
                   className={`inline-flex items-center px-3 py-2 rounded-lg font-medium ${
@@ -206,6 +207,7 @@ const AppointmentsList = () => {
             },
             {
               title: "Payment Status",
+              className: "cell-nowrap",
               cell: (row) => {
                 const statusConfig = {
                   [PAYMENT_STATUS.PAID]: {
@@ -253,6 +255,7 @@ const AppointmentsList = () => {
             },
             {
               title: "Actions",
+              className: "cell-nowrap",
               cell: (row) => (
                 <div className="flex items-center gap-2">
                   <Link
@@ -298,65 +301,6 @@ const AppointmentsList = () => {
           query={query}
           setQuery={setQuery}
         />
-      </div>
-
-      {/* Quick Stats */}
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-secondary-100 dark:bg-secondary-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.Calendar className="w-6 h-6 text-secondary-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {medicalHistory?.totalCount ?? 0}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Total Appointments
-          </div>
-        </div>
-
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-success-100 dark:bg-success-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.CheckCircle className="w-6 h-6 text-success-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {medicalHistory?.items?.filter(
-              (a) => a.paymentStatus === PAYMENT_STATUS.PAID
-            ).length || 0}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Paid (on this page)
-          </div>
-        </div>
-
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-warning-100 dark:bg-warning-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.Clock className="w-6 h-6 text-warning-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {medicalHistory?.items?.filter(
-              (a) => a.paymentStatus === PAYMENT_STATUS.PENDING
-            ).length || 0}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Pending Payment (on this page)
-          </div>
-        </div>
-
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.Heart className="w-6 h-6 text-primary-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {medicalHistory?.items?.reduce(
-              (total, appointment) => total + appointment.acts.length,
-              0
-            ) || 0}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Total Procedures (on this page)
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

@@ -16,7 +16,7 @@ test("the patients list shows its empty state", async ({ page }) => {
   await expect(page.getByText("0 patients", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No data found" })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
-  await expect(page.getByText("Total Patients")).toBeVisible();
+  await expect(page.getByText("Total Patients")).toHaveCount(0);
 });
 
 test("the acts list shows its empty state", async ({ page }) => {

@@ -38,7 +38,6 @@ const PracticesList = () => {
         description={countLabel(data?.totalCount ?? 0, "practice")}
       />
 
-      <div className="unified-card overflow-hidden">
         <ControlledDataTable<Practice>
           columns={[
             {
@@ -55,6 +54,7 @@ const PracticesList = () => {
               ),
               selector: "name",
               sortable: true,
+              className: "cell-text",
             },
             {
               title: "City",
@@ -78,11 +78,13 @@ const PracticesList = () => {
               ),
               selector: "status",
               sortable: true,
+              className: "cell-nowrap",
             },
             ...(canChangeStatus
               ? [
                   {
                     title: "Actions",
+                    className: "cell-nowrap",
                     cell: (row: Practice) => {
                       const active = row.status === PRACTICE_STATUS.ACTIVE;
                       return (
@@ -124,7 +126,6 @@ const PracticesList = () => {
           setQuery={setQuery}
           emptyStateMessage="No practice found"
         />
-      </div>
     </div>
   );
 };

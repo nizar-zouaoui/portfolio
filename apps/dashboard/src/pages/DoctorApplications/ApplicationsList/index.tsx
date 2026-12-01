@@ -64,7 +64,6 @@ const ApplicationsList = () => {
         </Field>
       </div>
 
-      <div className="unified-card overflow-hidden">
         <ControlledDataTable<Application>
           columns={[
             {
@@ -76,6 +75,7 @@ const ApplicationsList = () => {
               ),
               selector: "applicantEmail",
               sortable: true,
+              className: "cell-text",
             },
             {
               title: "Practice",
@@ -86,6 +86,7 @@ const ApplicationsList = () => {
               ),
               selector: "practiceName",
               sortable: true,
+              className: "cell-text",
             },
             {
               title: "City",
@@ -105,6 +106,7 @@ const ApplicationsList = () => {
               ),
               selector: "status",
               sortable: true,
+              className: "cell-nowrap",
             },
             {
               title: "Submitted",
@@ -115,9 +117,11 @@ const ApplicationsList = () => {
               ),
               selector: "createdAt",
               sortable: true,
+              className: "cell-nowrap",
             },
             {
               title: "Actions",
+              className: "cell-nowrap",
               cell: (row) => (
                 <Link to={row._id.toString()}>
                   <Button
@@ -139,7 +143,6 @@ const ApplicationsList = () => {
           setQuery={setQuery}
           emptyStateMessage="No application found"
         />
-      </div>
     </div>
   );
 };

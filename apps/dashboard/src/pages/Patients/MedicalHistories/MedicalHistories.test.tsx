@@ -149,16 +149,12 @@ describe("AppointmentsList", () => {
     expect(screen.getByText("Filling")).toBeInTheDocument();
   });
 
-  it("shows the real total of appointments and labels the page-only figures", async () => {
+  it("shows the real total of appointments, and no statistics cards", async () => {
     open(LIST);
     await screen.findByRole("table");
     expect(screen.getByText(/· 12 appointments$/)).toBeInTheDocument();
-    const total = screen.getByText("Total Appointments").parentElement!;
-    expect(within(total).getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("Paid (on this page)")).toBeInTheDocument();
-    expect(screen.getByText("Pending Payment (on this page)")).toBeInTheDocument();
-    const procedures = screen.getByText("Total Procedures (on this page)").parentElement!;
-    expect(within(procedures).getByText("3")).toBeInTheDocument();
+    expect(screen.queryByText("Total Appointments")).not.toBeInTheDocument();
+    expect(screen.queryByText(/on this page/)).not.toBeInTheDocument();
   });
 
   it("links each row to its edit page", async () => {

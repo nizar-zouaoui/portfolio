@@ -64,8 +64,6 @@ const PatientsList = () => {
         )}
       </div>
 
-      {/* Data Table Container */}
-      <div className="unified-card overflow-hidden">
         <ControlledDataTable<
           PatientRouteTypes["/patients/"]["GET"]["response"]["items"][number]
         >
@@ -74,18 +72,14 @@ const PatientsList = () => {
               title: "Patient Name",
               selector: "fullName",
               sortable: true,
+              className: "cell-text",
               cell: (row) => (
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center">
+                  <div className="w-10 h-10 shrink-0 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center">
                     <Icons.User className="w-5 h-5 text-primary-600" />
                   </div>
-                  <div>
-                    <div className="font-semibold text-gray-900 dark:text-white">
-                      {row.fullName}
-                    </div>
-                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                      ID: {row._id.toString().slice(-8)}
-                    </div>
+                  <div className="font-semibold text-gray-900 dark:text-white">
+                    {row.fullName}
                   </div>
                 </div>
               ),
@@ -94,6 +88,7 @@ const PatientsList = () => {
               title: "Contact Information",
               selector: "phoneNumber",
               sortable: true,
+              className: "cell-text",
               cell: (row) => (
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-sm">
@@ -116,6 +111,7 @@ const PatientsList = () => {
             {
               title: "Birth Date",
               selector: "birthDate",
+              className: "cell-nowrap",
               cell: (row) => {
                 const date = new Date(row.birthDate);
                 const age = Math.floor(
@@ -143,8 +139,9 @@ const PatientsList = () => {
             },
             {
               title: "Actions",
+              className: "cell-nowrap",
               cell: (row) => (
-                <div className="flex items-center gap-2">
+                <div className="row-actions flex-nowrap">
                   <Link to={`${row._id}/medical-histories`}>
                     <Button
                       disabled={isBusy}
@@ -211,50 +208,6 @@ const PatientsList = () => {
           query={query}
           setQuery={setQuery}
         />
-      </div>
-
-      {/* Quick Stats */}
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.Users className="w-6 h-6 text-primary-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {data?.totalCount ?? 0}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Total Patients
-          </div>
-        </div>
-
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-secondary-100 dark:bg-secondary-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.Calendar className="w-6 h-6 text-secondary-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {data?.items?.filter((p) => {
-              const date = new Date(p.birthDate);
-              const today = new Date();
-              return date.getMonth() === today.getMonth();
-            }).length || 0}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Birthdays This Month (on this page)
-          </div>
-        </div>
-
-        <div className="unified-card p-6 text-center">
-          <div className="w-12 h-12 bg-success-100 dark:bg-success-900 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Icons.CheckCircle className="w-6 h-6 text-success-600" />
-          </div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-            {data?.items?.filter((p) => p.email).length || 0}
-          </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            With Email Contacts (on this page)
-          </div>
-        </div>
-      </div>
     </div>
   );
 };
