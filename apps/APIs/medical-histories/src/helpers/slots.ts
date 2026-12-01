@@ -1,55 +1,54 @@
 /**
- * Free appointment slots of one doctor for one act (build step 5a).
+ * Free appointment slots of one doctor for one act (build step 5a; slot
+ * length per act, D45).
  *
  * A pure module: no database, no clock, no environment. Everything is passed
  * in, so every rule is unit-tested (slots.test.ts). It uses only the
  * platform: `Temporal` for the time zone's UTC offsets and their changes, and
  * `Intl` for the list of time zone names.
  *
- * The rules, as implemented:
+ * There is no practice-wide slot length: the act decides. D below is the
+ * act's `durationMinutes`. The rules, as implemented:
  *
- * 1. Candidates. For each local date `d` of the asked range whose weekday has
- *    working ranges, each range [startTime, endTime) offers the local clock
- *    times startTime, startTime + slotMinutes, ... (the slot grid, counted
- *    from midnight; ranges are on the grid, so these are too) that are before
- *    endTime.
- * 2. Real instants. A local clock time is turned into every real instant at
- *    which the clock of the time zone shows it on `d`:
- *    - a time that does not exist (skipped when clocks go forward) gives no
- *      slot;
- *    - a time that occurs twice (when clocks go back) gives one slot per real
- *      instant, so the doctor's longer working night is offered in full;
- *    - every other time gives exactly one instant, with the offset in force
- *      at that instant.
- * 3. Fit. The working range itself is the set of real instants whose local
- *    clock time on `d` is in [startTime, endTime). A slot [start, start +
- *    durationMinutes) must lie entirely inside that set, in real time. So an
- *    act longer than the range never fits, and on a day when clocks go
- *    forward a range holds one hour less.
- * 4. Closed days. No slot on a local date within an exception (both ends
- *    included).
- * 5. Appointments. No slot overlaps an appointment that blocks the doctor:
- *    status BOOKED and (no `doctorId`, or the same `doctorId`). Overlap is
- *    half-open, so back-to-back is free: a slot ending when an appointment
- *    starts, or starting when one ends, is offered. CANCELLED, NO_SHOW and
- *    COMPLETED never block, a COMPLETED appointment in the future included.
- * 6. Notice and horizon. A slot starts at or after now + minNoticeMinutes,
- *    and on a local date no later than (today in the time zone) +
- *    horizonDays. Both are about the start of the slot.
- * 7. Result. UTC instants as ISO strings (`toISOString`), ascending, each
+ * 1. Working time. For each local date `d` of the asked range whose weekday
+ *    has working ranges, a range [startTime, endTime) is the set of real
+ *    instants whose local clock time on `d` is in it (times are on 5-minute
+ *    clock times). In real time that is one interval, or two when clocks go
+ *    back in the middle of it; on a day when clocks go forward it holds one
+ *    hour less, and when they go back a repeated hour is worked twice.
+ * 2. Free intervals. From each piece of working time, every appointment that
+ *    blocks the doctor is removed: status BOOKED and (no `doctorId`, or the
+ *    same `doctorId`). CANCELLED, NO_SHOW and COMPLETED never block, a
+ *    COMPLETED appointment in the future included. What is left are the free
+ *    intervals. A free interval that begins where an appointment ends begins
+ *    at that end rounded up to the next 5-minute clock time (an appointment
+ *    ending at 09:32 frees the doctor at 09:35; the UTC offsets in use are
+ *    whole multiples of 5 minutes, so this is the same in real time).
+ * 3. Start times. In each free interval [s, e) the start times are s, s + D,
+ *    s + 2D, ... (in real time) for as long as the whole act fits:
+ *    start + D <= e. So appointments pack back to back from the start of the
+ *    range, and after an appointment the times start again where it ends,
+ *    leaving no hole in front of it. An act longer than a free interval gets
+ *    nothing in it.
+ * 4. Closed days. No start time on a local date within an exception (both
+ *    ends included).
+ * 5. Notice and horizon. A start time before now + minNoticeMinutes is
+ *    skipped (the others of its interval keep their place, nothing moves),
+ *    and no start time on a local date after (today in the time zone) +
+ *    horizonDays.
+ * 6. Result. UTC instants as ISO strings (`toISOString`), ascending, each
  *    once.
  *
- * Input that cannot describe a real week (an unknown time zone, a slot
- * length that is not offered, a range off the grid, overlapping or touching
- * ranges of one weekday, a date that does not exist, an appointment that
- * ends before it starts...) throws a `SlotInputError` naming the problem; it
- * never returns a guess.
+ * Input that cannot describe a real week (an unknown time zone, a range not
+ * on 5-minute clock times, overlapping or touching ranges of one weekday, a
+ * date that does not exist, an appointment that ends before it starts...)
+ * throws a `SlotInputError` naming the problem; it never returns a guess.
  */
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import {
   ACT_DURATION_LIMITS,
   BOOKING_LIMITS,
-  SLOT_MINUTES_CHOICES,
+  TIME_STEP_MINUTES,
 } from "@nizar-repo/medical-histories-types/models/availability";
 
 /** Thrown for input the slot computation refuses. */
@@ -72,8 +71,6 @@ export type SlotAppointment = {
 export type SlotInput = {
   /** IANA time zone of the practice. */
   timezone: string;
-  /** One of SLOT_MINUTES_CHOICES. */
-  slotMinutes: number;
   minNoticeMinutes: number;
   horizonDays: number;
   /** The doctor's weekly working ranges (local clock times). */
@@ -84,7 +81,7 @@ export type SlotInput = {
   appointments: SlotAppointment[];
   /** The doctor the slots are for (account id). */
   doctorId: string;
-  /** The act's duration. */
+  /** The act's duration: the length of a booking and the step between start times. */
   durationMinutes: number;
   /** First local date, "YYYY-MM-DD". */
   fromDate: string;
@@ -95,6 +92,7 @@ export type SlotInput = {
 };
 
 const MINUTE = 60_000;
+const STEP = TIME_STEP_MINUTES * MINUTE;
 const DAY = 24 * 60 * MINUTE;
 /** The widest UTC offset in use is 14 hours; one more for safety. */
 const OFFSET_MARGIN = 15 * 60 * MINUTE;
@@ -190,16 +188,6 @@ const offsetSegments = (timezone: string, from: number, to: number): Segment[] =
   }
 };
 
-/**
- * Every real instant at which the local clock shows `wall` (a local date and
- * time written as if it were UTC, in ms): none, one, or two.
- */
-const instantsOf = (wall: number, segments: Segment[]) =>
-  segments
-    .map(({ start, end, offset }) => ({ instant: wall - offset, start, end }))
-    .filter(({ instant, start, end }) => instant >= start && instant < end)
-    .map(({ instant }) => instant);
-
 /** The real instants whose local clock time is in [wallStart, wallEnd): merged intervals. */
 const realIntervals = (wallStart: number, wallEnd: number, segments: Segment[]) => {
   const pieces = segments
@@ -224,7 +212,6 @@ const checkInput = (input: SlotInput) => {
   if (!input || typeof input !== "object") throw new SlotInputError("No input");
   const {
     timezone,
-    slotMinutes,
     minNoticeMinutes,
     horizonDays,
     durationMinutes,
@@ -234,10 +221,6 @@ const checkInput = (input: SlotInput) => {
   } = input;
   if (!isSupportedTimeZone(timezone))
     throw new SlotInputError(`Unknown time zone: ${String(timezone)}`);
-  if (!(SLOT_MINUTES_CHOICES as readonly number[]).includes(slotMinutes))
-    throw new SlotInputError(
-      `slotMinutes must be one of ${SLOT_MINUTES_CHOICES.join(", ")}`
-    );
   if (
     !isWholeNumber(
       minNoticeMinutes,
@@ -276,9 +259,9 @@ const checkInput = (input: SlotInput) => {
       throw new SlotInputError(`rules[${index}]: times must be HH:mm`);
     if (end <= start)
       throw new SlotInputError(`rules[${index}]: the end must be after the start`);
-    if (start % slotMinutes !== 0 || end % slotMinutes !== 0)
+    if (start % TIME_STEP_MINUTES !== 0 || end % TIME_STEP_MINUTES !== 0)
       throw new SlotInputError(
-        `rules[${index}]: ${rule.startTime}-${rule.endTime} is not on the ${slotMinutes}-minute grid`
+        `rules[${index}]: ${rule.startTime}-${rule.endTime} is not on ${TIME_STEP_MINUTES}-minute clock times`
       );
     return { weekday: rule.weekday, start, end };
   });
@@ -318,9 +301,32 @@ const checkInput = (input: SlotInput) => {
       return { appointment, start, end };
     })
     .filter(({ appointment }) => blocksDoctor(appointment, doctorId))
-    .map(({ start, end }) => ({ start, end }));
+    .map(({ start, end }) => ({ start, end }))
+    .sort((a, b) => a.start - b.start);
 
   return { fromDay, rules, closed, busy };
+};
+
+/** `instant` rounded up to the next 5-minute clock time (itself when on one). */
+const roundUpToStep = (instant: number) => Math.ceil(instant / STEP) * STEP;
+
+/**
+ * The free intervals of one piece of working time: `working` minus the
+ * blocking appointments `busy` (sorted by start). An interval that begins
+ * where an appointment ends begins at that end rounded up to a 5-minute
+ * clock time.
+ */
+const freeIntervals = (working: Interval, busy: Interval[]): Interval[] => {
+  const free: Interval[] = [];
+  let cursor = working.start;
+  for (const appointment of busy) {
+    if (appointment.end <= cursor || appointment.start >= working.end) continue;
+    if (appointment.start > cursor) free.push({ start: cursor, end: appointment.start });
+    cursor = Math.max(cursor, roundUpToStep(appointment.end));
+    if (cursor >= working.end) return free;
+  }
+  if (cursor < working.end) free.push({ start: cursor, end: working.end });
+  return free;
 };
 
 /**
@@ -330,8 +336,7 @@ const checkInput = (input: SlotInput) => {
  */
 export const computeFreeSlots = (input: SlotInput): string[] => {
   const { fromDay, rules, closed, busy } = checkInput(input);
-  const { timezone, slotMinutes, minNoticeMinutes, horizonDays, durationMinutes, days, now } =
-    input;
+  const { timezone, minNoticeMinutes, horizonDays, durationMinutes, days, now } = input;
   if (rules.length === 0) return [];
 
   const duration = durationMinutes * MINUTE;
@@ -356,25 +361,16 @@ export const computeFreeSlots = (input: SlotInput): string[] => {
         midnight + rule.end * MINUTE,
         segments
       );
-      for (let time = rule.start; time < rule.end; time += slotMinutes)
-        for (const start of instantsOf(midnight + time * MINUTE, segments)) {
-          const end = start + duration;
-          if (start < earliest) continue;
-          if (!working.some((range) => start >= range.start && end <= range.end))
-            continue;
-          if (busy.some((appointment) => appointment.start < end && appointment.end > start))
-            continue;
-          free.add(start);
-        }
+      for (const piece of working)
+        for (const interval of freeIntervals(piece, busy))
+          for (let start = interval.start; start + duration <= interval.end; start += duration)
+            if (start >= earliest) free.add(start);
     }
   }
   return [...free].sort((a, b) => a - b).map((ms) => new Date(ms).toISOString());
 };
 
-/**
- * The ranges of `rules` that are not on the grid of `slotMinutes`, as
- * "Monday 09:10-12:00" texts (for the 422 that refuses a new slot length).
- */
+/** "Monday" ... for a weekday number (0 = Sunday), for messages. */
 export const WEEKDAY_NAMES = [
   "Sunday",
   "Monday",
@@ -385,61 +381,41 @@ export const WEEKDAY_NAMES = [
   "Saturday",
 ] as const;
 
-export const rangesOffGrid = (rules: SlotRule[], slotMinutes: number) =>
-  rules
-    .filter((rule) => {
-      const start = parseClockTime(rule.startTime);
-      const end = parseClockTime(rule.endTime);
-      return start === null || end === null || start % slotMinutes !== 0 || end % slotMinutes !== 0;
-    })
-    .map(
-      (rule) =>
-        `${WEEKDAY_NAMES[rule.weekday] ?? `weekday ${rule.weekday}`} ${rule.startTime}-${rule.endTime}`
-    );
-
-/** At most this many grid units for one appointment (24 hours of 15-minute units, and more). */
-export const OCCUPIED_UNITS_MAX = 200;
+/**
+ * At most this many units for one appointment: 50 hours of 5-minute units
+ * (the same longest appointment as 200 units of the former shortest slot
+ * length, 15 minutes).
+ */
+export const OCCUPIED_UNITS_MAX = 600;
 
 /**
- * The start of every slot-grid unit that the appointment [startsAt, endsAt)
- * occupies, ascending: the grid of `slotMinutes` counted from local midnight
- * in `timezone` (the grid the free slots are on), from the unit that holds
- * `startsAt` to the last unit that starts before `endsAt`.
+ * The start of every 5-minute unit (TIME_STEP_MINUTES, on 5-minute clock
+ * times) that the appointment [startsAt, endsAt) occupies, ascending: from
+ * the unit that holds `startsAt` to the last unit that starts before
+ * `endsAt`. The UTC offsets in use are whole multiples of 5 minutes, so these
+ * units are the same in every time zone. They are what the unique index
+ * ONLINE_BOOKING_SLOTS_INDEX compares, so two racing online bookings that
+ * overlap cannot both be stored.
  *
- * For an online booking (always on the grid) that is `startsAt`, `startsAt`
- * + slotMinutes, ... for ceil(duration / slotMinutes) units; a practice may
- * move a booking off the grid, and then the units it touches are counted, so
- * the unique index still sees every overlap with another online booking.
- * Two appointments that share a unit overlap; back-to-back ones share none.
+ * An online booking starts on a 5-minute clock time. An act whose duration
+ * is not a multiple of 5 (stored before durations had to be), or a booking
+ * the practice moved, may end or start inside a unit; then every unit it
+ * touches is counted, so the index still sees each overlap with another
+ * online booking. Back-to-back bookings share no unit when the first ends on
+ * a 5-minute clock time.
  *
- * Throws a SlotInputError for an unknown zone, a slot length not offered, an
- * invalid date, an end not after the start, or more than OCCUPIED_UNITS_MAX
- * units.
+ * Throws a SlotInputError for an invalid date, an end not after the start,
+ * or more than OCCUPIED_UNITS_MAX units.
  */
-export const occupiedSlotStarts = (
-  startsAt: Date,
-  endsAt: Date,
-  slotMinutes: number,
-  timezone: string
-): Date[] => {
-  if (!isSupportedTimeZone(timezone)) throw new SlotInputError(`Unknown time zone ${timezone}`);
-  if (!(SLOT_MINUTES_CHOICES as readonly number[]).includes(slotMinutes))
-    throw new SlotInputError(`Slot length ${slotMinutes} is not offered`);
+export const occupiedSlotStarts = (startsAt: Date, endsAt: Date): Date[] => {
   const start = startsAt.getTime();
   const end = endsAt.getTime();
   if (!Number.isFinite(start) || !Number.isFinite(end)) throw new SlotInputError("Invalid date");
   if (end <= start) throw new SlotInputError("The end must be after the start");
-
-  const local = Temporal.Instant.fromEpochMilliseconds(start).toZonedDateTimeISO(timezone);
-  const intoUnit =
-    ((local.hour * 60 + local.minute) % slotMinutes) * MINUTE +
-    local.second * 1000 +
-    local.millisecond;
+  const first = Math.floor(start / STEP) * STEP;
+  if (Math.ceil((end - first) / STEP) > OCCUPIED_UNITS_MAX)
+    throw new SlotInputError(`More than ${OCCUPIED_UNITS_MAX} slot units`);
   const units: Date[] = [];
-  for (let unit = start - intoUnit; unit < end; unit += slotMinutes * MINUTE) {
-    if (units.length >= OCCUPIED_UNITS_MAX)
-      throw new SlotInputError(`More than ${OCCUPIED_UNITS_MAX} slot units`);
-    units.push(new Date(unit));
-  }
+  for (let unit = first; unit < end; unit += STEP) units.push(new Date(unit));
   return units;
 };

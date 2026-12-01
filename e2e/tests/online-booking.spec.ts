@@ -11,7 +11,11 @@
  * patient's name and phone; the patient cancels; the time is offered again
  * and the doctor's list shows the booking cancelled.
  *
- * The practice is made for this test; it keeps the default time zone,
+ * A second test: two acts of different lengths are offered different start
+ * times on the same day (each steps by its own duration), and after one is
+ * booked the other is offered back to back with it.
+ *
+ * The practices are made for these tests; they keep the default time zone,
  * Africa/Tunis (UTC+1 all year).
  */
 import { Api, confirmEmailOfAddress, decodeToken } from "./support/api";
@@ -82,7 +86,6 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
       await doctorApi.updateAct(act._id, { bookableOnline: true, durationMinutes: 30 });
       await doctorApi.saveBookingSettings({
         timezone: TIME_ZONE,
-        slotMinutes: 30,
         horizonDays: 60,
         minNoticeMinutes: 120,
         cancellationDeadlineHours: 24,
@@ -204,4 +207,125 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
   });
 
   await anonymous.dispose();
+});
+
+test("two acts of different lengths offer their own start times, back to back after a booking", async ({
+  page,
+  admin,
+}) => {
+  const date = tunisDate(2);
+  /** The UTC instant of a Tunis clock time on `date` (UTC+1). */
+  const tunis = (time: string) => new Date(`${date}T${time}:00.000+01:00`).toISOString();
+  const scalingName = `Scaling ${uniqueWord()}`;
+  const implantName = `Implant consultation ${uniqueWord()}`;
+  const displayName = `Karim ${uniqueWord()}`;
+
+  const { doctorId, slug, scalingId, implantId } = await test.step(
+    "set-up: a doctor with 09:00-12:00, a 45-minute and a 60-minute act",
+    async () => {
+      const account = newAccount("lengths-doctor");
+      const anonymous = await Api.create();
+      const { token: signUpToken } = await anonymous.signUp(account);
+      const applicant = await Api.create(signUpToken);
+      const application = await applicant.apply({
+        practiceName: `Clinique ${uniqueWord()}`,
+        address: { city: `Ville${uniqueWord()}` },
+        phoneNumber: "+216 71 234 570",
+        licenceNumber: "TN-E2E-LENGTHS",
+      });
+      const approved = await admin.approveApplication(application._id);
+      expect(approved).toMatchObject({ status: "APPROVED", roleGranted: true });
+      const doctorToken = await anonymous.login(account.email, account.password);
+      const doctorApi = await Api.create(doctorToken);
+      await doctorApi.saveMyWeek(
+        [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startTime: "09:00", endTime: "12:00" }))
+      );
+      const scaling = await doctorApi.createAct({
+        name: scalingName,
+        description: "Removal of plaque and tartar.",
+        price: 60,
+        durationMinutes: 45,
+      });
+      const implant = await doctorApi.createAct({
+        name: implantName,
+        description: "A first talk about an implant.",
+        price: 90,
+        durationMinutes: 60,
+      });
+      for (const act of [scaling, implant])
+        await doctorApi.updateAct(act._id, { bookableOnline: true });
+      await doctorApi.saveBookingSettings({
+        timezone: TIME_ZONE,
+        horizonDays: 60,
+        minNoticeMinutes: 120,
+        cancellationDeadlineHours: 24,
+        onlineBookingEnabled: true,
+      });
+      const profile = await doctorApi.saveMyDoctorProfile({ displayName, title: "Dr.", isListed: true });
+      await Promise.all([anonymous.dispose(), applicant.dispose(), doctorApi.dispose()]);
+      return {
+        doctorId: decodeToken(doctorToken).userId,
+        slug: profile.slug,
+        scalingId: scaling._id,
+        implantId: implant._id,
+      };
+    }
+  );
+
+  const anonymous = await Api.create();
+  const slotsOf = async (actId: string) => {
+    const response = await anonymous.publicSlots(doctorId, { actId, from: date, days: 1 });
+    expect(response.status()).toBe(200);
+    return (await response.json()).slots as string[];
+  };
+  /** The times the doctor's page offers for `actName` on `date`. */
+  const timesOnThePage = async (actName: string) => {
+    await page.goto(`/doctors/${slug}`);
+    const booking = page.getByRole("region", { name: "Book an appointment" });
+    await booking.getByLabel(new RegExp(actName)).check();
+    const day = booking.getByRole("group", { name: new RegExp(`Free times on .*${dayAndMonth(date)}`) });
+    await expect(day.getByRole("button").first()).toBeVisible();
+    return day.getByRole("button").allTextContents();
+  };
+
+  await test.step("with nothing booked, each act steps by its own length from 09:00", async () => {
+    expect(await slotsOf(scalingId)).toEqual(["09:00", "09:45", "10:30", "11:15"].map(tunis));
+    expect(await slotsOf(implantId)).toEqual(["09:00", "10:00", "11:00"].map(tunis));
+    expect(await timesOnThePage(scalingName)).toEqual(["09:00", "09:45", "10:30", "11:15"]);
+    expect(await timesOnThePage(implantName)).toEqual(["09:00", "10:00", "11:00"]);
+  });
+
+  const patientAccount = newAccount("lengths-patient");
+  const signUp = await Api.create();
+  const { token: patientToken } = await signUp.signUp(patientAccount);
+  await signUp.dispose();
+  const patient = await Api.create(patientToken);
+  const book = (actId: string, time: string) =>
+    patient.post("/medical-histories/bookings", {
+      doctorId,
+      actId,
+      startsAt: tunis(time),
+      patient: { fullName: `Sami ${uniqueWord()}`, birthDate: "1988-02-03", phoneNumber: "+216 98 765 435" },
+    });
+
+  await test.step("after a 45-minute booking at 09:00, the 60-minute act starts at 09:45", async () => {
+    const booked = await book(scalingId, "09:00");
+    expect(booked.status(), await booked.text()).toBe(201);
+    expect(await booked.json()).toMatchObject({ startsAt: tunis("09:00"), endsAt: tunis("09:45") });
+
+    expect(await slotsOf(implantId)).toEqual(["09:45", "10:45"].map(tunis));
+    expect(await slotsOf(scalingId)).toEqual(["09:45", "10:30", "11:15"].map(tunis));
+    expect(await timesOnThePage(implantName)).toEqual(["09:45", "10:45"]);
+  });
+
+  await test.step("a time that is not offered is refused; the offered one is booked", async () => {
+    const refused = await book(implantId, "10:00");
+    expect(refused.status()).toBe(409);
+    expect((await refused.json()).message).toBe("This time is no longer available");
+    const booked = await book(implantId, "09:45");
+    expect(booked.status(), await booked.text()).toBe(201);
+    expect(await slotsOf(scalingId)).toEqual(["10:45"].map(tunis));
+  });
+
+  await Promise.all([anonymous.dispose(), patient.dispose()]);
 });

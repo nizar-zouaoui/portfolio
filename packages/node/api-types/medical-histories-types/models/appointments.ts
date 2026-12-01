@@ -85,7 +85,7 @@ export interface IAppointmentDocument extends IAppointment {
   cancelledBy?: CANCELLED_BY;
   cancelledAt?: Date;
   /**
-   * The start of every slot-grid unit the appointment occupies; the unique
+   * The start of every 5-minute unit the appointment occupies; the unique
    * partial index { doctorId, slots } over BOOKED ONLINE appointments makes a
    * double booking impossible.
    */

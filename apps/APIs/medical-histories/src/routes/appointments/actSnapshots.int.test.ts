@@ -217,7 +217,6 @@ describe("online bookings and the patient's view", () => {
     const header = bearer(tokenInPractice(doctorRole, id, { userId: doctor, email: `d-${unique()}@example.test` }));
     await request(app).put(`${BASE}/booking-settings`).set("Authorization", header).send({
       timezone: TZ,
-      slotMinutes: 30,
       horizonDays: 60,
       minNoticeMinutes: 0,
       cancellationDeadlineHours: 24,

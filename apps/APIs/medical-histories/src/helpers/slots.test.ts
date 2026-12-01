@@ -8,7 +8,6 @@ import {
   localDateOf,
   parseClockTime,
   parseLocalDate,
-  rangesOffGrid,
   SlotInput,
   SlotInputError,
 } from "./slots";
@@ -20,7 +19,6 @@ const MONDAY = "2026-12-07";
 
 const input = (overrides: Partial<SlotInput> = {}): SlotInput => ({
   timezone: "Africa/Tunis",
-  slotMinutes: 30,
   minNoticeMinutes: 0,
   horizonDays: 180,
   rules: [{ weekday: 1, startTime: "09:00", endTime: "11:00" }],
@@ -46,20 +44,21 @@ const booked = (
   ...("doctorId" in extra ? { doctorId: extra.doctorId } : { doctorId: DOCTOR }),
 });
 
-describe("computeFreeSlots: the grid inside working ranges", () => {
-  it("offers every grid time whose slot fits the range (Tunis, UTC+1)", () => {
+describe("computeFreeSlots: start times stepped by the act inside working ranges", () => {
+  it("offers the range's start, then every act's length after it, while the act fits (Tunis, UTC+1)", () => {
     expect(computeFreeSlots(input())).toEqual(
       at("2026-12-07T08:00", "2026-12-07T08:30", "2026-12-07T09:00", "2026-12-07T09:30")
     );
   });
 
   it("needs the act's whole duration inside the same range", () => {
+    // 09:00 to 11:00: a 60-minute act at 09:00 and 10:00.
     expect(computeFreeSlots(input({ durationMinutes: 60 }))).toEqual(
-      at("2026-12-07T08:00", "2026-12-07T08:30", "2026-12-07T09:00")
+      at("2026-12-07T08:00", "2026-12-07T09:00")
     );
-    // 45 minutes on a 30-minute grid: 10:00 ends 10:45, 10:30 would end 11:15.
+    // 45 minutes: 09:00, 09:45; 10:30 would end 11:15.
     expect(computeFreeSlots(input({ durationMinutes: 45 }))).toEqual(
-      at("2026-12-07T08:00", "2026-12-07T08:30", "2026-12-07T09:00")
+      at("2026-12-07T08:00", "2026-12-07T08:45")
     );
   });
 
@@ -99,30 +98,42 @@ describe("computeFreeSlots: the grid inside working ranges", () => {
     ).toEqual([]);
   });
 
-  it("follows the grid counted from midnight (45 minutes)", () => {
-    expect(
-      computeFreeSlots(
-        input({
-          slotMinutes: 45,
-          rules: [{ weekday: 1, startTime: "09:00", endTime: "12:00" }],
-          durationMinutes: 45,
-        })
-      )
-    ).toEqual(
+  it("09:00 to 12:00 with nothing booked: 60 minutes at 09:00, 10:00, 11:00; 45 at 09:00, 09:45, 10:30, 11:15", () => {
+    const rules = [{ weekday: 1, startTime: "09:00", endTime: "12:00" }];
+    expect(computeFreeSlots(input({ rules, durationMinutes: 60 }))).toEqual(
+      at("2026-12-07T08:00", "2026-12-07T09:00", "2026-12-07T10:00")
+    );
+    expect(computeFreeSlots(input({ rules, durationMinutes: 45 }))).toEqual(
       at("2026-12-07T08:00", "2026-12-07T08:45", "2026-12-07T09:30", "2026-12-07T10:15")
     );
   });
 
-  it("follows the grid of 15, 20 and 60 minutes", () => {
+  it("steps by any act length: 15, 20 and 60 minutes in one hour", () => {
     const rules = [{ weekday: 1, startTime: "09:00", endTime: "10:00" }];
-    expect(computeFreeSlots(input({ slotMinutes: 15, rules, durationMinutes: 15 }))).toEqual(
+    expect(computeFreeSlots(input({ rules, durationMinutes: 15 }))).toEqual(
       at("2026-12-07T08:00", "2026-12-07T08:15", "2026-12-07T08:30", "2026-12-07T08:45")
     );
-    expect(computeFreeSlots(input({ slotMinutes: 20, rules, durationMinutes: 20 }))).toEqual(
+    expect(computeFreeSlots(input({ rules, durationMinutes: 20 }))).toEqual(
       at("2026-12-07T08:00", "2026-12-07T08:20", "2026-12-07T08:40")
     );
-    expect(computeFreeSlots(input({ slotMinutes: 60, rules, durationMinutes: 60 }))).toEqual(
+    expect(computeFreeSlots(input({ rules, durationMinutes: 60 }))).toEqual(
       at("2026-12-07T08:00")
+    );
+  });
+
+  it("starts each range at its own start, on any 5-minute clock time", () => {
+    expect(
+      computeFreeSlots(
+        input({
+          rules: [
+            { weekday: 1, startTime: "08:05", endTime: "09:05" },
+            { weekday: 1, startTime: "14:10", endTime: "15:00" },
+          ],
+          durationMinutes: 25,
+        })
+      )
+    ).toEqual(
+      at("2026-12-07T07:05", "2026-12-07T07:30", "2026-12-07T13:10", "2026-12-07T13:35")
     );
   });
 
@@ -230,6 +241,121 @@ describe("computeFreeSlots: closed days", () => {
 });
 
 describe("computeFreeSlots: appointments", () => {
+  it("after a 30-minute appointment at 09:00, a 60-minute act is offered at 09:30 and 10:30 (09:00 to 12:00)", () => {
+    expect(
+      computeFreeSlots(
+        input({
+          rules: [{ weekday: 1, startTime: "09:00", endTime: "12:00" }],
+          durationMinutes: 60,
+          appointments: [booked("2026-12-07T08:00:00Z", "2026-12-07T08:30:00Z")],
+        })
+      )
+    ).toEqual(at("2026-12-07T08:30", "2026-12-07T09:30"));
+  });
+
+  it("starts again where an appointment ends, rounded up to the next 5-minute clock time", () => {
+    // Booked 09:00 to 09:32: the next start is 09:35, then 10:05 (10:35 would end 11:05).
+    expect(
+      computeFreeSlots(
+        input({
+          appointments: [booked("2026-12-07T08:00:00Z", "2026-12-07T08:32:00Z")],
+        })
+      )
+    ).toEqual(at("2026-12-07T08:35", "2026-12-07T09:05"));
+    // An end on a 5-minute clock time is kept as it is.
+    expect(
+      computeFreeSlots(
+        input({
+          appointments: [booked("2026-12-07T08:00:00Z", "2026-12-07T08:35:00Z")],
+        })
+      )
+    ).toEqual(at("2026-12-07T08:35", "2026-12-07T09:05"));
+    // A few seconds past a 5-minute clock time already round up.
+    expect(
+      computeFreeSlots(
+        input({
+          appointments: [booked("2026-12-07T08:00:00Z", "2026-12-07T08:35:01Z")],
+        })
+      )
+    ).toEqual(at("2026-12-07T08:40", "2026-12-07T09:10"));
+  });
+
+  it("splits a range around an appointment in the middle: before it from the range's start, after it from its end", () => {
+    // 09:00 to 12:00, booked 10:10 to 10:40, a 45-minute act: 09:00 (09:45
+    // would end 10:30, into the appointment), then 10:40 and 11:25 would end
+    // 12:10, so only 10:40.
+    expect(
+      computeFreeSlots(
+        input({
+          rules: [{ weekday: 1, startTime: "09:00", endTime: "12:00" }],
+          durationMinutes: 45,
+          appointments: [booked("2026-12-07T09:10:00Z", "2026-12-07T09:40:00Z")],
+        })
+      )
+    ).toEqual(at("2026-12-07T08:00", "2026-12-07T09:40"));
+  });
+
+  it("offers nothing in a free interval shorter than the act", () => {
+    // 09:00 to 11:00, booked 09:30 to 10:30: two free half hours.
+    const appointments = [booked("2026-12-07T08:30:00Z", "2026-12-07T09:30:00Z")];
+    expect(computeFreeSlots(input({ durationMinutes: 45, appointments }))).toEqual([]);
+    expect(computeFreeSlots(input({ durationMinutes: 30, appointments }))).toEqual(
+      at("2026-12-07T08:00", "2026-12-07T09:30")
+    );
+  });
+
+  it("packs appointments back to back: two acts of different lengths", () => {
+    const rules = [{ weekday: 1, startTime: "09:00", endTime: "12:00" }];
+    // A 45-minute booking at 09:00 leaves 09:45 for a 60-minute act: 09:45, 10:45.
+    expect(
+      computeFreeSlots(
+        input({
+          rules,
+          durationMinutes: 60,
+          appointments: [booked("2026-12-07T08:00:00Z", "2026-12-07T08:45:00Z")],
+        })
+      )
+    ).toEqual(at("2026-12-07T08:45", "2026-12-07T09:45"));
+  });
+
+  it("joins overlapping appointments into one busy time", () => {
+    expect(
+      computeFreeSlots(
+        input({
+          appointments: [
+            booked("2026-12-07T08:20:00Z", "2026-12-07T08:50:00Z"),
+            booked("2026-12-07T08:00:00Z", "2026-12-07T08:30:00Z"),
+          ],
+        })
+      )
+    ).toEqual(at("2026-12-07T08:50", "2026-12-07T09:20"));
+  });
+
+  it("is not moved by an appointment that ends before the range or starts after it", () => {
+    expect(
+      computeFreeSlots(
+        input({
+          appointments: [
+            booked("2026-12-07T07:00:00Z", "2026-12-07T08:00:00Z"),
+            booked("2026-12-07T10:00:00Z", "2026-12-07T11:00:00Z"),
+          ],
+        })
+      )
+    ).toEqual(
+      at("2026-12-07T08:00", "2026-12-07T08:30", "2026-12-07T09:00", "2026-12-07T09:30")
+    );
+  });
+
+  it("starts after an appointment that began before the range", () => {
+    expect(
+      computeFreeSlots(
+        input({
+          appointments: [booked("2026-12-07T07:30:00Z", "2026-12-07T08:10:00Z")],
+        })
+      )
+    ).toEqual(at("2026-12-07T08:10", "2026-12-07T08:40", "2026-12-07T09:10"));
+  });
+
   it("allows back-to-back slots around an appointment and blocks the one it covers", () => {
     expect(
       computeFreeSlots(
@@ -240,21 +366,23 @@ describe("computeFreeSlots: appointments", () => {
     ).toEqual(at("2026-12-07T08:00", "2026-12-07T09:00", "2026-12-07T09:30"));
   });
 
-  it("blocks a slot an appointment overlaps only partly", () => {
+  it("never offers a start whose act an appointment overlaps, even partly", () => {
+    // Booked 09:10 to 09:20: nothing fits before it; 09:20, 09:50, 10:20 after.
     expect(
       computeFreeSlots(
         input({
           appointments: [booked("2026-12-07T08:10:00Z", "2026-12-07T08:20:00Z")],
         })
       )
-    ).toEqual(at("2026-12-07T08:30", "2026-12-07T09:00", "2026-12-07T09:30"));
+    ).toEqual(at("2026-12-07T08:20", "2026-12-07T08:50", "2026-12-07T09:20"));
+    // Booked 09:20 to 09:40: 09:40 and 10:10 (10:40 would end 11:10).
     expect(
       computeFreeSlots(
         input({
           appointments: [booked("2026-12-07T08:20:00Z", "2026-12-07T08:40:00Z")],
         })
       )
-    ).toEqual(at("2026-12-07T09:00", "2026-12-07T09:30"));
+    ).toEqual(at("2026-12-07T08:40", "2026-12-07T09:10"));
   });
 
   it("blocks every start whose act would run into an appointment", () => {
@@ -319,6 +447,20 @@ describe("computeFreeSlots: notice and horizon", () => {
     ).toBe("2026-12-07T08:30:00.000Z");
   });
 
+  it("skips a start before now + notice without moving the others of its interval", () => {
+    // 09:00 to 12:00, a 60-minute act, earliest 09:30: 10:00 and 11:00, not 09:30.
+    expect(
+      computeFreeSlots(
+        input({
+          rules: [{ weekday: 1, startTime: "09:00", endTime: "12:00" }],
+          durationMinutes: 60,
+          now: new Date("2026-12-07T07:30:00.000Z"),
+          minNoticeMinutes: 60,
+        })
+      )
+    ).toEqual(at("2026-12-07T09:00", "2026-12-07T10:00"));
+  });
+
   it("never offers a slot in the past", () => {
     expect(
       computeFreeSlots(input({ now: new Date("2026-12-07T09:15:00.000Z") }))
@@ -380,8 +522,9 @@ describe("computeFreeSlots: daylight-saving time", () => {
     ).toEqual(at("2026-03-28T08:00", "2026-03-29T07:00"));
   });
 
-  it("Berlin, clocks forward: an act fits by real time across the jump", () => {
-    // 01:30 CET + 60 real minutes is 03:30 CEST, still before 04:00.
+  it("Berlin, clocks forward: an act fits and steps by real time across the jump", () => {
+    // 01:00 CET + 60 real minutes is 03:00 CEST, + 60 more is 04:00 CEST:
+    // 01:00 to 04:00 local holds two real hours that day.
     expect(
       computeFreeSlots(
         input({
@@ -392,7 +535,19 @@ describe("computeFreeSlots: daylight-saving time", () => {
           now: new Date("2026-03-01T00:00:00Z"),
         })
       )
-    ).toEqual(at("2026-03-29T00:00", "2026-03-29T00:30", "2026-03-29T01:00"));
+    ).toEqual(at("2026-03-29T00:00", "2026-03-29T01:00"));
+    // 45 minutes: 01:00 and 01:45 CET; 01:30 UTC (03:30 CEST) would end after 04:00.
+    expect(
+      computeFreeSlots(
+        input({
+          timezone: "Europe/Berlin",
+          fromDate: "2026-03-29",
+          rules: sunday("01:00", "04:00"),
+          durationMinutes: 45,
+          now: new Date("2026-03-01T00:00:00Z"),
+        })
+      )
+    ).toEqual(at("2026-03-29T00:00", "2026-03-29T00:45"));
     // 01:00 to 03:00 local lasts one real hour that day.
     expect(
       computeFreeSlots(
@@ -433,6 +588,8 @@ describe("computeFreeSlots: daylight-saving time", () => {
 
   it("Berlin, clocks back: a slot never spans local times outside the range", () => {
     // 02:30-04:00 local: 00:30-01:00 UTC (summer time), then 01:30-03:00 UTC.
+    // Each piece is stepped from its own start: 60 minutes fit once in the
+    // second (01:30 UTC; 02:30 UTC would end at 03:30).
     expect(
       computeFreeSlots(
         input({
@@ -443,7 +600,18 @@ describe("computeFreeSlots: daylight-saving time", () => {
           now: new Date("2026-10-01T00:00:00Z"),
         })
       )
-    ).toEqual(at("2026-10-25T01:30", "2026-10-25T02:00"));
+    ).toEqual(at("2026-10-25T01:30"));
+    expect(
+      computeFreeSlots(
+        input({
+          timezone: "Europe/Berlin",
+          fromDate: "2026-10-25",
+          rules: sunday("02:30", "04:00"),
+          durationMinutes: 30,
+          now: new Date("2026-10-01T00:00:00Z"),
+        })
+      )
+    ).toEqual(at("2026-10-25T00:30", "2026-10-25T01:30", "2026-10-25T02:00", "2026-10-25T02:30"));
   });
 
   it("Berlin, clocks back: the day's other slots keep their UTC instants", () => {
@@ -537,7 +705,6 @@ describe("computeFreeSlots: daylight-saving time", () => {
 describe("computeFreeSlots: impossible input is refused", () => {
   it.each<[string, Partial<SlotInput>]>([
     ["an unknown time zone", { timezone: "Mars/Olympus" }],
-    ["a slot length that is not offered", { slotMinutes: 25 }],
     ["a duration of 0", { durationMinutes: 0 }],
     ["a duration over 480", { durationMinutes: 481 }],
     ["a duration that is not whole", { durationMinutes: 30.5 }],
@@ -554,7 +721,8 @@ describe("computeFreeSlots: impossible input is refused", () => {
     ["24:00", { rules: [{ weekday: 1, startTime: "09:00", endTime: "24:00" }] }],
     ["an end before the start", { rules: [{ weekday: 1, startTime: "10:00", endTime: "09:00" }] }],
     ["an empty range", { rules: [{ weekday: 1, startTime: "10:00", endTime: "10:00" }] }],
-    ["a range off the grid", { rules: [{ weekday: 1, startTime: "09:10", endTime: "10:00" }] }],
+    ["a start off 5-minute clock times", { rules: [{ weekday: 1, startTime: "09:07", endTime: "10:00" }] }],
+    ["an end off 5-minute clock times", { rules: [{ weekday: 1, startTime: "09:00", endTime: "10:01" }] }],
     [
       "overlapping ranges",
       {
@@ -626,15 +794,5 @@ describe("helpers", () => {
     expect(isSupportedTimeZone("Europe/Berlin")).toBe(true);
     expect(isSupportedTimeZone("Mars/Olympus")).toBe(false);
     expect(isSupportedTimeZone(42)).toBe(false);
-  });
-
-  it("rangesOffGrid names each range that does not fit a slot length", () => {
-    const rules = [
-      { weekday: 1, startTime: "09:00", endTime: "12:00" },
-      { weekday: 3, startTime: "14:30", endTime: "16:00" },
-    ];
-    expect(rangesOffGrid(rules, 30)).toEqual([]);
-    expect(rangesOffGrid(rules, 60)).toEqual(["Wednesday 14:30-16:00"]);
-    expect(rangesOffGrid(rules, 45)).toEqual(["Wednesday 14:30-16:00"]);
   });
 });

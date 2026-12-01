@@ -86,10 +86,12 @@ export const newDoctorId = () => fakeObjectId();
 export const asDoctor = (userId: string, practiceId: string | null = PRACTICE_A) =>
   bearer(tokenInPractice(doctorRole, practiceId, { userId, emailConfirmed: true }));
 
+/** A valid act body (its duration is required when an act is created). */
 export const newAct = (overrides: Record<string, unknown> = {}) => ({
   name: `Act ${unique()}`,
   price: 80,
   description: "A dental act",
+  durationMinutes: 30,
   ...overrides,
 });
 

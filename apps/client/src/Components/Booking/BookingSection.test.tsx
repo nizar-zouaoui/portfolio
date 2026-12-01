@@ -23,7 +23,6 @@ const NOW = new Date("2026-12-01T10:00:00Z");
 
 const info: BookingInfo = {
   timezone: "Africa/Tunis",
-  slotMinutes: 30,
   horizonDays: 10,
   acts: [
     { id: CHECK_UP, name: "Check-up", durationMinutes: 30, price: 45 },
@@ -97,6 +96,35 @@ describe("BookingSection", () => {
     expect(screen.getByText(/Africa\/Tunis \(GMT\+1\)/)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /Free times on Wednesday,? 2 December/ })).toBeInTheDocument();
     expect(Object.fromEntries(asked[0])).toEqual({ actId: CHECK_UP, from: "2026-12-01", days: "7" });
+  });
+
+  it("shows the free times as the API steps them by the act, not on a grid", async () => {
+    // A 45-minute act in 09:00-12:00 Tunis: 09:00, 09:45, 10:30, 11:15.
+    const asked = serveSlots([
+      "2026-12-02T08:00:00.000Z",
+      "2026-12-02T08:45:00.000Z",
+      "2026-12-02T09:30:00.000Z",
+      "2026-12-02T10:15:00.000Z",
+    ]);
+    const user = userEvent.setup();
+    render(
+      <BookingSection
+        doctor={doctor}
+        info={{ ...info, acts: [{ id: CHECK_UP, name: "Scaling", durationMinutes: 45, price: 60 }] }}
+        now={NOW}
+      />
+    );
+
+    await user.click(screen.getByLabelText(/Scaling \(45 minutes, price 60\)/));
+
+    const day = await screen.findByRole("group", { name: /Free times on Wednesday,? 2 December/ });
+    expect(within(day).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "09:00",
+      "09:45",
+      "10:30",
+      "11:15",
+    ]);
+    expect(Object.fromEntries(asked[0])).toMatchObject({ actId: CHECK_UP });
   });
 
   it("moves a week at a time within the horizon only", async () => {

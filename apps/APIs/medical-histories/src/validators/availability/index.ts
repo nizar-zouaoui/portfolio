@@ -1,6 +1,6 @@
 import {
   BOOKING_LIMITS,
-  SLOT_MINUTES_CHOICES,
+  TIME_STEP_MINUTES,
 } from "@nizar-repo/medical-histories-types";
 import { body, param, query } from "express-validator";
 
@@ -25,21 +25,25 @@ const isLocalDate = (value: unknown) => {
 };
 
 export const TIMEZONE_MESSAGE = "Unknown time zone";
-export const SLOT_MINUTES_MESSAGE = `Slot length must be one of ${SLOT_MINUTES_CHOICES.join(", ")} minutes`;
+export const TIME_STEP_MESSAGE = `Times must be on ${TIME_STEP_MINUTES}-minute clock times (for example 09:00, 09:05, 09:10)`;
 export const END_AFTER_START_MESSAGE = "The end must be after the start";
 export const OVERLAP_MESSAGE =
   "Ranges of one day must not overlap or touch; join them into one range";
 export const TO_DATE_MESSAGE = "The last day must not be before the first day";
 export const EXCEPTION_LENGTH_MESSAGE = `A closed period covers at most ${BOOKING_LIMITS.EXCEPTION_DAYS_MAX} days`;
 
-/** PUT /booking-settings: every writable field, required. */
+/** An "HH:mm" time on a 5-minute clock time (TIME_STEP_MINUTES). */
+const isOnTimeStep = (value: unknown) => {
+  const minutes = parseClockTime(value);
+  return minutes === null || minutes % TIME_STEP_MINUTES === 0;
+};
+
+/**
+ * PUT /booking-settings: every writable field, required. A `slotMinutes`
+ * (gone with slot length per act) is not checked and never stored.
+ */
 export const putBookingSettingsValidator = [
   body("timezone", TIMEZONE_MESSAGE).custom(isSupportedTimeZone),
-  body("slotMinutes", SLOT_MINUTES_MESSAGE).custom(
-    (value) =>
-      typeof value === "number" &&
-      (SLOT_MINUTES_CHOICES as readonly number[]).includes(value)
-  ),
   body(
     "horizonDays",
     `How far ahead must be a whole number of days from ${BOOKING_LIMITS.HORIZON_DAYS_MIN} to ${BOOKING_LIMITS.HORIZON_DAYS_MAX}`
@@ -98,8 +102,8 @@ const endAfterStart = (value: unknown, { req, path }: { req: unknown; path: stri
 };
 
 /**
- * PUT /availability/mine: `{ rules: [{ weekday, startTime, endTime }] }`.
- * The slot grid needs the practice's settings and is checked by the service.
+ * PUT /availability/mine: `{ rules: [{ weekday, startTime, endTime }] }`,
+ * times on 5-minute clock times.
  */
 export const putAvailabilityValidator = [
   body("rules", `Rules must be a list of at most ${BOOKING_LIMITS.RULES_MAX} ranges`).isArray({
@@ -112,10 +116,16 @@ export const putAvailabilityValidator = [
   body("rules.*.startTime", "Start must be a time HH:mm")
     .custom((value) => parseClockTime(value) !== null)
     .bail()
+    .custom(isOnTimeStep)
+    .withMessage(TIME_STEP_MESSAGE)
+    .bail()
     .custom(overlapsAnother)
     .withMessage(OVERLAP_MESSAGE),
   body("rules.*.endTime", "End must be a time HH:mm")
     .custom((value) => parseClockTime(value) !== null)
+    .bail()
+    .custom(isOnTimeStep)
+    .withMessage(TIME_STEP_MESSAGE)
     .bail()
     .custom(endAfterStart)
     .withMessage(END_AFTER_START_MESSAGE),

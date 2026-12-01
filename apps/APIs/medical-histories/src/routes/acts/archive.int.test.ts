@@ -354,7 +354,6 @@ describe("an archived act and online booking", () => {
     const header = bearer(tokenInPractice(doctorRole, practiceId, { userId: doctorId }));
     await request(app).put(`${BASE}/booking-settings`).set("Authorization", header).send({
       timezone: TZ,
-      slotMinutes: 30,
       horizonDays: 60,
       minNoticeMinutes: 0,
       cancellationDeadlineHours: 24,

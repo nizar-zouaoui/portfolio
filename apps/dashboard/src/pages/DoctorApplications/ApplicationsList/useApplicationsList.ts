@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
 
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
 import {
@@ -10,6 +9,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Api from "sdks";
 
 import getInitalQueryParams from "helpers/getInitialQueryParams";
+import useOwnSearchParams from "helpers/useOwnSearchParams";
 
 /** The status filter's value: one status, or every application. */
 export type StatusFilter = DOCTOR_APPLICATION_STATUS | "ALL";
@@ -28,7 +28,7 @@ export const statusFromSearch = (value: string | null): StatusFilter =>
 export const APPLICATIONS_QUERY_KEY = ["doctor-applications"] as const;
 
 const useApplicationsList = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useOwnSearchParams();
   const [query, setQuery] = useState<PaginationQuery>(
     getInitalQueryParams(searchParams)
   );

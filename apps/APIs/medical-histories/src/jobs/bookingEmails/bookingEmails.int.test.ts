@@ -87,7 +87,6 @@ const newPractice = async (timezone = TZ): Promise<Practice> => {
     (
       await request(app).put(`${BASE}/booking-settings`).set("Authorization", header).send({
         timezone,
-        slotMinutes: 30,
         horizonDays: 60,
         minNoticeMinutes: 0,
         cancellationDeadlineHours: 24,
@@ -613,7 +612,7 @@ describe("the reminder", () => {
   it("does not go out for a booking made inside the window", async () => {
     const api = notificationsApi();
     const soon = new Date(Date.now() + 3 * HOUR);
-    // A grid time of the doctor's hours (09:00-12:00 Tunis) is not always
+    // A free time of the doctor's hours (09:00-12:00 Tunis) is not always
     // within three hours: the appointment is made by the practice instead.
     const history = await createMedicalHistory(practice.id);
     const patient = newPatient();

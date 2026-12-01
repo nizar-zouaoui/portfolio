@@ -12,12 +12,7 @@ import AvailabilityExceptions from "models/availabilityExceptions";
 import AvailabilityRules from "models/availabilityRules";
 import BookingSettings from "models/bookingSettings";
 
-import {
-  localDateOf,
-  parseClockTime,
-  rangesOffGrid,
-  WEEKDAY_NAMES,
-} from "helpers/slots";
+import { localDateOf, parseClockTime } from "helpers/slots";
 
 /*
  * Every function takes the caller's practice and, for hours and closed days,
@@ -29,7 +24,6 @@ import {
 /** The fields PUT /booking-settings writes. */
 export const WRITABLE_SETTINGS_FIELDS = [
   "timezone",
-  "slotMinutes",
   "horizonDays",
   "minNoticeMinutes",
   "cancellationDeadlineHours",
@@ -56,7 +50,12 @@ const retryOnDuplicate = async <T>(write: () => Promise<T>): Promise<T> => {
   }
 };
 
-/** A stored settings document, or the defaults, as the API answers it. */
+/**
+ * A stored settings document, or the defaults, as the API answers it: only
+ * SETTINGS_KEYS, so a field a document still carries from before (the
+ * former `slotMinutes`, until the start-up migration removes it) is never
+ * answered.
+ */
 export const toSettings = (stored?: Partial<IBookingSettings> | null): IBookingSettings => {
   const settings = { ...DEFAULT_BOOKING_SETTINGS };
   if (stored)
@@ -74,41 +73,16 @@ const fieldError = (path: string, value: unknown, msg: string) =>
     fields: [{ type: "field" as const, location: "body" as const, path, value, msg }],
   });
 
-/** How many ranges the refusal of a new slot length names before "and N more". */
-const OFF_GRID_NAMED = 5;
-
 /**
  * Saves the practice's settings (every writable field; nothing else is
- * read). A new slot length is refused (422 naming `slotMinutes`) while a
- * stored week of a doctor of the practice has a range that is not on its
- * grid: the message names those ranges, and the hours must be changed
- * first. Two first saves at once: one inserts, the other updates.
+ * read, so a `slotMinutes` sent by an older page is ignored). Two first
+ * saves at once: one inserts, the other updates.
  */
 export const saveBookingSettings = async (
   practiceId: string,
   body: IBookingSettingsBody
 ) => {
   const fields = pick(body, WRITABLE_SETTINGS_FIELDS);
-  const current = await getBookingSettings(practiceId);
-  if (fields.slotMinutes !== current.slotMinutes) {
-    const weeks = await AvailabilityRules.find({ practiceId }, { rules: 1 }).lean();
-    const offGrid = rangesOffGrid(
-      weeks.flatMap((week) => week.rules as IAvailabilityRule[]),
-      fields.slotMinutes
-    );
-    if (offGrid.length > 0) {
-      const named = offGrid.slice(0, OFF_GRID_NAMED).join(", ");
-      const more =
-        offGrid.length > OFF_GRID_NAMED
-          ? ` and ${offGrid.length - OFF_GRID_NAMED} more`
-          : "";
-      throw fieldError(
-        "slotMinutes",
-        fields.slotMinutes,
-        `Working hours of this practice do not fit ${fields.slotMinutes}-minute slots: ${named}${more}. Change those hours first.`
-      );
-    }
-  }
   const saved = await retryOnDuplicate(() =>
     BookingSettings.findOneAndUpdate(
       { practiceId },
@@ -179,29 +153,15 @@ export const getMyRules = async (practiceId: string, doctorId: string) => {
 };
 
 /**
- * Replaces the caller's whole week (one document write). Every range must be
- * on the grid of the practice's slot length (422 naming the field
- * otherwise); nothing is written when any range is refused.
+ * Replaces the caller's whole week (one document write). The validator has
+ * checked every range (times on 5-minute clock times, no overlap); nothing
+ * is written when any range is refused.
  */
 export const saveMyRules = async (
   practiceId: string,
   doctorId: string,
   rules: IAvailabilityRule[]
 ) => {
-  const { slotMinutes } = await getBookingSettings(practiceId);
-  const fields = rules.flatMap((rule, index) =>
-    (["startTime", "endTime"] as const)
-      .filter((key) => parseClockTime(rule[key])! % slotMinutes !== 0)
-      .map((key) => ({
-        type: "field" as const,
-        location: "body" as const,
-        path: `rules[${index}].${key}`,
-        value: rule[key],
-        msg: `${WEEKDAY_NAMES[rule.weekday]} ${rule[key]} is not on the ${slotMinutes}-minute grid of this practice`,
-      }))
-  );
-  if (fields.length > 0) throw createHttpError(422, { fields });
-
   const clean = cleanRules(rules);
   await retryOnDuplicate(() =>
     AvailabilityRules.findOneAndUpdate(

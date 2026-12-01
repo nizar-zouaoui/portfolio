@@ -163,7 +163,7 @@ export const runIsolationGuard = async (runId: string): Promise<void> => {
   const act = await httpRequest(`${apiUrl()}/medical-histories/acts`, {
     method: "POST",
     headers: auth,
-    body: { name: marker, description: "Isolation guard act, deleted again.", price: 1 },
+    body: { name: marker, description: "Isolation guard act, deleted again.", price: 1, durationMinutes: 30 },
   });
   if (act.status !== 201 && act.status !== 200) fail(`guard act answered HTTP ${act.status}: ${act.body}`);
 

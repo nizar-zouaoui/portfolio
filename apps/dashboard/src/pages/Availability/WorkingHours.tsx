@@ -14,9 +14,9 @@ import confirmDelete from "helpers/confirmDelete";
 
 import {
   apiFieldErrors,
-  gridTimes,
   nextRange,
   rangeKey,
+  timeChoices,
   WEEKDAYS,
 } from "./availabilityOptions";
 import { Notice } from "./Notice";
@@ -57,11 +57,7 @@ const WorkingHours = () => {
   const canEdit = can(WRITE_AVAILABILITY);
   const hasPractice = Boolean(practiceId);
   const settings = useBookingSettingsQuery(hasPractice);
-  const slotMinutes = settings.data?.slotMinutes ?? 30;
-  const { week, setWeek, errors, save, isSaving, isLoading, loadFailed } = useWeek(
-    hasPractice,
-    slotMinutes
-  );
+  const { week, setWeek, errors, save, isSaving, isLoading, loadFailed } = useWeek(hasPractice);
   const closed = useClosedDays(hasPractice);
   const [exception, setException] = useState({ fromDate: "", toDate: "", reason: "" });
   const [exceptionErrors, setExceptionErrors] = useState<Partial<Record<ExceptionField, string>>>(
@@ -79,7 +75,6 @@ const WorkingHours = () => {
     return <Notice title="Working hours" text="Your working hours could not be loaded." />;
   if (isLoading || settings.isPending) return <Loader />;
 
-  const times = gridTimes(slotMinutes);
   const timezone = settings.data!.timezone;
 
   const changeRange = (weekday: number, index: number, key: "startTime" | "endTime", value: string) =>
@@ -88,7 +83,7 @@ const WorkingHours = () => {
       [weekday]: week[weekday].map((range, at) => (at === index ? { ...range, [key]: value } : range)),
     });
   const addRange = (weekday: number) =>
-    setWeek({ ...week, [weekday]: [...week[weekday], nextRange(week[weekday], slotMinutes)] });
+    setWeek({ ...week, [weekday]: [...week[weekday], nextRange(week[weekday])] });
   const removeRange = (weekday: number, index: number) =>
     setWeek({ ...week, [weekday]: week[weekday].filter((_, at) => at !== index) });
 
@@ -131,8 +126,8 @@ const WorkingHours = () => {
               Weekly hours
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
-              Times are in the practice&apos;s time zone ({timezone}), on its {slotMinutes}-minute
-              grid. Saving replaces your whole week.
+              Times are in the practice&apos;s time zone ({timezone}). Saving replaces your
+              whole week.
             </p>
           </div>
         </div>
@@ -176,7 +171,7 @@ const WorkingHours = () => {
                         aria-invalid={!!error}
                         onChange={(event) => changeRange(weekday, index, "startTime", event.target.value)}
                       >
-                        {[...new Set([...times, range.startTime])].sort().map((time) => (
+                        {timeChoices(range.startTime).map((time) => (
                           <option key={time} value={time}>
                             {time}
                           </option>
@@ -191,7 +186,7 @@ const WorkingHours = () => {
                         aria-invalid={!!error}
                         onChange={(event) => changeRange(weekday, index, "endTime", event.target.value)}
                       >
-                        {[...new Set([...times, range.endTime])].sort().map((time) => (
+                        {timeChoices(range.endTime).map((time) => (
                           <option key={time} value={time}>
                             {time}
                           </option>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
+import { useLoaderData, useRevalidator } from "react-router";
 
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
 import { LeanPatientDocument } from "@nizar-repo/patients-types";
@@ -14,6 +14,7 @@ import Api from "sdks";
 import confirmDelete from "helpers/confirmDelete";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
+import useOwnSearchParams from "helpers/useOwnSearchParams";
 
 /** The question asked before the practice removes a record's account link. */
 export const UNLINK_CONFIRMATION =
@@ -27,7 +28,7 @@ export const STILL_LINKED_MESSAGE =
   "This record was linked to an online account again meanwhile. Check it before unlinking again.";
 
 const useAppointmentsList = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useOwnSearchParams();
 
   // Newest appointment first unless the URL says otherwise.
   const [query, setQuery] = useState<PaginationQuery>({

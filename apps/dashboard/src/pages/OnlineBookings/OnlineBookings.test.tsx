@@ -74,7 +74,6 @@ const page = (items: unknown[], over: Record<string, unknown> = {}) => ({
 
 const settings = {
   timezone: "Africa/Tunis",
-  slotMinutes: 30,
   horizonDays: 60,
   minNoticeMinutes: 120,
   cancellationDeadlineHours: 24,

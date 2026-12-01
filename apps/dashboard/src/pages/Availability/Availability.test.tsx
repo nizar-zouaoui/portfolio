@@ -9,10 +9,11 @@ import { availabilityLinks, bookingSettingsRoutes, workingHoursRoutes } from "."
 import {
   apiRangeErrors,
   checkWeek,
-  gridTimes,
+  dayTimes,
   nextRange,
   ONLINE_BOOKING_EXPLANATION,
   ONLINE_BOOKING_WHERE,
+  timeChoices,
   timeZoneGroups,
   toRules,
   toSettingsBody,
@@ -55,7 +56,6 @@ const tokens = {
 
 const settings = (over: Record<string, unknown> = {}) => ({
   timezone: "Africa/Tunis",
-  slotMinutes: 30,
   horizonDays: 60,
   minNoticeMinutes: 120,
   cancellationDeadlineHours: 24,
@@ -84,9 +84,8 @@ const openSettings = (token = tokens.doctor) =>
 const loadHours = ({
   rules = [{ weekday: 1, startTime: "08:00", endTime: "12:00" }],
   exceptions = [] as unknown[],
-  slotMinutes = 30,
 } = {}) => {
-  sdk.getBookingSettings.mockResolvedValue(settings({ slotMinutes }) as never);
+  sdk.getBookingSettings.mockResolvedValue(settings() as never);
   sdk.getMyAvailability.mockResolvedValue({ rules } as never);
   sdk.getMyAvailabilityExceptions.mockResolvedValue(exceptions as never);
 };
@@ -106,20 +105,46 @@ describe("Working hours page: the week", () => {
     expect(within(monday).getByRole("combobox", { name: "Monday range 1 start" })).toHaveValue("08:00");
     expect(within(monday).getByRole("combobox", { name: "Monday range 1 end" })).toHaveValue("12:00");
     expect(within(screen.getByRole("group", { name: "Sunday" })).getByText("Closed")).toBeInTheDocument();
-    expect(screen.getByText(/practice's time zone \(Africa\/Tunis\), on its 30-minute grid/)).toBeInTheDocument();
+    expect(screen.getByText(/practice's time zone \(Africa\/Tunis\)\. Saving replaces/)).toBeInTheDocument();
+    expect(screen.queryByText(/grid/)).not.toBeInTheDocument();
     expect(screen.getByText("No closed days.")).toBeInTheDocument();
   });
 
-  it("offers times on the practice's grid only", async () => {
-    loadHours({ slotMinutes: 45, rules: [{ weekday: 1, startTime: "09:00", endTime: "12:00" }] });
+  it("offers times in 15-minute steps", async () => {
+    loadHours({ rules: [{ weekday: 1, startTime: "09:00", endTime: "12:00" }] });
 
     openHours();
 
     const start = await screen.findByRole("combobox", { name: "Monday range 1 start" });
     const options = within(start).getAllByRole("option").map((option) => option.textContent);
-    expect(options).toContain("00:45");
-    expect(options).not.toContain("00:30");
-    expect(options[options.length - 1]).toBe("23:15");
+    expect(options).toHaveLength(96);
+    expect(options.slice(0, 3)).toEqual(["00:00", "00:15", "00:30"]);
+    expect(options).not.toContain("00:05");
+    expect(options[options.length - 1]).toBe("23:45");
+  });
+
+  it("shows and keeps a stored time that is not on a 15-minute step", async () => {
+    loadHours({ rules: [{ weekday: 1, startTime: "08:05", endTime: "12:35" }] });
+    sdk.saveMyAvailability.mockImplementation(async ({ body }) => body as never);
+    const user = userEvent.setup();
+    openHours();
+
+    const start = await screen.findByRole("combobox", { name: "Monday range 1 start" });
+    expect(start).toHaveValue("08:05");
+    expect(screen.getByRole("combobox", { name: "Monday range 1 end" })).toHaveValue("12:35");
+    const options = within(start).getAllByRole("option").map((option) => option.textContent);
+    expect(options.slice(options.indexOf("08:00"), options.indexOf("08:00") + 3)).toEqual([
+      "08:00",
+      "08:05",
+      "08:15",
+    ]);
+    await user.click(screen.getByRole("button", { name: "Save working hours" }));
+
+    await waitFor(() =>
+      expect(sdk.saveMyAvailability).toHaveBeenCalledWith({
+        body: { rules: [{ weekday: 1, startTime: "08:05", endTime: "12:35" }] },
+      })
+    );
   });
 
   it("adds a range, changes it and saves the whole week", async () => {
@@ -186,7 +211,7 @@ describe("Working hours page: the week", () => {
     sdk.saveMyAvailability.mockRejectedValue(
       axiosError(422, {
         message: "Validation failed",
-        fields: [{ path: "rules[1].startTime", msg: "Wednesday 09:00 is not on the 60-minute grid of this practice" }],
+        fields: [{ path: "rules[1].startTime", msg: "Times must be on 5-minute clock times (for example 09:00, 09:05, 09:10)" }],
       })
     );
     const user = userEvent.setup();
@@ -196,7 +221,7 @@ describe("Working hours page: the week", () => {
 
     const wednesday = screen.getByRole("group", { name: "Wednesday" });
     expect(
-      await within(wednesday).findByText("Wednesday 09:00 is not on the 60-minute grid of this practice")
+      await within(wednesday).findByText("Times must be on 5-minute clock times (for example 09:00, 09:05, 09:10)")
     ).toBeInTheDocument();
   });
 
@@ -330,7 +355,8 @@ describe("Booking settings page", () => {
     expect(timezone).toHaveValue("Africa/Tunis");
     expect(within(timezone).getByRole("group", { name: "Africa" })).toBeInTheDocument();
     expect(within(timezone).getByRole("group", { name: "Europe" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Slot length" })).toHaveValue("30");
+    expect(screen.queryByRole("combobox", { name: "Slot length" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Slot length/)).not.toBeInTheDocument();
     expect(screen.getByRole("spinbutton", { name: "How far ahead (days)" })).toHaveValue(60);
     expect(screen.getByRole("spinbutton", { name: "Minimum notice (minutes)" })).toHaveValue(120);
     expect(screen.getByRole("spinbutton", { name: "Cancellation deadline (hours)" })).toHaveValue(24);
@@ -347,7 +373,6 @@ describe("Booking settings page", () => {
     openSettings();
 
     await user.selectOptions(await screen.findByRole("combobox", { name: "Time zone" }), "Europe/Berlin");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Slot length" }), "45");
     await user.clear(screen.getByRole("spinbutton", { name: "How far ahead (days)" }));
     await user.type(screen.getByRole("spinbutton", { name: "How far ahead (days)" }), "90");
     await user.click(screen.getByRole("switch", { name: "Online booking" }));
@@ -357,7 +382,6 @@ describe("Booking settings page", () => {
       expect(sdk.saveBookingSettings).toHaveBeenCalledWith({
         body: {
           timezone: "Europe/Berlin",
-          slotMinutes: 45,
           horizonDays: 90,
           minNoticeMinutes: 120,
           cancellationDeadlineHours: 24,
@@ -381,18 +405,16 @@ describe("Booking settings page", () => {
     expect(sdk.saveBookingSettings).not.toHaveBeenCalled();
   });
 
-  it("shows the API's refusal of a slot length on its field", async () => {
+  it("shows the API's refusal on its field", async () => {
     sdk.getBookingSettings.mockResolvedValue(settings() as never);
-    const message =
-      "Working hours of this practice do not fit 60-minute slots: Monday 09:30-12:00. Change those hours first.";
+    const message = "How far ahead must be a whole number of days from 1 to 180";
     sdk.saveBookingSettings.mockRejectedValue(
-      axiosError(422, { message: "Validation failed", fields: [{ path: "slotMinutes", msg: message }] })
+      axiosError(422, { message: "Validation failed", fields: [{ path: "horizonDays", msg: message }] })
     );
     const user = userEvent.setup();
     openSettings();
 
-    await user.selectOptions(await screen.findByRole("combobox", { name: "Slot length" }), "60");
-    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await user.click(await screen.findByRole("button", { name: "Save settings" }));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
@@ -433,10 +455,17 @@ describe("navigation entries", () => {
 });
 
 describe("helpers", () => {
-  it("gridTimes counts from midnight", () => {
-    expect(gridTimes(60)).toHaveLength(24);
-    expect(gridTimes(20).slice(0, 4)).toEqual(["00:00", "00:20", "00:40", "01:00"]);
-    expect(gridTimes(15).at(-1)).toBe("23:45");
+  it("dayTimes counts from midnight, every 15 minutes by default", () => {
+    expect(dayTimes()).toHaveLength(96);
+    expect(dayTimes().at(-1)).toBe("23:45");
+    expect(dayTimes(60)).toHaveLength(24);
+  });
+
+  it("timeChoices adds a stored time off the step, in order, once", () => {
+    expect(timeChoices("09:00")).toEqual(dayTimes());
+    const choices = timeChoices("09:05");
+    expect(choices).toHaveLength(97);
+    expect(choices.slice(36, 39)).toEqual(["09:00", "09:05", "09:15"]);
   });
 
   it("toWeekForm and toRules keep the week and where each range came from", () => {
@@ -465,23 +494,23 @@ describe("helpers", () => {
     const week = toWeekForm([
       { weekday: 1, startTime: "09:00", endTime: "10:00" },
       { weekday: 1, startTime: "10:00", endTime: "11:00" },
-      { weekday: 2, startTime: "09:10", endTime: "10:00" },
+      { weekday: 2, startTime: "09:07", endTime: "10:00" },
       { weekday: 3, startTime: "10:00", endTime: "09:00" },
-      { weekday: 4, startTime: "09:00", endTime: "10:00" },
+      { weekday: 4, startTime: "09:05", endTime: "10:10" },
     ]);
-    expect(checkWeek(week, 30)).toEqual({
+    expect(checkWeek(week)).toEqual({
       "1.0": "Ranges of one day must not overlap or touch; join them into one range",
       "1.1": "Ranges of one day must not overlap or touch; join them into one range",
-      "2.0": "Times must be on the 30-minute grid",
+      "2.0": "Times must be on 5-minute clock times",
       "3.0": "The end must be after the start",
     });
   });
 
   it("nextRange follows the day's last range and stays before midnight", () => {
-    expect(nextRange([], 30)).toEqual({ startTime: "09:00", endTime: "12:00" });
-    expect(nextRange([{ startTime: "08:00", endTime: "12:00" }], 30)).toEqual({ startTime: "13:00", endTime: "15:00" });
-    expect(nextRange([{ startTime: "08:00", endTime: "12:10" }], 45)).toEqual({ startTime: "13:30", endTime: "15:30" });
-    expect(nextRange([{ startTime: "20:00", endTime: "23:00" }], 30)).toEqual({ startTime: "23:00", endTime: "23:30" });
+    expect(nextRange([])).toEqual({ startTime: "09:00", endTime: "12:00" });
+    expect(nextRange([{ startTime: "08:00", endTime: "12:00" }])).toEqual({ startTime: "13:00", endTime: "15:00" });
+    expect(nextRange([{ startTime: "08:00", endTime: "12:10" }])).toEqual({ startTime: "13:15", endTime: "15:15" });
+    expect(nextRange([{ startTime: "20:00", endTime: "23:00" }])).toEqual({ startTime: "23:30", endTime: "23:45" });
   });
 
   it("timeZoneGroups groups the platform's zones by region and keeps an unknown current one", () => {
@@ -493,7 +522,6 @@ describe("helpers", () => {
   it("toSettingsBody turns the form's texts into numbers", () => {
     expect(toSettingsBody(toSettingsFormValues(settings({ slotMinutes: 20 }) as never))).toEqual({
       timezone: "Africa/Tunis",
-      slotMinutes: 20,
       horizonDays: 60,
       minNoticeMinutes: 120,
       cancellationDeadlineHours: 24,

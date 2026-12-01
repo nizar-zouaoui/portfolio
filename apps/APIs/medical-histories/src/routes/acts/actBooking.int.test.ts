@@ -16,6 +16,7 @@ import {
   unique,
   useTestDatabase,
 } from "test/helpers";
+import { DURATION_MESSAGE } from "validators/acts";
 import { describe, expect, it, vi } from "vitest";
 
 import logger from "helpers/logger";
@@ -26,12 +27,57 @@ useTestDatabase();
 const findByName = (name: string) => Acts.findOne({ name }).lean();
 
 describe("acts: durationMinutes and bookableOnline", () => {
-  it("default to 30 minutes and not bookable", async () => {
-    const body = newAct();
+  it("a duration is required to create an act; bookable defaults to false", async () => {
+    const body = newAct({ durationMinutes: 45 });
 
     expect((await request(app).post(`${BASE}/acts`).set("Authorization", as.DOCTOR()).send(body)).status).toBe(201);
 
-    expect(await findByName(body.name)).toMatchObject({ durationMinutes: 30, bookableOnline: false });
+    expect(await findByName(body.name)).toMatchObject({ durationMinutes: 45, bookableOnline: false });
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["no duration", { durationMinutes: undefined }],
+    ["a null duration", { durationMinutes: null }],
+    ["an empty duration", { durationMinutes: "" }],
+  ])("refuses to create an act with %s (422 naming durationMinutes), and stores nothing", async (_case, overrides) => {
+    const body = newAct(overrides);
+
+    const response = await request(app).post(`${BASE}/acts`).set("Authorization", as.DOCTOR()).send(body);
+
+    expect(response.status).toBe(422);
+    expect(fieldPaths(response.body)).toEqual(["durationMinutes"]);
+    expect(response.body.fields[0].msg).toBe(DURATION_MESSAGE);
+    expect(await findByName(body.name)).toBeNull();
+  });
+
+  it("an update may leave the duration out, and keeps it", async () => {
+    const act = await createAct({ durationMinutes: 50 });
+
+    const response = await request(app)
+      .patch(`${BASE}/acts/${act._id}`)
+      .set("Authorization", as.DOCTOR())
+      .send({ price: 99 });
+
+    expect(response.status).toBe(200);
+    expect(await Acts.findById(act._id).lean()).toMatchObject({ durationMinutes: 50, price: 99 });
+  });
+
+  it("an act stored without a duration reads as 30 minutes", async () => {
+    const _id = new Types.ObjectId();
+    await Acts.collection.insertOne({
+      _id,
+      name: `Old ${unique()}`,
+      price: 10,
+      description: "Stored before durations",
+      practiceId: (await createAct()).practiceId,
+      bookableOnline: false,
+      archived: false,
+    });
+
+    const response = await request(app).get(`${BASE}/acts/${_id}`).set("Authorization", as.DOCTOR());
+
+    expect(response.status).toBe(200);
+    expect(response.body.durationMinutes).toBe(30);
   });
 
   it("are written on create and answered by GET", async () => {
@@ -62,6 +108,8 @@ describe("acts: durationMinutes and bookableOnline", () => {
     ["durationMinutes", { durationMinutes: 4 }],
     ["durationMinutes", { durationMinutes: 481 }],
     ["durationMinutes", { durationMinutes: 30.5 }],
+    ["durationMinutes", { durationMinutes: 32 }],
+    ["durationMinutes", { durationMinutes: 7 }],
     ["durationMinutes", { durationMinutes: "thirty" }],
     ["durationMinutes", { durationMinutes: [30] }],
     ["bookableOnline", { bookableOnline: "true" }],

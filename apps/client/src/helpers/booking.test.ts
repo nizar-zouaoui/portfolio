@@ -95,7 +95,7 @@ describe("the choice in the address", () => {
 });
 
 describe("allow-lists", () => {
-  it("copies only the booking information's fields", () => {
+  it("copies only the booking information's fields (a former slotMinutes included)", () => {
     expect(
       toBookingInfo({
         timezone: "Africa/Tunis",
@@ -106,7 +106,6 @@ describe("allow-lists", () => {
       })
     ).toEqual({
       timezone: "Africa/Tunis",
-      slotMinutes: 30,
       horizonDays: 60,
       acts: [{ id: ACT, name: "Check-up", durationMinutes: 30, price: 45 }],
     });

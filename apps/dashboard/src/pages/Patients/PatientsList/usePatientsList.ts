@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
 
 import {
   PaginationQuery,
@@ -17,6 +16,7 @@ import Api from "sdks";
 import { archivePatientConfirmation, confirmArchive } from "helpers/archive";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
+import useOwnSearchParams from "helpers/useOwnSearchParams";
 
 /** Active patients by default; the archived ones while "Show archived" is on. */
 const fetchFunction = (query: PaginationQuery, showArchived: boolean) =>
@@ -31,7 +31,7 @@ const archivePatientData = (id: string) =>
 const usePatientsList = () => {
   const queryClient = useQueryClient();
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useOwnSearchParams();
 
   const [query, setQuery] = useState<PaginationQuery>(
     getInitalQueryParams(searchParams)

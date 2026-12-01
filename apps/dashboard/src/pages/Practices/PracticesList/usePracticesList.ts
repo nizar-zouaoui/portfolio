@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
 
 import { PRACTICE_STATUS } from "@nizar-repo/practices-types";
 import {
@@ -17,11 +16,12 @@ import Api from "sdks";
 
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
+import useOwnSearchParams from "helpers/useOwnSearchParams";
 
 const usePracticesList = () => {
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useOwnSearchParams();
   const [query, setQuery] = useState<PaginationQuery>(
     getInitalQueryParams(searchParams)
   );

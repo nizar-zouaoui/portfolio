@@ -17,6 +17,20 @@ describe("Input", () => {
     expect(screen.getByLabelText("Email")).toHaveAttribute("type", "text");
   });
 
+  it("passes step, min and max to a number field, and nothing to others", () => {
+    renderInForm<Values>((control) => (
+      <>
+        <Input name="email" label="Minutes" type="number" step={5} min={5} max={480} control={control} />
+        <Input name="password" label="Plain" control={control} />
+      </>
+    ));
+    const minutes = screen.getByLabelText("Minutes");
+    expect(minutes).toHaveAttribute("step", "5");
+    expect(minutes).toHaveAttribute("min", "5");
+    expect(minutes).toHaveAttribute("max", "480");
+    expect(screen.getByLabelText("Plain")).not.toHaveAttribute("step");
+  });
+
   it("shows the default value", () => {
     renderInForm<Values>(
       (control) => <Input name="email" label="Email" control={control} />,

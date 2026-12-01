@@ -144,6 +144,7 @@ test("no token is readable by page JavaScript, and cookie-authenticated changes 
     name: `Cookie check ${uniqueWord()}`,
     description: "Made from the page with the session cookie.",
     price: 5,
+    durationMinutes: 30,
   });
   const fromThePage = (body: object, withCsrf: boolean) =>
     page.evaluate(

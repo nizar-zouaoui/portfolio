@@ -40,6 +40,7 @@ const fillValid = async (user: User) => {
   await type(user, /Procedure Name/, "Root canal");
   await type(user, /Procedure Description/, DESCRIPTION);
   await type(user, /Procedure Cost/, "120.50");
+  await type(user, /Duration \(minutes\)/, "45");
 };
 
 const submit = (user: User, name = "Create Act") =>
@@ -59,6 +60,7 @@ describe("AddAct", () => {
       name: "Root canal",
       description: DESCRIPTION,
       price: "120.50",
+      durationMinutes: 45,
     });
     expect(await screen.findByText("Successfully added the act")).toBeInTheDocument();
   });
@@ -70,6 +72,7 @@ describe("AddAct", () => {
     expect(await screen.findByText("Procedure name is required")).toBeInTheDocument();
     expect(screen.getByText("Description is required")).toBeInTheDocument();
     expect(screen.getByText("Price is required")).toBeInTheDocument();
+    expect(screen.getByText("Duration is required")).toBeInTheDocument();
     expect(addAct).not.toHaveBeenCalled();
   });
 

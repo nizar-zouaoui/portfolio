@@ -55,7 +55,7 @@ describe("MedicalHistoriesSDK acts", () => {
   });
 
   it("addAct posts the act to /acts", async () => {
-    const body = { name: "Scaling", price: 80, description: "d" };
+    const body = { name: "Scaling", price: 80, description: "d", durationMinutes: 30 };
     await sdk.addAct({ body });
     expect(lastRequest().method).toBe("post");
     expect(lastRequest().url).toBe(`${BASE}/acts`);
@@ -64,7 +64,7 @@ describe("MedicalHistoriesSDK acts", () => {
 
   it("addAct returns the response body like every other method", async () => {
     await expect(
-      sdk.addAct({ body: { name: "Scaling", price: 80, description: "d" } })
+      sdk.addAct({ body: { name: "Scaling", price: 80, description: "d", durationMinutes: 30 } })
     ).resolves.toEqual({ echoed: true });
   });
 
@@ -177,7 +177,6 @@ describe("MedicalHistoriesSDK appointments", () => {
 describe("MedicalHistoriesSDK working hours and booking settings", () => {
   const settings = {
     timezone: "Europe/Berlin",
-    slotMinutes: 30 as const,
     horizonDays: 30,
     minNoticeMinutes: 60,
     cancellationDeadlineHours: 12,

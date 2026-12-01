@@ -8,10 +8,12 @@ export interface IAct {
   price: number;
   description: string;
   /**
-   * How long the act takes, in whole minutes (ACT_DURATION_LIMITS: 5 to 480,
-   * default 30). An online booking of the act needs this much free time.
+   * How long an appointment for the act lasts, in whole minutes, a multiple
+   * of 5 (ACT_DURATION_LIMITS: 5 to 480), and the step between the start
+   * times patients are offered for it. Required when an act is created; an
+   * act stored before durations existed reads as 30.
    */
-  durationMinutes?: number;
+  durationMinutes: number;
   /** Whether patients may book the act online (default false). */
   bookableOnline?: boolean;
 }

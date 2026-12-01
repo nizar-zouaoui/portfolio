@@ -23,7 +23,7 @@ const DOCTOR_ID = "65f0000000000000000000d1";
 const ACT = "65f0000000000000000000a1";
 const AT = "2026-12-02T08:30:00.000Z";
 const act = { id: ACT, name: "Check-up", durationMinutes: 30, price: 45 };
-const info: BookingInfo = { timezone: "Africa/Tunis", slotMinutes: 30, horizonDays: 60, acts: [act] };
+const info: BookingInfo = { timezone: "Africa/Tunis", horizonDays: 60, acts: [act] };
 const doctor: PublicDoctor = {
   doctorId: DOCTOR_ID,
   slug: "amira-ben-salah",

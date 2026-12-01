@@ -11,10 +11,13 @@
 /** One bookable act (a reason for the visit). */
 export type BookableAct = { id: string; name: string; durationMinutes: number; price: number };
 
-/** GET /public/doctors/:doctorId/booking-info. */
+/**
+ * GET /public/doctors/:doctorId/booking-info. There is no slot length: each
+ * act's duration decides how long a booking lasts and the step between the
+ * free times offered, so a day may show 09:00, 09:45, 10:30.
+ */
 export type BookingInfo = {
   timezone: string;
-  slotMinutes: number;
   horizonDays: number;
   acts: BookableAct[];
 };
@@ -87,7 +90,6 @@ export const toBookingInfo = (raw: unknown): BookingInfo => {
   const source = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
     timezone: text(source.timezone),
-    slotMinutes: number(source.slotMinutes),
     horizonDays: number(source.horizonDays),
     acts: (Array.isArray(source.acts) ? source.acts : []).map((entry) => {
       const act = (entry && typeof entry === "object" ? entry : {}) as Record<string, unknown>;

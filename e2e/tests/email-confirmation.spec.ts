@@ -52,7 +52,6 @@ const bookableDoctor = async (admin: Api): Promise<Bookable> => {
   await doctorApi.updateAct(act._id, { bookableOnline: true, durationMinutes: 30 });
   await doctorApi.saveBookingSettings({
     timezone: TIME_ZONE,
-    slotMinutes: 30,
     horizonDays: 60,
     minNoticeMinutes: 120,
     cancellationDeadlineHours: 24,

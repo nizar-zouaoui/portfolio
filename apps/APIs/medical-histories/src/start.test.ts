@@ -12,6 +12,7 @@ import { migrateAppointments } from "helpers/migrateAppointments";
 import { migrateBookingIndex } from "helpers/migrateBookingIndex";
 import { migrateLinkIndex } from "helpers/migrateLinkIndex";
 import { migrateClinicalDataToPractices } from "helpers/migratePractice";
+import { migrateSlotLength } from "helpers/migrateSlotLength";
 
 vi.mock("mongoose", async (importOriginal) => ({
   ...(await importOriginal<typeof import("mongoose")>()),
@@ -37,6 +38,9 @@ vi.mock("helpers/migrateActArchive", () => ({
 }));
 vi.mock("helpers/migrateActSnapshots", () => ({
   migrateActSnapshots: vi.fn(),
+}));
+vi.mock("helpers/migrateSlotLength", () => ({
+  migrateSlotLength: vi.fn(),
 }));
 vi.mock("app", () => ({ default: { listen: vi.fn() } }));
 const job = vi.hoisted(() => ({
@@ -66,6 +70,7 @@ afterEach(() => {
   vi.mocked(migrateLinkIndex).mockReset();
   vi.mocked(migrateActArchive).mockReset();
   vi.mocked(migrateActSnapshots).mockReset();
+  vi.mocked(migrateSlotLength).mockReset();
   vi.mocked(app.listen).mockReset();
   vi.mocked(createBookingEmailsJob).mockClear();
   vi.mocked(setActiveBookingEmailsJob).mockClear();
@@ -75,7 +80,7 @@ afterEach(() => {
 });
 
 describe("start", () => {
-  it("migrates the appointments, then the practices, then the acts, then the booking index, then the link index, then the act archive flags, then the act snapshots, after connecting, and listens only then", async () => {
+  it("migrates the appointments, then the practices, then the acts, then the booking index, then the link index, then the act archive flags, then the act snapshots, then the slot length, after connecting, and listens only then", async () => {
     vi.mocked(migrateAppointments).mockImplementation(async () => {
       order.push("migrate appointments");
       return {} as never;
@@ -104,6 +109,10 @@ describe("start", () => {
       order.push("act snapshots");
       return {} as never;
     });
+    vi.mocked(migrateSlotLength).mockImplementation(async () => {
+      order.push("slot length");
+      return {} as never;
+    });
     vi.mocked(app.listen).mockImplementation((() => {
       order.push("listen");
     }) as never);
@@ -122,6 +131,7 @@ describe("start", () => {
       "link index",
       "act archive",
       "act snapshots",
+      "slot length",
       "booking emails job",
       "listen",
     ]);
