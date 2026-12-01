@@ -296,6 +296,8 @@ Every act without `durationMinutes` gets 30, every act without `bookableOnline` 
 
 - Default runtime with `.env.example` is `PORT=4006`.
 - Nginx proxy: `/api/v1/medical-histories` -> `http://host.docker.internal:4006`; `/api/v1/medical-histories/public` the same, rate limited.
+- Deploy one version at a time: stop the old version before starting the new one.
+- The start-up migration (slot units of upcoming online bookings, removal of the practice-wide slot length) runs when the new version starts; an old version still serving afterwards would write bookings in the former units.
 
 Related infrastructure docs:
 

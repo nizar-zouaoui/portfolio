@@ -161,6 +161,16 @@ export const APPOINTMENT_SLOT_INDEX = {
 appointmentsSchema.index(APPOINTMENT_SLOT_INDEX);
 
 /**
+ * The calendar query (services/calendar): the appointments of a practice that
+ * end after the start of the asked range. A practice-made appointment has no
+ * maximum length, so no lower bound on `startsAt` is safe; a lower bound on
+ * `endsAt` is, and keeps a practice's old appointments out of the scan.
+ */
+export const APPOINTMENT_END_INDEX = { practiceId: 1, endsAt: 1 } as const;
+
+appointmentsSchema.index(APPOINTMENT_END_INDEX);
+
+/**
  * No double booking, without transactions (a standalone MongoDB): a unique
  * index on (doctor, 5-minute unit) over the BOOKED ONLINE appointments only.
  * Two online bookings of one doctor that share a unit cannot both be BOOKED;

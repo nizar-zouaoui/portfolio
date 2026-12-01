@@ -243,6 +243,57 @@ describe("PATCH /appointments/:id on an online booking", () => {
     expect(stored).not.toHaveProperty("cancelledAt");
   });
 
+  describe("a booking made before the 5-minute units, set back to BOOKED", () => {
+    /** A cancelled booking 08:00Z-08:30Z whose stored units are those of a former 30-minute grid. */
+    const cancelledWithOldUnits = async (status = APPOINTMENT_STATUS.CANCELLED) => {
+      const old = await book(at("08:00"));
+      await patch(old.id, { status });
+      await Appointments.collection.updateOne(
+        { _id: new Types.ObjectId(old.id) },
+        { $set: { slots: [new Date(at("08:00"))] } }
+      );
+      return old;
+    };
+
+    it.each([
+      ["cancelled", APPOINTMENT_STATUS.CANCELLED],
+      ["completed", APPOINTMENT_STATUS.COMPLETED],
+      ["no-show", APPOINTMENT_STATUS.NO_SHOW],
+    ])("refuses cleanly (409) when a newer booking overlaps a %s one set back to BOOKED, and stores nothing", async (_name, status) => {
+      const old = await cancelledWithOldUnits(status);
+      // A 25-minute act is offered at 08:25: it overlaps 08:25-08:30 of the old booking.
+      const short = (
+        await createAct({ practiceId: practice, bookableOnline: true, durationMinutes: 25, price: 30, name: `Short ${unique()}` })
+      )._id.toString();
+      const newer = await book(at("08:25"), { actId: short });
+
+      const refused = await patch(old.id, { status: APPOINTMENT_STATUS.BOOKED });
+
+      expect(refused.status).toBe(409);
+      expect(refused.body.message).toBe(ONLINE_COLLISION_MESSAGE);
+      const stored = await Appointments.findById(old.id).lean();
+      expect(stored!.status).toBe(status);
+      expect(await storedSlots(old.id)).toEqual([at("08:00")]);
+      expect(await storedSlots(newer.id)).toEqual(unitsOf("08:25", "08:50"));
+    });
+
+    it("accepts it without an overlap and stores 5-minute units", async () => {
+      const old = await cancelledWithOldUnits();
+      await book(at("08:30"));
+
+      const accepted = await patch(old.id, { status: APPOINTMENT_STATUS.BOOKED });
+
+      expect(accepted.status).toBe(200);
+      expect(await storedSlots(old.id)).toEqual(unitsOf("08:00", "08:30"));
+    });
+
+    it("keeps old units of a cancelled booking harmless: it does not block a time", async () => {
+      await cancelledWithOldUnits();
+      const second = await book(at("08:00"));
+      expect(await storedSlots(second.id)).toEqual(unitsOf("08:00", "08:30"));
+    });
+  });
+
   it("recomputes endsAt and the slot units when the practice moves it", async () => {
     const booked = await book(at("08:00"));
 

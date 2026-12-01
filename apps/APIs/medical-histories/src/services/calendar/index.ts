@@ -69,23 +69,26 @@ export const toCalendarAppointment = (stored: Stored): CalendarAppointment => {
 
 /**
  * The appointments of `practiceId` that overlap [from, to) (start before
- * `to`, end after `from`), by start, at most CALENDAR_LIMITS.ITEMS_MAX. The
- * status list makes the query use APPOINTMENT_SLOT_INDEX on all its fields.
+ * `to`, end after `from`), by start, at most CALENDAR_LIMITS.ITEMS_MAX.
+ *
+ * Only `endsAt` can bound the scan from below: a practice-made appointment
+ * has no maximum length (an online one is at most 50 hours), so a lower bound
+ * on `startsAt` such as `from` minus a longest duration could drop a real
+ * appointment. APPOINTMENT_END_INDEX (practiceId, endsAt) serves `endsAt >
+ * from`, so years of past appointments are not read.
  */
+export const calendarFilter = (practiceId: string, from: Date, to: Date) => ({
+  practiceId,
+  startsAt: { $lt: to },
+  endsAt: { $gt: from },
+});
+
 export const getPracticeCalendar = async (
   practiceId: string,
   from: Date,
   to: Date
 ): Promise<CalendarAppointments> => {
-  const stored = await Appointments.find(
-    {
-      practiceId,
-      status: { $in: Object.values(APPOINTMENT_STATUS) },
-      startsAt: { $lt: to },
-      endsAt: { $gt: from },
-    },
-    CALENDAR_PROJECTION
-  )
+  const stored = await Appointments.find(calendarFilter(practiceId, from, to), CALENDAR_PROJECTION)
     .sort({ startsAt: 1, _id: 1 })
     .limit(CALENDAR_LIMITS.ITEMS_MAX + 1)
     .lean<Stored[]>();
