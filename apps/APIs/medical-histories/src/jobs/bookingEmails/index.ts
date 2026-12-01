@@ -8,6 +8,9 @@
  * (`doctorId`) or the account linked to its own medical history, looked up
  * with the appointment's own `practiceId`; the time zone is that practice's.
  * Nothing of another appointment or practice is read while building one.
+ * The patient's emails also carry the practice's name and the doctor's name
+ * when the practices API gives them for the appointment's own practice and
+ * doctor (getNames); without them the email goes anyway.
  *
  * Claim: one atomic findOneAndUpdate takes an appointment whose lease is free
  * (none, or run out) and sets `mail.leaseOwner` (this instance) and
@@ -48,6 +51,7 @@ import MedicalHistories from "models/medical-histories";
 import { Types } from "mongoose";
 import { randomUUID } from "node:crypto";
 import { getBookingSettings } from "services/availability";
+import type { EmailNames } from "services/practicesApi";
 
 /** The notifications API's templates this job queues. */
 export const BOOKING_EMAIL_TEMPLATES = {
@@ -70,6 +74,12 @@ export type BookingEmailsJobDependencies = {
   onError?: (error: unknown) => void;
   /** Identifies this instance's leases; random by default. */
   jobId?: string;
+  /**
+   * The practice's and the doctor's names for the patient's emails, by the
+   * appointment's own practice and doctor (services/practicesApi, cached, in
+   * production). Never throws; no names when absent.
+   */
+  getNames?: (practiceId: string, doctorId?: string) => Promise<EmailNames>;
 };
 
 export type BookingEmailsJob = {
@@ -137,7 +147,8 @@ const planNotice = (
   kind: APPOINTMENT_NOTICE,
   appointment: JobAppointment,
   timeZone: string,
-  now: Date
+  now: Date,
+  names: EmailNames = {}
 ): QueueEmailBody<TemplateData> | null => {
   const startsAt = new Date(appointment.startsAt);
   // Never an email about something that has already begun.
@@ -145,6 +156,8 @@ const planNotice = (
   if (appointment.source !== APPOINTMENT_SOURCE.ONLINE) return null;
   const id = appointment._id.toString();
   const when = { startsAt: iso(startsAt), timeZone };
+  // The patient's emails say with whom and where, when the names are known.
+  const forPatient = { ...when, ...names };
   const booked = appointment.status === APPOINTMENT_STATUS.BOOKED;
   const cancelled = appointment.status === APPOINTMENT_STATUS.CANCELLED;
   const patient = appointment.patientUserId;
@@ -158,7 +171,7 @@ const planNotice = (
       return {
         template: BOOKING_EMAIL_TEMPLATES.BOOKED_PATIENT,
         to: { userId: patient },
-        data: when,
+        data: forPatient,
         idempotencyKey: `${kind}:${id}`,
         notAfter,
       };
@@ -176,7 +189,7 @@ const planNotice = (
       return {
         template: BOOKING_EMAIL_TEMPLATES.MOVED_PATIENT,
         to: { userId: patient },
-        data: when,
+        data: forPatient,
         idempotencyKey: `${kind}:${id}:${iso(startsAt)}`,
         notAfter,
       };
@@ -186,7 +199,7 @@ const planNotice = (
         template: BOOKING_EMAIL_TEMPLATES.CANCELLED_PATIENT,
         to: { userId: patient },
         data: {
-          ...when,
+          ...forPatient,
           cancelledBy: appointment.cancelledBy === CANCELLED_BY.PATIENT ? "patient" : "practice",
         },
         idempotencyKey: `${kind}:${id}:${iso(appointment.cancelledAt)}`,
@@ -235,7 +248,11 @@ export const createBookingEmailsJob = ({
   now = () => new Date(),
   onError = () => undefined,
   jobId = randomUUID(),
+  getNames = async () => ({}),
 }: BookingEmailsJobDependencies): BookingEmailsJob => {
+  /** Never fails an email: no names on any error. */
+  const namesOf = (appointment: JobAppointment) =>
+    getNames(appointment.practiceId, appointment.doctorId).catch(() => ({}) as EmailNames);
   let running = false;
   let stopped = false;
   let runAgain = false;
@@ -291,9 +308,15 @@ export const createBookingEmailsJob = ({
     const version = appointment.mail?.version ?? 0;
     const attempts = appointment.mail?.attempts ?? 0;
     const settings = await getBookingSettings(appointment.practiceId);
+    const patientKinds = [
+      APPOINTMENT_NOTICE.BOOKED_PATIENT,
+      APPOINTMENT_NOTICE.CANCELLED_PATIENT,
+      APPOINTMENT_NOTICE.MOVED_PATIENT,
+    ];
+    const names = owed.some((kind) => patientKinds.includes(kind)) ? await namesOf(appointment) : {};
     const planned: Planned[] = owed.map((kind) => ({
       kind,
-      body: planNotice(kind, appointment, settings.timezone, at),
+      body: planNotice(kind, appointment, settings.timezone, at, names),
     }));
 
     const done: APPOINTMENT_NOTICE[] = [];
@@ -356,11 +379,12 @@ export const createBookingEmailsJob = ({
       return;
     }
     const settings = await getBookingSettings(appointment.practiceId);
+    const names = await namesOf(appointment);
     try {
       await queue({
         template: BOOKING_EMAIL_TEMPLATES.REMINDER,
         to: { userId: recipient },
-        data: { startsAt: iso(startsAt), timeZone: settings.timezone },
+        data: { startsAt: iso(startsAt), timeZone: settings.timezone, ...names },
         idempotencyKey: `reminder:${appointment._id.toString()}:${iso(startsAt)}`,
         notAfter: iso(startsAt),
       });

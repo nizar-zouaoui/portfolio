@@ -104,14 +104,14 @@ describe("booking-cancelled (patient)", () => {
     const { email } = await deliver("booking-cancelled", { ...TUNIS, cancelledBy: "patient" });
     const sent = await message(email);
     expect(sent.Subject).toBe(`Appointment cancelled: ${SHOWN}`);
-    expect(sent.Text).toContain(`You cancelled your appointment of ${SHOWN}.`);
+    expect(sent.Text).toContain(`You cancelled your appointment on ${SHOWN}.`);
     expect(sent.Text).toContain(PATIENT_PAGE);
   });
 
   it("says the practice cancelled", async () => {
     const { email } = await deliver("booking-cancelled", { ...TUNIS, cancelledBy: "practice" });
     const sent = await message(email);
-    expect(sent.Text).toContain(`The practice cancelled your appointment of ${SHOWN}.`);
+    expect(sent.Text).toContain(`The practice cancelled your appointment on ${SHOWN}.`);
     expect(sent.Text).toContain("call the practice");
   });
 });
@@ -146,6 +146,57 @@ describe("appointment-reminder (patient)", () => {
       "Reminder: your appointment on Sunday 25 October 2026 at 02:30 (Europe/Berlin time, GMT+1)"
     );
     expect(sent.Text).toContain(PATIENT_PAGE);
+  });
+});
+
+const NAMES = { doctorName: "Dr. Amira Ben Salah", practiceName: "Clinique du Lac" };
+
+describe("the doctor's and the practice's names in the patient's emails", () => {
+  it.each([
+    ["both", NAMES, " with Dr. Amira Ben Salah at Clinique du Lac"],
+    ["the doctor's only", { doctorName: NAMES.doctorName }, " with Dr. Amira Ben Salah"],
+    ["the practice's only", { practiceName: NAMES.practiceName }, " at Clinique du Lac"],
+    ["none", {}, ""],
+  ])("read naturally with %s", async (_case, names, part) => {
+    const { email } = await deliver("booking-confirmed", { ...TUNIS, ...names });
+    const sent = await message(email);
+    expect(sent.Subject).toBe(`Your appointment${part} is booked: ${SHOWN}`);
+    expect(sent.Text).toContain(`Your appointment${part} is booked for ${SHOWN}.`);
+  });
+
+  it.each([
+    ["booking-cancelled", { cancelledBy: "practice" }, `The practice cancelled your appointment with Dr. Amira Ben Salah at Clinique du Lac on ${SHOWN}.`],
+    ["booking-moved", {}, "The practice moved your appointment with Dr. Amira Ben Salah at Clinique du Lac. Its new time is"],
+    ["appointment-reminder", {}, `A reminder of your appointment with Dr. Amira Ben Salah at Clinique du Lac on ${SHOWN}.`],
+  ])("are in %s", async (template, extra, sentence) => {
+    const { email } = await deliver(template, { ...TUNIS, ...extra, ...NAMES });
+    expect((await message(email)).Text).toContain(sentence);
+  });
+
+  it("are escaped in HTML", async () => {
+    const { email } = await deliver("booking-confirmed", {
+      ...TUNIS,
+      doctorName: "Dr. <i>Amira</i>",
+      practiceName: "Lac & Co",
+    });
+    const sent = await message(email);
+    expect(sent.HTML).toContain("with Dr. &lt;i&gt;Amira&lt;/i&gt; at Lac &amp; Co");
+    expect(sent.HTML).not.toContain("<i>Amira</i>");
+  });
+
+  it.each([
+    ["a line break", { doctorName: "Dr. Amira\r\nBcc: x@example.test" }],
+    ["a control character", { practiceName: "Clinique\u0007" }],
+    ["an empty name", { practiceName: "" }],
+    ["a name too long", { practiceName: "x".repeat(121) }],
+    ["a number", { doctorName: 7 }],
+  ])("refuse %s", async (_case, names) => {
+    expect((await queue("booking-confirmed", "0".repeat(24), { ...TUNIS, ...names })).status).toBe(422);
+  });
+
+  it("are not taken by the doctor's emails", async () => {
+    const response = await queue("booking-received", "0".repeat(24), { ...TUNIS, patientName: "Leila", ...NAMES });
+    expect(response.status).toBe(422);
   });
 });
 

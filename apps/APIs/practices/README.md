@@ -53,6 +53,8 @@ A practice owns clinical data; each doctor account belongs to one practice (`pra
 - `@nizar-repo/auth-types` -> [../../../packages/node/api-types/auth-types/README.md](../../../packages/node/api-types/auth-types/README.md) (`RESOURCE.PRACTICES`, `DOCTOR_APPLICATIONS`, `PRACTICE_MEMBERSHIPS`)
 - `@nizar-repo/logger` -> [../../../packages/node/logger](../../../packages/node/logger)
 
+Called by another service: the medical-histories API's booking emails job reads `GET /practices/:id/email-details` (see Routes).
+
 One call to another service: approving a doctor application calls the auth API's `POST /users/:id/practice-membership` (`src/services/authApi.ts`). The token is minted with `createServiceToken("practices", [WRITE_ALL on PRACTICE_MEMBERSHIPS])` right before the call (60 seconds, no practice). The address is chosen as `@nizar-repo/server-sdk` chooses it for the patients API's call to the medical-histories API, with no variable: outside production `https://localhost:3000/api/v1/auth` through the gateway (its development certificate is not checked), in production `http://auth:3000/api/v1/auth`. The request uses Node's own `http`/`https` (`src/helpers/httpJson.ts`, no dependency) and gives up after 10 seconds.
 
 ## Environment Variables
@@ -101,6 +103,8 @@ One call to another service: approving a doctor application calls the auth API's
 | `GET /public/doctors/:slug` | nothing (public) | yes | yes | yes |
 
 `GET /public/doctors-by-id?ids=a,b,c` (public, build step 5b): the visible doctors among 1 to 20 comma-separated doctor (account) ids, in the order asked, in the same public shape; the others are left out; anything else in `ids` is a 422 naming `ids`. Not `/public/doctors/by-id`, which could be a doctor's slug. Rate-limited with the other public routes at the gateway.
+
+`GET /practices/:id/email-details?doctorId=<account id>` (email step 4, service route): `protectRoute(READ_ALL, PRACTICE_EMAIL_DETAILS)` then `requireService("medical-histories")`; no role holds the privilege, and GOD, user tokens and every other service get 403. It answers `{ practiceName, doctorName }` and nothing else: the practice's name, and the doctor's name as its public profile shows it (the title, when set, then the display name, like the client's doctor pages; listed or not), only when that profile is in this practice; `null` for a name it does not have. 404 for an unknown practice, 422 for a malformed id. It is reachable through the gateway like the auth API's service routes, protected by the service token.
 
 Every route except the public routes (`/public/doctors`, `/public/doctors/:slug`, `/public/doctors-by-id`) needs a valid token (401 otherwise). There is no practice create route; a practice other than the first is created only by approving an application.
 

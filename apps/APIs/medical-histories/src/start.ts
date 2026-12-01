@@ -5,6 +5,7 @@ import { createBookingEmailsJob } from "jobs/bookingEmails";
 import { setActiveBookingEmailsJob } from "jobs/bookingEmails/active";
 import { connect, ConnectOptions } from "mongoose";
 import type { Server } from "node:http";
+import { cachedEmailNames } from "services/practicesApi";
 
 import logger from "helpers/logger";
 import { migrateActArchive } from "helpers/migrateActArchive";
@@ -54,6 +55,9 @@ export const start = async (): Promise<RunningService> => {
   const job = createBookingEmailsJob({
     config,
     queue: (body) => queueEmail("medical-histories", body),
+    // The practice's and the doctor's names, cached for a minute per practice
+    // and doctor; an email never waits on them or fails without them.
+    getNames: cachedEmailNames(),
     // Never the error object of a failed queueing: it holds the request,
     // with its service token and the email's data.
     onError: (error) =>

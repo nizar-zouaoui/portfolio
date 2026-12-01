@@ -4,18 +4,22 @@
  * the practice's time zone and who cancelled.
  */
 import {
+  AppointmentNames,
   AppointmentTime,
   BUTTON_STYLE,
   cancelledByField,
   formatAppointmentTime,
+  optionalNameField,
   patientAppointmentsLink,
   startsAtField,
   timeZoneField,
+  withWhom,
 } from "./appointmentFields";
 import type { EmailTemplate } from "../registry";
 import { html } from "../safeText";
 
-export type BookingCancelledData = AppointmentTime & { cancelledBy: "patient" | "practice" };
+export type BookingCancelledData = AppointmentTime &
+  AppointmentNames & { cancelledBy: "patient" | "practice" };
 
 const who = ({ cancelledBy }: BookingCancelledData) =>
   cancelledBy === "patient" ? "You cancelled" : "The practice cancelled";
@@ -28,18 +32,24 @@ const next = ({ cancelledBy }: BookingCancelledData) =>
 export const bookingCancelled: EmailTemplate<BookingCancelledData> = {
   name: "booking-cancelled",
   recipient: "confirmed",
-  dataSchema: { startsAt: startsAtField, timeZone: timeZoneField, cancelledBy: cancelledByField },
+  dataSchema: {
+    startsAt: startsAtField,
+    timeZone: timeZoneField,
+    cancelledBy: cancelledByField,
+    doctorName: optionalNameField,
+    practiceName: optionalNameField,
+  },
   texts: {
     en: {
       subject: (data) => `Appointment cancelled: ${formatAppointmentTime(data)}`,
       text: (data, context) =>
         [
-          `${who(data)} your appointment of ${formatAppointmentTime(data)}.`,
+          `${who(data)} your appointment${withWhom(data)} on ${formatAppointmentTime(data)}.`,
           "",
           `${next(data)} Your appointments:`,
           patientAppointmentsLink(context),
         ].join("\n"),
-      html: (data, context) => html`<p style="margin:0 0 16px;">${who(data)} your appointment of <strong>${formatAppointmentTime(data)}</strong>.</p>
+      html: (data, context) => html`<p style="margin:0 0 16px;">${who(data)} your appointment${withWhom(data)} on <strong>${formatAppointmentTime(data)}</strong>.</p>
 <p style="margin:0 0 16px;">${next(data)}</p>
 <p style="margin:0;"><a href="${patientAppointmentsLink(context)}" style="${BUTTON_STYLE}">My appointments</a></p>`,
     },

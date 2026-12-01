@@ -85,6 +85,7 @@ const AUDITED_GET_ROUTES = [
   "GET /doctor-profiles/mine",
   "GET /practices/", // admin list
   "GET /practices/:id",
+  "GET /practices/:id/email-details", // service route: the medical-histories service token only, never a cookie
   "GET /practices/mine",
   "GET /public/doctors", // public search
   "GET /public/doctors-by-id", // public

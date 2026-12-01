@@ -60,5 +60,13 @@ export enum RESOURCE {
    * that service token itself.
    */
   EMAIL_CONFIRMATIONS = "EMAIL_CONFIRMATIONS",
+  /**
+   * The names a booking email shows (the practice's name and its doctor's
+   * display name), in the practices API
+   * (GET /practices/:id/email-details). Only the medical-histories API's
+   * service token carries it; no default role has it, and the route also
+   * requires that service token itself.
+   */
+  PRACTICE_EMAIL_DETAILS = "PRACTICE_EMAIL_DETAILS",
   "*" = "*",
 }

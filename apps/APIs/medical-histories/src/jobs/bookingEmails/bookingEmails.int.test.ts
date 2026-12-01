@@ -698,6 +698,108 @@ describe("two practices side by side", () => {
   });
 });
 
+// ------------------------------------------------------------------ names --
+
+describe("the practice's and the doctor's names", () => {
+  type Names = { practiceName?: string; doctorName?: string };
+  /** A practices API stand-in: names by practice and doctor, recording who was asked. */
+  const directory = (byPractice: Record<string, Names>, { down = false } = {}) => {
+    const asked: [string, string | undefined][] = [];
+    const getNames = async (practiceId: string, doctorId?: string): Promise<Names> => {
+      asked.push([practiceId, doctorId]);
+      if (down) throw new Error("The practices API could not be reached");
+      return byPractice[practiceId] ?? {};
+    };
+    return { asked, getNames };
+  };
+  const named = (api: ReturnType<typeof notificationsApi>, getNames: (p: string, d?: string) => Promise<Names>) =>
+    createBookingEmailsJob({ config: CONFIG, queue: api.queue, now, getNames });
+
+  it("go in the patient's emails, asked by the appointment's own practice and doctor, and not in the doctor's", async () => {
+    const api = notificationsApi();
+    const names = directory({ [practice.id]: { practiceName: "Clinique du Lac", doctorName: "Dr. Amira" } });
+    const patient = newPatient();
+    const id = await book(practice, patient);
+
+    await named(api, names.getNames).runOnce();
+
+    expect(names.asked).toEqual([[practice.id, practice.doctor]]);
+    const [toPatient, toDoctor] = api.sent;
+    expect(toPatient.data).toEqual({
+      startsAt: at("08:00"),
+      timeZone: TZ,
+      practiceName: "Clinique du Lac",
+      doctorName: "Dr. Amira",
+    });
+    expect(toDoctor.data).not.toHaveProperty("practiceName");
+    expect(toDoctor.data).not.toHaveProperty("doctorName");
+
+    await patientCancels(patient, id);
+    await named(api, names.getNames).runOnce();
+    const cancelled = api.sent.find((body) => body.template === "booking-cancelled")!;
+    expect(cancelled.data).toMatchObject({ practiceName: "Clinique du Lac", doctorName: "Dr. Amira" });
+  });
+
+  it("are in the moved email and the reminder", async () => {
+    const api = notificationsApi();
+    const names = directory({ [practice.id]: { practiceName: "Clinique du Lac", doctorName: "Dr. Amira" } });
+    const id = await book(practice, newPatient(), at("08:00", 3));
+    await practiceChanges(practice, id, { startsAt: at("09:00", 3) });
+    await named(api, names.getNames).runOnce();
+    clock = new Date(new Date(at("09:00", 3)).getTime() - 12 * HOUR);
+    await named(api, names.getNames).runOnce();
+
+    for (const template of ["booking-moved", "appointment-reminder"])
+      expect(api.sent.find((body) => body.template === template)!.data).toMatchObject({
+        practiceName: "Clinique du Lac",
+        doctorName: "Dr. Amira",
+      });
+  });
+
+  it("go one at a time when only one is known", async () => {
+    const api = notificationsApi();
+    await book(practice, newPatient());
+    await named(api, directory({ [practice.id]: { practiceName: "Clinique du Lac" } }).getNames).runOnce();
+    expect(api.sent[0].data).toEqual({ startsAt: at("08:00"), timeZone: TZ, practiceName: "Clinique du Lac" });
+  });
+
+  it("are left out when none is known", async () => {
+    const api = notificationsApi();
+    await book(practice, newPatient());
+    await named(api, directory({}).getNames).runOnce();
+    expect(api.sent[0].data).toEqual({ startsAt: at("08:00"), timeZone: TZ });
+  });
+
+  it("are left out, and the emails still go at once, when the practices API is down", async () => {
+    const api = notificationsApi();
+    const id = await book(practice, newPatient());
+    await named(api, directory({}, { down: true }).getNames).runOnce();
+    expect(api.keys()).toEqual([`booked-patient:${id}`, `booked-doctor:${id}`]);
+    expect(api.sent[0].data).toEqual({ startsAt: at("08:00"), timeZone: TZ });
+    expect((await mailOf(id))?.owed).toBeUndefined();
+  });
+
+  it("are never another practice's, two practices side by side", async () => {
+    const other = await newPractice();
+    const api = notificationsApi();
+    const names = directory({
+      [practice.id]: { practiceName: "Here", doctorName: "Dr. Here" },
+      [other.id]: { practiceName: "There", doctorName: "Dr. There" },
+    });
+    const here = await book(practice, newPatient(), at("08:00"));
+    const there = await book(other, newPatient(), at("08:00"));
+
+    await named(api, names.getNames).runOnce();
+
+    const toPatient = (id: string) => api.sent.find((body) => body.idempotencyKey === `booked-patient:${id}`)!;
+    expect(toPatient(here).data).toMatchObject({ practiceName: "Here", doctorName: "Dr. Here" });
+    expect(toPatient(there).data).toMatchObject({ practiceName: "There", doctorName: "Dr. There" });
+    expect(new Set(names.asked.map(([practiceId, doctorId]) => `${practiceId}|${doctorId}`))).toEqual(
+      new Set([`${practice.id}|${practice.doctor}`, `${other.id}|${other.doctor}`])
+    );
+  });
+});
+
 // ---------------------------------------------------------------- start-up --
 
 describe("on a database of appointments stored before this step", () => {

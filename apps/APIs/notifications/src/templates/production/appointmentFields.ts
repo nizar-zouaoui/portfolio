@@ -54,6 +54,33 @@ export const cancelledByField: ParamSchema = {
 
 export type AppointmentTime = { startsAt: string; timeZone: string };
 
+/** The longest practice or doctor name an email takes. */
+export const NAME_MAX_LENGTH = 120;
+
+/**
+ * An optional name (the practice's, or the doctor's as its public profile
+ * shows it): one line of text, no control character, 1 to NAME_MAX_LENGTH
+ * characters. Escaped in HTML like every value.
+ */
+export const optionalNameField: ParamSchema = {
+  optional: true,
+  isString: { bail: true },
+  isLength: { options: { min: 1, max: NAME_MAX_LENGTH }, bail: true },
+  // eslint-disable-next-line no-control-regex -- control characters are exactly what is refused
+  matches: { options: /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/, errorMessage: "One line of text" },
+};
+
+/** The names the patient's emails may carry. */
+export type AppointmentNames = { doctorName?: string; practiceName?: string };
+
+/**
+ * " with Dr. Amira Ben Salah at Clinique du Lac", " with Dr. Amira Ben
+ * Salah", " at Clinique du Lac", or nothing: the part of a sentence that
+ * says with whom and where, only with the names that are known.
+ */
+export const withWhom = ({ doctorName, practiceName }: AppointmentNames) =>
+  `${doctorName ? ` with ${doctorName}` : ""}${practiceName ? ` at ${practiceName}` : ""}`;
+
 /**
  * "Wednesday 2 December 2026 at 10:30 (Africa/Tunis time, GMT+1)": the local
  * date and time of the instant in the practice's time zone on a 24-hour

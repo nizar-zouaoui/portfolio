@@ -7,6 +7,7 @@ import {
 import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
 import { isPracticeId } from "@nizar-repo/shared-types/practices";
 import createHttpError from "http-errors";
+import DoctorProfiles from "models/doctorProfiles";
 import Practices from "models/practices";
 import { isValidObjectId } from "mongoose";
 import { setBookingSuspension } from "services/medicalHistoriesApi";
@@ -129,6 +130,37 @@ export const getPracticeById = async (id: string) => {
   const practice = await Practices.findById(id).lean();
   if (!practice) throw notFound();
   return practice;
+};
+
+/** What a booking email may show of a practice: two names, nothing else. */
+export type PracticeEmailDetails = { practiceName: string | null; doctorName: string | null };
+
+/**
+ * GET /practices/:id/email-details (the medical-histories API's service
+ * route): the practice's name, and the name of the doctor `doctorId` as its
+ * public profile shows it ("Dr. Amira Ben Salah": the title, when the doctor
+ * set one, then the display name), only when that profile belongs to this
+ * practice. 404 for an unknown practice. Nothing else of either is answered.
+ */
+export const getEmailDetails = async (
+  practiceId: string,
+  doctorId?: string
+): Promise<PracticeEmailDetails> => {
+  if (!isValidObjectId(practiceId)) throw notFound();
+  const practice = await Practices.findById(practiceId, { name: 1 }).lean();
+  if (!practice) throw notFound();
+  const profile = doctorId
+    ? await DoctorProfiles.findOne(
+        { userId: doctorId, practiceId },
+        { displayName: 1, title: 1 }
+      ).lean()
+    : null;
+  const displayName = profile?.displayName?.trim();
+  const title = profile?.title?.trim();
+  return {
+    practiceName: practice.name?.trim() || null,
+    doctorName: displayName ? (title ? `${title} ${displayName}` : displayName) : null,
+  };
 };
 
 export const BOOKING_NOT_UPDATED_MESSAGE =
