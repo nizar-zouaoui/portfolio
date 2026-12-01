@@ -138,13 +138,23 @@ describe("every route needs the session", () => {
 describe("/api/profile", () => {
   it("GET answers only the profile fields, with the session's token", async () => {
     const token = await signedIn();
-    answers.push({ status: 200, data: { ...COMPLETE, practiceId: "p1" } });
+    answers.push({
+      status: 200,
+      data: {
+        ...COMPLETE,
+        practiceId: "p1",
+        emailConfirmedAt: "2026-11-30T10:00:00.000Z",
+        pendingEmail: "new@example.com",
+      },
+    });
 
     const response = await getProfile(new Request("https://localhost/api/profile"));
 
     expect(await response.json()).toEqual({
       email: "ann@example.com",
       username: "ann",
+      emailConfirmed: true,
+      pendingEmail: "new@example.com",
       fullName: "Ann Lee",
       birthDate: "1990-04-17",
       phoneNumber: "+216 71 123 456",

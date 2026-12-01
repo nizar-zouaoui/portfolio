@@ -4,6 +4,8 @@ import { ReactNode, useEffect, useState } from "react";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { Button, Loader } from "@nizar-repo/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
+import { useSessionClaims } from "Contexts/AuthContext";
 import { updateSession } from "Contexts/AuthContext/sessionHandlers";
 
 import {
@@ -17,6 +19,7 @@ import {
   emptyApplication,
   toApplicationInput,
 } from "helpers/applications";
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "helpers/emailConfirmation";
 import { goTo } from "helpers/navigation";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
@@ -70,6 +73,7 @@ const Details = ({ application }: { application: DoctorApplication }) => {
 const Application = () => {
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
+  const claims = useSessionClaims();
   // A sign-up whose application could not be sent left it here (this tab).
   const [draft, setDraft] = useState<ApplicationDraft | null>(() => readDraft());
   const [opening, setOpening] = useState(false);
@@ -166,6 +170,11 @@ const Application = () => {
   // No application yet, or the last one was rejected: the form.
   const rejected = latest?.status === "REJECTED" ? latest : undefined;
   const activeDraft = latest ? null : draft;
+  // Applying needs a confirmed address (A32): said up front, with the button
+  // for a new link; a sign-up that kept its application for that reason
+  // says nothing more.
+  const unconfirmed = claims?.emailConfirmed === false;
+  const draftWaitsForEmail = activeDraft?.message === EMAIL_NOT_CONFIRMED_MESSAGE;
   const initialValues = activeDraft?.values ?? (rejected ? toApplicationInput(rejected) : emptyApplication());
 
   return (
@@ -186,7 +195,13 @@ const Application = () => {
           </Text>
         </Card>
       )}
-      {activeDraft && (
+      {unconfirmed && <ConfirmEmailPrompt action="apply" live="none" />}
+      {draftWaitsForEmail && !unconfirmed && (
+        <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
+          Your account was created and your application is filled in below: send it now.
+        </p>
+      )}
+      {activeDraft && !draftWaitsForEmail && (
         <p role="alert" className="text-sm text-error-600 dark:text-error-400">
           Your account was created, but your application could not be sent:{" "}
           {activeDraft.message} Check the details and send it again.
@@ -196,7 +211,7 @@ const Application = () => {
         key={rejected?._id ?? "new"}
         initialValues={initialValues}
         onSent={onSent}
-        submitLabel={rejected || activeDraft ? "Send again" : "Send application"}
+        submitLabel={rejected || (activeDraft && !draftWaitsForEmail) ? "Send again" : "Send application"}
       />
     </div>
   );

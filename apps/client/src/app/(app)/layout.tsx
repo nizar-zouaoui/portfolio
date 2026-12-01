@@ -3,6 +3,7 @@
 import { ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
 import { DarkModeProvider } from "@nizar-repo/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import ConfirmEmailNotice from "Components/EmailConfirmation/ConfirmEmailNotice";
 import Navbar from "Components/NavBar";
 import { AuthProvider } from "Contexts/AuthContext";
 
@@ -27,6 +28,7 @@ export default function AppLayout({
           <ToastProvider>
             <AuthProvider>
               <Navbar />
+              <ConfirmEmailNotice />
               {children}
             </AuthProvider>
           </ToastProvider>

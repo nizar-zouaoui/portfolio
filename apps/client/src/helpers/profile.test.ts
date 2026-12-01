@@ -16,10 +16,14 @@ describe("the profile helpers", () => {
         role: { name: "GOD" },
         practiceId: "p1",
         auths: [],
+        emailConfirmedAt: "2026-11-30T10:00:00.000Z",
+        pendingEmail: "new@example.com",
       })
     ).toEqual({
       email: "ann@example.com",
       username: "ann",
+      emailConfirmed: true,
+      pendingEmail: "new@example.com",
       fullName: "Ann Lee",
       birthDate: "1990-04-17",
       phoneNumber: "+216 71",

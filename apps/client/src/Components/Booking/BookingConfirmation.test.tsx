@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BookingInfo } from "helpers/booking";
 import { PublicDoctor } from "helpers/doctors";
 import { findDoctor } from "helpers/doctors.server";
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "helpers/emailConfirmation";
 import { findBookingInfo } from "helpers/patientApi.server";
 
 import BookingConfirmation from "./BookingConfirmation";
@@ -212,5 +213,25 @@ describe("/book", () => {
     await open({ doctor: "amira-ben-salah", act: ACT, at: AT });
 
     expect(await screen.findByRole("button", { name: "Confirm booking" })).toBeInTheDocument();
+  });
+});
+
+describe("BookingConfirmation and the email address", () => {
+  it("shows what to do and the button for a new link instead of the refusal of an unconfirmed account", async () => {
+    serve({
+      profile: { body: COMPLETE },
+      booking: { status: 403, body: { message: EMAIL_NOT_CONFIRMED_MESSAGE } },
+    });
+    const user = userEvent.setup();
+    renderStep();
+
+    await user.click(await screen.findByRole("button", { name: "Confirm booking" }));
+
+    const prompt = await screen.findByRole("alert");
+    expect(prompt).toHaveTextContent("Before you can book online, please confirm your email address.");
+    expect(screen.getByRole("button", { name: "Send the link again" })).toBeInTheDocument();
+    expect(screen.queryByText("Request refused")).not.toBeInTheDocument();
+    // The choice stays: the visitor can try again once the address is confirmed.
+    expect(screen.getByRole("button", { name: "Confirm booking" })).toBeInTheDocument();
   });
 });

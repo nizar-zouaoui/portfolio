@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ProfilePage, { metadata } from "app/(app)/profile/page";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -58,7 +58,10 @@ describe("/profile", () => {
     expect(screen.getByLabelText("Full name")).toHaveValue("Ann Lee");
     expect(screen.getByLabelText("Birth date")).toHaveValue("1990-04-17");
     expect(screen.getByLabelText("Phone number")).toHaveValue("+216 71 123 456");
-    expect(screen.queryByRole("textbox", { name: /email/i })).not.toBeInTheDocument();
+    // The details form never sends the email: that has its own form.
+    expect(
+      within(screen.getByRole("form", { name: "Your details" })).queryByRole("textbox", { name: /email/i })
+    ).not.toBeInTheDocument();
   });
 
   it("saves the three details, trimmed, and confirms", async () => {

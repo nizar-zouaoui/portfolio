@@ -370,6 +370,7 @@ describe("claims", () => {
       username: "doctor",
       role: { name: "DOCTOR", accessResources: [{ resource: "PATIENTS", accessPrivilege: "READ_ALL" }] },
       practiceId: "0000000000000000000000a1",
+      emailConfirmed: false,
       accessTokenExpiresAt: new Date(1_893_457_800 * 1000).toISOString(),
       sessionExpiresAt: TOKENS.refreshTokenExpiresAt,
     });
