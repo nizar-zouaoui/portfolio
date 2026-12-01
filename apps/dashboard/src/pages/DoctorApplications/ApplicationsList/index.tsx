@@ -10,6 +10,7 @@ import {
   ControlledDataTable,
   countLabel,
   Field,
+  formatDate,
   PageHeader,
   SelectField,
 } from "@nizar-repo/ui";
@@ -30,7 +31,7 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 ];
 
 const submittedOn = (date?: string | Date) =>
-  date ? new Date(date).toLocaleDateString() : "-";
+  date ? formatDate(date) : "-";
 
 /** Every doctor application, for an administrator; pending ones first by default. */
 const ApplicationsList = () => {

@@ -18,6 +18,7 @@
 import { Api, decodeToken } from "./support/api";
 import { newAccount, tunisianPhone, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
+import { dinars } from "./support/ui";
 
 const TIME_ZONE = "Africa/Tunis";
 const DAY = 24 * 60 * 60 * 1000;
@@ -225,7 +226,7 @@ test("the calendar shows the practice's appointments by week and day, opens them
     await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Follow-up from the calendar.");
     await page.getByRole("radio", { name: "Pending" }).check();
     await page.getByRole("button", { name: "Add Medical Procedure" }).click();
-    await page.getByRole("combobox", { name: "Medical Act 1" }).selectOption({ label: `${actName} - $${actPrice}` });
+    await page.getByRole("combobox", { name: "Medical Act 1" }).selectOption({ label: `${actName} - ${dinars(actPrice)}` });
     await page.getByRole("button", { name: "Schedule Appointment" }).click();
 
     await expect(page).toHaveURL(new RegExp(`/dashboard/calendar\\?view=day&date=${date}`));

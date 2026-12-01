@@ -6,6 +6,7 @@ import {
   ButtonLink,
   ControlledDataTable,
   countLabel,
+  formatBirthDate,
   PageHeader,
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
@@ -121,11 +122,7 @@ const PatientsList = () => {
                   <div className="flex items-center gap-2 text-sm">
                     <Icons.Calendar className="w-4 h-4 text-gray-500" />
                     <span className="text-gray-900 dark:text-white">
-                      {date.toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {formatBirthDate(row.birthDate as unknown as string)}
                     </span>
                   </div>
                   <div className="text-xs text-gray-600 dark:text-gray-400">

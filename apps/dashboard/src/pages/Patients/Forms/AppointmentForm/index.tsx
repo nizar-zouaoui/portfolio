@@ -9,6 +9,7 @@ import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import {
   Button,
   FieldError,
+  formatPrice,
   Input,
   PAYMENT_STATUS_LABELS,
   RadioInput,
@@ -181,7 +182,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
               }}
               helpText={
                 isFree
-                  ? "Set to $0.00 for a free appointment; you can still change it"
+                  ? `Set to ${formatPrice(0)} for a free appointment; you can still change it`
                   : "Calculated from the selected acts; you can still change it"
               }
             />

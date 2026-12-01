@@ -112,7 +112,7 @@ describe("AppointmentsList", () => {
     open(LIST);
     await screen.findByRole("table");
     expect(screen.getAllByRole("row")).toHaveLength(3);
-    expect(screen.getByText("March 05, 2030")).toBeInTheDocument();
+    expect(screen.getByText("Tue 5 Mar 2030")).toBeInTheDocument();
     expect(screen.getByText("Paid")).toBeInTheDocument();
     expect(screen.getByText("Pending")).toBeInTheDocument();
   });
@@ -120,10 +120,10 @@ describe("AppointmentsList", () => {
   it("shows the start and end time of each appointment", async () => {
     open(LIST);
     await screen.findByRole("table");
-    const row = screen.getByText("March 05, 2030").closest("tr")!;
-    expect(row).toHaveTextContent("Tuesday, 12:00 to 12:45");
-    const other = screen.getByText("April 10, 2030").closest("tr")!;
-    expect(other).toHaveTextContent("Wednesday, 09:15 to 09:45");
+    const row = screen.getByText("Tue 5 Mar 2030").closest("tr")!;
+    expect(row).toHaveTextContent("12:00 to 12:45");
+    const other = screen.getByText("Wed 10 Apr 2030").closest("tr")!;
+    expect(other).toHaveTextContent("09:15 to 09:45");
   });
 
   it("shows the status of each appointment", async () => {
@@ -132,9 +132,9 @@ describe("AppointmentsList", () => {
     expect(
       screen.getByRole("columnheader", { name: "Status" }),
     ).toBeInTheDocument();
-    const row = screen.getByText("March 05, 2030").closest("tr")!;
+    const row = screen.getByText("Tue 5 Mar 2030").closest("tr")!;
     expect(within(row).getByText("Completed")).toBeInTheDocument();
-    const other = screen.getByText("April 10, 2030").closest("tr")!;
+    const other = screen.getByText("Wed 10 Apr 2030").closest("tr")!;
     expect(within(other).getByText("No-show")).toBeInTheDocument();
   });
 
@@ -164,7 +164,7 @@ describe("AppointmentsList", () => {
   it("links each row to its edit page", async () => {
     open(LIST);
     await screen.findByRole("table");
-    const row = screen.getByText("March 05, 2030").closest("tr")!;
+    const row = screen.getByText("Tue 5 Mar 2030").closest("tr")!;
     expect(within(row).getByRole("link", { name: /Edit/ })).toHaveAttribute(
       "href",
       `${LIST}/mh1/appointments/edit/ap1`,
@@ -182,9 +182,9 @@ describe("AppointmentsList delete", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     open(LIST);
     await screen.findByRole("table");
-    await userEvent.click(deleteButton("March 05, 2030"));
+    await userEvent.click(deleteButton("Tue 5 Mar 2030"));
     expect(confirm).toHaveBeenCalledWith(
-      "Delete appointment of March 05, 2030 at 12:00? This cannot be undone.",
+      "Delete appointment of Tue 5 Mar 2030, 12:00? This cannot be undone.",
     );
   });
 
@@ -192,7 +192,7 @@ describe("AppointmentsList delete", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     open(LIST);
     await screen.findByRole("table");
-    await userEvent.click(deleteButton("March 05, 2030"));
+    await userEvent.click(deleteButton("Tue 5 Mar 2030"));
     expect(medical.deleteAppointmentData).not.toHaveBeenCalled();
   });
 
@@ -201,7 +201,7 @@ describe("AppointmentsList delete", () => {
     medical.deleteAppointmentData.mockResolvedValue("deleted" as never);
     open(LIST);
     await screen.findByRole("table");
-    await userEvent.click(deleteButton("April 10, 2030"));
+    await userEvent.click(deleteButton("Wed 10 Apr 2030"));
     await waitFor(() =>
       expect(medical.deleteAppointmentData).toHaveBeenCalledWith({
         params: { id: "ap2" },
@@ -222,10 +222,10 @@ describe("AppointmentsList delete", () => {
       paged([paid], { totalCount: 11 }) as never,
     );
 
-    await userEvent.click(deleteButton("April 10, 2030"));
+    await userEvent.click(deleteButton("Wed 10 Apr 2030"));
 
     await waitFor(() =>
-      expect(screen.queryByText("April 10, 2030")).not.toBeInTheDocument(),
+      expect(screen.queryByText("Wed 10 Apr 2030")).not.toBeInTheDocument(),
     );
     expect(medical.getMedicalHistoryDataById.mock.calls.length).toBeGreaterThan(
       before,
@@ -239,9 +239,9 @@ describe("AppointmentsList delete", () => {
     medical.deleteAppointmentData.mockRejectedValue(new Error("boom"));
     open(LIST);
     await screen.findByRole("table");
-    await userEvent.click(deleteButton("April 10, 2030"));
+    await userEvent.click(deleteButton("Wed 10 Apr 2030"));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
-    expect(screen.getByText("April 10, 2030")).toBeInTheDocument();
+    expect(screen.getByText("Wed 10 Apr 2030")).toBeInTheDocument();
   });
 });
 
@@ -259,13 +259,13 @@ describe("AppointmentsList delete of a live online booking", () => {
     open(LIST);
     await screen.findByRole("table");
     await userEvent.click(
-      within(screen.getByText("April 10, 2030").closest("tr")!).getByRole(
+      within(screen.getByText("Wed 10 Apr 2030").closest("tr")!).getByRole(
         "button",
         { name: /Delete/ },
       ),
     );
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByText("April 10, 2030")).toBeInTheDocument();
+    expect(screen.getByText("Wed 10 Apr 2030")).toBeInTheDocument();
   });
 });
 
@@ -497,7 +497,7 @@ describe("AppointmentsList account link", () => {
       await screen.findByText("Linked to an online account"),
     ).toBeInTheDocument();
     expect(screen.getByText(/^Account:/)).toHaveTextContent(
-      "Account: ann@example.com · linked by doctor@example.com on November 30, 2026",
+      "Account: ann@example.com · linked by doctor@example.com on 30 Nov 2026",
     );
     expect(
       screen.queryByRole("button", { name: "Unlink" }),
@@ -578,9 +578,9 @@ describe("stored act names and prices (build step 6b)", () => {
     );
     open(LIST);
     await screen.findByRole("table");
-    const row = screen.getByText("June 01, 2030").closest("tr")!;
+    const row = screen.getByText("Sat 1 Jun 2030").closest("tr")!;
     expect(within(row).getByText("Scaling (old name)")).toBeInTheDocument();
-    expect(within(row).getByText("$70.00")).toBeInTheDocument();
+    expect(within(row).getByText("70 DT")).toBeInTheDocument();
     expect(
       within(row).getByText("Act no longer available"),
     ).toBeInTheDocument();
@@ -745,7 +745,7 @@ describe("EditAppointment with an archived act", () => {
     expect(select).toHaveValue("a9");
     expect(
       within(select).getByRole("option", {
-        name: "Whitening - $95 (archived)",
+        name: "Whitening - 95 DT (archived)",
       }),
     ).toBeInTheDocument();
   });
@@ -758,13 +758,13 @@ describe("EditAppointment with an archived act", () => {
     );
     const added = screen.getByRole("combobox", { name: "Medical Act 2" });
     expect(
-      within(added).getByRole("option", { name: "Scaling - $80" }),
+      within(added).getByRole("option", { name: "Scaling - 80 DT" }),
     ).toBeInTheDocument();
     expect(
-      within(added).getByRole("option", { name: "Whitening - $95 (archived)" }),
+      within(added).getByRole("option", { name: "Whitening - 95 DT (archived)" }),
     ).toBeInTheDocument();
     expect(
-      within(added).queryByRole("option", { name: "Whitening - $95" }),
+      within(added).queryByRole("option", { name: "Whitening - 95 DT" }),
     ).not.toBeInTheDocument();
   });
 

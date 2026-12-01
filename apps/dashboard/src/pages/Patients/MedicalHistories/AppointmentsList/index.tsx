@@ -7,12 +7,16 @@ import {
   ButtonLink,
   ControlledDataTable,
   countLabel,
+  formatDate,
+  formatDateTime,
+  formatDateWithWeekday,
+  formatPrice,
+  formatTime,
   PageHeader,
   PaymentStatusBadge,
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import { format } from "date-fns";
 
 import SEOHelmet from "components/SEO";
 
@@ -22,9 +26,8 @@ import useAppointmentsList, {
   ARCHIVED_PATIENT_NOTICE,
 } from "./useAppointmentsList";
 
-/** "March 05, 2030 at 10:30": how a row's appointment is named. */
-const appointmentLabel = (startsAt: Date | string) =>
-  format(new Date(startsAt), "MMMM dd, yyyy 'at' HH:mm");
+/** "Tue 5 Mar 2030, 10:30": how a row's appointment is named. */
+const appointmentLabel = (startsAt: Date | string) => formatDateTime(startsAt);
 
 const AppointmentsList = () => {
   const {
@@ -103,7 +106,7 @@ const AppointmentsList = () => {
             <p className="text-gray-800 dark:text-gray-200">
               Account: <strong>{link.accountEmail ?? "unknown"}</strong>
               {link.linkedByEmail ? ` · linked by ${link.linkedByEmail}` : ""}
-              {` on ${format(new Date(link.linkedAt), "MMMM dd, yyyy")}`}
+              {` on ${formatDate(link.linkedAt)}`}
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               The account sees this record's appointments (never your notes),
@@ -137,12 +140,11 @@ const AppointmentsList = () => {
                 </div>
                 <div>
                   <div className="font-semibold text-gray-900 dark:text-white">
-                    {format(new Date(row.startsAt), "MMMM dd, yyyy")}
+                    {formatDateWithWeekday(row.startsAt)}
                   </div>
                   <div className="text-sm text-gray-500 dark:text-gray-400">
-                    {format(new Date(row.startsAt), "EEEE")},{" "}
-                    {format(new Date(row.startsAt), "HH:mm")} to{" "}
-                    {format(new Date(row.endsAt), "HH:mm")}
+                    {formatTime(row.startsAt)} to{" "}
+                    {formatTime(row.endsAt)}
                   </div>
                 </div>
               </div>
@@ -164,7 +166,7 @@ const AppointmentsList = () => {
                       {act.name ?? "Act no longer available"}
                     </span>
                     {typeof act.price === "number" && (
-                      <span>${act.price.toFixed(2)}</span>
+                      <span>{formatPrice(act.price)}</span>
                     )}
                     {act.teeth && (
                       <span className="text-xs bg-primary-200 dark:bg-primary-800 px-2 py-1 rounded-sm">

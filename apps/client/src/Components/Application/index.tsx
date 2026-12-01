@@ -2,7 +2,11 @@
 import { ReactNode, useEffect, useState } from "react";
 
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { Button, Loader } from "@nizar-repo/ui";
+import {
+  Button,
+  formatDate,
+  Loader,
+} from "@nizar-repo/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
 import { useSessionClaims } from "Contexts/AuthContext";
@@ -49,7 +53,7 @@ const Details = ({ application }: { application: DoctorApplication }) => {
     ["Country", address?.country],
     ["Phone number", application.phoneNumber],
     ["Licence number", application.licenceNumber],
-    ["Sent on", new Date(application.createdAt).toLocaleDateString()],
+    ["Sent on", formatDate(application.createdAt)],
   ];
   return (
     <dl className="divide-y divide-neutral-200 dark:divide-neutral-700">

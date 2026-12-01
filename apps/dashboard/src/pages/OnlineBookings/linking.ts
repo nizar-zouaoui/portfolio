@@ -32,7 +32,7 @@ export const MATCH_FIELD_LABELS: Record<PatientMatchField, string> = {
   email: "Email",
 };
 
-/** "17/04/1990" from a stored birth date (an ISO date-time at midnight UTC). */
+/** "17 Apr 1990" from a stored birth date (an ISO date-time at midnight UTC). */
 export const formatRecordBirthDate = (birthDate: string | Date) => {
   const iso =
     typeof birthDate === "string" ? birthDate : birthDate.toISOString();

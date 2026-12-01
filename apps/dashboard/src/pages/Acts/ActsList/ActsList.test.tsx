@@ -70,10 +70,10 @@ describe("ActsList", () => {
     expect(screen.getByText("Crown & Bridge")).toBeInTheDocument();
   });
 
-  it("shows the price with two decimals", async () => {
+  it("shows the price in the app's currency", async () => {
     await setup();
-    expect(screen.getByText("$80.00")).toBeInTheDocument();
-    expect(screen.getByText("$250.50")).toBeInTheDocument();
+    expect(screen.getByText("80 DT")).toBeInTheDocument();
+    expect(screen.getByText("250.500 DT")).toBeInTheDocument();
   });
 
   it("shows each act's duration", async () => {

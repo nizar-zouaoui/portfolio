@@ -131,7 +131,7 @@ describe("Online bookings", () => {
     ).toBeInTheDocument();
     expect(cells.getByText("Check-up")).toBeInTheDocument();
     expect(cells.getByText("Ann Lee")).toBeInTheDocument();
-    expect(cells.getByText("Born 17/04/1990")).toBeInTheDocument();
+    expect(cells.getByText("Born 17 Apr 1990")).toBeInTheDocument();
     expect(
       cells.getByRole("link", { name: "+216 71 123 456" }),
     ).toHaveAttribute("href", "tel:+21671123456");
@@ -236,6 +236,6 @@ describe("booking formats", () => {
     expect(
       formatBookingTime("2026-07-02T08:30:00.000Z", "Europe/Berlin"),
     ).toMatch(/10:30/);
-    expect(formatBirthDate("1990-04-17")).toBe("17/04/1990");
+    expect(formatBirthDate("1990-04-17")).toBe("17 Apr 1990");
   });
 });

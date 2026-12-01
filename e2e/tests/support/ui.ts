@@ -161,3 +161,7 @@ export const toast = (page: Page, text: string | RegExp): Locator =>
  */
 export const isLoginResponse = (response: { url(): string; request(): { method(): string } }) =>
   response.request().method() === "POST" && new URL(response.url()).pathname === "/api/session";
+
+/** A price as both apps write it: "40 DT", "40.500 DT" (the app's one currency). */
+export const dinars = (amount: number) =>
+  `${Number.isInteger(amount) ? amount.toLocaleString("en-GB") : amount.toFixed(3)} DT`;

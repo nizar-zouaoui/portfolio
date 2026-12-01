@@ -189,7 +189,7 @@ test("editing a patient shows the stored values and saves the changes", async ({
   await searchList(page, word);
   const row = rowWith(page, newName);
   await expect(row).toContainText(newPhone);
-  await expect(row).toContainText("Jul 15, 1992");
+  await expect(row).toContainText("15 Jul 1992");
   const stored = await admin.findPatient(newName);
   expect(stored).toMatchObject({ _id: patient._id, phoneNumber: newPhone, email: "salma@example.test" });
   expect(stored.birthDate.slice(0, 10)).toBe("1992-07-15");

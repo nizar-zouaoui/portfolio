@@ -200,7 +200,7 @@ describe("Online bookings: linking a booking to a patient", () => {
     await user.click(matches.getByRole("button", { name: "Link to Ann Lee" }));
 
     expect(confirm).toHaveBeenLastCalledWith(
-      "Link the account ann@example.com, which booked as Ann Lee, born 17/04/1990, to the patient record Ann Lee, born 17/04/1990? The account will see this record's appointments.\n\nThe name, birth date and phone were entered by the person who booked and are not verified. Link only when you are sure it is the same person, for example after seeing them at the practice.",
+      "Link the account ann@example.com, which booked as Ann Lee, born 17 Apr 1990, to the patient record Ann Lee, born 17 Apr 1990? The account will see this record's appointments.\n\nThe name, birth date and phone were entered by the person who booked and are not verified. Link only when you are sure it is the same person, for example after seeing them at the practice.",
     );
     await waitFor(() =>
       expect(histories.linkBooking).toHaveBeenCalledWith({
@@ -317,7 +317,7 @@ describe("Online bookings: linking a booking to a patient", () => {
     });
     expect(confirm).toHaveBeenCalledWith(
       expect.stringContaining(
-        "to the patient record Ann Lee-Smith, born 02/01/1991?",
+        "to the patient record Ann Lee-Smith, born 2 Jan 1991?",
       ),
     );
     await waitFor(() =>

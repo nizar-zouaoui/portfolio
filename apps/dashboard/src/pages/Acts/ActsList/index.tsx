@@ -10,6 +10,7 @@ import {
   ButtonLink,
   ControlledDataTable,
   countLabel,
+  formatPrice,
   PageHeader,
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
@@ -129,7 +130,7 @@ const ActsList = () => {
               <div className="flex items-center gap-2">
                 <Icons.Check className="w-4 h-4 text-success-600" />
                 <span className="font-semibold text-gray-900 dark:text-white">
-                  ${row.price.toFixed(2)}
+                  {formatPrice(row.price)}
                 </span>
               </div>
             ),

@@ -11,6 +11,7 @@ import {
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
+import { formatPrice } from "@nizar-repo/ui";
 import { addMinutes, differenceInMinutes, format } from "date-fns";
 
 export type AddAppointmentType =
@@ -160,7 +161,7 @@ export const actChoices = (
   appointment?: StoredAppointment,
 ) => {
   const options = acts.items.map((act) => ({
-    label: `${act.name} - $${act.price}`,
+    label: `${act.name} - ${formatPrice(act.price)}`,
     value: act._id.toString(),
   }));
   const prices = new Map(
@@ -172,7 +173,7 @@ export const actChoices = (
     options.push({
       label:
         typeof entry.price === "number"
-          ? `${name} - $${entry.price} ${ARCHIVED_ACT_SUFFIX}`
+          ? `${name} - ${formatPrice(entry.price)} ${ARCHIVED_ACT_SUFFIX}`
           : `${name} ${ARCHIVED_ACT_SUFFIX}`,
       value: entry.id,
     });

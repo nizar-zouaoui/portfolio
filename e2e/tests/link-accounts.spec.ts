@@ -142,7 +142,7 @@ test("the doctor links a booking's account to the patient record, and the patien
     const question = answerNextConfirm(doctorPage, true);
     await matches.getByRole("button", { name: `Link to ${patientName}` }).click();
     expect(await question).toBe(
-      `Link the account ${patientAccount.email}, which booked as ${patientName}, born 17/04/1990, to the patient record ${patientName}, born 17/04/1990? The account will see this record's appointments.\n\nThe name, birth date and phone were entered by the person who booked and are not verified. Link only when you are sure it is the same person, for example after seeing them at the practice.`
+      `Link the account ${patientAccount.email}, which booked as ${patientName}, born 17 Apr 1990, to the patient record ${patientName}, born 17 Apr 1990? The account will see this record's appointments.\n\nThe name, birth date and phone were entered by the person who booked and are not verified. Link only when you are sure it is the same person, for example after seeing them at the practice.`
     );
     await expect(toast(doctorPage, `Linked to ${patientName}`)).toBeVisible();
     const linkedRow = doctorPage.getByRole("row").filter({ hasText: patientName });

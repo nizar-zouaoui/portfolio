@@ -77,8 +77,8 @@ describe("BookingSection", () => {
 
     expect(screen.getByRole("heading", { name: "Book an appointment" })).toBeInTheDocument();
     const reasons = within(screen.getByRole("group", { name: "Reason for the visit" }));
-    expect(reasons.getByLabelText(/Check-up \(30 minutes, price 45\)/)).not.toBeChecked();
-    expect(reasons.getByLabelText(/Implant consultation \(1 hour, price 120\)/)).toBeInTheDocument();
+    expect(reasons.getByLabelText(/Check-up \(30 minutes, price 45 DT\)/)).not.toBeChecked();
+    expect(reasons.getByLabelText(/Implant consultation \(1 hour, price 120 DT\)/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "09:00" })).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -115,7 +115,7 @@ describe("BookingSection", () => {
       />
     );
 
-    await user.click(screen.getByLabelText(/Scaling \(45 minutes, price 60\)/));
+    await user.click(screen.getByLabelText(/Scaling \(45 minutes, price 60 DT\)/));
 
     const day = await screen.findByRole("group", { name: /Free times on Wednesday,? 2 December/ });
     expect(within(day).getAllByRole("button").map((button) => button.textContent)).toEqual([
@@ -152,7 +152,7 @@ describe("BookingSection", () => {
     await user.click(await screen.findByRole("button", { name: "09:30" }));
 
     expect(screen.getByRole("button", { name: "09:30" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/You picked/)).toHaveTextContent(/Wednesday,? 2 December 2026,? (at )?09:30/);
+    expect(screen.getByText(/You picked/)).toHaveTextContent(/Wed 2 Dec 2026, 09:30/);
     const back = `/book?doctor=amira-ben-salah&act=${CHECK_UP}&at=${encodeURIComponent("2026-12-02T08:30:00.000Z")}`;
     expect(screen.getByRole("link", { name: "Log in to book" })).toHaveAttribute(
       "href",

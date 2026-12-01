@@ -6,6 +6,7 @@ import {
   Button,
   Field,
   FieldError,
+  formatBirthDate,
   Loader,
   PageHeader,
   SelectField,
@@ -37,15 +38,7 @@ const EXCEPTION_FIELDS = ["fromDate", "toDate", "reason"] as const;
 type ExceptionField = (typeof EXCEPTION_FIELDS)[number];
 
 /** "12 Jan 2027" for a local date "2027-01-12" (no time zone involved). */
-const showDate = (date: string) => {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-};
+const showDate = (date: string) => formatBirthDate(date);
 
 /**
  * The caller's working hours (ranges per weekday, saved as a whole) and

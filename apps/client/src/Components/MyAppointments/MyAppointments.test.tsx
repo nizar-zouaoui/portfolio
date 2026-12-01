@@ -123,10 +123,10 @@ describe("/appointments, My appointments", () => {
     expect(card.getByText(/Smile Street/)).toBeInTheDocument();
     expect(card.getByRole("link", { name: "+216 71 000 000" })).toHaveAttribute("href", "tel:+21671000000");
     expect(card.getByText("Check-up")).toBeInTheDocument();
-    expect(card.getByText(/Saturday,? 5 December 2026,? (at )?09:30/)).toBeInTheDocument();
+    expect(card.getByText(/Sat 5 Dec 2026, 09:30/)).toBeInTheDocument();
     expect(card.getByText("Africa/Tunis (GMT+1)")).toBeInTheDocument();
     expect(card.getByText("Booked")).toBeInTheDocument();
-    expect(card.getAllByText("45")).not.toHaveLength(0);
+    expect(card.getAllByText("45 DT")).not.toHaveLength(0);
     expect(card.getByText("To pay at the practice")).toBeInTheDocument();
     const past = within(screen.getByRole("region", { name: "Past" }));
     expect(past.getByText("Completed")).toBeInTheDocument();
@@ -159,9 +159,9 @@ describe("/appointments, My appointments", () => {
     const upcoming = within(await screen.findByRole("region", { name: "Upcoming" }));
     const reason = upcoming.getByText("Reason").nextElementSibling as HTMLElement;
     expect(within(reason).getByText("Scaling (2026 price)")).toBeInTheDocument();
-    expect(within(reason).getByText("60")).toBeInTheDocument();
+    expect(within(reason).getByText("60 DT")).toBeInTheDocument();
     expect(within(reason).getByText("Polishing")).toBeInTheDocument();
-    expect(within(reason).getByText("15.5")).toBeInTheDocument();
+    expect(within(reason).getByText("15.500 DT")).toBeInTheDocument();
     // No call reads the acts as they are now.
     expect(asked.some((url) => /\/acts|booking-info/.test(url))).toBe(false);
   });
@@ -207,7 +207,7 @@ describe("/appointments, My appointments", () => {
 
     expect(
       await screen.findByText(
-        /Cancelling online was possible until Friday,? 4 December 2026,? (at )?09:30\. To cancel now, call the practice on \+216 71 000 000\./
+        /Cancelling online was possible until Fri 4 Dec 2026, 09:30\. To cancel now, call the practice on \+216 71 000 000\./
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();

@@ -31,7 +31,7 @@ describe("dates in the practice's time zone (Intl only)", () => {
     expect(formatTime("2026-12-01T08:00:00.000Z", "Africa/Tunis")).toBe("09:00");
     expect(formatTime("2026-07-01T08:00:00.000Z", "Europe/Berlin")).toBe("10:00");
     expect(formatDateTime("2026-12-01T08:30:00.000Z", "Africa/Tunis")).toMatch(
-      /Tuesday,? 1 December 2026,? (at )?09:30/
+      /Tue 1 Dec 2026, 09:30/
     );
     expect(formatDay("2026-12-01")).toMatch(/Tuesday,? 1 December/);
   });

@@ -202,10 +202,10 @@ describe("AppointmentForm procedures", () => {
     const { user } = setup();
     await addProcedure(user);
     expect(
-      screen.getByRole("option", { name: "Scaling - $80" }),
+      screen.getByRole("option", { name: "Scaling - 80 DT" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: "Filling - $120.5" }),
+      screen.getByRole("option", { name: "Filling - 120.500 DT" }),
     ).toBeInTheDocument();
   });
 

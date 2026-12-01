@@ -4,7 +4,13 @@ import { FaUserMd } from "react-icons/fa";
 import { Link } from "react-router";
 
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
-import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
+import {
+  Button,
+  formatDateTime,
+  Input,
+  Loader,
+  PageHeader,
+} from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
 
 import SEOHelmet from "components/SEO";
@@ -17,7 +23,7 @@ import { ApplicationStatusBadge } from "../ApplicationStatusBadge";
 const { PENDING, APPROVED, REJECTED } = DOCTOR_APPLICATION_STATUS;
 
 const when = (date?: string | Date) =>
-  date ? new Date(date).toLocaleString() : "-";
+  date ? formatDateTime(date) : "-";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="py-2 sm:grid sm:grid-cols-3 sm:gap-4">

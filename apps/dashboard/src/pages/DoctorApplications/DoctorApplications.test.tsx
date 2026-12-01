@@ -133,9 +133,7 @@ describe("Doctor applications list", () => {
     expect(within(row).getByText("Tunis")).toBeInTheDocument();
     expect(within(row).getByText("Pending")).toBeInTheDocument();
     expect(
-      within(row).getByText(
-        new Date("2026-11-30T10:00:00.000Z").toLocaleDateString(),
-      ),
+      within(row).getByText("30 Nov 2026"),
     ).toBeInTheDocument();
     expect(
       within(row).getByRole("link", {
