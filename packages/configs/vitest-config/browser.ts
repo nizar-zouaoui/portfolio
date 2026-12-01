@@ -17,6 +17,10 @@ export const browserPreset = (overrides: ViteUserConfig = {}) =>
         oxc: { jsx: { runtime: "automatic" } },
         test: {
           environment: "jsdom",
+          // Form tests type into many fields one key at a time (about two
+          // seconds each alone). When every workspace's tests run at once
+          // they get a fraction of a core and passed the default 5 seconds.
+          testTimeout: 20_000,
           ...testFiles,
           setupFiles: ["./vitest.setup.ts"],
         },
