@@ -69,9 +69,9 @@ export const useTestTemplate = (
       en: {
         subject: ({ name }) => `Your code, ${name}`,
         text: ({ name, code }, { link }) =>
-          `Hello ${name},\n\nyour code is ${code}.\n\nOpen ${link("/confirm", { code })}`,
+          `Hello ${name},\n\nyour code is ${code}.\n\nOpen ${link("/confirm", { fragment: { code } })}`,
         html: ({ name, code }, { link }) =>
-          html`<p>Hello ${name},</p><p>your code is <strong>${code}</strong>.</p><p><a href="${link("/confirm", { code })}">Open</a></p>`,
+          html`<p>Hello ${name},</p><p>your code is <strong>${code}</strong>.</p><p><a href="${link("/confirm", { fragment: { code } })}">Open</a></p>`,
       },
     },
     ...overrides,

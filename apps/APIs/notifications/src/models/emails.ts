@@ -3,7 +3,7 @@
  * (sent, failed for good, or skipped). The worker (src/worker) claims and
  * sends them; see the README for the life of an email.
  */
-import { EMAIL_STATUS } from "contract";
+import { EMAIL_STATUS } from "@nizar-repo/notifications-sdk/contract";
 import { InferSchemaType, model, Schema, Types } from "mongoose";
 
 export { EMAIL_STATUS };
@@ -25,7 +25,7 @@ const emailSchema = new Schema(
      * may hold a one-time link.
      */
     data: { type: Schema.Types.Mixed, required: false },
-    /** The caller's key: the same key never makes a second email. */
+    /** The caller's key: the same key from the same service never makes a second email. */
     idempotencyKey: { type: String, required: true },
     /** The service whose token queued it (auth, medical-histories, practices). */
     requestedBy: { type: String, required: true },
@@ -55,8 +55,13 @@ const emailSchema = new Schema(
   { timestamps: true, minimize: false }
 );
 
-// The same idempotency key never makes a second email.
-emailSchema.index({ idempotencyKey: 1 }, { unique: true, name: "one_email_per_idempotency_key" });
+// The same idempotency key from the same service never makes a second email;
+// keys are scoped to the service, so no service can suppress or collide with
+// another's email.
+emailSchema.index(
+  { requestedBy: 1, idempotencyKey: 1 },
+  { unique: true, name: "one_email_per_service_and_idempotency_key" }
+);
 // The worker's claim: due emails, oldest first.
 emailSchema.index({ status: 1, nextAttemptAt: 1 }, { name: "due_emails" });
 // Completed emails are deleted 30 days after completedAt (MongoDB's TTL

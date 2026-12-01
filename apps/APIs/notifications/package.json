@@ -3,9 +3,6 @@
   "version": "1.0.0",
   "main": "index.js",
   "license": "MIT",
-  "exports": {
-    "./client": "./src/client/index.ts"
-  },
   "scripts": {
     "start": "tsx watch --env-file-if-exists=.env src/index.ts",
     "lint": "eslint .",
@@ -19,6 +16,7 @@
     "@nizar-repo/auth-types": "workspace:*",
     "@nizar-repo/custom-router": "workspace:*",
     "@nizar-repo/logger": "workspace:*",
+    "@nizar-repo/notifications-sdk": "workspace:*",
     "@nizar-repo/route-protection": "workspace:*",
     "@nizar-repo/shared-types": "workspace:*",
     "express": "5.3.0",

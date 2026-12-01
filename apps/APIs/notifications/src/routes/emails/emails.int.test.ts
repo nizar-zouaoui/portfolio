@@ -227,18 +227,53 @@ describe("the answer", () => {
 });
 
 describe("idempotency", () => {
-  it("answers a repeat with the existing email (200) and stores nothing new", async () => {
+  it("answers a repeat from the same service with the existing email (200) and stores nothing new", async () => {
     const body = validBody();
 
-    const first = await queue(body);
-    const second = await queue({ ...body, data: { name: "Someone else", code: "000000" } }, serviceAuth("practices"));
+    const first = await queue(body, serviceAuth("practices"));
+    const second = await queue(
+      { ...body, data: { name: "Someone else", code: "000000" } },
+      serviceAuth("practices")
+    );
 
     expect([first.status, second.status]).toEqual([201, 200]);
     expect(second.body.id).toBe(first.body.id);
     const stored = await Emails.find({ idempotencyKey: body.idempotencyKey }).lean();
     expect(stored).toHaveLength(1);
     expect(stored[0].data).toEqual(body.data);
-    expect(stored[0].requestedBy).toBe("auth");
+    expect(stored[0].requestedBy).toBe("practices");
+  });
+
+  it("makes two emails of the same key from two different services", async () => {
+    const body = validBody();
+
+    const fromAuth = await queue(body, serviceAuth("auth"));
+    const fromPractices = await queue(
+      { ...body, data: { name: "Someone else", code: "000000" } },
+      serviceAuth("practices")
+    );
+
+    expect([fromAuth.status, fromPractices.status]).toEqual([201, 201]);
+    expect(fromPractices.body.id).not.toBe(fromAuth.body.id);
+    const stored = await Emails.find({ idempotencyKey: body.idempotencyKey }).sort({ createdAt: 1 }).lean();
+    expect(stored.map((email) => [email.requestedBy, email.data])).toEqual([
+      ["auth", body.data],
+      ["practices", { name: "Someone else", code: "000000" }],
+    ]);
+  });
+
+  it("never answers one service's repeat with another service's email", async () => {
+    const body = validBody();
+    const fromAuth = await queue(body, serviceAuth("auth"));
+    const fromHistories = await queue(body, serviceAuth("medical-histories"));
+
+    const authAgain = await queue(body, serviceAuth("auth"));
+    const historiesAgain = await queue(body, serviceAuth("medical-histories"));
+
+    expect([authAgain.status, historiesAgain.status]).toEqual([200, 200]);
+    expect(authAgain.body.id).toBe(fromAuth.body.id);
+    expect(historiesAgain.body.id).toBe(fromHistories.body.id);
+    expect(await Emails.countDocuments({ idempotencyKey: body.idempotencyKey })).toBe(2);
   });
 
   it("makes one email of two simultaneous requests with the same key", async () => {

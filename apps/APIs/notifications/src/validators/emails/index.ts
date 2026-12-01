@@ -1,4 +1,4 @@
-import { IDEMPOTENCY_KEY_PATTERN } from "contract";
+import { IDEMPOTENCY_KEY_PATTERN } from "@nizar-repo/notifications-sdk/contract";
 import { RequestHandler } from "express";
 import { body, checkSchema, ParamSchema, ValidationChain } from "express-validator";
 import { findTemplate } from "templates/registry";

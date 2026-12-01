@@ -77,6 +77,12 @@ const FORBIDDEN: { pattern: RegExp; reason: string }[] = [
 const SERVER_SDK_INDEX = "packages/SDK/server-sdk/index.ts";
 /** The auth SDK hands the Bearer token of a login to server code (the Next server); in a browser setBearerToken does nothing. */
 const AUTH_SDK_INDEX = "packages/SDK/auth-sdk/index.ts";
+/**
+ * The notifications SDK is for server code only (the API has no gateway
+ * route): it sets the calling service's own service token, through
+ * setBearerToken, which does nothing in a browser.
+ */
+const NOTIFICATIONS_SDK_INDEX = "packages/SDK/notifications-sdk/index.ts";
 
 export const violations = (files: string[], allow: (file: string) => string[] = () => []) => {
   const found: string[] = [];
@@ -132,7 +138,9 @@ describe("browser code holds no token", () => {
     const allow = (file: string) =>
       file === SERVER_SDK_INDEX
         ? ["an Authorization header", "a bearer token", "setting a bearer token"]
-        : file === AUTH_SDK_INDEX || file === "packages/SDK/server-sdk/sdk.ts"
+        : file === AUTH_SDK_INDEX ||
+            file === NOTIFICATIONS_SDK_INDEX ||
+            file === "packages/SDK/server-sdk/sdk.ts"
           ? ["setting a bearer token"]
           : [];
     expect(violations(files.sdks, allow)).toEqual([]);

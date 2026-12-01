@@ -1,7 +1,7 @@
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { validateRequest } from "@nizar-repo/custom-router";
+import { EMAIL_CALLER_SERVICES } from "@nizar-repo/notifications-sdk/contract";
 import { protectRoute, requireService } from "@nizar-repo/route-protection";
-import { EMAIL_CALLER_SERVICES } from "contract";
 import * as emailsController from "controllers/emails";
 import { router } from "init";
 import * as emailsValidator from "validators/emails";

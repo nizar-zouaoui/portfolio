@@ -1,16 +1,16 @@
 /**
- * The client against the real API (listening on a free local port) and the
- * test database: what another service gets when it queues an email.
+ * @nizar-repo/notifications-sdk's queueEmail against the real API (listening
+ * on a free local port) and the test database: what another service gets
+ * when it queues an email.
  */
+import { queueEmail, QueueEmailError } from "@nizar-repo/notifications-sdk";
 import Emails from "models/emails";
 import type { Server } from "node:http";
 import { app, fakeObjectId, unique, useTestDatabase, useTestTemplate } from "test/helpers";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { queueEmail, QueueEmailError } from "./index";
-
 const target = vi.hoisted(() => ({ baseUrl: "" }));
-vi.mock("./baseUrl", () => ({ notificationsApiBaseUrl: () => target.baseUrl }));
+vi.mock("@nizar-repo/notifications-sdk/baseUrl", () => ({ notificationsApiBaseUrl: () => target.baseUrl }));
 
 useTestDatabase();
 const template = useTestTemplate();

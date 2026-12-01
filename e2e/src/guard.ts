@@ -107,7 +107,7 @@ const checkMail = async (runId: string) => {
       .db!.collection("emails")
       .indexes()
       .catch(() => []);
-    if (!indexes.some((index) => index.name === "one_email_per_idempotency_key"))
+    if (!indexes.some((index) => index.name === "one_email_per_service_and_idempotency_key"))
       fail(`the notifications API has not set up its outbox in the test database ${database}`);
   });
 };

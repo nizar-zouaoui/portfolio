@@ -60,7 +60,9 @@ describe("delivery", () => {
     expect(message.From).toEqual({ Name: "Dentini tests", Address: "no-reply@dentini.test" });
     expect(message.Subject).toBe("Your code, Amira");
     expect(message.Text).toContain("your code is 123456.");
-    expect(message.Text).toContain("https://localhost:3000/confirm?code=123456");
+    // The code rides in the fragment, as one-time tokens will.
+    expect(message.Text).toContain("https://localhost:3000/confirm#code=123456");
+    expect(message.HTML).toContain('href="https://localhost:3000/confirm#code=123456"');
     expect(message.HTML).toContain("<strong>123456</strong>");
     expect(message.HTML).toContain("Dentini");
 
@@ -410,7 +412,11 @@ describe("the outbox's indexes", () => {
           key: { completedAt: 1 },
           expireAfterSeconds: 30 * 24 * 60 * 60,
         }),
-        expect.objectContaining({ key: { idempotencyKey: 1 }, unique: true }),
+        expect.objectContaining({
+          key: { requestedBy: 1, idempotencyKey: 1 },
+          unique: true,
+          name: "one_email_per_service_and_idempotency_key",
+        }),
       ])
     );
   });

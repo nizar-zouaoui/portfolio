@@ -10,7 +10,7 @@ Only other services call it, with their service tokens. The Nginx gateway has no
 
 ### Key Features
 
-- Queue (`POST /emails`): only the auth, medical-histories and practices services' tokens; the data is checked against the template's own schema; the same idempotency key never makes a second email.
+- Queue (`POST /emails`): only the auth, medical-histories and practices services' tokens; the data is checked against the template's own schema; the same idempotency key from the same service never makes a second email (keys are scoped to the calling service).
 - Outbox: one document per email, from queued to sent, failed or skipped; the data (which may hold a one-time link) is removed once the email ends; the record is deleted 30 days later.
 - Worker: in the same process; claims emails atomically, so two instances never send the same one; retries with a growing delay; never sends an email after its `notAfter`.
 - Recipient: the address is never taken from the caller. The worker asks the auth API (`GET /users/:id/contact`) right before sending; an account that no longer exists means the email is skipped.
@@ -39,7 +39,7 @@ The worker runs once when kicked and otherwise every `EMAIL_POLL_INTERVAL_MS`. O
 
 - `name`: lower-case letters, digits and hyphens, starting with a letter.
 - `dataSchema`: the data's fields with express-validator rules, in the `checkSchema` format, without the `data.` prefix. A field not listed is refused (422 naming `data.<field>`). Values are text, numbers or booleans.
-- `texts`: per language (English only for now, A28), `subject(data, context)`, `text(data, context)` and `html(data, context)`. The HTML body is built with the `html` tagged template (`src/templates/safeText.ts`): every interpolated value is escaped, except HTML the tag built itself. `context.link(path, query)` builds an absolute link on the site's address (`BASE_URL`); a path must start with one `/`, so a link never leaves the site. `context.appName` is the product name (`@nizar-repo/shared-types/brand`).
+- `texts`: per language (English only for now, A28), `subject(data, context)`, `text(data, context)` and `html(data, context)`. The HTML body is built with the `html` tagged template (`src/templates/safeText.ts`): every interpolated value is escaped, except HTML the tag built itself. `context.link(path, { query, fragment })` builds an absolute link on the site's address (`BASE_URL`). `query` becomes the query string and `fragment` the part after `#`, both as name-value pairs with every name and value percent-encoded (`encodeURIComponent`). One-time tokens go in the fragment: a browser never sends it to a server, so it never reaches a server log or a Referer header. The path must start with one `/` and hold no `?`, `#`, backslash, `.` or `..` segment, and the result must still be under `BASE_URL`, so a link never leaves the site. `context.appName` is the product name (`@nizar-repo/shared-types/brand`).
 
 `renderEmail` (`src/templates/render.ts`) puts the body into the shared layout (`src/templates/layout.ts`: the product name, the body, a footer with the site's address; inline styles only). The subject goes through `headerText`: every run of control characters becomes a space, it is trimmed and cut to 200 characters. The recipient's name (the account's full name, else its username) goes through the same, cut to 100, and is passed to nodemailer as `{ name, address }`, never as a header string.
 
@@ -58,24 +58,24 @@ Body:
 | `template` | a registered template's name (422 `Unknown template`) |
 | `to` | `{ userId }` and nothing else: a 24-hex account id. Never an address. |
 | `data` | an object checked against the template's `dataSchema`; only its fields are stored |
-| `idempotencyKey` | 1 to 200 letters, digits or `. _ : -`. Unique across all callers: prefix it with the caller and purpose, for example `auth:confirm:<userId>:<n>`. |
+| `idempotencyKey` | 1 to 200 letters, digits or `. _ : -`. Scoped to the calling service: the same key from another service is another email, so no service can suppress or collide with another's. Name the purpose in it, for example `confirm:<userId>:<n>`. |
 | `notAfter` | optional ISO 8601 date and time; the email is skipped when it could not be sent by then |
 
-Answer (no data): `{ id, template, status, idempotencyKey, createdAt }`, **201** for a new email, **200** with the existing email when the key was used before (whatever the repeat asked for; nothing new is queued, the worker is not kicked). The unique index `one_email_per_idempotency_key` decides between simultaneous requests. Once the record has expired (30 days after the email ended) the key can be used again.
+Answer (no data): `{ id, template, status, idempotencyKey, createdAt }`, **201** for a new email, **200** with that service's existing email when the same service used the key before (whatever the repeat asked for; nothing new is queued, the worker is not kicked). The unique index `one_email_per_service_and_idempotency_key` on `{ requestedBy, idempotencyKey }` decides between simultaneous requests; `requestedBy` is the service named in the verified token, never a field of the body. Once the record has expired (30 days after the email ended) the key can be used again.
 
 Errors: JSON `{ message, timestamp, fields? }`; 422 names each field; 400 malformed JSON; 413 a body over 32 kB.
 
 ## The client for other services
 
-`src/client` is exported as `@nizar-repo/notifications/client` (the only entry in this package's `exports`). A service adds `"@nizar-repo/notifications": "workspace:*"` and calls:
+The client and the contract live in [`@nizar-repo/notifications-sdk`](../../../packages/SDK/notifications-sdk/README.md), beside the other API clients; no service depends on this service's package, and this service imports the contract (caller names, statuses, body and answer types, the idempotency-key pattern) from the SDK. A service adds `"@nizar-repo/notifications-sdk": "workspace:*"` and calls:
 
 ```ts
-import { queueEmail } from "@nizar-repo/notifications/client";
+import { queueEmail } from "@nizar-repo/notifications-sdk";
 
 await queueEmail("auth", { template, to: { userId }, data, idempotencyKey });
 ```
 
-It mints a 60-second service token for the calling service with only `WRITE_ALL` on `EMAILS`, right before the call, and gives up after 5 seconds. It resolves with the queued email (201 or 200) and rejects with a `QueueEmailError` (`status`, or none when the API could not be reached). Queueing again with the same idempotency key is always safe. Address: outside production `http://localhost:4008/api/v1/notifications` (never the gateway), in production `http://notifications:3000/api/v1/notifications`. The client uses relative imports only (`src/contract.ts`, `src/helpers/httpJson.ts`). No service calls it yet.
+It mints a 60-second service token for the calling service with only `WRITE_ALL` on `EMAILS`, right before the call, and gives up after 5 seconds. It resolves with the queued email (201 or 200) and rejects with a `QueueEmailError` (`status`, or none when the API could not be reached). Queueing again with the same idempotency key is always safe. Address: outside production `http://localhost:4008/api/v1/notifications` (never the gateway), in production `http://notifications:3000/api/v1/notifications`. No service calls it yet; `src/sdk.int.test.ts` runs it against this API.
 
 ## Call to the auth API
 
@@ -120,7 +120,7 @@ The integration tests (`*.int.test.ts`) use the test database (127.0.0.1:27018) 
 
 ## Start-up
 
-`src/start.ts`: `loadConfig` (refuses an incomplete production configuration), connect, `Emails.init()` (the unique idempotency key, the claim's index, the 30-day TTL), start the worker, listen. Any failure: logged, disconnected, exit code 1, never listening.
+`src/start.ts`: `loadConfig` (refuses an incomplete production configuration), connect, `Emails.init()` (one email per service and idempotency key, the claim's index, the 30-day TTL), start the worker, listen. Any failure: logged, disconnected, exit code 1, never listening.
 
 ## Infrastructure & Deployment
 

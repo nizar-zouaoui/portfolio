@@ -7,13 +7,13 @@
  * This step registers no template: the first real ones come with the
  * features that send them. Tests register their own.
  */
+import type { TemplateData, TemplateValue } from "@nizar-repo/notifications-sdk/contract";
 import type { ParamSchema } from "express-validator";
 
 import type { SafeHtml } from "./safeText";
 
-/** The values a template's data may hold. Nested objects are not allowed. */
-export type TemplateValue = string | number | boolean;
-export type TemplateData = Record<string, TemplateValue>;
+/** The values a template's data may hold (the contract's): no nested objects. */
+export type { TemplateData, TemplateValue };
 
 /** What every template can use besides its data. */
 export type RenderContext = {
@@ -22,9 +22,17 @@ export type RenderContext = {
   /**
    * An absolute link to a page of the site: `path` (starting with one "/")
    * on the site's address from the service's configuration (BASE_URL), with
-   * `query` as its query string. Never another site.
+   * `query` as its query string and `fragment` after "#" (one-time tokens go
+   * there: a browser never sends the fragment to a server or in a Referer).
+   * Names and values are percent-encoded. Never another site.
    */
-  link: (path: string, query?: Record<string, string>) => string;
+  link: (path: string, parts?: LinkParts) => string;
+};
+
+/** The query and the fragment of a link, as name-value pairs. */
+export type LinkParts = {
+  query?: Record<string, string>;
+  fragment?: Record<string, string>;
 };
 
 /**

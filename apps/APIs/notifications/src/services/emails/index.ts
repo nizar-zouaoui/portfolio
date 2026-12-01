@@ -1,4 +1,4 @@
-import { QueuedEmail } from "contract";
+import { QueuedEmail } from "@nizar-repo/notifications-sdk/contract";
 import Emails, { EmailDocument } from "models/emails";
 import type { TemplateData } from "templates/registry";
 import { kickActiveWorker } from "worker/active";
@@ -26,9 +26,11 @@ export const toQueuedEmail = (email: EmailDocument): QueuedEmail => ({
 
 /**
  * Stores the email in the outbox and kicks the worker. The same idempotency
- * key never makes a second email: the unique index refuses it, also for two
- * requests at the same moment, and the existing email is answered instead
- * (`created: false`), whatever the repeat asked for.
+ * key from the same service never makes a second email: the unique index on
+ * (requestedBy, idempotencyKey) refuses it, also for two requests at the
+ * same moment, and that service's existing email is answered instead
+ * (`created: false`), whatever the repeat asked for. Another service's key
+ * never matches.
  */
 export const queueEmail = async (
   input: QueueEmailInput
@@ -46,7 +48,10 @@ export const queueEmail = async (
     return { email: toQueuedEmail(email.toObject() as EmailDocument), created: true };
   } catch (error) {
     if (!isDuplicateKey(error)) throw error;
-    const existing = await Emails.findOne({ idempotencyKey: input.idempotencyKey }).lean<EmailDocument>();
+    const existing = await Emails.findOne({
+      requestedBy: input.requestedBy,
+      idempotencyKey: input.idempotencyKey,
+    }).lean<EmailDocument>();
     if (!existing) throw error;
     return { email: toQueuedEmail(existing), created: false };
   }

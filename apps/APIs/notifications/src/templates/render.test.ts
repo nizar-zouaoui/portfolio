@@ -12,9 +12,9 @@ const template: EmailTemplate<Data> = {
   texts: {
     en: {
       subject: ({ name }) => `Welcome, ${name}`,
-      text: ({ name, code }, { link }) => `Hello ${name}. Code ${code}: ${link("/confirm", { code })}`,
+      text: ({ name, code }, { link }) => `Hello ${name}. Code ${code}: ${link("/confirm", { query: { code } })}`,
       html: ({ name, code }, { link }) =>
-        html`<p>Hello ${name}</p><a href="${link("/confirm", { code })}">Confirm</a>`,
+        html`<p>Hello ${name}</p><a href="${link("/confirm", { query: { code } })}">Confirm</a>`,
     },
   },
 };
@@ -42,7 +42,7 @@ describe("renderEmail", () => {
     expect(email.html).not.toContain("<b>A</b>");
     expect(email.html).not.toContain("<img");
     expect(email.html).toContain("<title>Welcome, &lt;b&gt;A&lt;/b&gt;</title>");
-    expect(email.html).toContain("code=%22%3E%3Cimg+src%3Dx%3E");
+    expect(email.html).toContain("code=%22%3E%3Cimg%20src%3Dx%3E");
   });
 
   it("makes the subject one line", () => {
@@ -67,16 +67,50 @@ describe("renderEmail", () => {
 describe("links", () => {
   const link = linkBuilder("https://clinic.example.test/app/");
 
-  it("builds a link on the site, with the query encoded", () => {
-    expect(link("/reset", { token: "a b&c" })).toBe("https://clinic.example.test/app/reset?token=a+b%26c");
+  it("builds a link on the site, with the query percent-encoded", () => {
+    expect(link("/reset", { query: { token: "a b&c" } })).toBe(
+      "https://clinic.example.test/app/reset?token=a%20b%26c"
+    );
   });
 
-  it.each(["reset", "//evil.example.test/x", "https://evil.example.test/", "/\\evil.example.test"])(
-    "refuses %s",
-    (path) => {
-      expect(() => link(path)).toThrow("An email link is a path on the site");
-    }
-  );
+  it("puts a fragment after #, percent-encoded", () => {
+    expect(link("/reset", { fragment: { token: "a b&c=#/?x", "a&b": "1" } })).toBe(
+      "https://clinic.example.test/app/reset#token=a%20b%26c%3D%23%2F%3Fx&a%26b=1"
+    );
+  });
+
+  it("combines a query and a fragment, and the fragment never leaks into the query", () => {
+    const url = new URL(link("/confirm", { query: { lang: "en" }, fragment: { token: "secret" } }));
+
+    expect(url.origin + url.pathname).toBe("https://clinic.example.test/app/confirm");
+    expect(url.search).toBe("?lang=en");
+    expect(url.hash).toBe("#token=secret");
+  });
+
+  it("leaves out an empty query and an empty fragment", () => {
+    expect(link("/", { query: {}, fragment: {} })).toBe("https://clinic.example.test/app/");
+  });
+
+  it("keeps a fragment from ending the link or adding a host", () => {
+    const url = new URL(link("/x", { fragment: { t: "\"><a href=//evil.example.test>" } }));
+
+    expect(url.host).toBe("clinic.example.test");
+    expect(url.hash).not.toMatch(/["<> ]/);
+  });
+
+  it.each([
+    "reset",
+    "//evil.example.test/x",
+    "https://evil.example.test/",
+    "/\\evil.example.test",
+    "/../outside",
+    "/a/../../outside",
+    "/./x",
+    "/x?token=1",
+    "/x#token=1",
+  ])("refuses the path %s", (path) => {
+    expect(() => link(path)).toThrow("An email link is a path on the site");
+  });
 });
 
 describe("registry", () => {

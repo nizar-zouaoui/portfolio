@@ -1,10 +1,6 @@
 /**
  * JSON over Node's own http/https client (no dependency), as the practices
  * API's helpers/httpJson.ts does for its calls to other APIs.
- *
- * Relative imports only: src/client (the queueEmail client other services
- * import as @nizar-repo/notifications/client) uses this file too, and the
- * path aliases of this package's tsconfig do not apply there.
  */
 import http from "node:http";
 import https from "node:https";

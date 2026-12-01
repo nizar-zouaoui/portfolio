@@ -19,8 +19,8 @@
  * pollIntervalMs. `stop()` lets the current attempt finish, then stops.
  */
 import type { UserContact } from "@nizar-repo/auth-types";
+import { EMAIL_STATUS,EmailStatus } from "@nizar-repo/notifications-sdk/contract";
 import type { WorkerConfig } from "config";
-import { EMAIL_STATUS,EmailStatus } from "contract";
 import Emails, { EmailDocument, LAST_ERROR_MAX_LENGTH } from "models/emails";
 import { randomUUID } from "node:crypto";
 import { AuthApiError } from "services/authApi";

@@ -52,6 +52,7 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 - Patients SDK: [packages/SDK/patients-sdk/README.md](packages/SDK/patients-sdk/README.md)
 - Medical-histories SDK: [packages/SDK/medical-histories-sdk/README.md](packages/SDK/medical-histories-sdk/README.md)
 - Practices SDK: [packages/SDK/practices-sdk/README.md](packages/SDK/practices-sdk/README.md)
+- Notifications SDK: [packages/SDK/notifications-sdk/README.md](packages/SDK/notifications-sdk/README.md)
 - Config index: [packages/configs/README.md](packages/configs/README.md)
 - Tailwind config: [packages/configs/config/README.md](packages/configs/config/README.md)
 - ESLint config: [packages/configs/eslint-config/README.md](packages/configs/eslint-config/README.md)
@@ -172,6 +173,7 @@ packages/
   patients-sdk/         # patients API typed client
   medical-histories-sdk/# medical-histories API typed client
   practices-sdk/        # practices API typed client
+  notifications-sdk/    # notifications API client for the other APIs (queueEmail)
  configs/
   config/               # shared Tailwind CSS 4 theme, base styles and unified-* classes
   eslint-config/        # shared ESLint 10 flat-config presets

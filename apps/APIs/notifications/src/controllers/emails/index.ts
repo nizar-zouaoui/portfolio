@@ -1,5 +1,5 @@
+import { EmailRouteTypes } from "@nizar-repo/notifications-sdk/contract";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
-import { EmailRouteTypes } from "contract";
 import { Request, Response } from "express";
 import * as emailsServices from "services/emails";
 import { findTemplate, TemplateData } from "templates/registry";
