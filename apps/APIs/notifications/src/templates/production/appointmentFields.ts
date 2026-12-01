@@ -40,11 +40,20 @@ export const timeZoneField: ParamSchema = {
   custom: { options: (value: string) => isSupportedTimeZone(value), errorMessage: "Unknown time zone" },
 };
 
-/** The patient's name as the practice knows it from the booking. */
+/** One line of text: no control character, no line or paragraph separator. */
+// eslint-disable-next-line no-control-regex -- control characters are exactly what is refused
+const ONE_LINE = /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/;
+
+/**
+ * The patient's name as the practice knows it from the booking: one line of
+ * text, no control character (the plain-text part prints it as it is, so a
+ * line break could add fake lines there).
+ */
 export const patientNameField: ParamSchema = {
   isString: { bail: true },
   trim: true,
-  isLength: { options: { min: 1, max: 200 } },
+  isLength: { options: { min: 1, max: 200 }, bail: true },
+  matches: { options: ONE_LINE, errorMessage: "One line of text" },
 };
 
 /** Who cancelled: the patient or the practice. */
@@ -66,8 +75,7 @@ export const optionalNameField: ParamSchema = {
   optional: true,
   isString: { bail: true },
   isLength: { options: { min: 1, max: NAME_MAX_LENGTH }, bail: true },
-  // eslint-disable-next-line no-control-regex -- control characters are exactly what is refused
-  matches: { options: /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/, errorMessage: "One line of text" },
+  matches: { options: ONE_LINE, errorMessage: "One line of text" },
 };
 
 /** The names the patient's emails may carry. */

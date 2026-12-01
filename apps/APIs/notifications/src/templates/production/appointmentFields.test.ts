@@ -6,7 +6,7 @@
 import { checkSchema } from "express-validator";
 import { describe, expect, it } from "vitest";
 
-import { formatAppointmentTime, startsAtField, timeZoneField } from "./appointmentFields";
+import { formatAppointmentTime, patientNameField, startsAtField, timeZoneField } from "./appointmentFields";
 
 const format = (startsAt: string, timeZone: string) => formatAppointmentTime({ startsAt, timeZone });
 
@@ -45,9 +45,13 @@ describe("formatAppointmentTime", () => {
   });
 });
 
-const check = async (field: "startsAt" | "timeZone", value: unknown) => {
+const check = async (field: "startsAt" | "timeZone" | "patientName", value: unknown) => {
   const schema: Record<string, typeof startsAtField> =
-    field === "startsAt" ? { startsAt: startsAtField } : { timeZone: timeZoneField };
+    field === "startsAt"
+      ? { startsAt: startsAtField }
+      : field === "patientName"
+        ? { patientName: patientNameField }
+        : { timeZone: timeZoneField };
   const request = { body: { [field]: value } };
   const results = await checkSchema(schema, ["body"]).run(request);
   return results.every((result) => result.isEmpty());
@@ -81,5 +85,29 @@ describe("the data checks", () => {
     ["a number", 1],
   ])("refuses %s as the time zone", async (_case, value) => {
     expect(await check("timeZone", value)).toBe(false);
+  });
+});
+
+describe("the patient's name", () => {
+  it.each(["Amira Ben Salah", "Leila <b>Ben</b> Salah", "Zoe", "x".repeat(200)])("takes %s", async (value) => {
+    expect(await check("patientName", value)).toBe(true);
+  });
+
+  it.each([
+    ["a line break", "Amira"+String.fromCharCode(10)+"Subject: fake"],
+    ["a carriage return", "Amira"+String.fromCharCode(13)+"fake"],
+    ["a tab", "Amira"+String.fromCharCode(9)+"Salah"],
+    ["a NUL", "Amira"+String.fromCharCode(0)+"Salah"],
+    ["an escape", "Amira"+String.fromCharCode(27)+"[2J"],
+    ["a DEL", "Amira"+String.fromCharCode(127)],
+    ["a C1 control", "Amira"+String.fromCharCode(0x85)+"Salah"],
+    ["a line separator", "Amira"+String.fromCharCode(0x2028)+"Salah"],
+    ["a paragraph separator", "Amira"+String.fromCharCode(0x2029)+"Salah"],
+    ["nothing", ""],
+    ["spaces only", "   "],
+    ["over 200 characters", "x".repeat(201)],
+    ["a number", 5],
+  ])("refuses %s", async (_case, value) => {
+    expect(await check("patientName", value)).toBe(false);
   });
 });
