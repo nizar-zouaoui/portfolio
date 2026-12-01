@@ -21,8 +21,10 @@ export type PatientRecord = {
 export const UNKNOWN_PATIENT = "Unknown patient";
 
 /** The patient's name an appointment shows: the booking's, or its record's. */
-export const patientNameOf = (appointment: CalendarAppointment, record?: PatientRecord) =>
-  appointment.patientName ?? record?.fullName ?? UNKNOWN_PATIENT;
+export const patientNameOf = (
+  appointment: CalendarAppointment,
+  record?: PatientRecord,
+) => appointment.patientName ?? record?.fullName ?? UNKNOWN_PATIENT;
 
 /** "Check-up, Filling", or "No act". */
 export const actsOf = (appointment: CalendarAppointment) =>
@@ -38,7 +40,9 @@ export const whenOf = (appointment: CalendarAppointment, timeZone: string) => {
   const startDate = localDateOf(start, timeZone);
   const endDate = localDateOf(end, timeZone);
   const endText =
-    endDate === startDate ? timeOf(end, timeZone) : `${dayLabel(endDate)} ${timeOf(end, timeZone)}`;
+    endDate === startDate
+      ? timeOf(end, timeZone)
+      : `${dayLabel(endDate)} ${timeOf(end, timeZone)}`;
   return `${dayLabel(startDate)} ${timeOf(start, timeZone)} to ${endText}`;
 };
 
@@ -49,7 +53,7 @@ export const whenOf = (appointment: CalendarAppointment, timeZone: string) => {
 export const blockName = (
   appointment: CalendarAppointment,
   timeZone: string,
-  record?: PatientRecord
+  record?: PatientRecord,
 ) =>
   [
     "Appointment",
@@ -65,12 +69,16 @@ export const PATIENT_SEARCH_LIMIT = 10;
 /** The existing "Schedule New Appointment" form of a patient, its start given. */
 export const newAppointmentPath = (patient: PatientRecord, startsAt: number) =>
   `/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments/add?startsAt=${encodeURIComponent(
-    new Date(startsAt).toISOString()
+    new Date(startsAt).toISOString(),
   )}`;
 
 /** The existing edit form of an appointment the practice entered. */
-export const editAppointmentPath = (record: PatientRecord, appointment: CalendarAppointment) =>
+export const editAppointmentPath = (
+  record: PatientRecord,
+  appointment: CalendarAppointment,
+) =>
   `/patients/${record._id}/medical-histories/${appointment.medicalHistoryId}/appointments/edit/${appointment._id}`;
 
 /** The patient record (its appointments page). */
-export const patientRecordPath = (record: PatientRecord) => `/patients/${record._id}/medical-histories`;
+export const patientRecordPath = (record: PatientRecord) =>
+  `/patients/${record._id}/medical-histories`;

@@ -1,4 +1,5 @@
 import { APP_DESCRIPTION, APP_NAME } from "@nizar-repo/ui/src/brand";
+import { buttonClasses } from "@nizar-repo/ui/src/components/Button";
 import DashboardLink from "Components/DashboardLink";
 
 import { Metadata } from "next";
@@ -113,13 +114,13 @@ export default function Page(): React.JSX.Element {
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <a
               href="#for-patients"
-              className="unified-button-primary text-lg px-8 py-4 rounded-xl"
+              className={buttonClasses({ size: "lg" })}
             >
               I am a patient
             </a>
             <a
               href="#for-dentists"
-              className="unified-button-outline text-lg px-8 py-4 rounded-xl"
+              className={buttonClasses({ variant: "outline", size: "lg" })}
             >
               I am a dentist
             </a>
@@ -154,7 +155,7 @@ export default function Page(): React.JSX.Element {
           <div className="text-center mt-12">
             <Link
               href="/doctors"
-              className="unified-button-primary text-lg px-8 py-4 rounded-xl"
+              className={buttonClasses({ size: "lg" })}
             >
               Find a dentist
             </Link>
@@ -198,13 +199,13 @@ export default function Page(): React.JSX.Element {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
                 href="/sign-up"
-                className="unified-button-primary text-lg px-8 py-3 rounded-lg"
+                className={buttonClasses({ size: "lg" })}
               >
                 Sign up as a dentist
               </Link>
               <Link
                 href="/login"
-                className="unified-button-outline text-lg px-8 py-3 rounded-lg"
+                className={buttonClasses({ variant: "outline", size: "lg" })}
               >
                 Sign In
               </Link>

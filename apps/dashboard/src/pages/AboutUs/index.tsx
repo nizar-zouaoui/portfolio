@@ -22,8 +22,8 @@ const AboutUs = () => (
       </p>
       <p>
         An appointment records its date, the acts performed with their tooth
-        numbers, the confirmed price, the payment status (paid, pending or
-        free) and notes.
+        numbers, the confirmed price, the payment status (paid, pending or free)
+        and notes.
       </p>
     </div>
   </div>

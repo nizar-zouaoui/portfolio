@@ -6,7 +6,13 @@ import {
   ActRouteTypes,
   TIME_STEP_MINUTES,
 } from "@nizar-repo/medical-histories-types";
-import { Button, IBasicForm, Input, SwitchField, Textarea } from "@nizar-repo/ui";
+import {
+  Button,
+  IBasicForm,
+  Input,
+  SwitchField,
+  Textarea,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import {
@@ -156,7 +162,8 @@ const ActForm: React.FC<IActFormProps> = ({
               size="lg"
               rules={{
                 required: DURATION_REQUIRED_MESSAGE,
-                validate: (value) => isDuration(value) || DURATION_INVALID_MESSAGE,
+                validate: (value) =>
+                  isDuration(value) || DURATION_INVALID_MESSAGE,
               }}
               helpText={DURATION_HELP}
             />
@@ -185,7 +192,6 @@ const ActForm: React.FC<IActFormProps> = ({
           <Button
             type="button"
             variant="outline"
-            size="lg"
             disabled={loading}
             onClick={() => formMethods.reset()}
           >
@@ -196,7 +202,6 @@ const ActForm: React.FC<IActFormProps> = ({
           <Button
             type="submit"
             variant={loading ? "outline" : "primary"}
-            size="lg"
             disabled={loading}
             className="min-w-[120px]"
           >

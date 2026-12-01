@@ -12,7 +12,11 @@ const useAddAct = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast } = useToastContext();
-  const { mutate: addAct, isPending: isLoading, error } = useMutation({
+  const {
+    mutate: addAct,
+    isPending: isLoading,
+    error,
+  } = useMutation({
     mutationFn: async (data: AddActProps) => {
       await Api.medicalHistoriesSDK.addAct({
         body: data,

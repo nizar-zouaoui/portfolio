@@ -14,7 +14,12 @@ import {
   SelectField,
   TablePager,
 } from "@nizar-repo/ui";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
 import Api from "sdks";
 
@@ -40,7 +45,6 @@ import LinkPatientPanel from "./LinkPatientPanel";
 
 export const NOT_IN_RECORD = "Not in a patient record yet";
 
-
 /**
  * The practice's online bookings, upcoming first: time (in the practice's
  * time zone when the account may read the booking settings), reason, the
@@ -57,7 +61,8 @@ const OnlineBookings = () => {
   const { can } = useAccess();
   const canCancel = can(WRITE_APPOINTMENTS);
   const canReadPatients = can(READ_ALL_PATIENTS);
-  const canLink = canReadPatients && can(WRITE_MEDICAL_HISTORIES) && can(WRITE_APPOINTMENTS);
+  const canLink =
+    canReadPatients && can(WRITE_MEDICAL_HISTORIES) && can(WRITE_APPOINTMENTS);
   const canCreatePatient = can(WRITE_PATIENTS);
   const [linking, setLinking] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -89,7 +94,11 @@ const OnlineBookings = () => {
 
   // The patient records the bookings of this page are in (one call).
   const recordIds = [
-    ...new Set((data?.items ?? []).map((row) => row.medicalHistoryId).filter((id): id is string => !!id)),
+    ...new Set(
+      (data?.items ?? [])
+        .map((row) => row.medicalHistoryId)
+        .filter((id): id is string => !!id),
+    ),
   ];
   const { data: records } = useQuery({
     queryKey: ["online-booking-records", recordIds.join(",")],
@@ -102,7 +111,9 @@ const OnlineBookings = () => {
   });
   const recordOf = (medicalHistoryId?: string) =>
     medicalHistoryId
-      ? records?.items.find((patient) => patient.medicalHistoryId === medicalHistoryId)
+      ? records?.items.find(
+          (patient) => patient.medicalHistoryId === medicalHistoryId,
+        )
       : undefined;
 
   const { mutate: cancel, isPending: cancelling } = useMutation({
@@ -122,13 +133,20 @@ const OnlineBookings = () => {
 
   const confirmCancel = (row: PracticeOnlineAppointment) => {
     const who = row.patientSnapshot?.fullName ?? "this patient";
-    if (window.confirm(`Cancel the appointment of ${who} on ${formatBookingTime(row.startsAt, timezone)}?`))
+    if (
+      window.confirm(
+        `Cancel the appointment of ${who} on ${formatBookingTime(row.startsAt, timezone)}?`,
+      )
+    )
       cancel(row._id);
   };
 
   return (
     <div className="content-wide space-y-6">
-      <SEOHelmet description="Appointments patients booked online" title="Online bookings - Dashboard" />
+      <SEOHelmet
+        description="Appointments patients booked online"
+        title="Online bookings - Dashboard"
+      />
       <PageHeader
         icon={<FaCalendarAlt />}
         title="Online bookings"
@@ -160,116 +178,146 @@ const OnlineBookings = () => {
       )}
       {isPending && <p>Loading...</p>}
       {data && data.items.length === 0 && (
-        <p className="text-gray-700 dark:text-gray-300">No online bookings{status ? " with this status" : " yet"}.</p>
+        <p className="text-gray-700 dark:text-gray-300">
+          No online bookings{status ? " with this status" : " yet"}.
+        </p>
       )}
 
       {data && data.items.length > 0 && (
         <div className="table-card">
           <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th className="cell-nowrap">Time</th>
-                <th>Reason</th>
-                <th>Patient</th>
-                <th>Note</th>
-                <th className="cell-nowrap">Status</th>
-                <th>
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((row) => {
-                const patient = row.patientSnapshot;
-                const record = recordOf(row.medicalHistoryId);
-                return (
-                  <Fragment key={row._id}>
-                    <tr>
-                      <td className="cell-nowrap">{formatBookingTime(row.startsAt, timezone)}</td>
-                      <td className="min-w-32">
-                        {row.acts.map((act) => act.name).filter(Boolean).join(", ") || "-"}
-                      </td>
-                      <td className="cell-text">
-                        {patient ? (
-                          <>
-                            <div className="font-semibold">{patient.fullName}</div>
-                            <div className="text-sm">Born {formatBirthDate(patient.birthDate)}</div>
-                            <a href={telHref(patient.phoneNumber)} className="text-sm text-primary-600 dark:text-primary-400">
-                              {patient.phoneNumber}
-                            </a>
-                          </>
-                        ) : (
-                          "-"
-                        )}
-                        <div className="mt-1 text-sm">
-                          {!row.medicalHistoryId && (
-                            <span className="text-warning-700 dark:text-warning-300">{NOT_IN_RECORD}</span>
-                          )}
-                          {row.medicalHistoryId && record && (
-                            <>
-                              Patient record:{" "}
-                              <Link
-                                to={`/patients/${record._id.toString()}/medical-histories`}
-                                className="text-primary-600 dark:text-primary-400 font-medium"
-                              >
-                                {record.fullName}
-                              </Link>
-                              {record.archived && " (archived)"}
-                            </>
-                          )}
-                          {row.medicalHistoryId && !record && "In a patient record"}
-                          {row.medicalHistoryId && !row.linked && (
-                            <span className="block text-gray-500">The account is not linked to it.</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="cell-muted min-w-40 whitespace-pre-line">{row.patientNote || "-"}</td>
-                      <td className="cell-nowrap">
-                        <AppointmentStatusBadge status={row.status} cancelledBy={row.cancelledBy} />
-                      </td>
-                      <td className="cell-nowrap">
-                        <div className="row-actions">
-                        {canLink && !row.linked && patient && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            aria-label={`Link ${patient.fullName} to a patient`}
-                            onClick={() => setLinking(linking === row._id ? null : row._id)}
-                          >
-                            Link to a patient
-                          </Button>
-                        )}
-                        {canCancel && row.status === APPOINTMENT_STATUS.BOOKED && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={cancelling}
-                            aria-label={`Cancel the appointment of ${patient?.fullName ?? "the patient"}`}
-                            onClick={() => confirmCancel(row)}
-                          >
-                            Cancel
-                          </Button>
-                        )}
-                        </div>
-                      </td>
-                    </tr>
-                    {linking === row._id && patient && (
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th className="cell-nowrap">Time</th>
+                  <th>Reason</th>
+                  <th>Patient</th>
+                  <th>Note</th>
+                  <th className="cell-nowrap">Status</th>
+                  <th>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((row) => {
+                  const patient = row.patientSnapshot;
+                  const record = recordOf(row.medicalHistoryId);
+                  return (
+                    <Fragment key={row._id}>
                       <tr>
-                        <td colSpan={6}>
-                          <LinkPatientPanel
-                            booking={{ ...row, patientSnapshot: patient }}
-                            canCreatePatient={canCreatePatient}
-                            onClose={() => setLinking(null)}
+                        <td className="cell-nowrap">
+                          {formatBookingTime(row.startsAt, timezone)}
+                        </td>
+                        <td className="min-w-32">
+                          {row.acts
+                            .map((act) => act.name)
+                            .filter(Boolean)
+                            .join(", ") || "-"}
+                        </td>
+                        <td className="cell-text">
+                          {patient ? (
+                            <>
+                              <div className="font-semibold">
+                                {patient.fullName}
+                              </div>
+                              <div className="text-sm">
+                                Born {formatBirthDate(patient.birthDate)}
+                              </div>
+                              <a
+                                href={telHref(patient.phoneNumber)}
+                                className="text-sm text-primary-600 dark:text-primary-400"
+                              >
+                                {patient.phoneNumber}
+                              </a>
+                            </>
+                          ) : (
+                            "-"
+                          )}
+                          <div className="mt-1 text-sm">
+                            {!row.medicalHistoryId && (
+                              <span className="text-warning-700 dark:text-warning-300">
+                                {NOT_IN_RECORD}
+                              </span>
+                            )}
+                            {row.medicalHistoryId && record && (
+                              <>
+                                Patient record:{" "}
+                                <Link
+                                  to={`/patients/${record._id.toString()}/medical-histories`}
+                                  className="text-primary-600 dark:text-primary-400 font-medium"
+                                >
+                                  {record.fullName}
+                                </Link>
+                                {record.archived && " (archived)"}
+                              </>
+                            )}
+                            {row.medicalHistoryId &&
+                              !record &&
+                              "In a patient record"}
+                            {row.medicalHistoryId && !row.linked && (
+                              <span className="block text-gray-500">
+                                The account is not linked to it.
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="cell-muted min-w-40 whitespace-pre-line">
+                          {row.patientNote || "-"}
+                        </td>
+                        <td className="cell-nowrap">
+                          <AppointmentStatusBadge
+                            status={row.status}
+                            cancelledBy={row.cancelledBy}
                           />
                         </td>
+                        <td className="cell-nowrap">
+                          <div className="row-actions">
+                            {canLink && !row.linked && patient && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                aria-label={`Link ${patient.fullName} to a patient`}
+                                onClick={() =>
+                                  setLinking(
+                                    linking === row._id ? null : row._id,
+                                  )
+                                }
+                              >
+                                Link to a patient
+                              </Button>
+                            )}
+                            {canCancel &&
+                              row.status === APPOINTMENT_STATUS.BOOKED && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={cancelling}
+                                  aria-label={`Cancel the appointment of ${patient?.fullName ?? "the patient"}`}
+                                  onClick={() => confirmCancel(row)}
+                                >
+                                  Cancel
+                                </Button>
+                              )}
+                          </div>
+                        </td>
                       </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+                      {linking === row._id && patient && (
+                        <tr>
+                          <td colSpan={6}>
+                            <LinkPatientPanel
+                              booking={{ ...row, patientSnapshot: patient }}
+                              canCreatePatient={canCreatePatient}
+                              onClose={() => setLinking(null)}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

@@ -17,7 +17,7 @@ const patient = makePatient();
 
 const open = (path: string) => {
   vi.mocked(Api.patientsSDK.getPatientData).mockResolvedValue(
-    paged([patient]) as never
+    paged([patient]) as never,
   );
   return renderRoutes(
     [
@@ -25,14 +25,14 @@ const open = (path: string) => {
       { path: "/", element: <p>home</p> },
     ],
     // a history entry below the form, so navigate(-1) has somewhere to go
-    { route: path }
+    { route: path },
   );
 };
 
 const type = async (
   user: ReturnType<typeof userEvent.setup>,
   label: RegExp,
-  text: string
+  text: string,
 ) => {
   await user.clear(screen.getByLabelText(label));
   await user.type(screen.getByLabelText(label), text);
@@ -61,7 +61,7 @@ describe("AddPatient", () => {
     });
     expect(body.birthDate).toBeInstanceOf(Date);
     expect(
-      await screen.findByText("Successfully added the patient")
+      await screen.findByText("Successfully added the patient"),
     ).toBeInTheDocument();
   });
 
@@ -93,7 +93,9 @@ describe("EditPatient", () => {
     expect(screen.getByLabelText(/Full Name/)).toHaveValue("Ann O'Brien");
     expect(screen.getByLabelText(/Birth Date/)).toHaveValue("1990-05-01");
     expect(screen.getByLabelText(/Phone Number/)).toHaveValue("20123456");
-    expect(screen.getByLabelText(/Email Address/)).toHaveValue("ann@example.com");
+    expect(screen.getByLabelText(/Email Address/)).toHaveValue(
+      "ann@example.com",
+    );
   });
 
   it("sends only the changed field", async () => {
@@ -128,7 +130,7 @@ describe("EditPatient", () => {
     await type(user, /Full Name/, "Ann Smith");
     await user.click(screen.getByRole("button", { name: "Save Patient" }));
     expect(
-      await screen.findByText("Successfully updated the patient")
+      await screen.findByText("Successfully updated the patient"),
     ).toBeInTheDocument();
   });
 

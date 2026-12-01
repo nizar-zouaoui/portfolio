@@ -43,7 +43,7 @@ const setup = async (data = paged([scaling, crown], { totalCount: 30 })) => {
     <Routes>
       <Route path="/acts" element={<ActsList />} />
     </Routes>,
-    { route: "/acts" }
+    { route: "/acts" },
   );
   await screen.findByRole("table");
   return { user, ...view };
@@ -78,7 +78,9 @@ describe("ActsList", () => {
 
   it("shows each act's duration", async () => {
     await setup();
-    expect(screen.getByRole("columnheader", { name: "Duration" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "Duration" }),
+    ).toBeInTheDocument();
     const [, scalingRow, crownRow] = screen.getAllByRole("row");
     // Scaling has no stored duration (an older act): it reads as 30.
     expect(scalingRow).toHaveTextContent("30 min");
@@ -127,7 +129,7 @@ describe("ActsList", () => {
 
   it("asks for the next page", async () => {
     const { user } = await setup(
-      paged([scaling], { totalCount: 30, totalPages: 3, hasNextPage: true })
+      paged([scaling], { totalCount: 30, totalPages: 3, hasNextPage: true }),
     );
     await user.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(lastQuery().page).toBe(2));
@@ -138,13 +140,17 @@ describe("ActsList descriptions", () => {
   it("shows a short description in full, without Read more", async () => {
     await setup(paged([scaling]));
     expect(screen.getByText(scaling.description)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Read more" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Read more" }),
+    ).not.toBeInTheDocument();
   });
 
   it("cuts a long description and offers Read more", async () => {
     await setup(paged([crown]));
     expect(screen.getByText(`${"A".repeat(100)}...`)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Read more" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Read more" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the whole description when Read more is pressed", async () => {
@@ -153,7 +159,7 @@ describe("ActsList descriptions", () => {
     expect(screen.getByText(longText)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
       "aria-expanded",
-      "true"
+      "true",
     );
   });
 
@@ -174,7 +180,9 @@ describe("ActsList archive", () => {
   it("offers Archive, not Delete", async () => {
     await setup();
     expect(archiveButton("Scaling")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Delete/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("asks for confirmation naming the act and saying what archiving means", async () => {
@@ -184,8 +192,12 @@ describe("ActsList archive", () => {
     expect(confirm).toHaveBeenCalledWith(archiveActConfirmation("Scaling"));
     const question = confirm.mock.calls[0][0]!;
     expect(question).toContain('Archive act "Scaling"?');
-    expect(question).toContain("hidden from the act list, from new appointments and from online booking");
-    expect(question).toContain("Existing appointments keep it with the name and price they were made with");
+    expect(question).toContain(
+      "hidden from the act list, from new appointments and from online booking",
+    );
+    expect(question).toContain(
+      "Existing appointments keep it with the name and price they were made with",
+    );
     expect(question).toContain('restore it later under "Show archived"');
   });
 
@@ -202,7 +214,9 @@ describe("ActsList archive", () => {
     const { user } = await setup();
     await user.click(archiveButton("Scaling"));
     await waitFor(() =>
-      expect(deleteActData).toHaveBeenCalledWith({ params: { id: scaling._id } })
+      expect(deleteActData).toHaveBeenCalledWith({
+        params: { id: scaling._id },
+      }),
     );
     expect(await screen.findByText("The act is archived")).toBeInTheDocument();
     await waitFor(() => expect(getActsPaginated).toHaveBeenCalledTimes(2));
@@ -224,19 +238,29 @@ describe("ActsList show archived", () => {
     const { user } = await setup();
     getActsPaginated.mockResolvedValue(paged([archivedScaling]) as never);
     await user.click(screen.getByRole("switch", { name: "Show archived" }));
-    await waitFor(() => expect(lastQuery()).toMatchObject({ archived: "true", page: 1 }));
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ archived: "true", page: 1 }),
+    );
     expect(await screen.findByText("1 archived act")).toBeInTheDocument();
     const row = screen.getByText("Scaling").closest("tr")!;
-    expect(within(row).getByRole("button", { name: /Restore/ })).toBeInTheDocument();
-    expect(within(row).queryByRole("button", { name: /Archive/ })).not.toBeInTheDocument();
-    expect(within(row).queryByRole("button", { name: /Edit/ })).not.toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", { name: /Restore/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(row).queryByRole("button", { name: /Archive/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row).queryByRole("button", { name: /Edit/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("goes back to the active acts when the switch is turned off", async () => {
     const { user } = await setup();
     const toggle = screen.getByRole("switch", { name: "Show archived" });
     await user.click(toggle);
-    await waitFor(() => expect(lastQuery()).toMatchObject({ archived: "true" }));
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ archived: "true" }),
+    );
     await user.click(toggle);
     await waitFor(() => expect(lastQuery()).not.toHaveProperty("archived"));
   });
@@ -247,7 +271,7 @@ describe("ActsList show archived", () => {
       <Routes>
         <Route path="/acts" element={<ActsList />} />
       </Routes>,
-      { route: "/acts?archived=true" }
+      { route: "/acts?archived=true" },
     );
     await screen.findByRole("table");
     expect(lastQuery()).toMatchObject({ archived: "true" });
@@ -259,7 +283,9 @@ describe("ActsList show archived", () => {
     const { user } = await setup(paged([archivedScaling]));
     await user.click(screen.getByRole("button", { name: /Restore/ }));
     await waitFor(() =>
-      expect(restoreAct).toHaveBeenCalledWith({ params: { id: archivedScaling._id } })
+      expect(restoreAct).toHaveBeenCalledWith({
+        params: { id: archivedScaling._id },
+      }),
     );
     expect(await screen.findByText("The act is restored")).toBeInTheDocument();
     await waitFor(() => expect(getActsPaginated).toHaveBeenCalledTimes(2));
@@ -269,11 +295,21 @@ describe("ActsList show archived", () => {
     restoreAct.mockRejectedValue(
       Object.assign(new Error("Request failed with status code 409"), {
         isAxiosError: true,
-        response: { status: 409, data: { message: "An active act is already named \"Scaling\". Rename one of them, then restore this act." } },
-      })
+        response: {
+          status: 409,
+          data: {
+            message:
+              'An active act is already named "Scaling". Rename one of them, then restore this act.',
+          },
+        },
+      }),
     );
     const { user } = await setup(paged([archivedScaling]));
     await user.click(screen.getByRole("button", { name: /Restore/ }));
-    expect(await screen.findByText("An active act is already named \"Scaling\". Rename one of them, then restore this act.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'An active act is already named "Scaling". Rename one of them, then restore this act.',
+      ),
+    ).toBeInTheDocument();
   });
 });

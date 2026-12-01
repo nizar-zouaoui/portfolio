@@ -6,7 +6,7 @@ import {
   DoctorApplicationRouteTypes,
 } from "@nizar-repo/practices-types";
 import {
-  Button,
+  ButtonLink,
   ControlledDataTable,
   countLabel,
   Field,
@@ -64,85 +64,85 @@ const ApplicationsList = () => {
         </Field>
       </div>
 
-        <ControlledDataTable<Application>
-          columns={[
-            {
-              title: "Applicant",
-              cell: (row) => (
-                <span className="text-gray-900 dark:text-white">
-                  {row.applicantEmail}
-                </span>
-              ),
-              selector: "applicantEmail",
-              sortable: true,
-              className: "cell-text",
-            },
-            {
-              title: "Practice",
-              cell: (row) => (
-                <span className="font-semibold text-gray-900 dark:text-white">
-                  {row.practiceName}
-                </span>
-              ),
-              selector: "practiceName",
-              sortable: true,
-              className: "cell-text",
-            },
-            {
-              title: "City",
-              cell: (row) => (
-                <span className="text-gray-900 dark:text-white">
-                  {row.address?.city || "-"}
-                </span>
-              ),
-            },
-            {
-              title: "Status",
-              cell: (row) => (
-                <ApplicationStatusBadge
-                  status={row.status}
-                  roleGranted={row.roleGranted}
-                />
-              ),
-              selector: "status",
-              sortable: true,
-              className: "cell-nowrap",
-            },
-            {
-              title: "Submitted",
-              cell: (row) => (
-                <span className="text-gray-900 dark:text-white">
-                  {submittedOn(row.createdAt)}
-                </span>
-              ),
-              selector: "createdAt",
-              sortable: true,
-              className: "cell-nowrap",
-            },
-            {
-              title: "Actions",
-              className: "cell-nowrap",
-              cell: (row) => (
-                <Link to={row._id.toString()}>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-label={`Open the application of ${row.practiceName}`}
-                  >
-                    Open
-                  </Button>
-                </Link>
-              ),
-            },
-          ]}
-          keyExtractor={(item) => item._id.toString()}
-          showSearch
-          data={data}
-          isLoading={isLoading}
-          query={query}
-          setQuery={setQuery}
-          emptyStateMessage="No application found"
-        />
+      <ControlledDataTable<Application>
+        columns={[
+          {
+            title: "Applicant",
+            cell: (row) => (
+              <span className="text-gray-900 dark:text-white">
+                {row.applicantEmail}
+              </span>
+            ),
+            selector: "applicantEmail",
+            sortable: true,
+            className: "cell-text",
+          },
+          {
+            title: "Practice",
+            cell: (row) => (
+              <span className="font-semibold text-gray-900 dark:text-white">
+                {row.practiceName}
+              </span>
+            ),
+            selector: "practiceName",
+            sortable: true,
+            className: "cell-text",
+          },
+          {
+            title: "City",
+            cell: (row) => (
+              <span className="text-gray-900 dark:text-white">
+                {row.address?.city || "-"}
+              </span>
+            ),
+          },
+          {
+            title: "Status",
+            cell: (row) => (
+              <ApplicationStatusBadge
+                status={row.status}
+                roleGranted={row.roleGranted}
+              />
+            ),
+            selector: "status",
+            sortable: true,
+            className: "cell-nowrap",
+          },
+          {
+            title: "Submitted",
+            cell: (row) => (
+              <span className="text-gray-900 dark:text-white">
+                {submittedOn(row.createdAt)}
+              </span>
+            ),
+            selector: "createdAt",
+            sortable: true,
+            className: "cell-nowrap",
+          },
+          {
+            title: "Actions",
+            className: "cell-nowrap",
+            cell: (row) => (
+              <ButtonLink
+                as={Link}
+                to={row._id.toString()}
+                variant="outline"
+                size="sm"
+                aria-label={`Open the application of ${row.practiceName}`}
+              >
+                Open
+              </ButtonLink>
+            ),
+          },
+        ]}
+        keyExtractor={(item) => item._id.toString()}
+        showSearch
+        data={data}
+        isLoading={isLoading}
+        query={query}
+        setQuery={setQuery}
+        emptyStateMessage="No application found"
+      />
     </div>
   );
 };

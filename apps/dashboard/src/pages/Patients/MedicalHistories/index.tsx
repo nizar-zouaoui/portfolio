@@ -35,7 +35,7 @@ const routes: RouteObject[] = [
       const patient = await fetchPatient(id);
       const medicalHistory = await fetchMedicalHistory(
         patient.medicalHistoryId,
-        query
+        query,
       );
       return {
         medicalHistory,

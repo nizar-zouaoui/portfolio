@@ -11,7 +11,11 @@ const Home = () => {
   return (
     <div className="content-reading">
       <SEOHelmet title={APP_NAME} description={APP_DESCRIPTION} />
-      <PageHeader icon={<Icons.Home />} title="Home" description={APP_DESCRIPTION} />
+      <PageHeader
+        icon={<Icons.Home />}
+        title="Home"
+        description={APP_DESCRIPTION}
+      />
       <div className="unified-card space-y-3 p-6">
         <p>
           This workspace is for clinic staff to manage patients, the catalog of

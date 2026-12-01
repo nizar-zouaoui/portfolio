@@ -20,9 +20,7 @@ const AwaitingAccess: React.FC = () => {
         description="Your account is waiting for an administrator to grant access."
       />
       <Icons.Clock className="w-12 h-12 mx-auto text-warning-600" />
-      <h1 className="page-title">
-        Waiting for access
-      </h1>
+      <h1 className="page-title">Waiting for access</h1>
       <p className="page-description">
         Your account{" "}
         {userData?.email ? (

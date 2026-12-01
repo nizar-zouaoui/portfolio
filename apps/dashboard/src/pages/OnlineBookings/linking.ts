@@ -34,7 +34,8 @@ export const MATCH_FIELD_LABELS: Record<PatientMatchField, string> = {
 
 /** "17/04/1990" from a stored birth date (an ISO date-time at midnight UTC). */
 export const formatRecordBirthDate = (birthDate: string | Date) => {
-  const iso = typeof birthDate === "string" ? birthDate : birthDate.toISOString();
+  const iso =
+    typeof birthDate === "string" ? birthDate : birthDate.toISOString();
   return formatBirthDate(iso.slice(0, 10));
 };
 
@@ -48,12 +49,12 @@ export const UNVERIFIED_DETAILS_NOTE =
 /** The question asked before any link: it names both sides and the account's email. */
 export const linkConfirmation = (
   booking: Pick<PatientSnapshot, "fullName" | "birthDate" | "email">,
-  record: { fullName: string; birthDate: string | Date }
+  record: { fullName: string; birthDate: string | Date },
 ) =>
   `Link the account ${booking.email}, which booked as ${booking.fullName}, born ${formatBirthDate(
-    booking.birthDate
+    booking.birthDate,
   )}, to the patient record ${record.fullName}, born ${formatRecordBirthDate(
-    record.birthDate
+    record.birthDate,
   )}? The account will see this record's appointments.\n\n${UNVERIFIED_DETAILS_NOTE}`;
 
 /**
@@ -77,20 +78,27 @@ export const patientFromSnapshot = (snapshot: PatientSnapshot) => ({
 export type NewPatient = ReturnType<typeof patientFromSnapshot>;
 
 /** The candidate that is exactly the patient `created` describes, if any. */
-export const findCreatedPatient = (matches: PatientMatch[], created: NewPatient) =>
+export const findCreatedPatient = (
+  matches: PatientMatch[],
+  created: NewPatient,
+) =>
   matches.find(
     (match) =>
       match.fullName === created.fullName &&
       match.birthDate.slice(0, 10) === created.birthDate &&
-      match.phoneNumber === created.phoneNumber
+      match.phoneNumber === created.phoneNumber,
   );
 
-type ErrorBody = { message?: unknown; fields?: { path?: unknown; msg?: unknown }[] };
+type ErrorBody = {
+  message?: unknown;
+  fields?: { path?: unknown; msg?: unknown }[];
+};
 
 /** The status and body of a failed API call (an axios error), if it is one. */
 const apiResponseOf = (error: unknown) => {
-  const response = (error as { response?: { status?: unknown; data?: unknown } } | null)
-    ?.response;
+  const response = (
+    error as { response?: { status?: unknown; data?: unknown } } | null
+  )?.response;
   return response && typeof response.status === "number"
     ? { status: response.status, data: (response.data ?? {}) as ErrorBody }
     : null;
@@ -110,13 +118,21 @@ export const failureMessage = (error: unknown) => {
   const response = apiResponseOf(error);
   if (response) {
     const message =
-      typeof response.data.message === "string" ? response.data.message : "Something went wrong";
-    const fields = (Array.isArray(response.data.fields) ? response.data.fields : [])
-      .map((field) => `${String(field?.path ?? "")}: ${String(field?.msg ?? "")}`)
+      typeof response.data.message === "string"
+        ? response.data.message
+        : "Something went wrong";
+    const fields = (
+      Array.isArray(response.data.fields) ? response.data.fields : []
+    )
+      .map(
+        (field) => `${String(field?.path ?? "")}: ${String(field?.msg ?? "")}`,
+      )
       .join("; ");
     return fields ? `${message} (${fields})` : message;
   }
-  return error instanceof Error && error.message ? error.message : "Something went wrong";
+  return error instanceof Error && error.message
+    ? error.message
+    : "Something went wrong";
 };
 
 export const CREATED_PATIENT_NOT_FOUND =
@@ -134,14 +150,20 @@ type Steps = {
  * Creates the patient from the booking (or finds the one an earlier attempt
  * created), then links the booking's account to its medical history.
  */
-export const createPatientAndLink = async (snapshot: PatientSnapshot, steps: Steps) => {
+export const createPatientAndLink = async (
+  snapshot: PatientSnapshot,
+  steps: Steps,
+) => {
   const patient = patientFromSnapshot(snapshot);
   try {
     await steps.addPatient(patient);
   } catch (error) {
     if (!isDuplicatePatient(error)) throw error;
   }
-  const created = findCreatedPatient(await steps.findMatches(snapshot), patient);
+  const created = findCreatedPatient(
+    await steps.findMatches(snapshot),
+    patient,
+  );
   if (!created) throw new Error(CREATED_PATIENT_NOT_FOUND);
   if (!created.medicalHistoryId) throw new Error(RECORD_WITHOUT_HISTORY);
   await steps.link(created.medicalHistoryId);

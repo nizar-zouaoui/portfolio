@@ -1,5 +1,5 @@
 import { APP_NAME } from "@nizar-repo/ui/src/brand";
-import Button from "@nizar-repo/ui/src/components/Button";
+import Button, { buttonClasses } from "@nizar-repo/ui/src/components/Button";
 import { Field, TextField } from "@nizar-repo/ui/src/components/forms/Field";
 
 import { Metadata } from "next";
@@ -85,7 +85,7 @@ const Pagination = ({
   totalPages: number;
 }) => {
   if (totalPages <= 1) return null;
-  const linkClass = "unified-button-outline px-4 py-2 rounded-lg";
+  const linkClass = buttonClasses({ variant: "outline" });
   return (
     <nav aria-label="Pages" className="flex items-center justify-between gap-4 mt-8">
       {currentPage > 1 ? (

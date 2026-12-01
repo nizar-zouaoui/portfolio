@@ -224,14 +224,15 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
               <p className="text-gray-800 dark:text-gray-200">Free times that day:</p>
               <div className="flex flex-wrap gap-2">
                 {otherTimes.map((time) => (
-                  <button
+                  <Button
                     key={time}
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => pickOther(time)}
-                    className="px-3 py-2 rounded-lg border border-primary-300 text-primary-700 dark:text-primary-300"
                   >
                     {formatTime(time, timezone)}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

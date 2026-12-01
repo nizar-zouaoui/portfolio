@@ -30,10 +30,10 @@ export const APPLICATIONS_QUERY_KEY = ["doctor-applications"] as const;
 const useApplicationsList = () => {
   const [searchParams, setSearchParams] = useOwnSearchParams();
   const [query, setQuery] = useState<PaginationQuery>(
-    getInitalQueryParams(searchParams)
+    getInitalQueryParams(searchParams),
   );
   const [status, setStatusState] = useState<StatusFilter>(
-    statusFromSearch(searchParams.get("status"))
+    statusFromSearch(searchParams.get("status")),
   );
 
   useEffect(() => {
@@ -46,7 +46,7 @@ const useApplicationsList = () => {
         ["sort-field"]: query["sort-field"] || "createdAt",
         status,
       },
-      { replace: true }
+      { replace: true },
     );
   }, [query, status, setSearchParams]);
 

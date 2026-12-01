@@ -43,7 +43,9 @@ const CalendarDialog = ({
         return;
       }
       if (event.key !== "Tab" || !panel.current) return;
-      const focusable = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const focusable = [
+        ...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE),
+      ];
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -51,7 +53,10 @@ const CalendarDialog = ({
       if (event.shiftKey && (document.activeElement === first || !inside)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !inside)) {
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || !inside)
+      ) {
         event.preventDefault();
         first.focus();
       }

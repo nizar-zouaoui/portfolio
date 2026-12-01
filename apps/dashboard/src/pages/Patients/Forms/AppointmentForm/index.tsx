@@ -230,7 +230,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                       </h4>
                       <Button
                         type="button"
-                        variant="error"
+                        variant="error-outline"
                         size="sm"
                         onClick={() => remove(index)}
                         aria-label={`Remove procedure ${index + 1}`}
@@ -277,7 +277,6 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                 <Button
                   type="button"
                   variant="outline"
-                  size="lg"
                   onClick={() => append({ id: "", teeth: "" })}
                   className="w-full flex items-center justify-center gap-2 border-dashed border-2"
                 >
@@ -301,7 +300,6 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
           <Button
             type="button"
             variant="outline"
-            size="lg"
             disabled={loading}
             onClick={() => formMethods.reset()}
             className="flex items-center gap-2"
@@ -313,7 +311,6 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
           <Button
             type="submit"
             variant={loading ? "outline" : "primary"}
-            size="lg"
             disabled={loading}
             className="flex items-center gap-2 min-w-[140px]"
           >
@@ -338,8 +335,8 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             <p className="font-medium mb-1">Appointment Guidelines:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>
-                Select the start and the duration; new appointments cannot be
-                on a past day
+                Select the start and the duration; new appointments cannot be on
+                a past day
               </li>
               <li>
                 Provide detailed notes about the patient&apos;s condition or

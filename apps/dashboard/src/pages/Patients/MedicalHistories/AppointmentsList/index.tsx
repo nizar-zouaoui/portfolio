@@ -42,7 +42,6 @@ const AppointmentsList = () => {
   const { can } = useAccess();
   const link = medicalHistory?.link ?? null;
 
-
   return (
     <div className="content-wide">
       <SEOHelmet
@@ -124,122 +123,118 @@ const AppointmentsList = () => {
         </div>
       )}
 
-        <ControlledDataTable<
-          MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"]["items"][number]
-        >
-          columns={[
-            {
-              title: "Appointment Date",
-              className: "cell-nowrap",
-              cell: (row) => (
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
-                    <Icons.Calendar className="w-5 h-5 text-secondary-600" />
+      <ControlledDataTable<
+        MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"]["items"][number]
+      >
+        columns={[
+          {
+            title: "Appointment Date",
+            className: "cell-nowrap",
+            cell: (row) => (
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
+                  <Icons.Calendar className="w-5 h-5 text-secondary-600" />
+                </div>
+                <div>
+                  <div className="font-semibold text-gray-900 dark:text-white">
+                    {format(new Date(row.startsAt), "MMMM dd, yyyy")}
                   </div>
-                  <div>
-                    <div className="font-semibold text-gray-900 dark:text-white">
-                      {format(new Date(row.startsAt), "MMMM dd, yyyy")}
-                    </div>
-                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                      {format(new Date(row.startsAt), "EEEE")},{" "}
-                      {format(new Date(row.startsAt), "HH:mm")} to{" "}
-                      {format(new Date(row.endsAt), "HH:mm")}
-                    </div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    {format(new Date(row.startsAt), "EEEE")},{" "}
+                    {format(new Date(row.startsAt), "HH:mm")} to{" "}
+                    {format(new Date(row.endsAt), "HH:mm")}
                   </div>
                 </div>
-              ),
-            },
-            {
-              title: "Medical Acts",
-              className: "cell-text",
-              cell: (row) => (
-                <div className="flex flex-col gap-2">
-                  {row.acts.map((act, index) => (
-                    <div
-                      key={`${act.id}-${index}`}
-                      className="inline-flex items-center gap-2 px-3 py-2 bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 rounded-lg text-sm"
-                    >
-                      <Icons.Heart className="w-3 h-3" />
-                      {/* The name and price the act was put on the appointment with. */}
-                      <span className="font-medium">
-                        {act.name ?? "Act no longer available"}
-                      </span>
-                      {typeof act.price === "number" && (
-                        <span>${act.price.toFixed(2)}</span>
-                      )}
-                      {act.teeth && (
-                        <span className="text-xs bg-primary-200 dark:bg-primary-800 px-2 py-1 rounded-sm">
-                          Tooth {act.teeth}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ),
-            },
-            {
-              title: "Status",
-              className: "cell-nowrap",
-              cell: (row) => (
-                <AppointmentStatusBadge
-                  status={row.status}
-                  cancelledBy={row.cancelledBy}
-                />
-              ),
-            },
-            {
-              title: "Payment Status",
-              className: "cell-nowrap",
-              cell: (row) => <PaymentStatusBadge status={row.paymentStatus} />,
-            },
-            {
-              title: "Actions",
-              className: "cell-nowrap",
-              cell: (row) => (
-                <div className="flex items-center gap-2">
-                  <Link
-                    to={`/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments/edit/${row._id}`}
+              </div>
+            ),
+          },
+          {
+            title: "Medical Acts",
+            className: "cell-text",
+            cell: (row) => (
+              <div className="flex flex-col gap-2">
+                {row.acts.map((act, index) => (
+                  <div
+                    key={`${act.id}-${index}`}
+                    className="inline-flex items-center gap-2 px-3 py-2 bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 rounded-lg text-sm"
                   >
-                    <Button
-                      disabled={isDeleteLoading}
-                      variant="secondary"
-                      size="sm"
-                      className="flex items-center gap-1"
-                    >
-                      <Icons.Edit className="w-3 h-3" />
-                      Edit
-                    </Button>
-                  </Link>
-                  <Button
-                    disabled={isDeleteLoading}
-                    variant="error"
-                    size="sm"
-                    onClick={() =>
-                      deleteAppointment(
-                        row._id.toString(),
-                        appointmentLabel(row.startsAt)
-                      )
-                    }
-                    className="flex items-center gap-1"
-                  >
-                    {isDeleteLoading ? (
-                      <Icons.LoadingSpinner className="w-3 h-3" />
-                    ) : (
-                      <Icons.Delete className="w-3 h-3" />
+                    <Icons.Heart className="w-3 h-3" />
+                    {/* The name and price the act was put on the appointment with. */}
+                    <span className="font-medium">
+                      {act.name ?? "Act no longer available"}
+                    </span>
+                    {typeof act.price === "number" && (
+                      <span>${act.price.toFixed(2)}</span>
                     )}
-                    Delete
-                  </Button>
-                </div>
-              ),
-            },
-          ]}
-          keyExtractor={(item) => item._id.toString()}
-          showSearch
-          data={medicalHistory}
-          isLoading={false}
-          query={query}
-          setQuery={setQuery}
-        />
+                    {act.teeth && (
+                      <span className="text-xs bg-primary-200 dark:bg-primary-800 px-2 py-1 rounded-sm">
+                        Tooth {act.teeth}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ),
+          },
+          {
+            title: "Status",
+            className: "cell-nowrap",
+            cell: (row) => (
+              <AppointmentStatusBadge
+                status={row.status}
+                cancelledBy={row.cancelledBy}
+              />
+            ),
+          },
+          {
+            title: "Payment Status",
+            className: "cell-nowrap",
+            cell: (row) => <PaymentStatusBadge status={row.paymentStatus} />,
+          },
+          {
+            title: "Actions",
+            className: "cell-nowrap",
+            cell: (row) => (
+              <div className="flex items-center gap-2">
+                <ButtonLink
+                  as={Link}
+                  to={`/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments/edit/${row._id}`}
+                  variant="outline"
+                  size="sm"
+                >
+                  <Icons.Edit className="w-3 h-3" />
+                  Edit
+                </ButtonLink>
+                <Button
+                  disabled={isDeleteLoading}
+                  variant="error-outline"
+                  size="sm"
+                  onClick={() =>
+                    deleteAppointment(
+                      row._id.toString(),
+                      appointmentLabel(row.startsAt),
+                    )
+                  }
+                  className="flex items-center gap-1"
+                >
+                  {isDeleteLoading ? (
+                    <Icons.LoadingSpinner className="w-3 h-3" />
+                  ) : (
+                    <Icons.Delete className="w-3 h-3" />
+                  )}
+                  Delete
+                </Button>
+              </div>
+            ),
+          },
+        ]}
+        keyExtractor={(item) => item._id.toString()}
+        showSearch
+        data={medicalHistory}
+        isLoading={false}
+        query={query}
+        setQuery={setQuery}
+      />
     </div>
   );
 };

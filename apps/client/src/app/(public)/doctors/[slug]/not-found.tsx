@@ -1,3 +1,5 @@
+import { buttonClasses } from "@nizar-repo/ui/src/components/Button";
+
 import Link from "next/link";
 
 /**
@@ -16,7 +18,7 @@ export default function DoctorNotFound(): React.JSX.Element {
             This page does not exist, or the dentist is not listed in the doctor search at the
             moment.
           </p>
-          <Link href="/doctors" className="unified-button-primary text-lg px-8 py-4 rounded-xl">
+          <Link href="/doctors" className={buttonClasses()}>
             Search for a dentist
           </Link>
         </div>

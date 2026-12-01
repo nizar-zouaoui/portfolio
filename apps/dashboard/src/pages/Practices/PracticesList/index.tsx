@@ -26,106 +26,122 @@ type Practice =
 const PracticesList = () => {
   const { can } = useAccess();
   const canChangeStatus = can(WRITE_ALL_PRACTICES);
-  const { data, isLoading, query, setQuery, toggleStatus, retryStatus, isStatusLoading } =
-    usePracticesList();
+  const {
+    data,
+    isLoading,
+    query,
+    setQuery,
+    toggleStatus,
+    retryStatus,
+    isStatusLoading,
+  } = usePracticesList();
 
   return (
     <div className="content-wide">
-      <SEOHelmet description="Every practice" title="All practices - Dashboard" />
+      <SEOHelmet
+        description="Every practice"
+        title="All practices - Dashboard"
+      />
       <PageHeader
         icon={<FaHospital />}
         title="All practices"
         description={countLabel(data?.totalCount ?? 0, "practice")}
       />
 
-        <ControlledDataTable<Practice>
-          columns={[
-            {
-              title: "Name",
-              cell: (row) => (
-                <div>
-                  <div className="font-semibold text-gray-900 dark:text-white">
-                    {row.name}
-                  </div>
-                  <div className="text-sm text-gray-500 dark:text-gray-400 font-mono">
-                    {row.slug}
-                  </div>
+      <ControlledDataTable<Practice>
+        columns={[
+          {
+            title: "Name",
+            cell: (row) => (
+              <div>
+                <div className="font-semibold text-gray-900 dark:text-white">
+                  {row.name}
                 </div>
-              ),
-              selector: "name",
-              sortable: true,
-              className: "cell-text",
-            },
-            {
-              title: "City",
-              cell: (row) => (
-                <span className="text-gray-900 dark:text-white">
-                  {row.address?.city || "-"}
-                </span>
-              ),
-            },
-            {
-              title: "Status",
-              cell: (row) => (
-                <div>
-                  <PracticeStatusBadge status={row.status} />
-                  {row.onlineBookingSynced === false && (
-                    <div className="text-xs text-error-600 dark:text-error-400 mt-1">
-                      Online booking not updated
-                    </div>
-                  )}
+                <div className="text-sm text-gray-500 dark:text-gray-400 font-mono">
+                  {row.slug}
                 </div>
-              ),
-              selector: "status",
-              sortable: true,
-              className: "cell-nowrap",
-            },
-            ...(canChangeStatus
-              ? [
-                  {
-                    title: "Actions",
-                    className: "cell-nowrap",
-                    cell: (row: Practice) => {
-                      const active = row.status === PRACTICE_STATUS.ACTIVE;
-                      return (
-                        <div className="flex gap-2">
+              </div>
+            ),
+            selector: "name",
+            sortable: true,
+            className: "cell-text",
+          },
+          {
+            title: "City",
+            cell: (row) => (
+              <span className="text-gray-900 dark:text-white">
+                {row.address?.city || "-"}
+              </span>
+            ),
+          },
+          {
+            title: "Status",
+            cell: (row) => (
+              <div>
+                <PracticeStatusBadge status={row.status} />
+                {row.onlineBookingSynced === false && (
+                  <div className="text-xs text-error-600 dark:text-error-400 mt-1">
+                    Online booking not updated
+                  </div>
+                )}
+              </div>
+            ),
+            selector: "status",
+            sortable: true,
+            className: "cell-nowrap",
+          },
+          ...(canChangeStatus
+            ? [
+                {
+                  title: "Actions",
+                  className: "cell-nowrap",
+                  cell: (row: Practice) => {
+                    const active = row.status === PRACTICE_STATUS.ACTIVE;
+                    return (
+                      <div className="flex gap-2">
+                        <Button
+                          disabled={isStatusLoading}
+                          variant={active ? "error-outline" : "outline"}
+                          size="sm"
+                          aria-label={`${active ? "Suspend" : "Reactivate"} ${row.name}`}
+                          onClick={() =>
+                            toggleStatus(
+                              row._id.toString(),
+                              row.name,
+                              row.status,
+                            )
+                          }
+                        >
+                          {active ? "Suspend" : "Reactivate"}
+                        </Button>
+                        {row.onlineBookingSynced === false && (
                           <Button
                             disabled={isStatusLoading}
-                            variant={active ? "error" : "secondary"}
+                            variant="outline"
                             size="sm"
-                            aria-label={`${active ? "Suspend" : "Reactivate"} ${row.name}`}
+                            aria-label={`Retry updating online booking of ${row.name}`}
                             onClick={() =>
-                              toggleStatus(row._id.toString(), row.name, row.status)
+                              retryStatus(row._id.toString(), row.status)
                             }
                           >
-                            {active ? "Suspend" : "Reactivate"}
+                            Retry
                           </Button>
-                          {row.onlineBookingSynced === false && (
-                            <Button
-                              disabled={isStatusLoading}
-                              variant="outline"
-                              size="sm"
-                              aria-label={`Retry updating online booking of ${row.name}`}
-                              onClick={() => retryStatus(row._id.toString(), row.status)}
-                            >
-                              Retry
-                            </Button>
-                          )}
-                        </div>
-                      );
-                    },
+                        )}
+                      </div>
+                    );
                   },
-                ]
-              : []),
-          ]}
-          keyExtractor={(item) => item._id.toString()}
-          showSearch
-          data={data}
-          isLoading={isLoading}
-          query={query}
-          setQuery={setQuery}
-          emptyStateMessage="No practice found"
-        />
+                },
+              ]
+            : []),
+        ]}
+        keyExtractor={(item) => item._id.toString()}
+        showSearch
+        data={data}
+        isLoading={isLoading}
+        query={query}
+        setQuery={setQuery}
+        emptyStateMessage="No practice found"
+      />
     </div>
   );
 };

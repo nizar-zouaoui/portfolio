@@ -42,7 +42,11 @@ export const isLocalDate = (value: unknown): value is string => {
   if (typeof value !== "string") return false;
   const match = DATE.exec(value);
   if (!match) return false;
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const [year, month, day] = [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  ];
   const back = new Date(Date.UTC(year, month - 1, day));
   return (
     back.getUTCFullYear() === year &&
@@ -55,16 +59,20 @@ const dayNumber = (date: string) => {
   const [year, month, day] = date.split("-").map(Number);
   return Date.UTC(year, month - 1, day) / DAY;
 };
-const fromDayNumber = (days: number) => new Date(days * DAY).toISOString().slice(0, 10);
+const fromDayNumber = (days: number) =>
+  new Date(days * DAY).toISOString().slice(0, 10);
 
 /** `date` plus `days` days. */
-export const addDays = (date: string, days: number) => fromDayNumber(dayNumber(date) + days);
+export const addDays = (date: string, days: number) =>
+  fromDayNumber(dayNumber(date) + days);
 
 /** 0 = Sunday ... 6 = Saturday. */
-export const weekdayOf = (date: string) => new Date(dayNumber(date) * DAY).getUTCDay();
+export const weekdayOf = (date: string) =>
+  new Date(dayNumber(date) * DAY).getUTCDay();
 
 /** The Monday of the week of `date` (weeks start on Monday). */
-export const mondayOf = (date: string) => addDays(date, -((weekdayOf(date) + 6) % 7));
+export const mondayOf = (date: string) =>
+  addDays(date, -((weekdayOf(date) + 6) % 7));
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 const partsFormatter = (timeZone: string) => {
@@ -101,7 +109,7 @@ export const zonedParts = (instant: number, timeZone: string) => {
   const parts = Object.fromEntries(
     partsFormatter(timeZone)
       .formatToParts(new Date(instant))
-      .map((part) => [part.type, part.value])
+      .map((part) => [part.type, part.value]),
   );
   const date = `${parts.year}-${parts.month}-${parts.day}`;
   const minutes = Number(parts.hour) * 60 + Number(parts.minute);
@@ -126,14 +134,18 @@ export const offsetAt = (instant: number, timeZone: string) => {
  * is moved forward by the length of the gap (09:30 in a 02:00 to 03:00 gap
  * reads 03:30), as `Temporal`'s "compatible" choice does.
  */
-export const zonedInstant = (date: string, minutes: number, timeZone: string) => {
+export const zonedInstant = (
+  date: string,
+  minutes: number,
+  timeZone: string,
+) => {
   const wall = dayNumber(date) * DAY + minutes * MINUTE;
   // The offsets in use half a day before and after: at most one change between.
   const before = offsetAt(wall - DAY / 2, timeZone);
   const after = offsetAt(wall + DAY / 2, timeZone);
   const fits = (offset: number) => offsetAt(wall - offset, timeZone) === offset;
   const candidates = [wall - before, wall - after].filter((_, index) =>
-    fits(index === 0 ? before : after)
+    fits(index === 0 ? before : after),
   );
   if (candidates.length > 0) return Math.min(...candidates);
   return wall - before;
@@ -171,7 +183,11 @@ export const viewDays = (view: CalendarView, date: string) => {
  * first day to the local midnight after its last day (a day with a clock
  * change lasts 23 or 25 hours).
  */
-export const viewRange = (view: CalendarView, date: string, timeZone: string) => {
+export const viewRange = (
+  view: CalendarView,
+  date: string,
+  timeZone: string,
+) => {
   const days = viewDays(view, date);
   return {
     days,

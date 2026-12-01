@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ACT_DURATION_LIMITS, ActRouteTypes } from "@nizar-repo/medical-histories-types";
+import {
+  ACT_DURATION_LIMITS,
+  ActRouteTypes,
+} from "@nizar-repo/medical-histories-types";
 import {
   Button,
   ButtonLink,
@@ -46,7 +49,6 @@ const Description = ({ text }: { text: string }) => {
 };
 
 const ActsList = () => {
-
   const {
     data,
     isLoading,
@@ -94,118 +96,118 @@ const ActsList = () => {
         )}
       </div>
 
-        <ControlledDataTable<
-          ActRouteTypes["/acts/"]["GET"]["response"]["items"][number]
-        >
-          columns={[
-            {
-              title: "Act Information",
-              cell: (row) => (
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
-                    <Icons.Heart className="w-5 h-5 text-secondary-600" />
-                  </div>
-                  <div className="font-semibold text-gray-900 dark:text-white">
-                    {row.name}
-                  </div>
+      <ControlledDataTable<
+        ActRouteTypes["/acts/"]["GET"]["response"]["items"][number]
+      >
+        columns={[
+          {
+            title: "Act Information",
+            cell: (row) => (
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
+                  <Icons.Heart className="w-5 h-5 text-secondary-600" />
                 </div>
-              ),
-              selector: "name",
-              sortable: true,
-              className: "cell-text",
-            },
-            {
-              title: "Description",
-              cell: (row) => <Description text={row.description} />,
-              selector: "description",
-              sortable: true,
-              className: "min-w-64",
-            },
-            {
-              title: "Price",
-              cell: (row) => (
-                <div className="flex items-center gap-2">
-                  <Icons.Check className="w-4 h-4 text-success-600" />
-                  <span className="font-semibold text-gray-900 dark:text-white">
-                    ${row.price.toFixed(2)}
-                  </span>
+                <div className="font-semibold text-gray-900 dark:text-white">
+                  {row.name}
                 </div>
-              ),
-              selector: "price",
-              sortable: true,
-              className: "cell-nowrap",
-            },
-            {
-              title: "Duration",
-              className: "cell-nowrap",
-              cell: (row) => (
-                <span className="text-gray-900 dark:text-white">
-                  {formatDuration(row.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT)}
+              </div>
+            ),
+            selector: "name",
+            sortable: true,
+            className: "cell-text",
+          },
+          {
+            title: "Description",
+            cell: (row) => <Description text={row.description} />,
+            selector: "description",
+            sortable: true,
+            className: "min-w-64",
+          },
+          {
+            title: "Price",
+            cell: (row) => (
+              <div className="flex items-center gap-2">
+                <Icons.Check className="w-4 h-4 text-success-600" />
+                <span className="font-semibold text-gray-900 dark:text-white">
+                  ${row.price.toFixed(2)}
                 </span>
+              </div>
+            ),
+            selector: "price",
+            sortable: true,
+            className: "cell-nowrap",
+          },
+          {
+            title: "Duration",
+            className: "cell-nowrap",
+            cell: (row) => (
+              <span className="text-gray-900 dark:text-white">
+                {formatDuration(
+                  row.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT,
+                )}
+              </span>
+            ),
+          },
+          {
+            title: "Actions",
+            className: "cell-nowrap",
+            cell: (row) =>
+              row.archived ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium px-2 py-1 rounded-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                    Archived
+                  </span>
+                  <Button
+                    disabled={isBusy}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => restoreAct(row._id.toString())}
+                    className="flex items-center gap-1"
+                  >
+                    {isBusy ? (
+                      <Icons.LoadingSpinner className="w-3 h-3" />
+                    ) : (
+                      <Icons.Check className="w-3 h-3" />
+                    )}
+                    Restore
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <ButtonLink
+                    as={Link}
+                    to={`/acts/edit/${row._id}`}
+                    variant="outline"
+                    size="sm"
+                  >
+                    <Icons.Edit className="w-3 h-3" />
+                    Edit
+                  </ButtonLink>
+                  <Button
+                    disabled={isBusy}
+                    variant="error-outline"
+                    size="sm"
+                    onClick={() => archiveAct(row._id.toString(), row.name)}
+                    className="flex items-center gap-1"
+                  >
+                    {isBusy ? (
+                      <Icons.LoadingSpinner className="w-3 h-3" />
+                    ) : (
+                      <Icons.Delete className="w-3 h-3" />
+                    )}
+                    Archive
+                  </Button>
+                </div>
               ),
-            },
-            {
-              title: "Actions",
-              className: "cell-nowrap",
-              cell: (row) =>
-                row.archived ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium px-2 py-1 rounded-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                      Archived
-                    </span>
-                    <Button
-                      disabled={isBusy}
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => restoreAct(row._id.toString())}
-                      className="flex items-center gap-1"
-                    >
-                      {isBusy ? (
-                        <Icons.LoadingSpinner className="w-3 h-3" />
-                      ) : (
-                        <Icons.Check className="w-3 h-3" />
-                      )}
-                      Restore
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <Link to={`/acts/edit/${row._id}`}>
-                      <Button
-                        disabled={isBusy}
-                        variant="secondary"
-                        size="sm"
-                        className="flex items-center gap-1"
-                      >
-                        <Icons.Edit className="w-3 h-3" />
-                        Edit
-                      </Button>
-                    </Link>
-                    <Button
-                      disabled={isBusy}
-                      variant="error"
-                      size="sm"
-                      onClick={() => archiveAct(row._id.toString(), row.name)}
-                      className="flex items-center gap-1"
-                    >
-                      {isBusy ? (
-                        <Icons.LoadingSpinner className="w-3 h-3" />
-                      ) : (
-                        <Icons.Delete className="w-3 h-3" />
-                      )}
-                      Archive
-                    </Button>
-                  </div>
-                ),
-            },
-          ]}
-          keyExtractor={(item) => item._id.toString()}
-          showSearch
-          data={data}
-          isLoading={isLoading}
-          query={query}
-          setQuery={setQuery}
-        />
+          },
+        ]}
+        keyExtractor={(item) => item._id.toString()}
+        showSearch
+        data={data}
+        isLoading={isLoading}
+        query={query}
+        setQuery={setQuery}
+      />
     </div>
   );
 };

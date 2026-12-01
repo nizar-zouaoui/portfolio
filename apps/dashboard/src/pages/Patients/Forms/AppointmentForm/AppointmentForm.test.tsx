@@ -29,7 +29,7 @@ const setup = (props: Partial<Parameters<typeof AppointmentForm>[0]> = {}) => {
       loading={false}
       onSubmit={onSubmit}
       {...props}
-    />
+    />,
   );
   return { user, onSubmit };
 };
@@ -41,7 +41,7 @@ const chooseAct = (user: User, n: number, name: string) => {
   const select = screen.getByRole("combobox", { name: `Medical Act ${n}` });
   return user.selectOptions(
     select,
-    within(select).getByRole("option", { name: new RegExp(`^${name} -`) })
+    within(select).getByRole("option", { name: new RegExp(`^${name} -`) }),
   );
 };
 
@@ -53,7 +53,7 @@ const setPayment = (user: User, name: string) =>
 const fillRest = async (user: User) => {
   await user.type(
     screen.getByLabelText(/Appointment Notes/),
-    "Routine cleaning visit"
+    "Routine cleaning visit",
   );
   await setPayment(user, "Pending");
 };
@@ -104,7 +104,9 @@ describe("AppointmentForm total cost", () => {
     await chooseAct(user, 2, "Filling");
     await chooseAct(user, 2, "Scaling");
     expect(total()).toHaveValue(160);
-    await user.click(screen.getByRole("button", { name: "Remove procedure 1" }));
+    await user.click(
+      screen.getByRole("button", { name: "Remove procedure 1" }),
+    );
     expect(total()).toHaveValue(80);
   });
 
@@ -174,7 +176,9 @@ describe("AppointmentForm total cost", () => {
     await user.clear(total());
     await user.type(total(), "-5");
     await submit(user);
-    expect(await screen.findByText("Cost cannot be negative")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Cost cannot be negative"),
+    ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });
@@ -198,10 +202,10 @@ describe("AppointmentForm procedures", () => {
     const { user } = setup();
     await addProcedure(user);
     expect(
-      screen.getByRole("option", { name: "Scaling - $80" })
+      screen.getByRole("option", { name: "Scaling - $80" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: "Filling - $120.5" })
+      screen.getByRole("option", { name: "Filling - $120.5" }),
     ).toBeInTheDocument();
   });
 
@@ -210,7 +214,9 @@ describe("AppointmentForm procedures", () => {
     await addProcedure(user);
     await fillRest(user);
     await submit(user);
-    expect(await screen.findByText("Medical act is required")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Medical act is required"),
+    ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -219,7 +225,7 @@ describe("AppointmentForm procedures", () => {
     await fillRest(user);
     await submit(user);
     expect(
-      await screen.findByText("Add at least one medical procedure")
+      await screen.findByText("Add at least one medical procedure"),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -232,7 +238,7 @@ describe("AppointmentForm procedures", () => {
     await fillRest(user);
     await submit(user);
     expect(
-      await screen.findByText("Use only numbers, spaces, hyphens, and commas")
+      await screen.findByText("Use only numbers, spaces, hyphens, and commas"),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -336,7 +342,10 @@ describe("AppointmentForm submit", () => {
     const { user, onSubmit } = setup();
     await addProcedure(user);
     await chooseAct(user, 1, "Scaling");
-    await user.type(screen.getByLabelText(/Appointment Notes/), "Free checkup visit");
+    await user.type(
+      screen.getByLabelText(/Appointment Notes/),
+      "Free checkup visit",
+    );
     await setPayment(user, "Free");
     await submit(user);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
@@ -350,7 +359,7 @@ describe("AppointmentForm submit", () => {
     await user.type(screen.getByLabelText(/Appointment Notes/), "short");
     await submit(user);
     expect(
-      await screen.findByText("Notes must be at least 10 characters")
+      await screen.findByText("Notes must be at least 10 characters"),
     ).toBeInTheDocument();
     expect(screen.getByText("Payment status is required")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -364,14 +373,16 @@ describe("AppointmentForm submit", () => {
     await setStart(user, "2001-01-01T10:00");
     await submit(user);
     expect(
-      await screen.findByText("Appointment date cannot be in the past")
+      await screen.findByText("Appointment date cannot be in the past"),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("disables the button and says Scheduling while loading", () => {
     setup({ loading: true });
-    expect(screen.getByRole("button", { name: "Scheduling..." })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Scheduling..." }),
+    ).toBeDisabled();
   });
 });
 
@@ -388,7 +399,7 @@ describe("AppointmentForm start, duration and status", () => {
     expect(
       within(duration())
         .getAllByRole("option")
-        .map((option) => option.textContent)
+        .map((option) => option.textContent),
     ).toEqual([
       "15 minutes",
       "30 minutes",
@@ -405,7 +416,7 @@ describe("AppointmentForm start, duration and status", () => {
     expect(
       within(status())
         .getAllByRole("option")
-        .map((option) => option.textContent)
+        .map((option) => option.textContent),
     ).toEqual(["Booked", "Cancelled", "Completed", "No-show"]);
     expect(status()).toHaveValue("BOOKED");
   });
@@ -417,7 +428,9 @@ describe("AppointmentForm start, duration and status", () => {
     await fillRest(user);
     await user.clear(start());
     await submit(user);
-    expect(await screen.findByText("Appointment start is required")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Appointment start is required"),
+    ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });
@@ -443,10 +456,12 @@ describe("AppointmentForm editing", () => {
     expect(duration()).toHaveValue("45");
     expect(status()).toHaveValue("COMPLETED");
     expect(screen.getByLabelText(/Appointment Notes/)).toHaveValue(
-      "Previous visit notes"
+      "Previous visit notes",
     );
     expect(screen.getByRole("radio", { name: "Paid" })).toBeChecked();
-    expect(screen.getByRole("combobox", { name: "Medical Act 1" })).toHaveValue("a2");
+    expect(screen.getByRole("combobox", { name: "Medical Act 1" })).toHaveValue(
+      "a2",
+    );
     expect(screen.getByLabelText("Affected Teeth 1")).toHaveValue("11");
   });
 
@@ -470,7 +485,7 @@ describe("AppointmentForm editing", () => {
     await setStart(user, "2001-02-04T09:00");
     await submit(user, "Update Appointment");
     expect(
-      await screen.findByText("Appointment date cannot be in the past")
+      await screen.findByText("Appointment date cannot be in the past"),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -499,7 +514,9 @@ describe("AppointmentForm editing", () => {
     await user.type(screen.getByLabelText("Affected Teeth 1"), "2");
     await submit(user, "Update Appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
-    expect(onSubmit.mock.calls[0][0].acts).toEqual([{ id: "a2", teeth: "112" }]);
+    expect(onSubmit.mock.calls[0][0].acts).toEqual([
+      { id: "a2", teeth: "112" },
+    ]);
   });
 
   it("sends both times, keeping the duration, when only the start changes", async () => {
@@ -535,7 +552,9 @@ describe("AppointmentForm editing", () => {
   it("keeps a stored duration that is not one of the choices", () => {
     setupEdit({ endsAt: plusMinutes(startsAt, 50) });
     expect(duration()).toHaveValue("50");
-    expect(within(duration()).getByRole("option", { name: "50 minutes" })).toBeInTheDocument();
+    expect(
+      within(duration()).getByRole("option", { name: "50 minutes" }),
+    ).toBeInTheDocument();
   });
 
   it("says Updating while loading", () => {
@@ -562,17 +581,23 @@ describe("AppointmentForm proposed start (from the Calendar)", () => {
   it("ignores a start that is not a date", () => {
     setup({ initialStart: "not-a-date" });
     expect(start()).not.toHaveValue("");
-    expect(String((start() as HTMLInputElement).value)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:(00|15|30|45)$/);
+    expect(String((start() as HTMLInputElement).value)).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:(00|15|30|45)$/,
+    );
   });
 
   it("still refuses a day in the past", async () => {
-    const { user, onSubmit } = setup({ initialStart: new Date(2001, 0, 1, 10, 0).toISOString() });
+    const { user, onSubmit } = setup({
+      initialStart: new Date(2001, 0, 1, 10, 0).toISOString(),
+    });
     await addProcedure(user);
     await chooseAct(user, 1, "Scaling");
     await fillRest(user);
     await submit(user);
 
-    expect(await screen.findByText("Appointment date cannot be in the past")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Appointment date cannot be in the past"),
+    ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });

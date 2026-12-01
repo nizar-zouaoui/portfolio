@@ -28,14 +28,8 @@ import {
 } from "./profileOptions";
 import useDoctorProfile from "./useDoctorProfile";
 
-const {
-  DISPLAY_NAME_MAX,
-  TITLE_MAX,
-  TAGS_MAX_COUNT,
-  TAG_MAX_LENGTH,
-  BIO_MAX,
-} = DOCTOR_PROFILE_LIMITS;
-
+const { DISPLAY_NAME_MAX, TITLE_MAX, TAGS_MAX_COUNT, TAG_MAX_LENGTH, BIO_MAX } =
+  DOCTOR_PROFILE_LIMITS;
 
 /**
  * The doctor's public profile: display name, title, specialities,
@@ -46,8 +40,15 @@ const PublicProfile = () => {
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_OWN_PRACTICE);
   const hasPractice = Boolean(practiceId);
-  const { profile, isNew, isLoading, loadFailed, formMethods, onSubmit, isSaving } =
-    useDoctorProfile({ enabled: hasPractice });
+  const {
+    profile,
+    isNew,
+    isLoading,
+    loadFailed,
+    formMethods,
+    onSubmit,
+    isSaving,
+  } = useDoctorProfile({ enabled: hasPractice });
 
   if (!hasPractice)
     return (
@@ -57,7 +58,9 @@ const PublicProfile = () => {
       />
     );
   if (loadFailed)
-    return <Notice title="Public profile" text="The profile could not be loaded." />;
+    return (
+      <Notice title="Public profile" text="The profile could not be loaded." />
+    );
   if (isLoading || (!profile && !isNew)) return <Loader />;
 
   const control = formMethods.control;
@@ -66,7 +69,10 @@ const PublicProfile = () => {
 
   return (
     <div className="content-form">
-      <SEOHelmet description="Your public profile" title="Public profile - Dashboard" />
+      <SEOHelmet
+        description="Your public profile"
+        title="Public profile - Dashboard"
+      />
       <PageHeader
         icon={<FaUserMd />}
         title="Public profile"
@@ -88,7 +94,8 @@ const PublicProfile = () => {
                   >
                     {publicProfileUrl(profile.slug)}
                   </a>
-                  {!profile.isListed && " (visible only while the profile is listed)"}
+                  {!profile.isListed &&
+                    " (visible only while the profile is listed)"}
                 </p>
               ) : (
                 <p className="text-sm text-neutral-600 dark:text-neutral-300">
@@ -174,7 +181,9 @@ const PublicProfile = () => {
                     rows={6}
                     disabled={!canEdit}
                     invalid={!!bioError}
-                    aria-describedby={bioError ? "bio-input-error" : "bio-input-help"}
+                    aria-describedby={
+                      bioError ? "bio-input-error" : "bio-input-help"
+                    }
                   />
                 )}
               />
@@ -203,7 +212,6 @@ const PublicProfile = () => {
               <Button
                 type="submit"
                 variant={isSaving ? "outline" : "primary"}
-                size="lg"
                 disabled={isSaving}
                 className="min-w-[120px]"
               >

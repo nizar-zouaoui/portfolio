@@ -39,7 +39,6 @@ const SignUp = () => {
           <div key={choice.kind} className="space-y-1">
             <Button
               variant="primary"
-              size="lg"
               className="w-full"
               onClick={() => setKind(choice.kind)}
             >

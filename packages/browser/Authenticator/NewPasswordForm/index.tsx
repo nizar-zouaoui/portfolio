@@ -71,7 +71,6 @@ const NewPasswordForm: React.FC<INewPasswordForm> = ({
         <Button
           type="submit"
           variant={busy ? "outline" : "primary"}
-          size="lg"
           disabled={busy}
           className="w-full"
         >

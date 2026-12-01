@@ -34,7 +34,7 @@ export const PROFILE_FIELDS = [
 ] as const satisfies readonly (keyof DoctorProfileFormValues)[];
 
 export const toFormValues = (
-  profile?: LeanDoctorProfileDocument
+  profile?: LeanDoctorProfileDocument,
 ): DoctorProfileFormValues => ({
   displayName: profile?.displayName ?? "",
   title: profile?.title ?? "",
@@ -48,7 +48,9 @@ export const toFormValues = (
  * The body PUT /doctor-profiles/mine gets: every field, texts trimmed; an
  * empty title or bio clears it on the API.
  */
-export const toSaveBody = (values: DoctorProfileFormValues): DoctorProfileMineBody => ({
+export const toSaveBody = (
+  values: DoctorProfileFormValues,
+): DoctorProfileMineBody => ({
   displayName: values.displayName.trim(),
   title: values.title.trim(),
   specialities: values.specialities,
@@ -70,13 +72,19 @@ export const apiFieldErrors = (error: unknown) => {
     // "specialities[2]" belongs to "specialities".
     const name = String(path ?? "").replace(/\[\d+\]$/, "");
     return (PROFILE_FIELDS as readonly string[]).includes(name)
-      ? [{ name: name as (typeof PROFILE_FIELDS)[number], message: String(msg ?? "Invalid value") }]
+      ? [
+          {
+            name: name as (typeof PROFILE_FIELDS)[number],
+            message: String(msg ?? "Invalid value"),
+          },
+        ]
       : [];
   });
 };
 
 const isNotFound = (error: unknown) =>
-  (error as { response?: { status?: number } } | null)?.response?.status === 404;
+  (error as { response?: { status?: number } } | null)?.response?.status ===
+  404;
 
 const useDoctorProfile = ({ enabled }: { enabled: boolean }) => {
   const queryClient = useQueryClient();
@@ -113,7 +121,11 @@ const useDoctorProfile = ({ enabled }: { enabled: boolean }) => {
       // The API's validation errors go on their fields, as well as in the toast.
       for (const { name, message } of apiFieldErrors(mutationError))
         setError(name, { type: "server", message });
-      toast({ type: "error", message: generateApiMessage(mutationError), timer: 4000 });
+      toast({
+        type: "error",
+        message: generateApiMessage(mutationError),
+        timer: 4000,
+      });
     },
   });
 

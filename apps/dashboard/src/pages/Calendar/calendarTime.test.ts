@@ -24,7 +24,14 @@ describe("local dates", () => {
   it("knows real dates only", () => {
     expect(isLocalDate("2026-12-02")).toBe(true);
     expect(isLocalDate("2028-02-29")).toBe(true);
-    for (const value of ["2026-02-29", "2026-13-01", "2026-12-2", "", null, 20261202])
+    for (const value of [
+      "2026-02-29",
+      "2026-13-01",
+      "2026-12-2",
+      "",
+      null,
+      20261202,
+    ])
       expect(isLocalDate(value)).toBe(false);
   });
 
@@ -40,8 +47,12 @@ describe("local dates", () => {
   it("labels a day and a view", () => {
     expect(dayLabel("2026-12-01")).toBe("Tuesday 1 December");
     expect(viewHeading("day", "2026-12-01")).toBe("Tuesday 1 December 2026");
-    expect(viewHeading("week", "2026-12-02")).toBe("30 November to 6 December 2026");
-    expect(viewHeading("week", "2026-12-31")).toBe("28 December 2026 to 3 January 2027");
+    expect(viewHeading("week", "2026-12-02")).toBe(
+      "30 November to 6 December 2026",
+    );
+    expect(viewHeading("week", "2026-12-31")).toBe(
+      "28 December 2026 to 3 January 2027",
+    );
   });
 
   it("steps a day or a week", () => {
@@ -76,7 +87,9 @@ describe("week and day ranges in the practice's time zone", () => {
 
   it("uses the practice's zone, not the browser's", () => {
     // Auckland is UTC+13 in December; the test machine is not in it.
-    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).not.toBe("Pacific/Auckland");
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).not.toBe(
+      "Pacific/Auckland",
+    );
     const range = viewRange("day", "2026-12-02", "Pacific/Auckland");
     expect(iso(range.from)).toBe("2026-12-01T11:00:00.000Z");
     expect(iso(range.to)).toBe("2026-12-02T11:00:00.000Z");
@@ -101,14 +114,26 @@ describe("week and day ranges in the practice's time zone", () => {
   });
 
   it("maps clock times around a change: skipped times move forward, repeated ones are the first", () => {
-    expect(iso(zonedInstant("2026-03-29", 1 * 60 + 30, "Europe/Paris"))).toBe("2026-03-29T00:30:00.000Z");
+    expect(iso(zonedInstant("2026-03-29", 1 * 60 + 30, "Europe/Paris"))).toBe(
+      "2026-03-29T00:30:00.000Z",
+    );
     // 02:30 does not exist that night: it reads 03:30 (UTC+2).
-    expect(iso(zonedInstant("2026-03-29", 2 * 60 + 30, "Europe/Paris"))).toBe("2026-03-29T01:30:00.000Z");
-    expect(iso(zonedInstant("2026-03-29", 3 * 60 + 30, "Europe/Paris"))).toBe("2026-03-29T01:30:00.000Z");
+    expect(iso(zonedInstant("2026-03-29", 2 * 60 + 30, "Europe/Paris"))).toBe(
+      "2026-03-29T01:30:00.000Z",
+    );
+    expect(iso(zonedInstant("2026-03-29", 3 * 60 + 30, "Europe/Paris"))).toBe(
+      "2026-03-29T01:30:00.000Z",
+    );
     // 02:30 happens twice on 25 October: the first, still UTC+2.
-    expect(iso(zonedInstant("2026-10-25", 2 * 60 + 30, "Europe/Paris"))).toBe("2026-10-25T00:30:00.000Z");
-    expect(offsetAt(Date.parse("2026-10-25T00:30:00.000Z"), "Europe/Paris")).toBe(2 * HOUR);
-    expect(offsetAt(Date.parse("2026-10-25T01:30:00.000Z"), "Europe/Paris")).toBe(HOUR);
+    expect(iso(zonedInstant("2026-10-25", 2 * 60 + 30, "Europe/Paris"))).toBe(
+      "2026-10-25T00:30:00.000Z",
+    );
+    expect(
+      offsetAt(Date.parse("2026-10-25T00:30:00.000Z"), "Europe/Paris"),
+    ).toBe(2 * HOUR);
+    expect(
+      offsetAt(Date.parse("2026-10-25T01:30:00.000Z"), "Europe/Paris"),
+    ).toBe(HOUR);
   });
 
   it("knows which time zones the platform has", () => {

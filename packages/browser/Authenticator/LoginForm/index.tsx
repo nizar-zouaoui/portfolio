@@ -107,7 +107,6 @@ const LoginForm: React.FC<ILoginForm> = ({
           <Button
             type="submit"
             variant={busy ? "outline" : "primary"}
-            size="lg"
             disabled={busy}
             className="w-full"
           >

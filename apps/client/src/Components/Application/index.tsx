@@ -148,7 +148,7 @@ const Application = () => {
           Your practice {latest.practiceName} is ready and you are its doctor.
           Open the dashboard to start working.
         </Text>
-        <Button variant="primary" size="lg" disabled={opening} onClick={() => void openDashboard()}>
+        <Button variant="primary" disabled={opening} onClick={() => void openDashboard()}>
           {opening ? "Opening..." : "Open the dashboard"}
         </Button>
       </Card>

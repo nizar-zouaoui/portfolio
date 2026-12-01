@@ -14,11 +14,11 @@ describe("Home", () => {
     renderWithProviders(<Home />, { auth: { hasClinicAccess: true } });
     expect(screen.getByRole("link", { name: "Patients" })).toHaveAttribute(
       "href",
-      "/patients"
+      "/patients",
     );
     expect(screen.getByRole("link", { name: "Acts" })).toHaveAttribute(
       "href",
-      "/acts"
+      "/acts",
     );
   });
 
@@ -27,16 +27,20 @@ describe("Home", () => {
       auth: { isAuthenticated: false, hasClinicAccess: false },
     });
     expect(
-      screen.getByRole("link", { name: "Sign in to continue" })
+      screen.getByRole("link", { name: "Sign in to continue" }),
     ).toHaveAttribute("href", "/login");
-    expect(screen.queryByRole("link", { name: "Patients" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Patients" }),
+    ).not.toBeInTheDocument();
   });
 });
 
 describe("AboutUs", () => {
   it("describes the application", () => {
     renderWithProviders(<AboutUs />);
-    expect(screen.getByRole("heading", { level: 1, name: "About Us" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "About Us" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -45,7 +49,10 @@ describe("Login page", () => {
     const login = vi.fn();
     const user = userEvent.setup();
     renderWithProviders(<Login />, { auth: { login } });
-    await user.type(screen.getByLabelText(/Email Address/), "doctor@example.com");
+    await user.type(
+      screen.getByLabelText(/Email Address/),
+      "doctor@example.com",
+    );
     await user.type(screen.getByLabelText(/^Password/), "secret");
     await user.click(screen.getByRole("button", { name: "Sign In" }));
     expect(login).toHaveBeenCalledWith({
@@ -56,15 +63,15 @@ describe("Login page", () => {
 
   it("links to the client's forgot-password page (same site, outside the dashboard)", () => {
     renderWithProviders(<Login />);
-    expect(screen.getByRole("link", { name: "Forgot your password?" })).toHaveAttribute(
-      "href",
-      "/forgot-password"
-    );
+    expect(
+      screen.getByRole("link", { name: "Forgot your password?" }),
+    ).toHaveAttribute("href", "/forgot-password");
   });
 
   it("disables the button while the login runs", () => {
     renderWithProviders(<Login />, { auth: { classicLoginLoading: true } });
-    expect(screen.getByRole("button", { name: "Signing In..." })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Signing In..." }),
+    ).toBeDisabled();
   });
 });
-

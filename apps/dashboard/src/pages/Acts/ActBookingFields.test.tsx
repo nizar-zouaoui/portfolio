@@ -23,13 +23,15 @@ const getActById = vi.mocked(Api.medicalHistoriesSDK.getActById);
 const DESCRIPTION = "Removal of plaque and tartar from all the teeth.";
 
 const open = (path: string) => {
-  vi.mocked(Api.medicalHistoriesSDK.getActsPaginated).mockResolvedValue(paged([]) as never);
+  vi.mocked(Api.medicalHistoriesSDK.getActsPaginated).mockResolvedValue(
+    paged([]) as never,
+  );
   return renderRoutes(
     [
       { path: "/acts", children: actRoutes },
       { path: "/", element: <p>home</p> },
     ],
-    { route: path }
+    { route: path },
   );
 };
 
@@ -68,9 +70,11 @@ describe("act form: duration and Bookable online", () => {
     expect(duration).toHaveAttribute("aria-required", "true");
     expect(screen.getByText(DURATION_HELP)).toBeInTheDocument();
     expect(DURATION_HELP).toBe(
-      "How long an appointment for this act lasts, and the step between the times patients are offered (5 to 480 minutes, in steps of 5)."
+      "How long an appointment for this act lasts, and the step between the times patients are offered (5 to 480 minutes, in steps of 5).",
     );
-    expect(screen.getByRole("switch", { name: "Bookable online" })).not.toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: "Bookable online" }),
+    ).not.toBeChecked();
   });
 
   it("refuses to create an act without a duration, with a clear message, and calls no API", async () => {
@@ -109,22 +113,30 @@ describe("act form: duration and Bookable online", () => {
     await user.click(screen.getByRole("button", { name: "Create Act" }));
 
     await waitFor(() => expect(addAct).toHaveBeenCalledOnce());
-    expect(addAct.mock.calls[0][0].body).toMatchObject({ durationMinutes: 45, bookableOnline: true });
+    expect(addAct.mock.calls[0][0].body).toMatchObject({
+      durationMinutes: 45,
+      bookableOnline: true,
+    });
   });
 
-  it.each(["4", "481", "30.5", "32"])("refuses a duration of %s without calling the API", async (value) => {
-    const user = userEvent.setup();
-    open("/acts/add");
+  it.each(["4", "481", "30.5", "32"])(
+    "refuses a duration of %s without calling the API",
+    async (value) => {
+      const user = userEvent.setup();
+      open("/acts/add");
 
-    await fillValid(user);
-    await type(user, /Duration \(minutes\)/, value);
-    await user.click(screen.getByRole("button", { name: "Create Act" }));
+      await fillValid(user);
+      await type(user, /Duration \(minutes\)/, value);
+      await user.click(screen.getByRole("button", { name: "Create Act" }));
 
-    expect(
-      await screen.findByText("Duration must be a whole number of minutes from 5 to 480, in steps of 5")
-    ).toBeInTheDocument();
-    expect(addAct).not.toHaveBeenCalled();
-  });
+      expect(
+        await screen.findByText(
+          "Duration must be a whole number of minutes from 5 to 480, in steps of 5",
+        ),
+      ).toBeInTheDocument();
+      expect(addAct).not.toHaveBeenCalled();
+    },
+  );
 
   it("shows the stored values when editing and sends only what changed", async () => {
     const act = makeAct({ durationMinutes: 60, bookableOnline: true });
@@ -133,13 +145,20 @@ describe("act form: duration and Bookable online", () => {
     const user = userEvent.setup();
     open(`/acts/edit/${act._id}`);
 
-    expect(await screen.findByLabelText(/Duration \(minutes\)/)).toHaveValue(60);
-    expect(screen.getByRole("switch", { name: "Bookable online" })).toBeChecked();
+    expect(await screen.findByLabelText(/Duration \(minutes\)/)).toHaveValue(
+      60,
+    );
+    expect(
+      screen.getByRole("switch", { name: "Bookable online" }),
+    ).toBeChecked();
     await user.click(screen.getByRole("switch", { name: "Bookable online" }));
     await user.click(screen.getByRole("button", { name: "Update Act" }));
 
     await waitFor(() =>
-      expect(updateAct).toHaveBeenCalledWith({ params: { id: act._id }, body: { bookableOnline: false } })
+      expect(updateAct).toHaveBeenCalledWith({
+        params: { id: act._id },
+        body: { bookableOnline: false },
+      }),
     );
   });
 
@@ -148,7 +167,7 @@ describe("act form: duration and Bookable online", () => {
       axiosError(422, {
         message: "Validation failed",
         fields: [{ path: "durationMinutes", msg: "Duration from the API" }],
-      })
+      }),
     );
     const user = userEvent.setup();
     open("/acts/add");
@@ -157,22 +176,23 @@ describe("act form: duration and Bookable online", () => {
     await type(user, /Duration \(minutes\)/, "45");
     await user.click(screen.getByRole("button", { name: "Create Act" }));
 
-    expect(await screen.findAllByText("Duration from the API")).not.toHaveLength(0);
+    expect(
+      await screen.findAllByText("Duration from the API"),
+    ).not.toHaveLength(0);
   });
 });
 
 describe("act field helpers", () => {
   it("isDuration accepts whole minutes from 5 to 480 in steps of 5", () => {
-    expect(["5", "480", 30, " 45 "].map(isDuration)).toEqual([true, true, true, true]);
-    expect(["4", "481", "30.5", "32", "", "abc", undefined].map(isDuration)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
+    expect(["5", "480", 30, " 45 "].map(isDuration)).toEqual([
+      true,
+      true,
+      true,
+      true,
     ]);
+    expect(
+      ["4", "481", "30.5", "32", "", "abc", undefined].map(isDuration),
+    ).toEqual([false, false, false, false, false, false, false]);
   });
 
   it("formatDuration reads as minutes and hours", () => {
@@ -186,7 +206,10 @@ describe("act field helpers", () => {
   });
 
   it("toActBody turns the duration into a number and leaves the rest", () => {
-    expect(toActBody({ name: "A", durationMinutes: "45" })).toEqual({ name: "A", durationMinutes: 45 });
+    expect(toActBody({ name: "A", durationMinutes: "45" })).toEqual({
+      name: "A",
+      durationMinutes: 45,
+    });
     expect(toActBody({ name: "A" })).toEqual({ name: "A" });
   });
 
@@ -198,8 +221,8 @@ describe("act field helpers", () => {
             { path: "durationMinutes", msg: "a" },
             { path: "practiceId", msg: "b" },
           ],
-        })
-      )
+        }),
+      ),
     ).toEqual([{ name: "durationMinutes", message: "a" }]);
   });
 });

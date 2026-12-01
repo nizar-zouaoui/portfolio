@@ -171,7 +171,6 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
           <Button
             type="submit"
             variant={busy ? "outline" : "primary"}
-            size="lg"
             disabled={busy}
             className="w-full"
           >

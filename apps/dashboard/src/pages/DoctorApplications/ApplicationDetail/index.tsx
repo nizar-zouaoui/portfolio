@@ -16,11 +16,14 @@ import { ApplicationStatusBadge } from "../ApplicationStatusBadge";
 
 const { PENDING, APPROVED, REJECTED } = DOCTOR_APPLICATION_STATUS;
 
-const when = (date?: string | Date) => (date ? new Date(date).toLocaleString() : "-");
+const when = (date?: string | Date) =>
+  date ? new Date(date).toLocaleString() : "-";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="py-2 sm:grid sm:grid-cols-3 sm:gap-4">
-    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
+    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">
+      {label}
+    </dt>
     <dd className="text-sm text-gray-900 dark:text-white sm:col-span-2">
       {children || "-"}
     </dd>
@@ -45,9 +48,7 @@ const ApplicationDetail = () => {
   if (loadFailed)
     return (
       <div className="content-reading py-10 text-center">
-        <h1 className="page-title mb-2">
-          Application not found
-        </h1>
+        <h1 className="page-title mb-2">Application not found</h1>
         <Link className="text-primary-600" to="/applications">
           Back to the applications
         </Link>
@@ -55,7 +56,8 @@ const ApplicationDetail = () => {
     );
   if (isLoading || !application) return <Loader />;
 
-  const roleNotGranted = application.status === APPROVED && !application.roleGranted;
+  const roleNotGranted =
+    application.status === APPROVED && !application.roleGranted;
 
   return (
     <div className="content-reading">
@@ -106,7 +108,9 @@ const ApplicationDetail = () => {
             </>
           )}
           {application.status === REJECTED && (
-            <Field label="Rejection reason">{application.rejectionReason}</Field>
+            <Field label="Rejection reason">
+              {application.rejectionReason}
+            </Field>
           )}
           {application.practiceId && (
             <Field label="Practice id">
@@ -130,12 +134,7 @@ const ApplicationDetail = () => {
         {canDecide && application.status === PENDING && (
           <div className="mt-6 space-y-6">
             <div className="unified-form-actions">
-              <Button
-                variant="primary"
-                size="lg"
-                disabled={isBusy}
-                onClick={approve}
-              >
+              <Button variant="primary" disabled={isBusy} onClick={approve}>
                 Approve
               </Button>
             </div>
@@ -166,7 +165,7 @@ const ApplicationDetail = () => {
 
         {canDecide && roleNotGranted && (
           <div className="unified-form-actions mt-6">
-            <Button variant="primary" size="lg" disabled={isBusy} onClick={retry}>
+            <Button variant="primary" disabled={isBusy} onClick={retry}>
               Retry
             </Button>
           </div>

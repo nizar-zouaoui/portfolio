@@ -30,18 +30,28 @@ import {
   toSettingsFormValues,
 } from "./availabilityOptions";
 import { Notice } from "./Notice";
-import { useBookingSettingsQuery, useSaveBookingSettings } from "./useAvailability";
+import {
+  useBookingSettingsQuery,
+  useSaveBookingSettings,
+} from "./useAvailability";
 
-const wholeNumber = (min: number, max: number, what: string) => (value: string) =>
-  (/^\d+$/.test(value.trim()) && Number(value) >= min && Number(value) <= max) ||
-  `${what} must be a whole number from ${min} to ${max}`;
+const wholeNumber =
+  (min: number, max: number, what: string) => (value: string) =>
+    (/^\d+$/.test(value.trim()) &&
+      Number(value) >= min &&
+      Number(value) <= max) ||
+    `${what} must be a whole number from ${min} to ${max}`;
 
 /** The practice's booking settings, shared by its doctors. */
 const BookingSettings = () => {
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_AVAILABILITY);
   const hasPractice = Boolean(practiceId);
-  const { data: settings, isPending, error } = useBookingSettingsQuery(hasPractice);
+  const {
+    data: settings,
+    isPending,
+    error,
+  } = useBookingSettingsQuery(hasPractice);
   const form = useForm<BookingSettingsFormValues>();
   const { register, reset, setError, handleSubmit, formState, control } = form;
   useEffect(() => {
@@ -59,15 +69,25 @@ const BookingSettings = () => {
         text="Your account is not in a practice yet, so it has no booking settings. An administrator places accounts in a practice."
       />
     );
-  if (error) return <Notice title="Booking settings" text="The settings could not be loaded." />;
+  if (error)
+    return (
+      <Notice
+        title="Booking settings"
+        text="The settings could not be loaded."
+      />
+    );
   if (isPending || !settings) return <Loader />;
 
   const errors = formState.errors;
-  const fieldError = (name: keyof BookingSettingsFormValues) => errors[name]?.message;
+  const fieldError = (name: keyof BookingSettingsFormValues) =>
+    errors[name]?.message;
 
   return (
     <div className="content-form">
-      <SEOHelmet description="Your practice's booking settings" title="Booking settings - Dashboard" />
+      <SEOHelmet
+        description="Your practice's booking settings"
+        title="Booking settings - Dashboard"
+      />
       <PageHeader
         icon={<FaCalendarCheck />}
         title="Booking settings"
@@ -79,9 +99,12 @@ const BookingSettings = () => {
         noValidate
       >
         {settings.practiceSuspended && (
-          <p role="status" className="mb-4 rounded-lg bg-warning-50 dark:bg-warning-900/30 p-3 text-sm">
-            Your practice is suspended by an administrator: online booking stays off until it is
-            reactivated.
+          <p
+            role="status"
+            className="mb-4 rounded-lg bg-warning-50 dark:bg-warning-900/30 p-3 text-sm"
+          >
+            Your practice is suspended by an administrator: online booking stays
+            off until it is reactivated.
           </p>
         )}
 
@@ -96,7 +119,9 @@ const BookingSettings = () => {
               id="timezone"
               disabled={!canEdit}
               invalid={!!errors.timezone}
-              aria-describedby={errors.timezone ? "timezone-error" : "timezone-help"}
+              aria-describedby={
+                errors.timezone ? "timezone-error" : "timezone-help"
+              }
               {...register("timezone", { required: "Choose a time zone" })}
             >
               {timeZoneGroups(settings.timezone).map(({ region, zones }) => (
@@ -136,7 +161,13 @@ const BookingSettings = () => {
               ],
             ] as const
           ).map(([name, label, min, max, help]) => (
-            <Field key={name} id={name} label={label} help={help} error={fieldError(name)}>
+            <Field
+              key={name}
+              id={name}
+              label={label}
+              help={help}
+              error={fieldError(name)}
+            >
               <TextField
                 id={name}
                 type="number"
@@ -146,8 +177,16 @@ const BookingSettings = () => {
                 step={1}
                 disabled={!canEdit}
                 invalid={!!errors[name]}
-                aria-describedby={errors[name] ? `${name}-error` : `${name}-help`}
-                {...register(name, { validate: wholeNumber(min, max, label.replace(/ \(.*\)$/, "")) })}
+                aria-describedby={
+                  errors[name] ? `${name}-error` : `${name}-help`
+                }
+                {...register(name, {
+                  validate: wholeNumber(
+                    min,
+                    max,
+                    label.replace(/ \(.*\)$/, ""),
+                  ),
+                })}
               />
             </Field>
           ))}
@@ -175,7 +214,6 @@ const BookingSettings = () => {
             <Button
               type="submit"
               variant={save.isPending ? "outline" : "primary"}
-              size="lg"
               disabled={save.isPending}
             >
               {save.isPending ? (

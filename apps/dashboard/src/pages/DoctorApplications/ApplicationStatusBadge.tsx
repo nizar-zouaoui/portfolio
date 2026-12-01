@@ -1,7 +1,11 @@
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
 import { Badge, BadgeTone } from "@nizar-repo/ui";
 
-import { DisplayStatus, displayStatus, displayStatusLabel } from "./applicationStatus";
+import {
+  DisplayStatus,
+  displayStatus,
+  displayStatusLabel,
+} from "./applicationStatus";
 
 const TONES: Record<DisplayStatus, BadgeTone> = {
   PENDING: "amber",

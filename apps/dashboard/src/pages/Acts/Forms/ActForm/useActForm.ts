@@ -19,7 +19,8 @@ const useActForm = ({ defaultValues, onSubmit, error }: FormProps) => {
     // An act stored before durations existed is edited as 30 minutes.
     defaultValues: defaultValues && {
       ...defaultValues,
-      durationMinutes: defaultValues.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT,
+      durationMinutes:
+        defaultValues.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT,
     },
   });
   const { setError } = formMethods;
@@ -32,8 +33,8 @@ const useActForm = ({ defaultValues, onSubmit, error }: FormProps) => {
     formMethods,
     handleSubmit: formMethods.handleSubmit(
       omitUnchangedFormFields(formMethods.formState.dirtyFields, (values) =>
-        onSubmit(toActBody(values))
-      )
+        onSubmit(toActBody(values)),
+      ),
     ),
   };
 };

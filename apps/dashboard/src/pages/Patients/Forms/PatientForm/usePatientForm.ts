@@ -36,7 +36,7 @@ const usePatientForm = ({ defaultValues, onSubmit }: FormProps) => {
   const handleSubmit = formMethods.handleSubmit(
     defaultValues
       ? omitUnchangedFormFields(formMethods.formState.dirtyFields, onSubmit)
-      : onSubmit
+      : onSubmit,
   );
 
   return {

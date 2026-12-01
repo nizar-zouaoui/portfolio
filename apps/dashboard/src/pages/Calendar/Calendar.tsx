@@ -24,7 +24,13 @@ import {
 
 import AppointmentDetails from "./AppointmentDetails";
 import CalendarGrid from "./CalendarGrid";
-import { gridSpan, nextStepStart, pieceOnDay, Range, workingRanges } from "./calendarLayout";
+import {
+  gridSpan,
+  nextStepStart,
+  pieceOnDay,
+  Range,
+  workingRanges,
+} from "./calendarLayout";
 import {
   CALENDAR_STATUS_LABELS,
   LEGEND_STATUSES,
@@ -110,7 +116,10 @@ const Calendar = () => {
     queryKey: [...CALENDAR_QUERY_KEY, from, to],
     queryFn: () =>
       Api.medicalHistoriesSDK.getCalendarAppointments({
-        query: { from: new Date(from).toISOString(), to: new Date(to).toISOString() },
+        query: {
+          from: new Date(from).toISOString(),
+          to: new Date(to).toISOString(),
+        },
       }),
     enabled: !waitingForZone,
     refetchOnWindowFocus: false,
@@ -123,19 +132,26 @@ const Calendar = () => {
         ...new Set(
           (calendar.data?.items ?? [])
             .map((item) => item.medicalHistoryId)
-            .filter((id): id is string => !!id)
+            .filter((id): id is string => !!id),
         ),
       ].sort(),
-    [calendar.data]
+    [calendar.data],
   );
   const records = useQuery({
     queryKey: ["calendar-patients", historyIds.join(",")],
     queryFn: async () => {
       const found: PatientRecord[] = [];
-      for (let index = 0; index < historyIds.length; index += RECORDS_PER_REQUEST) {
+      for (
+        let index = 0;
+        index < historyIds.length;
+        index += RECORDS_PER_REQUEST
+      ) {
         const ids = historyIds.slice(index, index + RECORDS_PER_REQUEST);
         const page = await Api.patientsSDK.getPatientData({
-          query: { medicalHistoryIds: ids.join(","), limit: RECORDS_PER_REQUEST },
+          query: {
+            medicalHistoryIds: ids.join(","),
+            limit: RECORDS_PER_REQUEST,
+          },
         });
         for (const patient of page.items)
           found.push({
@@ -152,20 +168,25 @@ const Calendar = () => {
   });
   const recordOf = (appointment: CalendarAppointment) =>
     appointment.medicalHistoryId
-      ? records.data?.find((record) => record.medicalHistoryId === appointment.medicalHistoryId)
+      ? records.data?.find(
+          (record) => record.medicalHistoryId === appointment.medicalHistoryId,
+        )
       : undefined;
 
   const appointments = (calendar.data?.items ?? []).filter(
-    (item) => showCancelled || item.status !== APPOINTMENT_STATUS.CANCELLED
+    (item) => showCancelled || item.status !== APPOINTMENT_STATUS.CANCELLED,
   );
   const hoursKnown = canReadHours && !!week.data;
   const rules = week.data?.rules ?? [];
   const exceptions = closedDays.data ?? [];
   const pieces = days.flatMap((day) =>
-    appointments.map((item) => pieceOnDay(item, day, timeZone)).filter((piece): piece is Range => !!piece)
+    appointments
+      .map((item) => pieceOnDay(item, day, timeZone))
+      .filter((piece): piece is Range => !!piece),
   );
   const span = gridSpan(days, hoursKnown ? rules : [], pieces);
-  const noHours = hoursKnown && days.every((day) => workingRanges(rules, day).length === 0);
+  const noHours =
+    hoursKnown && days.every((day) => workingRanges(rules, day).length === 0);
 
   const go = (next: { view?: CalendarView; date?: string }) =>
     setParams({ view: next.view ?? view, date: next.date ?? date });
@@ -173,7 +194,10 @@ const Calendar = () => {
   /** New appointment: the first future start on a step, from the shown first day's span start. */
   const newAppointmentStart = () => {
     const first = days.find((day) => day >= today) ?? days[0];
-    return Math.max(nextStepStart(now + 1), zonedInstant(first, span.start, timeZone));
+    return Math.max(
+      nextStepStart(now + 1),
+      zonedInstant(first, span.start, timeZone),
+    );
   };
 
   if (waitingForZone) return <Loader />;
@@ -182,19 +206,27 @@ const Calendar = () => {
 
   return (
     <div className="content-wide space-y-6">
-      <SEOHelmet description="The practice's appointments by day or week" title="Calendar - Dashboard" />
+      <SEOHelmet
+        description="The practice's appointments by day or week"
+        title="Calendar - Dashboard"
+      />
       <PageHeader
         icon={<FaCalendarWeek />}
         title="Calendar"
         description={
           <>
             Times in {timeZone}
-            {zoneKnown ? " (the practice's time zone)" : " (your browser's time zone: the practice's is not known)"}
+            {zoneKnown
+              ? " (the practice's time zone)"
+              : " (your browser's time zone: the practice's is not known)"}
           </>
         }
         actions={
           canCreate && (
-            <Button variant="primary" onClick={() => setNewStart(newAppointmentStart())}>
+            <Button
+              variant="primary"
+              onClick={() => setNewStart(newAppointmentStart())}
+            >
               New appointment
             </Button>
           )
@@ -203,13 +235,25 @@ const Calendar = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => go({ date: stepDate(view, date, -1) })}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => go({ date: stepDate(view, date, -1) })}
+          >
             Previous
           </Button>
-          <Button variant="outline" size="sm" onClick={() => go({ date: today })}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => go({ date: today })}
+          >
             Today
           </Button>
-          <Button variant="outline" size="sm" onClick={() => go({ date: stepDate(view, date, 1) })}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => go({ date: stepDate(view, date, 1) })}
+          >
             Next
           </Button>
         </div>
@@ -237,15 +281,24 @@ const Calendar = () => {
       </h2>
 
       <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-gray-700 dark:text-gray-300">
-        <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <ul
+          aria-label="Legend"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2"
+        >
           {LEGEND_STATUSES.map((status) => (
             <li key={status} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={`inline-block h-4 w-4 rounded-sm border-l-4 ${STATUS_SWATCH_CLASSES[status]}`} />
+              <span
+                aria-hidden="true"
+                className={`inline-block h-4 w-4 rounded-sm border-l-4 ${STATUS_SWATCH_CLASSES[status]}`}
+              />
               {CALENDAR_STATUS_LABELS[status]}
             </li>
           ))}
           <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-4 w-4 rounded-sm border border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-800" />
+            <span
+              aria-hidden="true"
+              className="inline-block h-4 w-4 rounded-sm border border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-800"
+            />
             Open (your working hours)
           </li>
           <li className="flex items-center gap-1.5">
@@ -274,7 +327,9 @@ const Calendar = () => {
       )}
       {noHours && (
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          You have no working hours on {view === "day" ? "this day" : "these days"}; set them under Working hours.
+          You have no working hours on{" "}
+          {view === "day" ? "this day" : "these days"}; set them under Working
+          hours.
         </p>
       )}
       {canCreate && (
@@ -289,7 +344,8 @@ const Calendar = () => {
       )}
       {calendar.data?.truncated && (
         <p role="status" className="text-warning-700 dark:text-warning-300">
-          There are more appointments than the calendar can show at once; only the first ones are shown.
+          There are more appointments than the calendar can show at once; only
+          the first ones are shown.
         </p>
       )}
       {calendar.isPending ? (
@@ -297,7 +353,8 @@ const Calendar = () => {
       ) : (
         <>
           <p className="sr-only" role="status">
-            {appointments.length} appointment{appointments.length === 1 ? "" : "s"} shown
+            {appointments.length} appointment
+            {appointments.length === 1 ? "" : "s"} shown
           </p>
           <CalendarGrid
             days={days}
@@ -326,7 +383,11 @@ const Calendar = () => {
         />
       )}
       {newStart !== null && (
-        <NewAppointmentDialog startsAt={newStart} timeZone={timeZone} onClose={() => setNewStart(null)} />
+        <NewAppointmentDialog
+          startsAt={newStart}
+          timeZone={timeZone}
+          onClose={() => setNewStart(null)}
+        />
       )}
     </div>
   );

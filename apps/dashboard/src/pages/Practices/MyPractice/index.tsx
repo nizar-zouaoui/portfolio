@@ -15,11 +15,14 @@ import { PracticeStatusBadge } from "../PracticeStatusBadge";
 
 const ADDRESS_FIELDS = [
   { name: "address.street", label: "Street", autoComplete: "street-address" },
-  { name: "address.postalCode", label: "Postal Code", autoComplete: "postal-code" },
+  {
+    name: "address.postalCode",
+    label: "Postal Code",
+    autoComplete: "postal-code",
+  },
   { name: "address.city", label: "City", autoComplete: "address-level2" },
   { name: "address.country", label: "Country", autoComplete: "country-name" },
 ] as const;
-
 
 /** The member's own practice: name, address and phone, editable with WRITE. */
 const MyPractice = () => {
@@ -75,7 +78,8 @@ const MyPractice = () => {
               disabled={!canEdit}
               rules={{
                 validate: (value) =>
-                  String(value).trim().length > 0 || "Practice name is required",
+                  String(value).trim().length > 0 ||
+                  "Practice name is required",
                 maxLength: {
                   value: 100,
                   message: "Name must not exceed 100 characters",
@@ -119,7 +123,6 @@ const MyPractice = () => {
               <Button
                 type="submit"
                 variant={isSaving ? "outline" : "primary"}
-                size="lg"
                 disabled={isSaving}
                 className="min-w-[120px]"
               >

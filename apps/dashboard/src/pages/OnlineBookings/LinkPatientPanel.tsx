@@ -6,11 +6,7 @@ import {
 } from "@nizar-repo/medical-histories-types";
 import { PatientMatch, PatientRouteTypes } from "@nizar-repo/patients-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import {
-  Button,
-  Field,
-  TextField,
-} from "@nizar-repo/ui";
+import { Button, Field, TextField } from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -48,12 +44,16 @@ const CandidateRow = ({
     <div>
       <div className="font-semibold">{candidate.fullName}</div>
       <div className="text-sm">
-        Born {formatRecordBirthDate(candidate.birthDate)} · {candidate.phoneNumber}
+        Born {formatRecordBirthDate(candidate.birthDate)} ·{" "}
+        {candidate.phoneNumber}
         {candidate.email ? ` · ${candidate.email}` : ""}
       </div>
       {candidate.matchedFields && candidate.matchedFields.length > 0 && (
         <div className="text-sm text-success-700 dark:text-success-300">
-          Matches: {candidate.matchedFields.map((field) => MATCH_FIELD_LABELS[field]).join(", ")}
+          Matches:{" "}
+          {candidate.matchedFields
+            .map((field) => MATCH_FIELD_LABELS[field])
+            .join(", ")}
         </div>
       )}
     </div>
@@ -111,7 +111,10 @@ const LinkPatientPanel = ({
 
   const search = useQuery({
     queryKey: ["patient-search", searched],
-    queryFn: () => Api.patientsSDK.getPatientData({ query: { keyword: searched, limit: 10 } }),
+    queryFn: () =>
+      Api.patientsSDK.getPatientData({
+        query: { keyword: searched, limit: 10 },
+      }),
     enabled: searched.length > 0,
     refetchOnWindowFocus: false,
   });
@@ -164,7 +167,9 @@ const LinkPatientPanel = ({
     },
     onError: (failure) => {
       // The patient may exist now; the matches show it next time.
-      queryClient.invalidateQueries({ queryKey: ["patient-matches", booking._id] });
+      queryClient.invalidateQueries({
+        queryKey: ["patient-matches", booking._id],
+      });
       setError(failureMessage(failure));
     },
   });
@@ -173,21 +178,24 @@ const LinkPatientPanel = ({
 
   const confirmLink = (candidate: Candidate) => {
     setError(null);
-    if (window.confirm(linkConfirmation(snapshot, candidate))) link.mutate(candidate);
+    if (window.confirm(linkConfirmation(snapshot, candidate)))
+      link.mutate(candidate);
   };
   const confirmCreate = () => {
     setError(null);
     if (window.confirm(linkConfirmation(snapshot, snapshot))) create.mutate();
   };
 
-  const searchResults: Candidate[] = (search.data?.items ?? []).map((patient) => ({
-    _id: patient._id.toString(),
-    fullName: patient.fullName,
-    birthDate: patient.birthDate as unknown as string,
-    phoneNumber: patient.phoneNumber,
-    email: patient.email,
-    medicalHistoryId: patient.medicalHistoryId,
-  }));
+  const searchResults: Candidate[] = (search.data?.items ?? []).map(
+    (patient) => ({
+      _id: patient._id.toString(),
+      fullName: patient.fullName,
+      birthDate: patient.birthDate as unknown as string,
+      phoneNumber: patient.phoneNumber,
+      email: patient.email,
+      medicalHistoryId: patient.medicalHistoryId,
+    }),
+  );
 
   return (
     <div
@@ -201,8 +209,8 @@ const LinkPatientPanel = ({
             Account: <strong>{snapshot.email}</strong>
           </p>
           <p>
-            Booked as <strong>{snapshot.fullName}</strong>, born {formatBirthDate(snapshot.birthDate)},{" "}
-            {snapshot.phoneNumber}
+            Booked as <strong>{snapshot.fullName}</strong>, born{" "}
+            {formatBirthDate(snapshot.birthDate)}, {snapshot.phoneNumber}
           </p>
           <p className="text-sm font-medium text-warning-700 dark:text-warning-300">
             {UNVERIFIED_DETAILS_NOTE}
@@ -216,14 +224,24 @@ const LinkPatientPanel = ({
       <section aria-label="Possible matches" className="space-y-2">
         <h3 className="subsection-title">Possible matches</h3>
         {matches.isPending && <p>Looking for possible matches...</p>}
-        {matches.isError && <p role="alert">The possible matches could not be loaded.</p>}
+        {matches.isError && (
+          <p role="alert">The possible matches could not be loaded.</p>
+        )}
         {matches.data && matches.data.length === 0 && (
-          <p>No patient of the practice has the same birth date and name, or the same phone.</p>
+          <p>
+            No patient of the practice has the same birth date and name, or the
+            same phone.
+          </p>
         )}
         {matches.data && matches.data.length > 0 && (
           <ul className="space-y-2">
             {matches.data.map((candidate) => (
-              <CandidateRow key={candidate._id} candidate={candidate} busy={busy} onLink={confirmLink} />
+              <CandidateRow
+                key={candidate._id}
+                candidate={candidate}
+                busy={busy}
+                onLink={confirmLink}
+              />
             ))}
           </ul>
         )}
@@ -238,7 +256,11 @@ const LinkPatientPanel = ({
             setSearched(keyword.trim());
           }}
         >
-          <Field id={`${searchId}-search`} label="Search the patients" className="grow">
+          <Field
+            id={`${searchId}-search`}
+            label="Search the patients"
+            className="grow"
+          >
             <TextField
               id={`${searchId}-search`}
               type="search"
@@ -252,11 +274,18 @@ const LinkPatientPanel = ({
           </Button>
         </form>
         {search.isFetching && <p>Searching...</p>}
-        {searched && search.data && searchResults.length === 0 && <p>No patient found.</p>}
+        {searched && search.data && searchResults.length === 0 && (
+          <p>No patient found.</p>
+        )}
         {searchResults.length > 0 && (
           <ul aria-label="Search results" className="space-y-2">
             {searchResults.map((candidate) => (
-              <CandidateRow key={candidate._id} candidate={candidate} busy={busy} onLink={confirmLink} />
+              <CandidateRow
+                key={candidate._id}
+                candidate={candidate}
+                busy={busy}
+                onLink={confirmLink}
+              />
             ))}
           </ul>
         )}
@@ -264,7 +293,12 @@ const LinkPatientPanel = ({
 
       {canCreatePatient && (
         <div className="space-y-1">
-          <Button variant="secondary" size="sm" disabled={busy} onClick={confirmCreate}>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={busy}
+            onClick={confirmCreate}
+          >
             Create a new patient from this booking
           </Button>
           <p className="text-sm text-gray-600 dark:text-gray-400">

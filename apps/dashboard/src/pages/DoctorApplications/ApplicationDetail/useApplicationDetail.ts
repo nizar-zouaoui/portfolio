@@ -16,7 +16,9 @@ const useApplicationDetail = () => {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
-  const rejectForm = useForm<RejectFormValues>({ defaultValues: { reason: "" } });
+  const rejectForm = useForm<RejectFormValues>({
+    defaultValues: { reason: "" },
+  });
 
   const queryKey = [...APPLICATIONS_QUERY_KEY, "one", id];
   const {
@@ -74,7 +76,7 @@ const useApplicationDetail = () => {
     if (!application) return;
     if (
       window.confirm(
-        `Approve the application of "${application.practiceName}"? This creates the practice and makes ${application.applicantEmail} its doctor.`
+        `Approve the application of "${application.practiceName}"? This creates the practice and makes ${application.applicantEmail} its doctor.`,
       )
     )
       approveMutation.mutate();
@@ -84,7 +86,7 @@ const useApplicationDetail = () => {
   const retry = () => approveMutation.mutate();
 
   const onReject = rejectForm.handleSubmit((values) =>
-    rejectMutation.mutate(values)
+    rejectMutation.mutate(values),
   );
 
   return {

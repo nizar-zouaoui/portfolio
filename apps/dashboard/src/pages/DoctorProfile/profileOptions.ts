@@ -23,5 +23,7 @@ export const LISTING_EXPLANATION =
   "When this is on, anyone can find your profile in the public doctor search and open its page without signing in; it shows the fields above and your practice's name, address and phone number.";
 
 /** Where the client app shows the profile: same origin, /doctors/<slug>. */
-export const publicProfileUrl = (slug: string, origin = window.location.origin) =>
-  new URL(`/doctors/${encodeURIComponent(slug)}`, origin).toString();
+export const publicProfileUrl = (
+  slug: string,
+  origin = window.location.origin,
+) => new URL(`/doctors/${encodeURIComponent(slug)}`, origin).toString();

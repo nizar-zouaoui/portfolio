@@ -165,7 +165,8 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 }
                 rules={{
                   pattern: {
-                    value: /^[A-Z0-9._%+-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)*\.[A-Z]{2,}$/i,
+                    value:
+                      /^[A-Z0-9._%+-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)*\.[A-Z]{2,}$/i,
                     message: "Please enter a valid email address",
                   },
                 }}
@@ -180,7 +181,6 @@ const PatientForm: React.FC<IPatientFormProps> = ({
           <Button
             type="button"
             variant="outline"
-            size="lg"
             onClick={() => formMethods.reset()}
             className="w-full sm:w-auto"
           >
@@ -189,7 +189,6 @@ const PatientForm: React.FC<IPatientFormProps> = ({
           <Button
             type="submit"
             variant={loading ? "disabled" : "primary"}
-            size="lg"
             loading={loading}
             disabled={loading}
             className="w-full sm:w-auto min-w-32"

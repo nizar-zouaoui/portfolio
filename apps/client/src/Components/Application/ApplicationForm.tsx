@@ -55,7 +55,6 @@ const ApplicationForm = ({
           <Button
             type="submit"
             variant={busy ? "outline" : "primary"}
-            size="lg"
             disabled={busy}
             className="w-full"
           >

@@ -23,7 +23,7 @@ const usePracticesList = () => {
   const { toast } = useToastContext();
   const [searchParams, setSearchParams] = useOwnSearchParams();
   const [query, setQuery] = useState<PaginationQuery>(
-    getInitalQueryParams(searchParams)
+    getInitalQueryParams(searchParams),
   );
 
   useEffect(() => {
@@ -35,7 +35,7 @@ const usePracticesList = () => {
         ["sort-direction"]: query["sort-direction"] || SortDirection.desc,
         ["sort-field"]: query["sort-field"] || "createdAt",
       },
-      { replace: true }
+      { replace: true },
     );
   }, [query, setSearchParams]);
 
@@ -86,9 +86,18 @@ const usePracticesList = () => {
    * Repeats the practice's current status: the practices API then repeats
    * its call that switches online booking off or on (after a failed one).
    */
-  const retryStatus = (id: string, status: PRACTICE_STATUS) => mutate({ id, status });
+  const retryStatus = (id: string, status: PRACTICE_STATUS) =>
+    mutate({ id, status });
 
-  return { data, isLoading, query, setQuery, toggleStatus, retryStatus, isStatusLoading };
+  return {
+    data,
+    isLoading,
+    query,
+    setQuery,
+    toggleStatus,
+    retryStatus,
+    isStatusLoading,
+  };
 };
 
 export default usePracticesList;
