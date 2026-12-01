@@ -13,6 +13,7 @@ export type DoctorApplicationRefusedData = Record<string, never>;
 
 export const doctorApplicationRefused: EmailTemplate<DoctorApplicationRefusedData> = {
   name: "doctor-application-refused",
+  callers: ["practices"],
   recipient: "confirmed",
   dataSchema: {},
   texts: {

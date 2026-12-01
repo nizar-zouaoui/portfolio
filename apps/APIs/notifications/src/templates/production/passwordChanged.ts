@@ -12,6 +12,7 @@ export type PasswordChangedData = Record<string, never>;
 
 export const passwordChanged: EmailTemplate<PasswordChangedData> = {
   name: "password-changed",
+  callers: ["auth"],
   // Only to a confirmed address (C57). A reset confirms the address before
   // this notice is queued, so it always reaches the account after a reset.
   recipient: "confirmed",

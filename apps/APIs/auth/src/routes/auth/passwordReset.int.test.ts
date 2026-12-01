@@ -172,6 +172,28 @@ describe("POST /auth/password/forgot", () => {
     expect(Date.now() - started).toBeLessThan(4_000);
   });
 
+  it("hands the issuing of the link to the next turn of the event loop: nothing of it has run when the request returns", async () => {
+    const account = await createAccount();
+    const userId = account.user._id.toString();
+    const deferred: (() => void)[] = [];
+    vi.spyOn(globalThis, "setImmediate").mockImplementation(((callback: () => void) => {
+      deferred.push(callback);
+      return undefined;
+    }) as unknown as typeof setImmediate);
+
+    await passwordResetServices.requestPasswordReset(account.email);
+    await settle();
+
+    expect(deferred).toHaveLength(1);
+    expect(await EmailToken.countDocuments({ userId, purpose: "password-reset" })).toBe(0);
+    expect(queuedEmails(userId)).toHaveLength(0);
+
+    vi.restoreAllMocks();
+    deferred[0]();
+    await waitForQueued(userId, RESET_TEMPLATE);
+    expect(await EmailToken.countDocuments({ userId, purpose: "password-reset" })).toBe(1);
+  });
+
   it("counts an address the same whether it has an account or not", async () => {
     const account = await createAccount();
     const unknown = `nobody-${unique()}@example.test`;
@@ -453,6 +475,47 @@ describe("POST /auth/password/reset", () => {
     expect(auth).toMatchObject({ email: user.email, authMethod: "CLASSIC" });
     expect((await User.findById(userId).lean())!.auths).toEqual([auth!._id.toString()]);
     expect((await login(user.email, password)).status).toBe(200);
+  });
+
+  it("makes one classic password record when two different links of an account without a password are used at the same moment", async () => {
+    const user = await createUser(USER);
+    const userId = user._id.toString();
+    const first = await resetToken(userId, user.email, 1);
+    const second = await resetToken(userId, user.email, 2);
+    expect(second).not.toBe(first);
+    const passwords = [newPassword(), newPassword()];
+
+    const responses = await Promise.all([reset(first, passwords[0]), reset(second, passwords[1])]);
+
+    // Both may succeed, or the slower one finds its link voided by the faster
+    // reset (using one reset link stops the account's other ones): at least
+    // one success, and nothing but the success or the fixed 400.
+    const statuses = responses.map((response) => response.status);
+    expect(statuses.filter((status) => status === 200).length).toBeGreaterThanOrEqual(1);
+    expect(statuses.filter((status) => status !== 200 && status !== 400)).toEqual([]);
+    const auths = await Auth.find({ userId }).lean();
+    expect(auths).toHaveLength(1);
+    expect(auths[0]).toMatchObject({ email: user.email, authMethod: "CLASSIC" });
+    expect((await User.findById(userId).lean())!.auths).toEqual([auths[0]._id.toString()]);
+    // Exactly one of the two passwords signs in, and it is one whose reset succeeded.
+    const logins = await Promise.all(passwords.map((password) => login(user.email, password)));
+    const working = logins.map((response, index) => (response.status === 200 ? index : -1)).filter((index) => index >= 0);
+    expect(working).toHaveLength(1);
+    expect(statuses[working[0]]).toBe(200);
+  });
+
+  it("keeps the one record of an account that has a password, and sets the new one on it", async () => {
+    const account = await createAccount();
+    const userId = account.user._id.toString();
+    const before = await Auth.find({ userId }).lean();
+    const token = await resetToken(userId, account.email);
+    const password = newPassword();
+
+    expect((await reset(token, password)).status).toBe(200);
+
+    const after = await Auth.find({ userId }).lean();
+    expect(after.map((auth) => auth._id.toString())).toEqual(before.map((auth) => auth._id.toString()));
+    expect((await login(account.email, password)).status).toBe(200);
   });
 
   it.each([

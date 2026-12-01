@@ -16,6 +16,11 @@ export enum CANCELLED_BY {
 export const ONLINE_BOOKING_LIMITS = {
   /** At most this many upcoming BOOKED online bookings per account. */
   MAX_UPCOMING_PER_ACCOUNT: 5,
+  /**
+   * At most this many online bookings made by one account in any 24 hours,
+   * counted whatever became of them (cancelled ones included).
+   */
+  MAX_MADE_PER_DAY_PER_ACCOUNT: 10,
   /** The patient's note, in characters once trimmed. */
   PATIENT_NOTE_MAX: 500,
   /** Page size of the booking lists: default and maximum. */

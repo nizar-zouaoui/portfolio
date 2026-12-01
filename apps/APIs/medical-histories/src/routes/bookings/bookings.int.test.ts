@@ -26,6 +26,7 @@ import {
   NOT_CANCELLABLE_MESSAGE,
   TOO_LATE_TO_CANCEL_MESSAGE,
   TOO_MANY_BOOKINGS_MESSAGE,
+  TOO_MANY_RECENT_BOOKINGS_MESSAGE,
 } from "services/bookings";
 import {
   app,
@@ -404,6 +405,69 @@ describe("POST /bookings", () => {
       await Appointments.countDocuments({ patientUserId: patient.userId, status: APPOINTMENT_STATUS.BOOKED })
     ).toBe(created);
   }, 30_000);
+
+  describe(`the ${ONLINE_BOOKING_LIMITS.MAX_MADE_PER_DAY_PER_ACCOUNT} bookings an account may make in 24 hours`, () => {
+    const MAX = ONLINE_BOOKING_LIMITS.MAX_MADE_PER_DAY_PER_ACCOUNT;
+    /** Books and cancels `count` times, so none of them is upcoming any more. */
+    const bookAndCancel = async (patient: Patient, count: number) => {
+      for (let index = 0; index < count; index++) {
+        const booked = await book(patient, { startsAt: at("08:00", 2 + (index % 3)) });
+        expect(booked.status).toBe(201);
+        expect((await cancel(patient, booked.body.id)).status).toBe(200);
+      }
+    };
+
+    it("counts cancelled bookings too: booking and cancelling in a loop stops at the limit", async () => {
+      const patient = newPatient();
+      await bookAndCancel(patient, MAX);
+
+      const refused = await book(patient);
+
+      expect(refused.status).toBe(409);
+      expect(refused.body.message).toBe(TOO_MANY_RECENT_BOOKINGS_MESSAGE);
+      expect(refused.body.message).not.toBe(TOO_MANY_BOOKINGS_MESSAGE);
+      expect(await Appointments.countDocuments({ patientUserId: patient.userId })).toBe(MAX);
+      // Another account is not affected.
+      expect((await book(newPatient())).status).toBe(201);
+    }, 60_000);
+
+    it("lets an account book again once its oldest bookings are more than 24 hours old", async () => {
+      const patient = newPatient();
+      await bookAndCancel(patient, MAX);
+      expect((await book(patient)).status).toBe(409);
+
+      // createdAt is immutable for Mongoose: written below it.
+      await Appointments.collection.updateMany(
+        { patientUserId: patient.userId },
+        { $set: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } }
+      );
+
+      expect((await book(patient)).status).toBe(201);
+    }, 60_000);
+
+    it("still allows the last booking of the limit", async () => {
+      const patient = newPatient();
+      await bookAndCancel(patient, MAX - 1);
+
+      expect((await book(patient)).status).toBe(201);
+    }, 60_000);
+
+    it("keeps the limit when one account books many times at once", async () => {
+      const patient = newPatient();
+      await bookAndCancel(patient, MAX - 2);
+      const times = ["08:00", "08:30", "09:00", "09:30"].map((time) => at(time, 4));
+
+      const answers = await Promise.all(times.map((startsAt) => book(patient, { startsAt })));
+
+      const created = answers.filter((answer) => answer.status === 201).length;
+      expect(created).toBeLessThanOrEqual(2);
+      expect(answers.every((answer) => [201, 409].includes(answer.status))).toBe(true);
+      expect(await Appointments.countDocuments({ patientUserId: patient.userId })).toBeLessThanOrEqual(MAX);
+      expect(
+        await Appointments.countDocuments({ patientUserId: patient.userId, status: APPOINTMENT_STATUS.BOOKED })
+      ).toBe(created);
+    }, 60_000);
+  });
 
   describe("validation (422 naming the field, nothing stored)", () => {
     it.each([

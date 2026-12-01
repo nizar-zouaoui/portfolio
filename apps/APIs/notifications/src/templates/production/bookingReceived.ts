@@ -20,6 +20,7 @@ export type BookingReceivedData = AppointmentTime & { patientName: string };
 
 export const bookingReceived: EmailTemplate<BookingReceivedData> = {
   name: "booking-received",
+  callers: ["medical-histories"],
   recipient: "confirmed",
   dataSchema: { startsAt: startsAtField, timeZone: timeZoneField, patientName: patientNameField },
   texts: {

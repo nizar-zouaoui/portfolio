@@ -31,6 +31,7 @@ const next = ({ cancelledBy }: BookingCancelledData) =>
 
 export const bookingCancelled: EmailTemplate<BookingCancelledData> = {
   name: "booking-cancelled",
+  callers: ["medical-histories"],
   recipient: "confirmed",
   dataSchema: {
     startsAt: startsAtField,

@@ -1,8 +1,8 @@
 /**
  * DELETE /appointments/:id and online bookings (email step 4, round 2): a
- * practice cannot delete an online booking that is still booked and has not
- * begun (the patient would never be told); it cancels it first. Everything
- * else can still be deleted.
+ * practice cannot delete an online booking that has not begun unless it is
+ * CANCELLED (the patient would never be told, whatever status it was moved
+ * to first); it cancels it first. Everything else can still be deleted.
  */
 import { userRole } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
@@ -93,11 +93,31 @@ describe("DELETE /appointments/:id of an online booking", () => {
     expect(await Appointments.exists({ _id: id })).toBeNull();
   });
 
-  it.each([APPOINTMENT_STATUS.COMPLETED, APPOINTMENT_STATUS.NO_SHOW])("deletes one marked %s", async (status) => {
-    const id = await book();
-    expect((await change(id, { status })).status).toBe(200);
-    expect((await remove(id)).status).toBe(200);
-  });
+  it.each([APPOINTMENT_STATUS.COMPLETED, APPOINTMENT_STATUS.NO_SHOW])(
+    "refuses one marked %s while it has not begun (two calls no longer get round the rule), and keeps it",
+    async (status) => {
+      const id = await book();
+      expect((await change(id, { status })).status).toBe(200);
+
+      const response = await remove(id);
+
+      expect(response.status).toBe(409);
+      expect(response.body.message).toBe(LIVE_ONLINE_BOOKING_DELETE_MESSAGE);
+      expect(await Appointments.exists({ _id: id })).toBeTruthy();
+    }
+  );
+
+  it.each([APPOINTMENT_STATUS.COMPLETED, APPOINTMENT_STATUS.NO_SHOW])(
+    "deletes one marked %s once its start has passed",
+    async (status) => {
+      const id = await book();
+      expect((await change(id, { status })).status).toBe(200);
+      const later = new Date(new Date(at("08:00")).getTime() + 60_000);
+
+      await expect(deleteAppointmentData(practice, id, later)).resolves.toBeUndefined();
+      expect(await Appointments.exists({ _id: id })).toBeNull();
+    }
+  );
 
   it("deletes a booked one that has already begun", async () => {
     const id = await book();

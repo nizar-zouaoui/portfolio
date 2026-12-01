@@ -174,6 +174,37 @@ describe("asking for a new address", () => {
     expect(statuses).toEqual([200, 200, 200, 429]);
   });
 
+  it("counts a taken address on the link limit too, and after the limit a taken and a free address get the same 429", async () => {
+    const account = await confirmedAccount();
+    const other = await createAccount();
+
+    const taken: number[] = [];
+    for (let attempt = 0; attempt < 3; attempt++)
+      taken.push((await askChange(account.auth, { email: other.email, currentPassword: account.password })).status);
+    const afterTaken = await askChange(account.auth, { email: other.email, currentPassword: account.password });
+    const afterFree = await askChange(account.auth, { email: newAddress(), currentPassword: account.password });
+
+    expect(taken).toEqual([400, 400, 400]);
+    expect(afterTaken.status).toBe(429);
+    expect(afterFree.status).toBe(429);
+    expect({ ...afterTaken.body, timestamp: 0 }).toEqual({ ...afterFree.body, timestamp: 0 });
+    expect(afterTaken.headers["retry-after"]).toMatch(/^\d+$/);
+    expect(afterFree.headers["retry-after"]).toMatch(/^\d+$/);
+    expect((await User.findById(account.userId).lean())!.pendingEmail).toBeUndefined();
+  });
+
+  it("takes no link count for a wrong password", async () => {
+    const account = await confirmedAccount();
+
+    const wrong = await askChange(account.auth, { email: newAddress(), currentPassword: "wrong" });
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 4; attempt++)
+      statuses.push((await askChange(account.auth, { email: newAddress(), currentPassword: account.password })).status);
+
+    expect(wrong.status).toBe(403);
+    expect(statuses).toEqual([200, 200, 200, 429]);
+  });
+
   it("lets a GOD account change its own address the same way", async () => {
     const account = await confirmedAccount(GOD);
     const email = newAddress();

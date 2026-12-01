@@ -22,6 +22,7 @@ export type AppointmentReminderData = AppointmentTime & AppointmentNames;
 
 export const appointmentReminder: EmailTemplate<AppointmentReminderData> = {
   name: "appointment-reminder",
+  callers: ["medical-histories"],
   recipient: "confirmed",
   dataSchema: {
     startsAt: startsAtField,

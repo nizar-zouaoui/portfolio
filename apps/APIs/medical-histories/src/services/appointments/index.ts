@@ -358,28 +358,28 @@ export const updateAppointmentData = async (
 };
 
 /**
- * 409 for deleting an online booking that is still booked and has not begun:
- * deleting it would make it disappear without the patient being told. A
- * cancellation tells them (email step 4); the cancelled booking can then be
- * deleted.
+ * 409 for deleting an online booking that has not begun and is not cancelled
+ * (booked, or marked completed or no-show early): deleting it would make it
+ * disappear without the patient being told. A cancellation tells them (email
+ * step 4); the cancelled booking can then be deleted.
  */
 export const LIVE_ONLINE_BOOKING_DELETE_MESSAGE =
-  "This online booking is still booked. Cancel it first, so the patient is told; it can be deleted once cancelled.";
+  "This online booking has not been cancelled and has not begun. Cancel it first, so the patient is told; it can be deleted once cancelled.";
 
-/** A BOOKED online booking that has not begun at `now`. */
+/** An online booking that has not begun at `now` and is not CANCELLED. */
 const liveOnlineBooking = (now: Date) => ({
   source: APPOINTMENT_SOURCE.ONLINE,
-  status: APPOINTMENT_STATUS.BOOKED,
+  status: { $ne: APPOINTMENT_STATUS.CANCELLED },
   startsAt: { $gt: now },
 });
 
 /**
  * Deletes an appointment of the practice (404 otherwise), except a live
- * online booking (409 LIVE_ONLINE_BOOKING_DELETE_MESSAGE). The refusal is
- * part of the delete's own filter, so a booking that becomes live again
- * between a check and the delete can never be removed. Practice-made
- * appointments, and online bookings that are cancelled, completed, no-show
- * or already begun, are deleted as before.
+ * online booking that has not begun and is not cancelled, whatever its other
+ * status (409 LIVE_ONLINE_BOOKING_DELETE_MESSAGE). The refusal is part of the
+ * delete's own filter, so a booking that becomes live again between a check
+ * and the delete can never be removed. Practice-made appointments, and online
+ * bookings that are cancelled or already begun, are deleted as before.
  */
 export const deleteAppointmentData = async (
   practiceId: string,

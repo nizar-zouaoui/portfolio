@@ -56,7 +56,7 @@ export const getMe = async (
  * never the role or practice. A new email is never written as the login
  * address here (A35): it needs the current password in the same request
  * (checked first, counted like a login: a wrong one keeps its count, and too
- * many are a 429), must be free, counts on the email-link limits, and then
+ * many are a 429), counts on the email-link limits (before anything about the address is looked up), must be free, and then
  * becomes the account's pending address (services/emailLinks). Nothing is
  * written when any of these checks fails.
  */
@@ -88,10 +88,13 @@ export const updateMe = async (
     }
     await attempt.settle(valid ? "succeeded" : "failed");
     if (!valid) throw createHttpError(403, usersServices.PASSWORD_NOT_CORRECT_MESSAGE);
-    if (await isAccountEmailTaken(newEmail, { exceptUserId: userId }))
-      throw getDuplicateFieldsError(["email"], { keyValue: { email: newEmail } });
+    // The link limit is taken before anything about the new address is looked
+    // up, so a taken address costs the same as a free one and nobody can use
+    // this route to find out which addresses have an account without limit.
     const linkRequest = await beginEmailLinkRequest(address, userId);
     if (!linkRequest.allowed) throw tooManyAttempts(res, linkRequest);
+    if (await isAccountEmailTaken(newEmail, { exceptUserId: userId }))
+      throw getDuplicateFieldsError(["email"], { keyValue: { email: newEmail } });
   }
 
   await usersServices.updateUser(userId, fields, {

@@ -129,25 +129,44 @@ export const sendResetLink = async (userId: string, email: string, now: Date = n
 export const requestPasswordReset = async (email: string, { send = true }: { send?: boolean } = {}) => {
   const user = await User.findOne({ email: normaliseEmail(email) }, { email: 1 }).lean();
   if (!user || !send) return;
-  void sendResetLink(user._id.toString(), user.email).catch(() => {
-    // No account and no email in this line: it must not tell which
-    // addresses have an account.
-    logger.error("A password reset link could not be issued");
+  const userId = user._id.toString();
+  const address = user.email;
+  // Started on the next turn of the event loop, so not even the synchronous
+  // start of the issuing (building the token record) is part of the answer's
+  // time: it is the same for an address with an account and one without.
+  setImmediate(() => {
+    sendResetLink(userId, address).catch(() => {
+      // No account and no email in this line: it must not tell which
+      // addresses have an account.
+      logger.error("A password reset link could not be issued");
+    });
   });
 };
 
 /**
- * Gives the account a classic auth with this password: an account created
- * by an administrator has none until now (it could never sign in).
+ * Sets the account's classic password in ONE upsert on the account and the
+ * method: an account created by an administrator has no classic auth until
+ * now (it could never sign in), and gets one here; two resets at the same
+ * moment can never make two. Should both upserts insert at once, the second
+ * one loses to the unique address and is tried again, which then finds the
+ * first one's record and only sets the password.
  */
-const createClassicAuth = async (userId: string, email: string, passwordHash: string) => {
-  const auth = await Auth.create({
-    userId,
-    email,
-    password: passwordHash,
-    authMethod: AuthMethods.CLASSIC,
-  });
-  await User.updateOne({ _id: userId }, { $addToSet: { auths: auth._id.toString() } });
+const setClassicPassword = async (userId: string, email: string, passwordHash: string) => {
+  const upsert = () =>
+    Auth.updateOne(
+      { userId, authMethod: AuthMethods.CLASSIC },
+      { $set: { password: passwordHash }, $setOnInsert: { email } },
+      { upsert: true }
+    );
+  let result;
+  try {
+    result = await upsert();
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== 11000) throw error;
+    result = await upsert();
+  }
+  if (result.upsertedId)
+    await User.updateOne({ _id: userId }, { $addToSet: { auths: result.upsertedId.toString() } });
 };
 
 /**
@@ -189,11 +208,7 @@ export const resetPassword = async (
   if (matchedCount !== 1) throw invalidResetLink();
 
   // 4. The new password, in the current scheme.
-  const { matchedCount: auths } = await Auth.updateMany(
-    { userId, authMethod: AuthMethods.CLASSIC },
-    { $set: { password: passwordHash } }
-  );
-  if (auths === 0) await createClassicAuth(userId, record.email, passwordHash);
+  await setClassicPassword(userId, record.email, passwordHash);
   // The failed logins of this email no longer hold the owner back: the
   // per-email counters go (from every network address), the per-address
   // ones stay.

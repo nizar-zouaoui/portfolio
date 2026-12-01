@@ -11,6 +11,7 @@ export type EmailConfirmationData = { token: string; validHours: number };
 
 export const emailConfirmation: EmailTemplate<EmailConfirmationData> = {
   name: "email-confirmation",
+  callers: ["auth"],
   recipient: "any",
   recipientReason:
     "Its purpose is to confirm the account's address, which is not confirmed until this link is used.",

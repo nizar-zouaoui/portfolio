@@ -7,6 +7,7 @@ import { html } from "./safeText";
 type Data = { name: string; code: string };
 
 const template: EmailTemplate<Data> = {
+  callers: ["auth"],
   name: "render-test",
   dataSchema: { name: { isString: true }, code: { isString: true } },
   texts: {
@@ -120,6 +121,18 @@ describe("registry", () => {
     expect(findTemplate("registry-test")?.name).toBe("registry-test");
     removers.splice(0).forEach((remove) => remove());
     expect(findTemplate("registry-test")).toBeUndefined();
+  });
+
+  it.each([
+    ["none", undefined],
+    ["an empty list", []],
+    ["a service that does not exist", ["billing"]],
+    ["a list that is not a list", "auth"],
+  ])("refuses a template whose callers are %s", (_case, callers) => {
+    expect(() =>
+      registerTemplate({ ...template, name: "registry-callers", callers } as unknown as EmailTemplate<Data>)
+    ).toThrow("callers must name at least one known service");
+    expect(findTemplate("registry-callers")).toBeUndefined();
   });
 
   it("refuses a second template with the same name", () => {

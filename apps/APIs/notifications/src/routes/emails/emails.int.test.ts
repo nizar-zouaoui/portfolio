@@ -17,6 +17,7 @@ import {
   tokenForRole,
 } from "@nizar-repo/route-protection/testing";
 import Emails from "models/emails";
+import { PRODUCTION_TEMPLATES } from "templates/production";
 import {
   app,
   BASE,
@@ -34,6 +35,7 @@ import { setActiveWorker } from "worker/active";
 
 useTestDatabase();
 const template = useTestTemplate();
+const authOnly = useTestTemplate({ callers: ["auth"] });
 
 const EMAILS = `${BASE}/emails`;
 
@@ -139,6 +141,60 @@ describe("who may queue", () => {
 
     expect(response.status).toBe(404);
     expect(response.body.message).toBe("Route not found");
+  });
+});
+
+describe("which service may queue which template", () => {
+  it("queues a template for a service it lists", async () => {
+    const response = await queue(validBody({ template: authOnly.name }), serviceAuth("auth"));
+
+    expect(response.status).toBe(201);
+  });
+
+  it.each(["medical-histories", "practices"] as const)(
+    "answers %s exactly as for an unknown template when the template lists only auth, and stores nothing",
+    async (service) => {
+      const body = validBody({ template: authOnly.name });
+      const unknown = await queue(validBody({ template: "no-such-template" }), serviceAuth(service));
+
+      const response = await queue(body, serviceAuth(service));
+
+      expect(response.status).toBe(422);
+      expect(response.status).toBe(unknown.status);
+      expect(response.body.message).toBe(unknown.body.message);
+      expect(response.body.fields.map((field: { path: string; msg: string }) => [field.path, field.msg])).toEqual(
+        unknown.body.fields.map((field: { path: string; msg: string }) => [field.path, field.msg])
+      );
+      expect(await Emails.countDocuments({ idempotencyKey: body.idempotencyKey })).toBe(0);
+    }
+  );
+
+  it("does not check the data of a template the service may not queue (the answer would tell it more)", async () => {
+    const response = await queue(validBody({ template: authOnly.name, data: { nothing: 1 } }), serviceAuth("practices"));
+
+    expect(response.status).toBe(422);
+    expect(response.body.fields.map((field: { path: string }) => field.path)).toEqual(["template"]);
+  });
+
+  it("is declared by every production template, as the services really queue them", () => {
+    const callers = Object.fromEntries(PRODUCTION_TEMPLATES.map((each) => [each.name, [...each.callers]]));
+
+    expect(callers).toEqual({
+      "email-confirmation": ["auth"],
+      "email-change-confirmation": ["auth"],
+      "email-change-requested": ["auth"],
+      "password-reset": ["auth"],
+      "password-changed": ["auth"],
+      "booking-confirmed": ["medical-histories"],
+      "booking-received": ["medical-histories"],
+      "booking-cancelled": ["medical-histories"],
+      "booking-cancelled-by-patient": ["medical-histories"],
+      "booking-moved": ["medical-histories"],
+      "appointment-reminder": ["medical-histories"],
+      "account-linked": ["medical-histories"],
+      "doctor-application-approved": ["practices"],
+      "doctor-application-refused": ["practices"],
+    });
   });
 });
 
