@@ -66,7 +66,7 @@ test("creating a patient checks the fields and adds it to the list", async ({ pa
     await expect(row).toHaveCount(1);
     await expect(row).toContainText(phone);
     await expect(row).toContainText("amel@example.test");
-    await expect(row).toContainText("May 4, 1990");
+    await expect(row).toContainText("4 May 1990");
     const stored = await admin.findPatient(fullName);
     expect(stored).toMatchObject({ phoneNumber: phone, email: "amel@example.test" });
     expect(stored.birthDate.slice(0, 10)).toBe("1990-05-04");

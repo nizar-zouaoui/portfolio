@@ -36,7 +36,7 @@ const openApplication = async (
   await expect(adminPage.getByRole("combobox", { name: "Status" })).toHaveValue("PENDING");
   await searchList(adminPage, practiceName);
   await rowWith(adminPage, practiceName)
-    .getByRole("button", { name: `Open the application of ${practiceName}` })
+    .getByRole("link", { name: `Open the application of ${practiceName}` })
     .click();
   await expect(adminPage.getByRole("heading", { name: practiceName })).toBeVisible();
 };
