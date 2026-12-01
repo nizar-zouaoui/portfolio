@@ -487,14 +487,21 @@ describe("POST /auth/password/reset", () => {
 
     const responses = await Promise.all([reset(first, passwords[0]), reset(second, passwords[1])]);
 
-    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    // Both may succeed, or the slower one finds its link voided by the faster
+    // reset (using one reset link stops the account's other ones): at least
+    // one success, and nothing but the success or the fixed 400.
+    const statuses = responses.map((response) => response.status);
+    expect(statuses.filter((status) => status === 200).length).toBeGreaterThanOrEqual(1);
+    expect(statuses.filter((status) => status !== 200 && status !== 400)).toEqual([]);
     const auths = await Auth.find({ userId }).lean();
     expect(auths).toHaveLength(1);
     expect(auths[0]).toMatchObject({ email: user.email, authMethod: "CLASSIC" });
     expect((await User.findById(userId).lean())!.auths).toEqual([auths[0]._id.toString()]);
-    // The password is one of the two, whichever came last.
-    const results = await Promise.all(passwords.map((password) => login(user.email, password)));
-    expect(results.filter((response) => response.status === 200)).toHaveLength(1);
+    // Exactly one of the two passwords signs in, and it is one whose reset succeeded.
+    const logins = await Promise.all(passwords.map((password) => login(user.email, password)));
+    const working = logins.map((response, index) => (response.status === 200 ? index : -1)).filter((index) => index >= 0);
+    expect(working).toHaveLength(1);
+    expect(statuses[working[0]]).toBe(200);
   });
 
   it("keeps the one record of an account that has a password, and sets the new one on it", async () => {
