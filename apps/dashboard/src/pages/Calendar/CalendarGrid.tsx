@@ -96,7 +96,7 @@ const CalendarGrid = ({
     };
 
   return (
-    <div className="unified-card overflow-x-auto">
+    <div className="unified-card relative overflow-x-auto">
       <div className={week ? "min-w-[760px]" : ""}>
         {/* Day headings */}
         <div

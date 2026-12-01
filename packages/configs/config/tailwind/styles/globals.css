@@ -626,11 +626,13 @@
   /* Tables (shared DataTable and the hand-written online bookings table):
      the card scrolls sideways, the page never does. */
   .table-card {
-    @apply min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-700 dark:bg-neutral-800;
+    @apply relative min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-700 dark:bg-neutral-800;
   }
 
+  /* relative: a visually hidden cell text (sr-only is absolute) stays
+     inside the scrolling box instead of widening the page. */
   .table-scroll {
-    @apply w-full overflow-x-auto;
+    @apply relative w-full overflow-x-auto;
   }
 
   .data-table {
