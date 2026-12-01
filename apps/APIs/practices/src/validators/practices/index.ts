@@ -1,7 +1,7 @@
 import { PRACTICE_STATUS } from "@nizar-repo/practices-types";
 import { validatePaginationQuery } from "@nizar-repo/shared-types/validation";
 import { NextFunction, Request, Response } from "express";
-import { body, param } from "express-validator";
+import { body, param, query } from "express-validator";
 import createHttpError from "http-errors";
 
 /** Fields a practice list can be sorted on. */
@@ -39,6 +39,12 @@ export const getPracticesValidator = (
 };
 
 export const getPracticeByIdValidator = [id()];
+
+/** GET /practices/:id/email-details?doctorId=: both ids 24-hex; doctorId optional. */
+export const getEmailDetailsValidator = [
+  id(),
+  query("doctorId", "Invalid Object ID").optional().isMongoId(),
+];
 
 /**
  * PATCH /practices/mine: every field optional. `name` is a non-empty text;

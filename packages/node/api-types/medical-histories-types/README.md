@@ -17,6 +17,8 @@ Medical histories domain type contracts for acts, appointments, and medical hist
 - Build step 6a: a stored medical history may carry the account link `linkedUserId`, `linkedAt`, `linkedBy` (and `unlinkedUserId`); `MedicalHistoryLinkState` (`{ linkedAt }`) is the `link` of `GET /medical-histories/:id` (null when not linked); `PatientAppointment` gains `linkedRecord` (in `PATIENT_APPOINTMENT_KEYS`); `PracticeOnlineAppointment` gains `linked` and `medicalHistoryId?`; `LinkBookingBody`, `LinkBookingResult`, `UnlinkResult` and the routes `/appointments/:id/link`, `/bookings/:id/unlink`, `/medical-histories/:id/link`.
 - Build step 5b (`models/bookings.ts`, `routes/bookings.ts`): `CANCELLED_BY` (`PATIENT`, `PRACTICE`), `ONLINE_BOOKING_LIMITS` (5 upcoming online bookings per account, a note of at most 500 characters, lists of 10 by default and 50 at most), `PatientDetails`, `PatientSnapshot`, `BookingBody`, the patient's view `PatientAppointment` with `PATIENT_APPOINTMENT_KEYS` (its exact keys), `PracticeOnlineAppointment`, the pages, and `BookingRouteTypes`. Stored appointments gain the optional online-booking fields `patientUserId`, `patientSnapshot`, `reasonActId`, `patientNote`, `cancelledBy`, `cancelledAt`, `slots`, and an act entry may carry the `name` and `price` copied at booking time.
 
+- Email step 4: a stored appointment may carry `mail` (`AppointmentMailState`: the owed notices, when they are due, a version, the failed attempts, the start whose reminder was handled, a lease), written only by the medical-histories API and never answered; `APPOINTMENT_NOTICE` names the notices (`booked-patient`, `booked-doctor`, `cancelled-patient`, `cancelled-doctor`, `moved-patient`).
+
 ## Tech Stack
 
 - TypeScript type package

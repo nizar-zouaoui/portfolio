@@ -76,11 +76,13 @@ const useAppointmentsList = () => {
           timer: 2000,
         });
       },
+      // The server's message, for example "cancel it first" for an online
+      // booking that is still booked: long enough to be read.
       onError: (error) => {
         toast({
           type: "error",
           message: generateApiMessage(error),
-          timer: 2000,
+          timer: 6000,
         });
       },
   });

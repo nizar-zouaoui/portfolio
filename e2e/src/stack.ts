@@ -355,6 +355,15 @@ export const appEnvironment = (
     EMAIL_RETRY_BASE_DELAY_MS: "1000",
     EMAIL_RETRY_MAX_DELAY_MS: "5000",
     EMAIL_LEASE_MS: "60000",
+    // apps/APIs/medical-histories/.env.example: the booking emails. The
+    // reminder keeps its 24 hours; the job passes every 2 seconds (60 by
+    // default), so a due reminder goes out within the test's wait, and a
+    // failed queueing is tried again after one second.
+    REMINDER_HOURS_BEFORE: "24",
+    BOOKING_EMAILS_POLL_INTERVAL_MS: "2000",
+    BOOKING_EMAILS_RETRY_BASE_DELAY_MS: "1000",
+    BOOKING_EMAILS_RETRY_MAX_DELAY_MS: "5000",
+    BOOKING_EMAILS_LEASE_MS: "60000",
     // apps/APIs/*/.env.example
     PORT: String(app.port),
     // Not a database URI for the frontends: a value that cannot connect.

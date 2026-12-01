@@ -6,6 +6,16 @@ import * as practiceServices from "services/practices";
 
 type Locals = { token: TokenPayloadType };
 
+/** The service route of the medical-histories API: the names a booking email shows. */
+export const getEmailDetails = async (
+  req: Request<{ id: string }, unknown, unknown, { doctorId?: string }>,
+  res: Response<practiceServices.PracticeEmailDetails, Locals>
+) => {
+  res
+    .status(200)
+    .send(await practiceServices.getEmailDetails(req.params.id, req.query.doctorId));
+};
+
 export const getMyPractice = async (
   _: Request<unknown, unknown, unknown, unknown>,
   res: Response<PracticeRouteTypes["/practices/mine"]["GET"]["response"], Locals>

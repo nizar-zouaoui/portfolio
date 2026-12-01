@@ -1,4 +1,6 @@
 import {
+  APPOINTMENT_NOTICE,
+  AppointmentMailState,
   AppointmentModel,
   LeanAppointmentDocument,
 } from "@nizar-repo/medical-histories-types";
@@ -9,6 +11,25 @@ import {
 } from "@nizar-repo/medical-histories-types/enums";
 import { CANCELLED_BY } from "@nizar-repo/medical-histories-types/models/bookings";
 import { model, Schema } from "mongoose";
+
+/** See AppointmentMailState (medical-histories-types). */
+const appointmentMailSchema = new Schema<AppointmentMailState>(
+  {
+    owed: {
+      type: [{ type: String, enum: Object.values(APPOINTMENT_NOTICE) }],
+      default: undefined,
+    },
+    dueAt: { type: Date, required: false },
+    version: { type: Number, required: false },
+    attempts: { type: Number, required: false },
+    reminderFor: { type: Date, required: false },
+    reminderRetryAt: { type: Date, required: false },
+    leaseOwner: { type: String, required: false },
+    leaseUntil: { type: Date, required: false },
+  },
+  { _id: false }
+);
+
 export const appointmentsSchema = new Schema<
   LeanAppointmentDocument,
   AppointmentModel
@@ -100,6 +121,11 @@ export const appointmentsSchema = new Schema<
     // The start of every slot-grid unit the appointment occupies (online
     // bookings only); see ONLINE_BOOKING_SLOTS_INDEX.
     slots: { type: [Date], default: undefined },
+    // The emails owed about the appointment and the reminder's state (email
+    // step 4, services/bookingNotices and jobs/bookingEmails). Never written
+    // from a request, never answered: not selected unless asked for
+    // ("+mail"), and left out of the history pipeline.
+    mail: { type: appointmentMailSchema, required: false, select: false },
   },
   { timestamps: true }
 );
@@ -167,6 +193,17 @@ appointmentsSchema.index(PATIENT_APPOINTMENTS_INDEX, {
 /** GET /appointments/online. */
 export const PRACTICE_ONLINE_INDEX = { practiceId: 1, source: 1, startsAt: 1 } as const;
 appointmentsSchema.index(PRACTICE_ONLINE_INDEX);
+
+/**
+ * The booking emails job (jobs/bookingEmails): appointments with owed
+ * notices that are due (sparse: only those that owe one carry `dueAt`).
+ */
+export const APPOINTMENT_NOTICES_DUE_INDEX = { "mail.dueAt": 1 } as const;
+appointmentsSchema.index(APPOINTMENT_NOTICES_DUE_INDEX, { sparse: true });
+
+/** The reminder pass: BOOKED appointments of every practice by start. */
+export const APPOINTMENT_REMINDER_INDEX = { status: 1, startsAt: 1 } as const;
+appointmentsSchema.index(APPOINTMENT_REMINDER_INDEX);
 
 const Appointments = model<LeanAppointmentDocument, AppointmentModel>(
   "Appointments",

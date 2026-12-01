@@ -74,7 +74,12 @@
         "EMAIL_MAX_ATTEMPTS",
         "EMAIL_RETRY_BASE_DELAY_MS",
         "EMAIL_RETRY_MAX_DELAY_MS",
-        "EMAIL_LEASE_MS"
+        "EMAIL_LEASE_MS",
+        "REMINDER_HOURS_BEFORE",
+        "BOOKING_EMAILS_POLL_INTERVAL_MS",
+        "BOOKING_EMAILS_RETRY_BASE_DELAY_MS",
+        "BOOKING_EMAILS_RETRY_MAX_DELAY_MS",
+        "BOOKING_EMAILS_LEASE_MS"
       ],
       "cache": false,
       "persistent": true

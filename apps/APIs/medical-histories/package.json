@@ -15,6 +15,7 @@
   "dependencies": {
     "@nizar-repo/custom-router": "workspace:*",
     "@nizar-repo/medical-histories-types": "workspace:*",
+    "@nizar-repo/notifications-sdk": "workspace:*",
     "@nizar-repo/route-protection": "workspace:*",
     "@nizar-repo/shared-types": "workspace:*",
     "cors": "2.8.6",

@@ -1,6 +1,6 @@
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { validateRequest } from "@nizar-repo/custom-router";
-import { protectRoute } from "@nizar-repo/route-protection";
+import { protectRoute, requireService } from "@nizar-repo/route-protection";
 import * as practicesController from "controllers/practices";
 import { router } from "init";
 import * as practicesValidator from "validators/practices";
@@ -42,6 +42,19 @@ router.patch(
   ...practicesValidator.updatePracticeStatusValidator,
   validateRequest,
   practicesController.updatePracticeStatus
+);
+
+// Service route: the medical-histories API reads the names a booking email
+// shows (the practice's name, and the display name of the appointment's
+// doctor in that practice). No role holds PRACTICE_EMAIL_DETAILS, and
+// requireService refuses any token that is not that service's, GOD included.
+router.get(
+  `${BASE_ROUTE}/:id/email-details`,
+  protectRoute(ACCESS_PRIVILEGE.READ_ALL, RESOURCE.PRACTICE_EMAIL_DETAILS),
+  requireService("medical-histories"),
+  ...practicesValidator.getEmailDetailsValidator,
+  validateRequest,
+  practicesController.getEmailDetails
 );
 
 export default router;

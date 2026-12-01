@@ -30,6 +30,7 @@
  * marked `linkedRecord: true`; they are never cancellable by the patient.
  */
 import {
+  APPOINTMENT_NOTICE,
   CANCELLED_BY,
   IBookingSettings,
   LeanAppointmentDocument,
@@ -51,6 +52,7 @@ import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
 import { isValidObjectId, PipelineStage, Types } from "mongoose";
 import { getBookingSettings } from "services/availability";
+import { eventMailUpdate, newAppointmentMail, noticesWritten } from "services/bookingNotices";
 import { fileNewBooking, linkedHistoriesOf } from "services/links";
 import { bookableAct, bookableDoctor, freeSlotsOf } from "services/publicBooking";
 
@@ -72,6 +74,13 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const DUPLICATE_KEY = 11000;
+
+/**
+ * A new booking's notices wait this long before the job may send them, so a
+ * booking removed again by the per-account limit check below is never
+ * mailed; the hold is lifted as soon as the booking is final.
+ */
+export const NEW_BOOKING_NOTICE_HOLD_MS = 30_000;
 
 export const isDuplicateKeyError = (error: unknown) =>
   typeof error === "object" &&
@@ -230,6 +239,12 @@ export const createBooking = async (
       paymentStatus: PAYMENT_STATUS.PENDING,
       ...(note && { patientNote: note }),
       slots,
+      // The confirmation to the patient and the notice to the doctor, owed
+      // in this same insert (email step 4).
+      mail: newAppointmentMail(
+        [APPOINTMENT_NOTICE.BOOKED_PATIENT, APPOINTMENT_NOTICE.BOOKED_DOCTOR],
+        { startsAt, now, dueAt: new Date(now.getTime() + NEW_BOOKING_NOTICE_HOLD_MS) }
+      ),
     });
   } catch (error) {
     if (isDuplicateKeyError(error)) throw noLongerAvailable();
@@ -241,6 +256,11 @@ export const createBooking = async (
     await Appointments.deleteOne({ _id: created._id });
     throw createHttpError(409, TOO_MANY_BOOKINGS_MESSAGE);
   }
+
+  // The booking is final: its notices are due now. Should this write be
+  // lost, they still go out once the hold has passed.
+  await Appointments.updateOne({ _id: created._id }, { $min: { "mail.dueAt": now } });
+  noticesWritten();
 
   // Linked to a record of this practice: the booking goes into it at once.
   // Read after the insert: a link made meanwhile either sees this booking
@@ -356,10 +376,18 @@ export const cancelMyBooking = async (
     new Date(stored.startsAt).getTime() - settings.cancellationDeadlineHours * HOUR;
   if (now.getTime() > deadline) throw createHttpError(409, TOO_LATE_TO_CANCEL_MESSAGE);
 
+  // The patient's own cancellation email and the doctor's notice, owed in
+  // the same update (email step 4).
+  const mailUpdate = eventMailUpdate(
+    [APPOINTMENT_NOTICE.CANCELLED_PATIENT, APPOINTMENT_NOTICE.CANCELLED_DOCTOR],
+    { now }
+  );
   const cancelled = await Appointments.findOneAndUpdate(
     { ...owned, status: APPOINTMENT_STATUS.BOOKED },
     {
+      ...mailUpdate,
       $set: {
+        ...mailUpdate.$set,
         status: APPOINTMENT_STATUS.CANCELLED,
         cancelledBy: CANCELLED_BY.PATIENT,
         cancelledAt: now,
@@ -367,7 +395,10 @@ export const cancelMyBooking = async (
     },
     { returnDocument: "after" }
   ).lean();
-  if (cancelled) return toPatientAppointment(cancelled, settings, now);
+  if (cancelled) {
+    noticesWritten();
+    return toPatientAppointment(cancelled, settings, now);
+  }
 
   // Changed meanwhile (cancelled by the practice, or moved on).
   const current = await Appointments.findOne(owned).lean();

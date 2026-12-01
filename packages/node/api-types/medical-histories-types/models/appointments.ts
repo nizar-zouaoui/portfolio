@@ -90,6 +90,45 @@ export interface IAppointmentDocument extends IAppointment {
    * double booking impossible.
    */
   slots?: Date[];
+  /**
+   * The emails owed about this appointment and the reminder's state (email
+   * step 4). Written only by the API, in the same write as the event that
+   * makes a notice owed, and by its background job; never read from a
+   * request and never answered (the path is not selected by default).
+   */
+  mail?: AppointmentMailState;
+}
+
+/** The kinds of notice an event can make owed (each one email). */
+export enum APPOINTMENT_NOTICE {
+  /** An online booking was made: to the patient. */
+  BOOKED_PATIENT = "booked-patient",
+  /** An online booking was made: to the doctor. */
+  BOOKED_DOCTOR = "booked-doctor",
+  /** An online booking was cancelled, by either side: to the patient. */
+  CANCELLED_PATIENT = "cancelled-patient",
+  /** The patient cancelled an online booking: to the doctor. */
+  CANCELLED_DOCTOR = "cancelled-doctor",
+  /** The practice moved an online booking to another start: to the patient. */
+  MOVED_PATIENT = "moved-patient",
+}
+
+export interface AppointmentMailState {
+  /** The notices owed and not yet handed to the notifications API. */
+  owed?: APPOINTMENT_NOTICE[];
+  /** When the owed notices may next be worked on; absent when none is owed. */
+  dueAt?: Date;
+  /** Raised by every event write, so the job never drops a notice made owed meanwhile. */
+  version?: number;
+  /** Failed queueing attempts in a row (the delay before the next one grows). */
+  attempts?: number;
+  /** The start whose reminder was handled (sent, or decided not to be sent). */
+  reminderFor?: Date;
+  /** When the reminder may be tried again after a failed queueing. */
+  reminderRetryAt?: Date;
+  /** The job instance working on the appointment, and until when. */
+  leaseOwner?: string;
+  leaseUntil?: Date;
 }
 export type HydratedAppointmentDocument =
   HydratedDocument<IAppointmentDocument>;

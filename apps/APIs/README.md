@@ -34,6 +34,7 @@ This workspace holds the backend of the Dentini application. It handles identity
 - [patients/README.md](patients/README.md): patient CRUD and bulk import-style operations (`/api/v1/patients`).
 - [medical-histories/README.md](medical-histories/README.md): acts, medical histories, and appointments (`/api/v1/medical-histories`).
 - [practices/README.md](practices/README.md): practices: a member's own practice, the admin list and suspension (`/api/v1/practices`).
+- Calls between services (each with a 60-second service token carrying one privilege, refused to every other token): patients to medical-histories (a new patient's history); practices to auth (approval) and to medical-histories (suspension); medical-histories to auth (is an address confirmed, when linking), to practices (the names a booking email shows) and to notifications (booking emails); auth to notifications (link emails and notices); notifications to auth (the recipient's contact).
 - [notifications/README.md](notifications/README.md): sends emails for the other services (`/api/v1/notifications`, port 4008, service tokens only, no gateway route); SMTP through nodemailer, the local mail catcher outside production.
 
 ## Infrastructure & Routing

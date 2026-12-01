@@ -98,6 +98,8 @@ const getAppointmentsPaginationPipeline = (
       $project: {
         actObjectIds: 0,
         populatedActs: 0,
+        // The booking emails' internal state is never answered.
+        mail: 0,
       },
     },
     sortStage(sortField, sortDirection),
