@@ -92,12 +92,27 @@ describe("/confirm-email", () => {
     expect(metadata.referrer).toBe("no-referrer");
   });
 
-  it("takes the token off the address bar, posts it in the body and says the address is confirmed", async () => {
+  it("loading the page with a token sends nothing: it takes the token off the address bar and asks first", async () => {
+    window.history.replaceState(null, "", `/confirm-email#token=${TOKEN}`);
+    const calls = serve({ "POST /api/email/confirm": { body: { purpose: "email-confirmation" } } });
+
+    renderWith(authValue(), <ConfirmEmailPage />);
+
+    expect(await screen.findByRole("button", { name: "Confirm this email address" })).toBeInTheDocument();
+    expect(screen.getByText(/Confirm only if you created the Dentini account yourself/)).toBeInTheDocument();
+    expect(window.location.href).not.toContain(TOKEN);
+    // Give any stray effect a chance to run: still nothing sent.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls).toEqual([]);
+  });
+
+  it("posts the token in the body only when the button is pressed, once, and says the address is confirmed", async () => {
     window.history.replaceState(null, "", `/confirm-email#token=${TOKEN}`);
     const calls = serve({ "POST /api/email/confirm": { body: { purpose: "email-confirmation" } } });
     const value = authValue();
 
     renderWith(value, <ConfirmEmailPage />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Confirm this email address" }));
 
     expect(await screen.findByText("Your email address is confirmed")).toBeInTheDocument();
     expect(window.location.href).not.toContain(TOKEN);
@@ -113,6 +128,7 @@ describe("/confirm-email", () => {
     serve({ "POST /api/email/confirm": { body: { purpose: "email-change" } } });
 
     renderWith(authValue({ claims: claimsWith(true) }), <ConfirmEmailPage />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Confirm this email address" }));
 
     expect(await screen.findByText("Your new email address is confirmed")).toBeInTheDocument();
     expect(screen.getByText("From now on, sign in with your new address.")).toBeInTheDocument();
@@ -124,6 +140,7 @@ describe("/confirm-email", () => {
     const value = signedOut();
 
     renderWith(value, <ConfirmEmailPage />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Confirm this email address" }));
 
     expect(await screen.findByText("Your email address is confirmed")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
@@ -139,6 +156,7 @@ describe("/confirm-email", () => {
     const user = userEvent.setup();
 
     renderWith(authValue(), <ConfirmEmailPage />);
+    await user.click(await screen.findByRole("button", { name: "Confirm this email address" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("This link does not work any more.");
     await user.click(screen.getByRole("button", { name: "Send me a new link" }));
@@ -150,6 +168,7 @@ describe("/confirm-email", () => {
     serve({ "POST /api/email/confirm": { status: 400, body: { message: "This link does not work any more." } } });
 
     renderWith(signedOut(), <ConfirmEmailPage />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Confirm this email address" }));
 
     expect(await screen.findByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
