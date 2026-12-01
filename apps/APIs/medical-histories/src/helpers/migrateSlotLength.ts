@@ -42,6 +42,8 @@ export interface SlotLengthMigrationResult {
 }
 
 const DUPLICATE_KEY = 11000;
+/** Ids of left bookings named in the log (the count is always logged). */
+const LEFT_IDS_LOGGED = 20;
 
 export const migrateSlotLength = async (
   now: Date = new Date()
@@ -55,6 +57,11 @@ export const migrateSlotLength = async (
 
   let bookingsReunited = 0;
   let bookingsLeft = 0;
+  const leftIds: string[] = [];
+  const leave = (id: unknown) => {
+    bookingsLeft++;
+    if (leftIds.length < LEFT_IDS_LOGGED) leftIds.push(String(id));
+  };
   const bookings = Appointments.collection.find(
     {
       source: APPOINTMENT_SOURCE.ONLINE,
@@ -68,7 +75,7 @@ export const migrateSlotLength = async (
       units = occupiedSlotStarts(new Date(booking.startsAt), new Date(booking.endsAt));
     } catch (error) {
       if (!(error instanceof SlotInputError)) throw error;
-      bookingsLeft++;
+      leave(booking._id);
       continue;
     }
     const stored = Array.isArray(booking.slots)
@@ -89,11 +96,15 @@ export const migrateSlotLength = async (
       bookingsReunited += modifiedCount;
     } catch (error) {
       if ((error as { code?: unknown })?.code !== DUPLICATE_KEY) throw error;
-      bookingsLeft++;
+      leave(booking._id);
     }
   }
 
-  const message = `Slot length migration: slotMinutes removed from ${settingsCleared} booking settings; ${bookingsReunited} upcoming online bookings given 5-minute units, ${bookingsLeft} left as they are`;
+  const message = `Slot length migration: slotMinutes removed from ${settingsCleared} booking settings; ${bookingsReunited} upcoming online bookings given 5-minute units, ${bookingsLeft} left as they are${
+    bookingsLeft > 0
+      ? ` (ids${bookingsLeft > leftIds.length ? `, first ${leftIds.length}` : ""}: ${leftIds.join(", ")})`
+      : ""
+  }`;
   if (bookingsLeft > 0) logger.warn(message);
   else logger.info(message);
   return { settingsCleared, bookingsReunited, bookingsLeft };
