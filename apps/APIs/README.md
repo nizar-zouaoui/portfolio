@@ -34,6 +34,7 @@ This workspace holds the backend of the Dentini application. It handles identity
 - [patients/README.md](patients/README.md): patient CRUD and bulk import-style operations (`/api/v1/patients`).
 - [medical-histories/README.md](medical-histories/README.md): acts, medical histories, and appointments (`/api/v1/medical-histories`).
 - [practices/README.md](practices/README.md): practices: a member's own practice, the admin list and suspension (`/api/v1/practices`).
+- [notifications/README.md](notifications/README.md): sends emails for the other services (`/api/v1/notifications`, port 4008, service tokens only, no gateway route); SMTP through nodemailer, the local mail catcher outside production.
 
 ## Infrastructure & Routing
 
@@ -42,6 +43,7 @@ This workspace holds the backend of the Dentini application. It handles identity
   - `/api/v1/patients` -> `http://host.docker.internal:4005`
   - `/api/v1/medical-histories` -> `http://host.docker.internal:4006`
   - `/api/v1/practices` -> `http://host.docker.internal:4007`
+  - none for the notifications API (port 4008): only the other APIs call it, directly.
 - All APIs use `@nizar-repo/custom-router` and `@nizar-repo/route-protection` JWT-based authorization.
 
 Related package docs:
@@ -66,7 +68,7 @@ Common API variables are inherited from repository root `.env` and service `.env
 | `DATABASE_USER`     | all APIs                | MongoDB auth username passed to Mongoose connect options | `root`                                                      |
 | `DATABASE_PASSWORD` | all APIs                | MongoDB auth password passed to Mongoose connect options | `password`                                                  |
 | `DATABASE_URI`      | each API                | MongoDB connection string for that service DB            | `mongodb://127.0.0.1:27017/portfolio-auth?authSource=admin` |
-| `PORT`              | each API                | HTTP listen port                                         | `4001` (auth), `4005` (patients), `4006` (medical-histories), `4007` (practices)                              |
+| `PORT`              | each API                | HTTP listen port                                         | `4001` (auth), `4005` (patients), `4006` (medical-histories), `4007` (practices), `4008` (notifications)                              |
 | `JWT_SECRET_KEY`    | auth + route-protection | signing/verifying JWTs (required, >= 32 chars)           | long secret string                                          |
 | `ACCESS_TOKEN_LIFETIME_SECONDS` | route-protection (auth API) | access token lifetime in seconds, 10 to 3600 | `900` (15 minutes) |
 | `JWT_ISSUER`        | route-protection        | token issuer claim                                       | `medical-app`                                               |

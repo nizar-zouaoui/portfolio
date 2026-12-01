@@ -122,24 +122,25 @@ export const isServiceToken = (
 
 /**
  * Requires the verified token (put on `res.locals.token` by `protectRoute`,
- * which must run first) to be the service token of `serviceName`: role
- * SERVICE and subject `service:<serviceName>`. Anything else, GOD included,
- * gets 403; no verified token before it is a 401 (a wiring mistake). Use it
- * on routes meant for one other API only, after `protectRoute` with a
- * privilege that only that service token carries. GOD's wildcard passes
- * `protectRoute`, but a user token's subject is the account's id, never
- * `service:<name>`, so no account passes this check, whatever its role is
- * called or holds.
+ * which must run first) to be the service token of `serviceName`, or of one
+ * of the other services named: role SERVICE and subject
+ * `service:<serviceName>`. Anything else, GOD included, gets 403; no verified
+ * token before it is a 401 (a wiring mistake). Use it on routes meant for
+ * other APIs only, after `protectRoute` with a privilege that only those
+ * service tokens carry. GOD's wildcard passes `protectRoute`, but a user
+ * token's subject is the account's id, never `service:<name>`, so no account
+ * passes this check, whatever its role is called or holds.
  */
-export const requireService =
-  (serviceName: string) =>
-  (_req: AnyRequest, res: AnyResponse, next: NextFunction) => {
+export const requireService = (serviceName: string, ...otherServiceNames: string[]) => {
+  const allowed = [serviceName, ...otherServiceNames];
+  return (_req: AnyRequest, res: AnyResponse, next: NextFunction) => {
     const token = res.locals.token as TokenPayloadType | undefined;
     if (!token) return next(createError(401, "Authorization header is required"));
-    if (!isServiceToken(token, serviceName))
+    if (!allowed.some((name) => isServiceToken(token, name)))
       return next(createError(403, SERVICE_ONLY_MESSAGE));
     return next();
   };
+};
 
 /** The message of the 403 answered to a token without a practice. */
 export const NO_PRACTICE_MESSAGE = "No practice";

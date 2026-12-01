@@ -1,0 +1,89 @@
+/**
+ * The email templates the service can send, by name. A service queues an
+ * email by naming a template and giving its data; the data is checked
+ * against that template's schema when it is queued (validators/emails), and
+ * the email is built from the template when it is sent (templates/render).
+ *
+ * This step registers no template: the first real ones come with the
+ * features that send them. Tests register their own.
+ */
+import type { TemplateData, TemplateValue } from "@nizar-repo/notifications-sdk/contract";
+import type { ParamSchema } from "express-validator";
+
+import type { SafeHtml } from "./safeText";
+
+/** The values a template's data may hold (the contract's): no nested objects. */
+export type { TemplateData, TemplateValue };
+
+/** What every template can use besides its data. */
+export type RenderContext = {
+  /** The product name (@nizar-repo/shared-types/brand). */
+  appName: string;
+  /**
+   * An absolute link to a page of the site: `path` (starting with one "/")
+   * on the site's address from the service's configuration (BASE_URL), with
+   * `query` as its query string and `fragment` after "#" (one-time tokens go
+   * there: a browser never sends the fragment to a server or in a Referer).
+   * Names and values are percent-encoded. Never another site.
+   */
+  link: (path: string, parts?: LinkParts) => string;
+};
+
+/** The query and the fragment of a link, as name-value pairs. */
+export type LinkParts = {
+  query?: Record<string, string>;
+  fragment?: Record<string, string>;
+};
+
+/**
+ * The texts of a template in one language. `subject` and `text` are plain
+ * text (the subject is made a single line when sent); `html` is the body
+ * inside the shared layout, built with the `html` tag so every data value is
+ * escaped.
+ */
+export type TemplateTexts<Data extends TemplateData> = {
+  subject: (data: Data, context: RenderContext) => string;
+  text: (data: Data, context: RenderContext) => string;
+  html: (data: Data, context: RenderContext) => SafeHtml;
+};
+
+/** The languages emails are written in. English only for now (A28). */
+export type EmailLanguage = "en";
+export const DEFAULT_LANGUAGE: EmailLanguage = "en";
+
+export type EmailTemplate<Data extends TemplateData = TemplateData> = {
+  /** Lower-case letters, digits and hyphens, starting with a letter. */
+  name: string;
+  /**
+   * The data's fields and their express-validator rules (the same schema
+   * format as `checkSchema`), field names without the `data.` prefix. A
+   * field not listed here is refused when the email is queued.
+   */
+  dataSchema: { [Field in keyof Data & string]: ParamSchema };
+  /** All of the template's texts, in one place per language. */
+  texts: Record<EmailLanguage, TemplateTexts<Data>>;
+};
+
+export const TEMPLATE_NAME_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
+
+const templates = new Map<string, EmailTemplate>();
+
+/**
+ * Adds a template. Throws on a malformed or already registered name.
+ * Returns a function that removes it again (for tests).
+ */
+export const registerTemplate = <Data extends TemplateData>(template: EmailTemplate<Data>) => {
+  if (!TEMPLATE_NAME_PATTERN.test(template.name))
+    throw new Error(`Invalid email template name: ${template.name}`);
+  if (templates.has(template.name))
+    throw new Error(`Email template already registered: ${template.name}`);
+  templates.set(template.name, template as unknown as EmailTemplate);
+  return () => {
+    if (templates.get(template.name) === (template as unknown as EmailTemplate))
+      templates.delete(template.name);
+  };
+};
+
+/** The template registered under `name`, if any. */
+export const findTemplate = (name: unknown): EmailTemplate | undefined =>
+  typeof name === "string" ? templates.get(name) : undefined;

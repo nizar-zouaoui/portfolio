@@ -8,6 +8,12 @@
  * gateway, as the browser does) must be found in that API's run database on
  * 127.0.0.1:27018. An API connected anywhere else (for example the developer's
  * database from a `.env` file) would write there instead, and the check fails.
+ *
+ * Mail: the notifications API must send to the test mail catcher only
+ * (checkMail below): its configuration names the catcher, the catcher
+ * answers on its SMTP and HTTP ports, and the API is up on the run's own
+ * database (its outbox's indexes are there). The suite sends no email yet;
+ * once one exists, the guard should also find a delivered one in the catcher.
  */
 import mongoose, { Connection } from "mongoose";
 
@@ -18,10 +24,13 @@ import {
   directAuthApiUrl,
   FIRST_PRACTICE_ID,
   gatewayOrigin,
+  mailApiUrl,
   TEST_ADMIN,
+  TEST_MAIL,
 } from "./config";
 import { withTestServer } from "./db";
-import { httpRequest } from "./http";
+import { httpRequest, isPortInUse } from "./http";
+import { mailConfigurationProblem } from "./stack";
 
 const fail = (message: string): never => {
   throw new Error(
@@ -73,10 +82,42 @@ const expectIn = async (
   return found!;
 };
 
+/** The notifications API sends to the run's test mail catcher, and nowhere else. */
+const checkMail = async (runId: string) => {
+  const problem = mailConfigurationProblem(runId);
+  if (problem) fail(problem);
+
+  if (!(await isPortInUse(TEST_MAIL.smtpPort)))
+    fail(`nothing listens on the test mail catcher's SMTP port ${TEST_MAIL.smtpPort}`);
+  let info;
+  try {
+    info = await httpRequest(`${mailApiUrl()}/info`, { timeoutMs: 5000 });
+  } catch (error) {
+    return fail(`the test mail catcher's API does not answer: ${(error as Error).message}`);
+  }
+  if (info.status !== 200 || !info.json<{ Version?: string }>().Version)
+    fail(`the test mail catcher's API answered HTTP ${info.status}, not as Mailpit`);
+
+  // The API built its outbox's indexes in the run's database before it
+  // listened, so it runs on this run's configuration.
+  await withTestServer(async (connection) => {
+    const database = databaseName(runId, "notifications");
+    const indexes = await connection
+      .useDb(database)
+      .db!.collection("emails")
+      .indexes()
+      .catch(() => []);
+    if (!indexes.some((index) => index.name === "one_email_per_service_and_idempotency_key"))
+      fail(`the notifications API has not set up its outbox in the test database ${database}`);
+  });
+};
+
 export const runIsolationGuard = async (runId: string): Promise<void> => {
   const admin = await adminLogin();
   const auth = { authorization: `Bearer ${admin.accessToken}` };
   const marker = `e2e-guard-${runId}`;
+
+  await checkMail(runId);
 
   // Auth API: a sign-up lands in the run's auth database.
   const signUp = await httpRequest(`${directAuthApiUrl()}/auth/auth/classic/sign-up`, {

@@ -81,6 +81,8 @@ const AUDITED_GET_ROUTES = [
   "GET /roles/:id",
   "GET /users/",
   "GET /users/:id",
+  // Service route of the notifications API (P31): reads one account, writes nothing.
+  "GET /users/:id/contact",
   "GET /users/me",
 ];
 

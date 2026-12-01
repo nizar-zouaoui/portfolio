@@ -2,6 +2,7 @@ import {
   FullUserType,
   IUser,
   LeanUserDocument,
+  UserContact,
   UserProfileUpdate,
 } from "../models/users";
 export type UserRouteTypes = {
@@ -49,6 +50,18 @@ export type UserRouteTypes = {
     POST: {
       body: { practiceId: string };
       response: string;
+      params: {
+        id: string;
+      };
+    };
+  };
+  /**
+   * Service route of the notifications API (its service token only): what
+   * an email to the account needs, read at send time. Unknown account: 404.
+   */
+  "/users/:id/contact": {
+    GET: {
+      response: UserContact;
       params: {
         id: string;
       };

@@ -1,7 +1,8 @@
 /**
- * Starts and stops the stack under test: the test database and gateway when
- * they are missing, and the six apps on their usual ports, configured only
- * through environment variables (test database, test secret, test admin).
+ * Starts and stops the stack under test: the test database, mail catcher and
+ * gateway when they are missing, and the seven apps on their usual ports,
+ * configured only through environment variables (test database, test mail
+ * catcher, test secret, test admin).
  *
  * Global set-up calls `startStack`, global teardown `stopStack`. Playwright's
  * `webServer` is not used: Playwright stops web servers only after global
@@ -29,6 +30,7 @@ import {
   TEST_COMPOSE,
   TEST_DATABASE,
   TEST_JWT_SECRET,
+  TEST_MAIL,
 } from "./config";
 import { dropDatabasesWithPrefix, listDatabaseNames, withTestServer } from "./db";
 import { httpRequest, isPortInUse, waitFor } from "./http";
@@ -47,6 +49,8 @@ export type RunState = {
   listenerPids: number[];
   startedDatabase: boolean;
   startedGateway: boolean;
+  /** Absent in the state of a run from before the mail catcher. */
+  startedMail?: boolean;
 };
 
 export const readState = (): RunState | undefined => {
@@ -170,6 +174,17 @@ const ensureTestDatabase = (): boolean => {
   }
   log("starting the test database (compose project dental-clinic-test)");
   compose(["up", "-d", "--wait", "database"]);
+  return true;
+};
+
+/** The test mail catcher (Mailpit, SMTP 1026, API 8026); returns whether this run started it. */
+const ensureTestMail = (): boolean => {
+  if (isContainerRunning(TEST_COMPOSE.mailContainer)) {
+    log(`test mail catcher ${TEST_COMPOSE.mailContainer} is already running`);
+    return false;
+  }
+  log("starting the test mail catcher (compose project dental-clinic-test)");
+  compose(["up", "-d", "--wait", "mail"]);
   return true;
 };
 
@@ -310,6 +325,20 @@ export const appEnvironment = (
     RATE_LIMIT_REFRESH_WINDOW_MINUTES: "15",
     SESSION_LIFETIME_DAYS: "30",
     SESSION_MAX_LIFETIME_DAYS: "90",
+    // apps/APIs/notifications/.env.example: mail goes to the test mail
+    // catcher only, without credentials or TLS (the isolation guard checks
+    // it), and a failed send is retried after one second, not 30.
+    SMTP_HOST: TEST_MAIL.host,
+    SMTP_PORT: String(TEST_MAIL.smtpPort),
+    SMTP_USER: "",
+    SMTP_PASSWORD: "",
+    SMTP_TLS: "off",
+    SMTP_FROM: "Dentini e2e <no-reply@dentini.test>",
+    EMAIL_POLL_INTERVAL_MS: "2000",
+    EMAIL_MAX_ATTEMPTS: "3",
+    EMAIL_RETRY_BASE_DELAY_MS: "1000",
+    EMAIL_RETRY_MAX_DELAY_MS: "5000",
+    EMAIL_LEASE_MS: "60000",
     // apps/APIs/*/.env.example
     PORT: String(app.port),
     // Not a database URI for the frontends: a value that cannot connect.
@@ -336,6 +365,28 @@ const assertConfiguration = (runId: string) => {
     )
       throw new Error(`${app.name} would not use the run's test database (${uri.host}/${name})`);
   }
+  const problem = mailConfigurationProblem(runId);
+  if (problem) throw new Error(problem);
+};
+
+/**
+ * Why the notifications API of this run would not send to the test mail
+ * catcher only, or undefined when it does: its SMTP host and port must be
+ * the test catcher's, with no credentials, no TLS and not in production.
+ */
+export const mailConfigurationProblem = (runId: string): string | undefined => {
+  const app = APPS.find((candidate) => candidate.api === "notifications");
+  if (!app) return "the notifications API is not part of the stack under test";
+  const env = appEnvironment(runId, app);
+  if (env.NODE_ENV === "production") return "the notifications API would run in production mode";
+  if (env.SMTP_HOST !== TEST_MAIL.host || env.SMTP_PORT !== String(TEST_MAIL.smtpPort))
+    return (
+      `the notifications API would send mail to ${env.SMTP_HOST}:${env.SMTP_PORT}, ` +
+      `not to the test mail catcher on ${TEST_MAIL.host}:${TEST_MAIL.smtpPort}`
+    );
+  if (env.SMTP_USER || env.SMTP_PASSWORD || env.SMTP_TLS !== "off")
+    return "the notifications API would log in to its SMTP server or use TLS; the test mail catcher takes neither";
+  return undefined;
 };
 
 const pnpmCommand = (): { command: string; args: string[]; shell: boolean } => {
@@ -479,11 +530,14 @@ export const startStack = async (runId: string): Promise<RunState> => {
     listenerPids: [],
     startedDatabase: false,
     startedGateway: false,
+    startedMail: false,
   };
   writeState(state);
 
   try {
     state.startedDatabase = ensureTestDatabase();
+    writeState(state);
+    state.startedMail = ensureTestMail();
     writeState(state);
     state.startedGateway = await ensureGateway();
     writeState(state);
@@ -549,7 +603,7 @@ export const stopStack = async (
   } else {
     for (const pid of state.pids) killTree(pid);
     // On Windows a child can outlive its parent (and so escape taskkill /T):
-    // kill whatever still listens on the six ports. They were free when this
+    // kill whatever still listens on the seven ports. They were free when this
     // run started and it has held them since, so whatever is there is its own.
     for (const pid of [...state.listenerPids, ...listening]) killTree(pid);
   }
@@ -603,6 +657,10 @@ ${stderr}`;
   if (state.startedDatabase) {
     log("removing the test database this run started");
     compose(["rm", "--stop", "--force", "--volumes", "database"]);
+  }
+  if (state.startedMail) {
+    log("removing the test mail catcher this run started");
+    compose(["rm", "--stop", "--force", "--volumes", "mail"]);
   }
 
   fs.rmSync(STATE_FILE, { force: true });

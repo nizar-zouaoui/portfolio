@@ -2,7 +2,7 @@ import { readState, stopStack } from "./stack";
 
 /**
  * Stops every process the run started (whole process trees), checks that the
- * six app ports are free, drops the run's databases and removes the test
+ * seven app ports are free, drops the run's databases and removes the test
  * containers the run started. Runs even when global set-up failed half-way.
  */
 export default async function globalTeardown() {
