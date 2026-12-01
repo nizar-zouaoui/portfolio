@@ -39,6 +39,19 @@ export interface IUserDocument extends IUser, IUserProfile {
    * copied into every access token.
    */
   practiceId?: string;
+  /**
+   * When the account proved it reads mail at `email` (a confirmation link
+   * was used). Absent: not confirmed (accounts from before email
+   * confirmation stay unconfirmed until they confirm, A31). Cleared when an
+   * administrator changes the address.
+   */
+  emailConfirmedAt?: Date;
+  /**
+   * A new address the account asked for (PATCH /users/me with the current
+   * password) and has not confirmed yet. The login address stays `email`
+   * until the link sent to this one is used (A35).
+   */
+  pendingEmail?: string;
 }
 export type HydratedUserDocument = HydratedDocument<IUserDocument>;
 export type LeanUserDocument = FlattenMaps<IUserDocument> & {
@@ -54,6 +67,18 @@ export type UserContact = {
   email: string;
   username: string;
   fullName?: string;
+  /** Whether `email` is confirmed (the notifications API's address rules). */
+  emailConfirmed: boolean;
+  /** A new address waiting for its confirmation, when there is one. */
+  pendingEmail?: string;
+};
+
+/**
+ * GET /users/:id/email-confirmation (the medical-histories API's service
+ * route): whether the account's address is confirmed now, nothing else.
+ */
+export type UserEmailConfirmation = {
+  emailConfirmed: boolean;
 };
 
 export type FullUserType =Omit<LeanUserDocument, "auths" | "roleId"> & {

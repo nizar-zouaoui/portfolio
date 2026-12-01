@@ -27,6 +27,7 @@ const getUserWithRoleAggregation = (userId: string): PipelineStage[] => [
       username: 1,
       email: 1,
       practiceId: 1,
+      emailConfirmedAt: 1,
       role: {
         _id: 1,
         name: 1,

@@ -59,3 +59,42 @@ export type AuthRouteTypes = {
     };
   };
 };
+
+/** What a confirmation link confirmed. */
+export type EmailConfirmationResult = {
+  /**
+   * `email-confirmation`: the account's address is confirmed now;
+   * `email-change`: the new address replaced the old one and is confirmed.
+   */
+  purpose: "email-confirmation" | "email-change";
+};
+
+export type EmailRouteTypes = {
+  /**
+   * Uses a one-time link's token (no session needed: the link may be
+   * opened in another browser). Every token that confirms nothing (unknown,
+   * used, expired, replaced, or issued for an address that is no longer the
+   * one it would confirm) is the same 400 INVALID_EMAIL_LINK_MESSAGE.
+   * Rate limited per address (429).
+   */
+  "/auth/email/confirm": {
+    POST: {
+      body: { token: string };
+      response: EmailConfirmationResult;
+    };
+  };
+  /**
+   * Sends the signed-in account's link again (needs a session): the
+   * confirmation of its address (`purpose` absent or `email-confirmation`),
+   * or of its pending new address (`email-change`). The answer is the same
+   * 202 whether or not a link was sent (nothing is sent for an address that
+   * is already confirmed, or when there is no pending address). Rate
+   * limited per account and per address (429).
+   */
+  "/auth/email/resend": {
+    POST: {
+      body: { purpose?: "email-confirmation" | "email-change" };
+      response: { message: string };
+    };
+  };
+};

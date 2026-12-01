@@ -15,6 +15,8 @@ const BASE_ROUTE = "/users";
 export const PRACTICES_SERVICE_NAME = "practices";
 /** The service name the notifications API mints its service tokens with. */
 export const NOTIFICATIONS_SERVICE_NAME = "notifications";
+/** The service name the medical-histories API mints its service tokens with. */
+export const MEDICAL_HISTORIES_SERVICE_NAME = "medical-histories";
 
 // Self-service: any valid token, whatever the role. Declared before /:id.
 router.get(`${BASE_ROUTE}/me`, authenticate(), usersController.getMe);
@@ -25,6 +27,7 @@ router.patch(
   validateRequest,
   usersController.updateMe
 );
+router.delete(`${BASE_ROUTE}/me/pending-email`, authenticate(), usersController.cancelPendingEmail);
 
 // Administrators only: *_ALL privileges on USERS, which only GOD holds among
 // the default roles.
@@ -80,6 +83,20 @@ router.get(
   ...usersValidator.getUserContactValidator,
   validateRequest,
   usersController.getUserContact
+);
+// Service route: the medical-histories API, when a practice links an
+// account to a patient record, asks whether the account's address is
+// confirmed now, and is answered that one boolean. Only that API's
+// short-lived service token passes: it alone carries READ_ALL on
+// EMAIL_CONFIRMATIONS (no role has it), and requireService also refuses any
+// token that is not the medical-histories service's own, GOD included.
+router.get(
+  `${BASE_ROUTE}/:id/email-confirmation`,
+  protectRoute(ACCESS_PRIVILEGE.READ_ALL, RESOURCE.EMAIL_CONFIRMATIONS),
+  requireService(MEDICAL_HISTORIES_SERVICE_NAME),
+  ...usersValidator.getEmailConfirmationValidator,
+  validateRequest,
+  usersController.getEmailConfirmation
 );
 router.delete(
   `${BASE_ROUTE}/:id`,

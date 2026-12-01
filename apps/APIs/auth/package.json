@@ -22,7 +22,8 @@
     "express-validator": "7.3.2",
     "http-errors": "2.0.1",
     "mongoose": "9.12.3",
-    "@nizar-repo/logger": "workspace:*"
+    "@nizar-repo/logger": "workspace:*",
+    "@nizar-repo/notifications-sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/cors": "2.8.19",

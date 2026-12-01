@@ -128,11 +128,19 @@ describe("who may call it", () => {
 });
 
 describe("what it answers", () => {
-  it("answers the address, the username and the full name, nothing else", async () => {
+  it("answers the address, the username, the full name and the address state, nothing else", async () => {
     const target = await createUser(DOCTOR, { practiceId: FIRST_PRACTICE_ID });
     await User.updateOne(
       { _id: target._id },
-      { $set: { fullName: "Amira Ben Salah", birthDate: "1990-01-01", phoneNumber: "+216 20 123 456" } }
+      {
+        $set: {
+          fullName: "Amira Ben Salah",
+          birthDate: "1990-01-01",
+          phoneNumber: "+216 20 123 456",
+          emailConfirmedAt: new Date(),
+          pendingEmail: "new-address@example.test",
+        },
+      }
     );
 
     const response = await contactOf(target._id);
@@ -142,15 +150,21 @@ describe("what it answers", () => {
       email: target.email,
       username: target.username,
       fullName: "Amira Ben Salah",
+      emailConfirmed: true,
+      pendingEmail: "new-address@example.test",
     });
   });
 
-  it("leaves the full name out when the account has none", async () => {
+  it("leaves the full name and the pending address out when the account has none", async () => {
     const target = await createUser(USER);
 
     const response = await contactOf(target._id);
 
-    expect(response.body).toEqual({ email: target.email, username: target.username });
+    expect(response.body).toEqual({
+      email: target.email,
+      username: target.username,
+      emailConfirmed: false,
+    });
   });
 
   it("answers a GOD account too (account notices go to administrators)", async () => {

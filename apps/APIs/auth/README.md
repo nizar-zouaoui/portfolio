@@ -70,6 +70,12 @@ This service is the access layer of the application. It decides who can sign in,
 | `RATE_LIMIT_SIGN_UP_WINDOW_MINUTES` | optional | sign-up window (default `60`) | `60` |
 | `RATE_LIMIT_REFRESH_PER_ADDRESS` | optional | failed refreshes per client address in the refresh window (default `60`) | `60` |
 | `RATE_LIMIT_REFRESH_WINDOW_MINUTES` | optional | refresh window (default `15`) | `15` |
+| `EMAIL_CONFIRMATION_LINK_HOURS` | optional | how long a confirmation link works, 1 to 168 hours (default `24`) | `24` |
+| `RATE_LIMIT_EMAIL_CONFIRM_PER_ADDRESS` | optional | uses of a link that confirm nothing, per client address in the window (default `20`) | `20` |
+| `RATE_LIMIT_EMAIL_CONFIRM_WINDOW_MINUTES` | optional | that window (default `15`) | `15` |
+| `RATE_LIMIT_EMAIL_LINKS_PER_ACCOUNT` | optional | links asked for (send again, a change of address) per account in the window (default `3`) | `3` |
+| `RATE_LIMIT_EMAIL_LINKS_PER_ADDRESS` | optional | the same per client address, any account (default `20`) | `20` |
+| `RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES` | optional | that window (default `60`) | `60` |
 | `CORS_ORIGINS`      | optional        | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |
 | `TRUSTED_PROXIES`   | optional        | addresses trusted to set `X-Forwarded-For` (the gateway); default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |
 
@@ -95,8 +101,11 @@ The `RATE_LIMIT_*` variables, `SESSION_LIFETIME_DAYS` and `SESSION_MAX_LIFETIME_
 | `POST /auth/refresh` | refresh token in the body (no access token) | yes | yes | yes |
 | `POST /auth/logout` | refresh token in the body (no access token) | yes | yes | yes |
 | `POST /auth/logout-all` | token | yes | yes | yes |
+| `POST /auth/email/confirm` | a one-time link's token in the body (no access token); closed at the gateway, browsers use the client's `/api/email/confirm` | yes | yes | yes |
+| `POST /auth/email/resend` | token | yes | yes | yes |
 | `GET /users/me` | token | yes | yes | yes |
-| `PATCH /users/me` | token | yes | yes | yes |
+| `PATCH /users/me` | token (a new `email` also needs `currentPassword`) | yes | yes | yes |
+| `DELETE /users/me/pending-email` | token | yes | yes | yes |
 | `GET /users` | `READ_ALL` on `USERS` | yes | 403 | 403 |
 | `POST /users` | `WRITE_ALL` on `USERS` | yes | 403 | 403 |
 | `GET /users/:id` | `READ_ALL` on `USERS` | yes | 403 | 403 |
@@ -104,6 +113,7 @@ The `RATE_LIMIT_*` variables, `SESSION_LIFETIME_DAYS` and `SESSION_MAX_LIFETIME_
 | `DELETE /users/:id` | `DELETE_ALL` on `USERS` | yes | 403 | 403 |
 | `POST /users/:id/practice-membership` | `WRITE_ALL` on `PRACTICE_MEMBERSHIPS` and the practices API's service token | 403 | 403 | 403 |
 | `GET /users/:id/contact` | `READ_ALL` on `USER_CONTACTS` and the notifications API's service token | 403 | 403 | 403 |
+| `GET /users/:id/email-confirmation` | `READ_ALL` on `EMAIL_CONFIRMATIONS` and the medical-histories API's service token | 403 | 403 | 403 |
 | `GET /roles` | `READ_ALL` on `ROLES` | yes | 403 | 403 |
 | `GET /roles/:id` | `READ_ALL` on `ROLES` | yes | 403 | 403 |
 | `POST /roles` | `WRITE_ALL` on `ROLES` | yes | 403 | 403 |
@@ -112,6 +122,17 @@ The `RATE_LIMIT_*` variables, `SESSION_LIFETIME_DAYS` and `SESSION_MAX_LIFETIME_
 | `POST /roles/assign-role` | `WRITE_ALL` on `ROLES` | yes | 403 | 403 |
 
 Errors are always JSON: `{ "message": string, "timestamp": string, "fields"?: [...] }`. 401 without a valid token, 403 without the privilege, 404 for an unknown route or record, 422 for invalid input (`fields` names each field), 400 for malformed JSON or a duplicate (`fields` names the duplicated field), 409 for a refused change (see below), 500 only for server faults, with the message `Internal Server Error`.
+
+## Email confirmation (email step 2)
+
+`src/services/emailLinks`, `src/models/emailTokens`.
+
+- **The state.** A user has `emailConfirmedAt` (absent: not confirmed; accounts from before this step stay unconfirmed, A31) and `pendingEmail` (a new address waiting for its link). Every access token carries `emailConfirmed`, read from the database at login, sign-up and every refresh, so a confirmation in another browser counts at the next renewal. The development seed creates its root account confirmed (it is the developer's own account); an existing account is never marked.
+- **One-time links** (collection `emailtokens`, built for more purposes: step 3 adds the password reset): the account, the `purpose` (`email-confirmation` or `email-change`), the address the link was issued for, the SHA-256 of the token only (the token is 32 random bytes of `node:crypto`, base64url, 43 characters), `expiresAt` with a TTL index, `usedAt`. A link is used by one atomic `findOneAndUpdate` (not used, not expired), so it works once; the account is then written only with a filter on the address the link was issued for (`email` for a confirmation, `pendingEmail` for a change), so a link for an address the account no longer has is void. Issuing a link voids the earlier unused ones of the same account and purpose. Links live `EMAIL_CONFIRMATION_LINK_HOURS` (24 by default). Every failure of `POST /auth/email/confirm` is the same 400 `INVALID_EMAIL_LINK_MESSAGE`.
+- **Emails** go through `queueEmail("auth", ...)` of `@nizar-repo/notifications-sdk`: templates `email-confirmation`, `email-change-confirmation` and `email-change-requested` (the new address masked by this API: the full one never reaches that email), idempotency key `<template>:<link record id>`, `notAfter` = the link's expiry. Sign-up queues the confirmation in the background after the account exists: the notifications API down or slow never fails or slows a sign-up. A failure to queue is logged with the template, the account and the status, never the token.
+- **Sending again** (`POST /auth/email/resend`, `{ purpose? }`): the account's unconfirmed address, or its pending address; 202 with the same message whether or not a link was sent (nothing for a confirmed account).
+- **Changing the address** (A35): `PATCH /users/me` with a new `email` needs `currentPassword`, checked with the password helper and counted like a login (`beginLoginAttempt` on the current address and the client address: a wrong one keeps its count, 403 `The current password is not correct`; too many are a 429). The new address must be free (400 naming `email`) and becomes `pendingEmail`; a link goes to it and a notice to the current address. Using the link checks the address is still free (the unique index on users decides a race), makes it the login address of the user and its auths, confirmed, and clears `pendingEmail`. Asking again replaces the pending address and its link; `DELETE /users/me/pending-email` cancels. An administrator's change (`PATCH /users/:id` with `email`) applies at once, clears `emailConfirmedAt` and `pendingEmail`, and sends a confirmation link to the new address.
+- **Service route** `GET /users/:id/email-confirmation`: `{ emailConfirmed }` only, for the medical-histories API when a practice links an account to a patient record. `GET /users/:id/contact` also answers `emailConfirmed` and `pendingEmail` (the notifications API's address rules).
 
 ## Roles and access
 
@@ -233,6 +254,9 @@ The Next client renews sessions from its server, so all its renewals reach this 
 | --- | --- | --- | --- |
 | login, per email and client address | failed logins (401) | 5 in 15 minutes | `RATE_LIMIT_LOGIN_PER_EMAIL`, `RATE_LIMIT_LOGIN_WINDOW_MINUTES` |
 | login, per client address | failed logins for any email | 30 in 15 minutes | `RATE_LIMIT_LOGIN_PER_ADDRESS`, `RATE_LIMIT_LOGIN_WINDOW_MINUTES` |
+| email confirmation, per client address | links that confirm nothing | 20 in 15 minutes | `RATE_LIMIT_EMAIL_CONFIRM_PER_ADDRESS`, `RATE_LIMIT_EMAIL_CONFIRM_WINDOW_MINUTES` |
+| email links, per account | requests that may send a link (send again, a change of address), whatever the outcome | 3 in 60 minutes | `RATE_LIMIT_EMAIL_LINKS_PER_ACCOUNT`, `RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES` |
+| email links, per client address | the same, any account | 20 in 60 minutes | `RATE_LIMIT_EMAIL_LINKS_PER_ADDRESS`, `RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES` |
 | sign-up, per client address | sign-up requests that pass validation (also refused ones, such as a taken email) | 10 in 60 minutes | `RATE_LIMIT_SIGN_UP_PER_ADDRESS`, `RATE_LIMIT_SIGN_UP_WINDOW_MINUTES` |
 | refresh, per client address | refreshes that renewed nothing (401) | 60 in 15 minutes | `RATE_LIMIT_REFRESH_PER_ADDRESS`, `RATE_LIMIT_REFRESH_WINDOW_MINUTES` |
 

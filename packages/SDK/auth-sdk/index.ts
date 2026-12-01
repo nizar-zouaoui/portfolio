@@ -1,5 +1,6 @@
 import {
   AuthRouteTypes,
+  EmailRouteTypes,
   RoleRouteTypes,
   UserRouteTypes,
 } from "@nizar-repo/auth-types";
@@ -81,6 +82,42 @@ export class AuthSDK extends ServerSDK {
   /** Ends every session of the account of the bearer token. */
   async logoutAll() {
     await this.api.post(`${this.baseUrl}/auth/logout-all`);
+  }
+
+  /**
+   * Uses a one-time email link's token (POST /auth/email/confirm). No
+   * session needed. Server code only: the browser reaches it through the
+   * Next server's /api/email/confirm (the gateway closes this path).
+   */
+  async confirmEmail({
+    body,
+  }: {
+    body: EmailRouteTypes["/auth/email/confirm"]["POST"]["body"];
+  }) {
+    const { data } = await this.api.post<
+      EmailRouteTypes["/auth/email/confirm"]["POST"]["response"]
+    >(`${this.baseUrl}/auth/email/confirm`, body);
+    return data;
+  }
+
+  /** Sends the signed-in account's link again (202 whether or not one was sent). */
+  async resendEmailLink({
+    body = {},
+  }: {
+    body?: EmailRouteTypes["/auth/email/resend"]["POST"]["body"];
+  } = {}) {
+    const { data } = await this.api.post<
+      EmailRouteTypes["/auth/email/resend"]["POST"]["response"]
+    >(`${this.baseUrl}/auth/email/resend`, body);
+    return data;
+  }
+
+  /** Cancels the signed-in account's pending change of address. */
+  async cancelPendingEmail() {
+    const { data } = await this.api.delete<
+      UserRouteTypes["/users/me/pending-email"]["DELETE"]["response"]
+    >(`${this.baseUrl}/users/me/pending-email`);
+    return data;
   }
 
   async getRoles() {

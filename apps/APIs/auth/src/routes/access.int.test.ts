@@ -24,6 +24,8 @@ const id = fakeObjectId();
 // [method, path, roles allowed]
 const routes: [Method, string, string[]][] = [
   ["post", "/auth/logout-all", EVERYONE],
+  ["post", "/auth/email/resend", EVERYONE],
+  ["delete", "/users/me/pending-email", EVERYONE],
   ["get", "/users/me", EVERYONE],
   ["patch", "/users/me", EVERYONE],
   ["get", "/users", ADMIN],
@@ -35,6 +37,8 @@ const routes: [Method, string, string[]][] = [
   ["post", `/users/${id}/practice-membership`, []],
   // The notifications API's service token only (contact.int.test.ts).
   ["get", `/users/${id}/contact`, []],
+  // The medical-histories API's service token only (emailConfirmation.int.test.ts).
+  ["get", `/users/${id}/email-confirmation`, []],
   ["get", "/roles", ADMIN],
   ["post", "/roles", ADMIN],
   ["post", "/roles/assign-role", ADMIN],
@@ -92,6 +96,12 @@ describe("public routes", () => {
 
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Session expired. Please sign in again.");
+  });
+
+  it("POST /auth/email/confirm needs no token: the link's token is the credential", async () => {
+    const response = await request(app).post(`${BASE}/auth/email/confirm`).send({});
+
+    expect(response.status).toBe(400);
   });
 
   it("POST /auth/logout needs no access token (it works after the access token expired)", async () => {

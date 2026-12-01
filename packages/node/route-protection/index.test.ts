@@ -12,9 +12,11 @@ import {
   authenticate,
   callerPracticeId,
   createServiceToken,
+  EMAIL_NOT_CONFIRMED_MESSAGE,
   hasAccess,
   NO_PRACTICE_MESSAGE,
   protectRoute,
+  requireConfirmedEmail,
   requirePractice,
   requireService,
   SERVICE_ONLY_MESSAGE,
@@ -518,5 +520,69 @@ describe("tokenInPractice (test helper)", () => {
     expect(validateTokenSecure(bearer(tokenInPractice(doctorRole, null)))).not.toHaveProperty(
       "practiceId"
     );
+  });
+});
+
+describe("requireConfirmedEmail", () => {
+  /** authenticate, requireConfirmedEmail, then a handler answering 200. */
+  const gated = () => {
+    const app = express();
+    app.post("/", authenticate(), requireConfirmedEmail(), (_req, res) => {
+      res.status(200).json({ ok: true });
+    });
+    app.post("/unwired", requireConfirmedEmail(), (_req, res) => {
+      res.status(200).json({ ok: true });
+    });
+    const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+      res.status(error.status ?? 500).json({ message: error.message });
+    };
+    app.use(onError);
+    return app;
+  };
+
+  it("passes a token whose emailConfirmed claim is true", async () => {
+    const response = await request(gated())
+      .post("/")
+      .set("Authorization", bearer(tokenForRole(userRole, { emailConfirmed: true })));
+
+    expect(response.status).toBe(200);
+  });
+
+  it.each([
+    ["false", { emailConfirmed: false }],
+    ["absent (a token from before email confirmation)", {}],
+    ["a truthy non-boolean", { emailConfirmed: "true" as unknown as boolean }],
+  ])("answers 403 with the fixed message when the claim is %s", async (_name, overrides) => {
+    const response = await request(gated())
+      .post("/")
+      .set("Authorization", bearer(tokenForRole(userRole, overrides)));
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(EMAIL_NOT_CONFIRMED_MESSAGE);
+  });
+
+  it("refuses GOD without the claim too: no role is an exception", async () => {
+    const response = await request(gated())
+      .post("/")
+      .set("Authorization", bearer(tokenForRole(godRole)));
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(EMAIL_NOT_CONFIRMED_MESSAGE);
+  });
+
+  it("refuses a service token (it has no address)", async () => {
+    const response = await request(gated())
+      .post("/")
+      .set("Authorization", bearer(createServiceToken("practices", [])));
+
+    expect(response.status).toBe(403);
+  });
+
+  it("answers 401 when no token was verified before it (a wiring mistake, never a pass)", async () => {
+    const response = await request(gated())
+      .post("/unwired")
+      .set("Authorization", bearer(tokenForRole(userRole, { emailConfirmed: true })));
+
+    expect(response.status).toBe(401);
   });
 });

@@ -275,6 +275,22 @@ describe("validateRequest", () => {
     expect(response.body.fields[0]).not.toHaveProperty("value");
     expect(JSON.stringify(response.body)).not.toContain("secret-value");
   });
+
+  it.each(["currentPassword", "token"])("never echoes a %s either", async (field) => {
+    const { app: fieldApp } = appWith((router) =>
+      router.post("/", body(field, "Invalid").isLength({ min: 100 }), validateRequest, (_req, res) => {
+        res.status(204).end();
+      })
+    );
+
+    const response = await request(fieldApp)
+      .post("/")
+      .send({ [field]: "secret-value" });
+
+    expect(response.status).toBe(422);
+    expect(response.body.fields[0]).not.toHaveProperty("value");
+    expect(JSON.stringify(response.body)).not.toContain("secret-value");
+  });
 });
 
 describe("pick", () => {

@@ -1,7 +1,9 @@
 import {
+  AuthMethods,
   FullUserType,
   USER_PROFILE_FIELDS,
   UserContact,
+  UserEmailConfirmation,
   UserProfileUpdate,
   UserRouteTypes,
 } from "@nizar-repo/auth-types";
@@ -16,6 +18,7 @@ import Auth from "models/auth";
 import Role from "models/roles";
 import User from "models/users";
 import { isValidObjectId, QueryFilter } from "mongoose";
+import * as emailLinksServices from "services/emailLinks";
 import * as rolesServices from "services/roles";
 import { Caller } from "services/roles";
 import { revokeUserSessions } from "services/sessions/revoke";
@@ -23,6 +26,8 @@ import { revokeUserSessions } from "services/sessions/revoke";
 import { isAccountEmailTaken, normaliseEmail } from "helpers/email";
 import getFullUserAggregation from "helpers/getFullUserAggregation";
 import getUserWithRoleAggregation from "helpers/getUserWithRoleAggregation";
+import logger from "helpers/logger";
+import { burnPasswordCheck, verifyPassword } from "helpers/password";
 
 /** The fields a profile update may write. */
 export const UPDATABLE_USER_FIELDS = ["username", "email"] as const;
@@ -164,10 +169,16 @@ export const updateUser = async (
   const user = await User.findOne(match);
   if (!user) throw createHttpError(404, "User Not Found!");
 
-  if (update.email !== undefined && update.email !== user.email) {
+  const emailChanged = update.email !== undefined && update.email !== user.email;
+  if (emailChanged) {
     // Taken in any capitalisation by another account (its user or its auths).
     if (await isAccountEmailTaken(update.email, { exceptUserId: id }))
       throw emailTaken(update.email);
+    // Only the admin route writes an email here (PATCH /users/me turns a new
+    // email into a pending one, services/emailLinks): it applies at once and
+    // is not confirmed; a change the account had asked for is dropped.
+    unset.emailConfirmedAt = "";
+    unset.pendingEmail = "";
   }
 
   try {
@@ -184,6 +195,13 @@ export const updateUser = async (
   }
   if (update.email !== undefined)
     await Auth.updateMany({ userId: id }, { $set: { email: update.email } });
+  if (emailChanged) {
+    // A confirmation link to the new address, in the background: the
+    // change is made whatever happens to the email.
+    void emailLinksServices.emailChangedByAdmin(id, update.email).catch(() =>
+      logger.error(`The confirmation link of account ${id} could not be issued`)
+    );
+  }
 };
 
 /** The admin route: may also set or clear the account's practiceId. */
@@ -234,17 +252,38 @@ export const setPracticeMembership = async (id: string, practiceId: string) => {
 /**
  * The address and names an email to the account needs (the notifications
  * API's service route), built field by field so nothing else of the account
- * can ever be answered. GOD accounts included: account notices go to them
- * too. 404 for an unknown account.
+ * can ever be answered: whether the address is confirmed and the pending new
+ * address decide where an email may go (the notifications API's address
+ * rules). GOD accounts included: account notices go to them too. 404 for an
+ * unknown account.
  */
 export const getUserContact = async (id: string): Promise<UserContact> => {
-  const user = await User.findById(id, { email: 1, username: 1, fullName: 1 }).lean();
+  const user = await User.findById(id, {
+    email: 1,
+    username: 1,
+    fullName: 1,
+    emailConfirmedAt: 1,
+    pendingEmail: 1,
+  }).lean();
   if (!user) throw createHttpError(404, "User Not Found!");
   return {
     email: user.email,
     username: user.username,
     ...(user.fullName ? { fullName: user.fullName } : {}),
+    emailConfirmed: Boolean(user.emailConfirmedAt),
+    ...(user.pendingEmail ? { pendingEmail: user.pendingEmail } : {}),
   };
+};
+
+/**
+ * Whether the account's address is confirmed now (the medical-histories
+ * API's service route, when a practice links the account to a patient
+ * record): that one boolean, nothing else. 404 for an unknown account.
+ */
+export const getEmailConfirmation = async (id: string): Promise<UserEmailConfirmation> => {
+  const confirmed = await emailLinksServices.isEmailConfirmed(id);
+  if (confirmed === null) throw createHttpError(404, "User Not Found!");
+  return { emailConfirmed: confirmed };
 };
 
 /**
@@ -262,4 +301,34 @@ export const deleteUser = async (id: string, caller: Caller) => {
   if (!deletedCount) throw createHttpError(404, "User Not Found!");
   await Auth.deleteMany({ userId: id });
   await revokeUserSessions(id, "user-deleted");
+};
+
+/** The answer to a change of address with a wrong (or missing) current password. */
+export const PASSWORD_NOT_CORRECT_MESSAGE = "The current password is not correct";
+
+/** The account's login address and pending new address; 404 for an unknown account. */
+export const ownEmails = async (userId: string) => {
+  if (!isValidObjectId(userId)) throw createHttpError(404, "User Not Found!");
+  const user = await User.findById(userId, { email: 1, pendingEmail: 1 }).lean();
+  if (!user) throw createHttpError(404, "User Not Found!");
+  return { email: user.email, pendingEmail: user.pendingEmail };
+};
+
+/**
+ * Whether `password` (as typed) is the account's current password, checked
+ * with the password helper against its classic auth. An account without one
+ * (created by an administrator, never signed in) has no password to give.
+ * Costs one scrypt either way.
+ */
+export const isCurrentPassword = async (userId: string, password: unknown) => {
+  const typed = typeof password === "string" ? password : "";
+  const auth = await Auth.findOne(
+    { userId, authMethod: AuthMethods.CLASSIC },
+    { password: 1 }
+  ).lean<{ password: string }>();
+  if (!auth || !typed) {
+    await burnPasswordCheck(typed || "-");
+    return false;
+  }
+  return (await verifyPassword(typed, auth.password)).valid;
 };

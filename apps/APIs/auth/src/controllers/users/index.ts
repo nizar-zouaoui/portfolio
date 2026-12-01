@@ -1,8 +1,15 @@
 import { UserRouteTypes } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { getDuplicateFieldsError } from "@nizar-repo/custom-router/errors";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
+import { clientAddress, tooManyAttempts } from "controllers/auth";
 import { Request, Response } from "express";
+import createHttpError from "http-errors";
+import * as emailLinksServices from "services/emailLinks";
 import * as usersServices from "services/users";
+
+import { isAccountEmailTaken, normaliseEmail } from "helpers/email";
+import { beginEmailLinkRequest, beginLoginAttempt } from "helpers/rateLimit";
 
 type Locals = { token: TokenPayloadType };
 
@@ -44,6 +51,15 @@ export const getMe = async (
   res.status(200).send(user);
 };
 
+/**
+ * PATCH /users/me. Username and the profile fields are written as they are;
+ * never the role or practice. A new email is never written as the login
+ * address here (A35): it needs the current password in the same request
+ * (checked first, counted like a login: a wrong one keeps its count, and too
+ * many are a 429), must be free, counts on the email-link limits, and then
+ * becomes the account's pending address (services/emailLinks). Nothing is
+ * written when any of these checks fails.
+ */
 export const updateMe = async (
   req: Request<
     unknown,
@@ -53,11 +69,45 @@ export const updateMe = async (
   >,
   res: Response<UserRouteTypes["/users/me"]["PATCH"]["response"], Locals>
 ) => {
-  // Username, email and the profile fields only: never the role or practice.
-  await usersServices.updateUser(res.locals.token.userId, req.body, {
+  const { userId } = res.locals.token;
+  const { email, currentPassword, ...fields } = req.body;
+  const current = await usersServices.ownEmails(userId);
+  const newEmail = typeof email === "string" ? normaliseEmail(email) : undefined;
+  const changing = newEmail !== undefined && newEmail !== current.email;
+
+  if (changing) {
+    const address = clientAddress(req);
+    const attempt = await beginLoginAttempt(address, current.email);
+    if (!attempt.allowed) throw tooManyAttempts(res, attempt);
+    let valid: boolean;
+    try {
+      valid = await usersServices.isCurrentPassword(userId, currentPassword);
+    } catch (error) {
+      await attempt.settle("cancelled");
+      throw error;
+    }
+    await attempt.settle(valid ? "succeeded" : "failed");
+    if (!valid) throw createHttpError(403, usersServices.PASSWORD_NOT_CORRECT_MESSAGE);
+    if (await isAccountEmailTaken(newEmail, { exceptUserId: userId }))
+      throw getDuplicateFieldsError(["email"], { keyValue: { email: newEmail } });
+    const linkRequest = await beginEmailLinkRequest(address, userId);
+    if (!linkRequest.allowed) throw tooManyAttempts(res, linkRequest);
+  }
+
+  await usersServices.updateUser(userId, fields, {
     includeGod: true,
     allowProfile: true,
   });
+  if (changing) await emailLinksServices.requestEmailChange(userId, newEmail);
+  res.status(200).send("OK");
+};
+
+/** DELETE /users/me/pending-email: the pending change of address is cancelled. */
+export const cancelPendingEmail = async (
+  _: Request<unknown, unknown, unknown, unknown>,
+  res: Response<UserRouteTypes["/users/me/pending-email"]["DELETE"]["response"], Locals>
+) => {
+  await emailLinksServices.cancelEmailChange(res.locals.token.userId);
   res.status(200).send("OK");
 };
 
@@ -116,6 +166,18 @@ export const getUserContact = async (
 ) => {
   const contact = await usersServices.getUserContact(req.params.id);
   res.status(200).send(contact);
+};
+
+export const getEmailConfirmation = async (
+  req: Request<
+    UserRouteTypes["/users/:id/email-confirmation"]["GET"]["params"],
+    unknown,
+    unknown,
+    unknown
+  >,
+  res: Response<UserRouteTypes["/users/:id/email-confirmation"]["GET"]["response"], Locals>
+) => {
+  res.status(200).send(await usersServices.getEmailConfirmation(req.params.id));
 };
 
 export const deleteUser = async (

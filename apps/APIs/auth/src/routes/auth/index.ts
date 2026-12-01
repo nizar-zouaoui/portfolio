@@ -27,4 +27,20 @@ router.post(`${BASE_ROUTE}/logout`, authController.logout);
 
 // Self-service: any valid access token, whatever the role.
 router.post(`${BASE_ROUTE}/logout-all`, authenticate(), authController.logoutAll);
+
+// Email confirmation. Using a link needs no session (it may be opened in
+// another browser): the token in the body is the credential, rate limited
+// per address. Browsers reach it only through the Next server's
+// /api/email/confirm, which checks the Origin like login; the gateway
+// answers 404 for this path, like the token routes above.
+router.post(`${BASE_ROUTE}/email/confirm`, authController.confirmEmail);
+// Sending a link again: the signed-in account's own, rate limited per
+// account and per address.
+router.post(
+  `${BASE_ROUTE}/email/resend`,
+  authenticate(),
+  ...authValidator.resendEmailLinkValidator,
+  validateRequest,
+  authController.resendEmailLink
+);
 export default router;

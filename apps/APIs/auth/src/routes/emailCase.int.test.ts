@@ -12,6 +12,7 @@ import {
   BASE,
   createAccount,
   createUser,
+  latestLinkToken,
   request,
   unique,
   useTestDatabase,
@@ -224,18 +225,22 @@ describe("PATCH /users/:id and /users/me", () => {
     });
   });
 
-  it("stores the caller's new email lower-cased (PATCH /users/me)", async () => {
+  it("stores the caller's new email lower-cased (PATCH /users/me, once its link is used)", async () => {
     const account = await createAccount();
+    const userId = account.user._id.toString();
     const loggedIn = await login(account.email, account.password);
     const email = mixedCase();
 
     const response = await request(app)
       .patch(ME)
       .set("Authorization", `Bearer ${loggedIn.body.accessToken}`)
-      .send({ email });
+      .send({ email, currentPassword: account.password });
 
     expect(response.status).toBe(200);
-    expect((await storedEmails(account.user._id.toString())).user).toBe(normaliseEmail(email));
+    expect((await User.findById(userId).lean())!.pendingEmail).toBe(normaliseEmail(email));
+    const token = await latestLinkToken(userId, "email-change-confirmation");
+    expect((await request(app).post(`${BASE}/auth/email/confirm`).send({ token })).status).toBe(200);
+    expect((await storedEmails(userId)).user).toBe(normaliseEmail(email));
     expect((await login(email.toUpperCase(), account.password)).status).toBe(200);
   });
 });

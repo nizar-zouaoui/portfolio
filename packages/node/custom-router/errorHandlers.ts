@@ -51,8 +51,11 @@ export const notFoundHandler: RequestHandler = (_req, _res, next) => {
   next(createHttpError(404, "Route not found"));
 };
 
-/** Request body fields whose submitted value is never echoed back in a 422. */
-export const REDACTED_FIELDS = ["password", "refreshToken"];
+/**
+ * Request body fields whose submitted value is never echoed back in a 422:
+ * passwords, refresh tokens and one-time email link tokens.
+ */
+export const REDACTED_FIELDS = ["password", "currentPassword", "refreshToken", "token"];
 
 /**
  * Ends a chain of express-validator checks: 422 with the failing fields, or

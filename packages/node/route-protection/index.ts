@@ -1,5 +1,6 @@
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/security/emailConfirmation";
 import { NextFunction, Request, Response } from "express";
 import createError from "http-errors";
 
@@ -13,6 +14,7 @@ export {
   requestToken,
 } from "./requestToken";
 export { SERVICE_ROLE_NAME };
+export { EMAIL_NOT_CONFIRMED_MESSAGE };
 
 type AnyRequest = Request<any, any, any, any>;
 type AnyResponse = Response<any>;
@@ -141,6 +143,27 @@ export const requireService = (serviceName: string, ...otherServiceNames: string
     return next();
   };
 };
+
+/**
+ * Requires the verified token (put on `res.locals.token` by `protectRoute`
+ * or `authenticate`, which must run first) to say that the account's email
+ * address is confirmed (`emailConfirmed: true`, set by the auth API from the
+ * database at login and at every renewal). Anything else, a missing claim
+ * and service tokens included, gets 403 with EMAIL_NOT_CONFIRMED_MESSAGE
+ * (auth-types/security/emailConfirmation), which the pages recognise; no
+ * verified token before it is a 401 (a wiring mistake, never a pass).
+ *
+ * An account that confirmed its address in another browser still holds a
+ * token without the claim until its next renewal: the page renews the
+ * session once when it meets this refusal, then tries again.
+ */
+export const requireConfirmedEmail =
+  () => (_req: AnyRequest, res: AnyResponse, next: NextFunction) => {
+    const token = res.locals.token as TokenPayloadType | undefined;
+    if (!token) return next(createError(401, "Authorization header is required"));
+    if (token.emailConfirmed !== true) return next(createError(403, EMAIL_NOT_CONFIRMED_MESSAGE));
+    return next();
+  };
 
 /** The message of the 403 answered to a token without a practice. */
 export const NO_PRACTICE_MESSAGE = "No practice";
