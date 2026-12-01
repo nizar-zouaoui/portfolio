@@ -80,7 +80,7 @@ describe("migrateSlotLength (start-up)", () => {
     expect(await BookingSettings.collection.countDocuments({ slotMinutes: { $exists: true } })).toBe(0);
   });
 
-  it("gives upcoming BOOKED online bookings 5-minute units, leaves past, cancelled and practice ones, and a second run changes nothing", async () => {
+  it("gives upcoming online bookings of every status 5-minute units, leaves past and practice ones, and a second run changes nothing", async () => {
     const doctor = newDoctorId();
     // Stored with units of a former 30-minute slot length.
     const upcoming = onlineBooking(doctor, "2026-12-10T08:00:00.000Z", 45, [
@@ -100,16 +100,38 @@ describe("migrateSlotLength (start-up)", () => {
     const run1 = await migrateSlotLength(NOW);
     const run2 = await migrateSlotLength(NOW);
 
-    expect(run1).toMatchObject({ bookingsReunited: 1, bookingsLeft: 0 });
+    expect(run1).toMatchObject({ bookingsReunited: 2, bookingsLeft: 0 });
     expect(run2).toMatchObject({ bookingsReunited: 0, bookingsLeft: 0 });
     const stored = async (id: Types.ObjectId) => (await Appointments.findById(id).lean())!;
     expect(iso((await stored(upcoming._id)).slots)).toEqual(unitsFrom("2026-12-10T08:00:00.000Z", 45));
     expect(iso((await stored(past._id)).slots)).toEqual(["2026-11-10T08:00:00.000Z"]);
-    expect(iso((await stored(cancelled._id)).slots)).toEqual(["2026-12-11T08:00:00.000Z"]);
+    // Outside the partial index (not BOOKED): units brought along, status kept, nothing blocked.
+    const cancelledAfter = await stored(cancelled._id);
+    expect(iso(cancelledAfter.slots)).toEqual(unitsFrom("2026-12-11T08:00:00.000Z", 30));
+    expect(cancelledAfter.status).toBe(APPOINTMENT_STATUS.CANCELLED);
     expect((await stored(practiceMade._id)).slots).toBeUndefined();
     const upcomingAfter = await stored(upcoming._id);
     expect(upcomingAfter.startsAt.toISOString()).toBe("2026-12-10T08:00:00.000Z");
     expect(upcomingAfter.status).toBe(APPOINTMENT_STATUS.BOOKED);
+  });
+
+  it("a cancelled booking in new units does not block a booked one at the same time", async () => {
+    const doctor = newDoctorId();
+    const cancelled = onlineBooking(doctor, "2026-12-13T08:00:00.000Z", 30, ["2026-12-13T08:00:00.000Z"], {
+      status: APPOINTMENT_STATUS.CANCELLED,
+    });
+    const booked = onlineBooking(doctor, "2026-12-13T08:00:00.000Z", 30, unitsFrom("2026-12-13T08:00:00.000Z", 30));
+    await Appointments.collection.insertMany([cancelled, booked]);
+
+    const first = await migrateSlotLength(NOW);
+    const second = await migrateSlotLength(NOW);
+
+    expect(first).toMatchObject({ bookingsReunited: 1, bookingsLeft: 0 });
+    expect(second).toEqual({ settingsCleared: 0, bookingsReunited: 0, bookingsLeft: 0 });
+    expect(iso((await Appointments.findById(cancelled._id).lean())!.slots)).toEqual(
+      unitsFrom("2026-12-13T08:00:00.000Z", 30)
+    );
+    await Appointments.deleteMany({ _id: { $in: [cancelled._id, booked._id] } });
   });
 
   it("leaves a booking whose new units another booking already holds, and counts it", async () => {

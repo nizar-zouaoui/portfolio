@@ -243,7 +243,7 @@ export const ONLINE_COLLISION_MESSAGE =
  * store each act's name and price: an act already on the appointment keeps
  * the stored ones (even archived), an act added now must be active and gets
  * its current ones (resolveActs). On an ONLINE appointment, a
- * new time recomputes `slots` (and `endsAt`) in 5-minute units, and the unique online booking index
+ * new time, or a return to BOOKED from another status, recomputes `slots` (and `endsAt`) in 5-minute units, and the unique online booking index
  * still applies: a change that would share a slot with another BOOKED online
  * booking of the doctor is a 409 and changes nothing.
  */
@@ -278,13 +278,25 @@ export const updateAppointmentData = async (
     const startsAt = update.startsAt ?? new Date(stored.startsAt);
     if (update.endsAt!.getTime() <= startsAt.getTime())
       throw endsAtNotAfterStart(data.endsAt);
-    if (online) {
-      try {
-        update.slots = occupiedSlotStarts(startsAt, update.endsAt!);
-      } catch (error) {
-        if (error instanceof SlotInputError) throw endsAtNotAfterStart(data.endsAt, error.message);
-        throw error;
-      }
+  }
+
+  // An online appointment that is BOOKED after this write has its units
+  // (`slots`, what the unique index compares) computed from its resulting
+  // start and end in the same write: when its time is sent, and when it
+  // comes back to BOOKED from another status (its stored units may be of a
+  // former slot length). Units of any other status are outside the partial
+  // index and are kept, so a cancelled booking never blocks a time.
+  const rebooked =
+    update.status === APPOINTMENT_STATUS.BOOKED && stored.status !== APPOINTMENT_STATUS.BOOKED;
+  if (online && (update.startsAt || update.endsAt || rebooked)) {
+    try {
+      update.slots = occupiedSlotStarts(
+        update.startsAt ?? new Date(stored.startsAt),
+        update.endsAt ?? new Date(stored.endsAt)
+      );
+    } catch (error) {
+      if (error instanceof SlotInputError) throw endsAtNotAfterStart(data.endsAt, error.message);
+      throw error;
     }
   }
 

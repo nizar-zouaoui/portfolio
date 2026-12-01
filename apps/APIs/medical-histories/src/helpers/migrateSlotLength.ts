@@ -4,13 +4,18 @@
  *
  * 1. Every booking settings document that still has `slotMinutes` loses it
  *    (`$unset`); nothing else of the document changes.
- * 2. Every BOOKED online booking that has not ended gets its `slots` (the
- *    units the unique index ONLINE_BOOKING_SLOTS_INDEX compares) in the
- *    5-minute units new bookings use, instead of units of the former slot
- *    length. Mixed units could otherwise refuse a booking that touches no
+ * 2. Every online booking that has not ended, of any status, gets its
+ *    `slots` (the units the unique index ONLINE_BOOKING_SLOTS_INDEX
+ *    compares) in the 5-minute units new bookings use, instead of units of
+ *    the former slot length. The index is partial (status BOOKED and source
+ *    ONLINE), so the units of a cancelled, completed or no-show booking are
+ *    not in the index and cannot block anything; they are brought along so
+ *    that a booking the practice sets back to BOOKED never carries old
+ *    units (updateAppointmentData also recomputes them on that change). Mixed units could otherwise refuse a booking that touches no
  *    existing one, or miss an overlap when the practice moves or books an
  *    old one again. Each write is conditional on the booking's start, end
- *    and status being unchanged. Every 5-minute unit lies inside one unit of
+ *    and status being unchanged (a booking set back to BOOKED in between is
+ *    left to that update's own recomputation). Every 5-minute unit lies inside one unit of
  *    any former length (all were multiples of 5, counted from midnight), so
  *    two bookings that shared no unit before share none now; should one
  *    still collide (hand-made data), it is left as it is and counted.
@@ -19,7 +24,7 @@
  * booking whose units are already right), so a second run changes nothing,
  * and it never deletes a document.
  */
-import { APPOINTMENT_SOURCE, APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import { APPOINTMENT_SOURCE } from "@nizar-repo/medical-histories-types/enums";
 import Appointments from "models/appointments";
 import BookingSettings from "models/bookingSettings";
 import { isDeepStrictEqual } from "node:util";
@@ -53,10 +58,9 @@ export const migrateSlotLength = async (
   const bookings = Appointments.collection.find(
     {
       source: APPOINTMENT_SOURCE.ONLINE,
-      status: APPOINTMENT_STATUS.BOOKED,
       endsAt: { $gt: now },
     },
-    { projection: { startsAt: 1, endsAt: 1, slots: 1 } }
+    { projection: { startsAt: 1, endsAt: 1, slots: 1, status: 1 } }
   );
   for await (const booking of bookings) {
     let units: Date[];
@@ -76,7 +80,7 @@ export const migrateSlotLength = async (
         {
           _id: booking._id,
           source: APPOINTMENT_SOURCE.ONLINE,
-          status: APPOINTMENT_STATUS.BOOKED,
+          status: booking.status,
           startsAt: booking.startsAt,
           endsAt: booking.endsAt,
         },
