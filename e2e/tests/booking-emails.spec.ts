@@ -122,7 +122,7 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
       const shown = shownInTunis(firstStart);
       expect(shown).toMatch(/ at 09:00 \(Africa\/Tunis time, GMT\+1\)$/);
 
-      const confirmation = await waitForMessage(patientAccount.email, { subject: /^Your appointment is booked/ });
+      const confirmation = await waitForMessage(patientAccount.email, { subject: /^Your appointment .*is booked: / });
       // The doctor's and the practice's names come from the practices API
       // (its service route for the medical-histories API).
       const withWhom = ` with Dr. ${displayName} at ${practiceName}`;
