@@ -164,7 +164,7 @@ const AppointmentCard = ({
                 {" · "}
                 <a
                   href={telHref(phone)}
-                  className="text-primary-600 dark:text-primary-400"
+                  className="text-primary-600 dark:text-primary-300"
                 >
                   {phone}
                 </a>

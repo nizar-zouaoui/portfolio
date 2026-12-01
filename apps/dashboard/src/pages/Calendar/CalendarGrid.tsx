@@ -193,14 +193,10 @@ const CalendarGrid = ({
                 aria-label={`${dayLabel(date)}${closed ? `, closed${closed.reason ? `: ${closed.reason}` : ""}` : ""}`}
                 data-date={date}
                 onClick={onColumnClick(date)}
-                className={`calendar-day relative border-l border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900 ${
+                className={`calendar-day calendar-hatched relative border-l border-neutral-200 dark:border-neutral-700 ${
                   onCreate ? "cursor-pointer" : ""
                 }`}
-                style={{
-                  height,
-                  backgroundImage:
-                    "repeating-linear-gradient(135deg, transparent 0 6px, rgb(128 128 128 / 0.12) 6px 8px)",
-                }}
+                style={{ height }}
               >
                 {open.map((range) => {
                   const { top, height: rangeHeight } = position(range, span);

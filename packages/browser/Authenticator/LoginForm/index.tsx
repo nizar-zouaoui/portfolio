@@ -127,7 +127,7 @@ const LoginForm: React.FC<ILoginForm> = ({
           <p className="text-center text-sm">
             <a
               href={forgotPasswordHref}
-              className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors"
+              className="text-primary-600 hover:text-primary-500 dark:text-primary-300 dark:hover:text-primary-300 font-medium transition-colors"
             >
               Forgot your password?
             </a>

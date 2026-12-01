@@ -503,6 +503,9 @@
 
   html[class*="dark"] {
     @apply bg-dark;
+    /* Native parts (date picker icon, select arrows, scrollbars) in their
+       dark form, so they stay visible on the dark fields. */
+    color-scheme: dark;
     scrollbar-color: #110404b3 transparent;
     scrollbar-width: auto;
   }
@@ -557,7 +560,7 @@
 
   /* A text link inside a page. */
   .text-link {
-    @apply rounded-xs font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-400
+    @apply rounded-xs font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-300
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
 
@@ -596,7 +599,7 @@
            text-neutral-900 placeholder-neutral-400 transition-colors duration-200
            focus:border-primary-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-1
            disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-500
-           dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-500
+           dark:border-neutral-500 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-400
            dark:focus:border-primary-400 dark:focus:ring-primary-400 dark:focus:ring-offset-neutral-800
            dark:disabled:bg-neutral-800 dark:disabled:text-neutral-400;
   }
@@ -762,19 +765,19 @@
      an icon or text control. */
   .nav-brand {
     @apply text-xl font-bold rounded-md transition-colors
-           hover:text-primary-600 dark:hover:text-primary-400
+           hover:text-primary-600 dark:hover:text-primary-300
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
 
   .nav-link {
     @apply text-lg text-gray-700 dark:text-gray-200 rounded-md transition-colors
-           hover:text-primary-600 dark:hover:text-primary-400
+           hover:text-primary-600 dark:hover:text-primary-300
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
 
   .nav-control {
     @apply text-gray-800 dark:text-gray-100 rounded-lg transition-colors
-           hover:text-primary-600 dark:hover:text-primary-400
+           hover:text-primary-600 dark:hover:text-primary-300
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
 
@@ -863,6 +866,17 @@
 
   .segmented-option + .segmented-option {
     @apply border-l border-neutral-300 dark:border-neutral-600;
+  }
+
+  /* The calendar's closed time: hatched, visible in both themes (the open
+     working ranges are drawn plain on top). */
+  .calendar-hatched {
+    @apply bg-neutral-100 dark:bg-neutral-900;
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgb(128 128 128 / 0.14) 6px 8px);
+  }
+
+  .dark .calendar-hatched {
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgb(163 163 163 / 0.3) 6px 8px);
   }
 
   /* A button that shows only an icon (a dialog's Close, a tag's remove). */

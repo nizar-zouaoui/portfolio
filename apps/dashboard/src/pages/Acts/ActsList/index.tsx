@@ -107,8 +107,8 @@ const ActsList = () => {
             title: "Act information",
             cell: (row) => (
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
-                  <SectionIcon.acts className="w-5 h-5 text-secondary-600" />
+                <div className="w-10 h-10 bg-secondary-100 dark:bg-neutral-700 rounded-full flex items-center justify-center">
+                  <SectionIcon.acts className="w-5 h-5 text-secondary-600 dark:text-secondary-300" />
                 </div>
                 <div className="font-semibold text-gray-900 dark:text-white">
                   {row.name}

@@ -248,7 +248,7 @@ const WorkingHours = () => {
                         {canEdit && (
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="error-outline"
                             size="sm"
                             aria-label={`Remove ${label}`}
                             onClick={() => removeRange(weekday, index)}
@@ -338,7 +338,7 @@ const WorkingHours = () => {
                     {canEdit && (
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="error-outline"
                         size="sm"
                         aria-label={`Remove closed period ${period}`}
                         disabled={closed.remove.isPending}

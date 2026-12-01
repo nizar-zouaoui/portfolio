@@ -27,7 +27,7 @@ const AboutUsPage = () => {
       </section>
 
       {/* What It Is Section */}
-      <section className="py-20 px-6 bg-white dark:bg-gray-900">
+      <section className="py-20 px-6 bg-white dark:bg-transparent dark:border-t dark:border-neutral-800">
         <div className="content-wide">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
@@ -75,7 +75,7 @@ const AboutUsPage = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 px-6 bg-gray-50 dark:bg-gray-800">
+      <section className="py-20 px-6 bg-gray-50 dark:bg-transparent dark:border-t dark:border-neutral-800">
         <div className="content-wide">
           <div className="text-center mb-16">
             <h2 className="section-title mb-4">What you can manage</h2>
@@ -148,7 +148,7 @@ const AboutUsPage = () => {
                 </svg>
               </div>
               <h3 className="subsection-title mb-3">
-                Appointments &amp; Payments
+                Appointments and payments
               </h3>
               <p className="text-gray-600 dark:text-gray-300">
                 Appointments with tooth numbers, confirmed price and a payment
@@ -173,7 +173,7 @@ const AboutUsPage = () => {
               href="/sign-up"
               className="bg-white text-primary-600 hover:bg-gray-50 px-8 py-4 rounded-xl text-lg font-semibold transition-colors"
             >
-              Create an Account
+              Create an account
             </Link>
             <Link
               href="/login"

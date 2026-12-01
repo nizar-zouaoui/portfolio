@@ -33,7 +33,7 @@ const Unavailable = ({ message, href, label }: { message: string; href: string; 
       <p role="alert" className="inline-message">
         {message}
       </p>
-      <Link href={href} className="text-primary-600 dark:text-primary-400 font-medium">
+      <Link href={href} className="text-primary-600 dark:text-primary-300 font-medium">
         {label}
       </Link>
     </div>

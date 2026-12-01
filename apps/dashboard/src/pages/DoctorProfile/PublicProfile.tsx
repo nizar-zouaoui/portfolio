@@ -90,7 +90,7 @@ const PublicProfile = () => {
                   Public web address:{" "}
                   <a
                     href={publicProfileUrl(profile.slug)}
-                    className="font-mono text-primary-600 dark:text-primary-400 underline break-all"
+                    className="font-mono text-primary-600 dark:text-primary-300 underline break-all"
                   >
                     {publicProfileUrl(profile.slug)}
                   </a>

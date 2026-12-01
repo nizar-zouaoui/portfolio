@@ -132,7 +132,7 @@ export default function Page(): React.JSX.Element {
       <section
         id="for-patients"
         aria-labelledby="for-patients-heading"
-        className="py-20 px-6 bg-white dark:bg-gray-900"
+        className="py-20 px-6 bg-white dark:bg-transparent dark:border-t dark:border-neutral-800"
       >
         <div className="content-wide">
           <div className="text-center mb-12">

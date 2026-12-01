@@ -187,7 +187,7 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
             You can cancel it online until {formatDateTime(step.appointment.cancelUntil, timezone)}.
           </p>
         )}
-        <Link href="/appointments" className="text-primary-600 dark:text-primary-400 font-medium">
+        <Link href="/appointments" className="text-primary-600 dark:text-primary-300 font-medium">
           My appointments
         </Link>
       </section>
@@ -249,7 +249,7 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
         </Button>
         <Link
           href={doctorChoiceHref(doctor.slug, act.id, at)}
-          className="text-primary-600 dark:text-primary-400 font-medium"
+          className="text-primary-600 dark:text-primary-300 font-medium"
         >
           Choose another time
         </Link>

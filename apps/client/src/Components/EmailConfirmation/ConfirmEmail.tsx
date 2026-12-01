@@ -40,7 +40,7 @@ const Text = ({ children }: { children: ReactNode }) => (
   <p className="text-gray-700 dark:text-gray-300">{children}</p>
 );
 
-const linkClass = "text-primary-600 dark:text-primary-400 font-medium";
+const linkClass = "text-primary-600 dark:text-primary-300 font-medium";
 
 /**
  * The confirmation page's content.

@@ -66,12 +66,12 @@ const variantStyles: Record<ButtonVariant, string> = {
     "border-2 border-primary-500 text-primary-500 " +
     "hover:bg-primary-50 hover:border-primary-600 " +
     "active:bg-primary-100 focus:ring-primary-500 " +
-    "dark:border-primary-400 dark:text-primary-400 " +
+    "dark:border-primary-400 dark:text-primary-300 " +
     "dark:hover:bg-primary-900 dark:hover:border-primary-300",
   ghost:
     "text-primary-500 hover:bg-primary-50 hover:text-primary-600 " +
     "active:bg-primary-100 focus:ring-primary-500 " +
-    "dark:text-primary-400 dark:hover:bg-primary-900 dark:hover:text-primary-300",
+    "dark:text-primary-300 dark:hover:bg-primary-900 dark:hover:text-primary-300",
   disabled:
     "bg-neutral-300 text-neutral-500 cursor-not-allowed " +
     "dark:bg-neutral-600 dark:text-neutral-400",

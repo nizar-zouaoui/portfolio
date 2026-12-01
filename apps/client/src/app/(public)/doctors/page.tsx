@@ -64,7 +64,7 @@ const SearchForm = ({ search }: { search: DoctorSearch }) => (
 const Result = ({ doctor }: { doctor: PublicDoctor }) => (
   <li className="unified-card p-6">
     <h2 className="section-title">
-      <Link href={doctorHref(doctor.slug)} className="hover:text-primary-600 dark:hover:text-primary-400">
+      <Link href={doctorHref(doctor.slug)} className="hover:text-primary-600 dark:hover:text-primary-300">
         {doctorName(doctor)}
       </Link>
     </h2>
@@ -170,7 +170,7 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
                 ) : (
                   <p className="text-gray-600 dark:text-gray-400">
                     This page is past the last result.{" "}
-                    <Link href={doctorSearchHref({ ...search, page: 1 })} className="text-primary-600 dark:text-primary-400 font-medium">
+                    <Link href={doctorSearchHref({ ...search, page: 1 })} className="text-primary-600 dark:text-primary-300 font-medium">
                       Go to the first page
                     </Link>
                   </p>

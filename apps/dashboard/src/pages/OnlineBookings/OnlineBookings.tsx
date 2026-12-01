@@ -239,7 +239,7 @@ const OnlineBookings = () => {
                               </div>
                               <a
                                 href={telHref(patient.phoneNumber)}
-                                className="text-sm text-primary-600 dark:text-primary-400"
+                                className="text-sm text-primary-600 dark:text-primary-300"
                               >
                                 {patient.phoneNumber}
                               </a>
@@ -258,7 +258,7 @@ const OnlineBookings = () => {
                                 Patient record:{" "}
                                 <Link
                                   to={`/patients/${record._id.toString()}/medical-histories`}
-                                  className="text-primary-600 dark:text-primary-400 font-medium"
+                                  className="text-primary-600 dark:text-primary-300 font-medium"
                                 >
                                   {record.fullName}
                                 </Link>
@@ -269,7 +269,7 @@ const OnlineBookings = () => {
                               !record &&
                               "In a patient record"}
                             {row.medicalHistoryId && !row.linked && (
-                              <span className="block text-gray-500">
+                              <span className="block text-gray-500 dark:text-gray-400">
                                 The account is not linked to it.
                               </span>
                             )}
@@ -299,7 +299,7 @@ const OnlineBookings = () => {
                             {canCancel &&
                               row.status === APPOINTMENT_STATUS.BOOKED && (
                                 <Button
-                                  variant="outline"
+                                  variant="error-outline"
                                   size="sm"
                                   disabled={cancelling}
                                   aria-label={`Cancel the appointment of ${patient?.fullName ?? "the patient"}`}

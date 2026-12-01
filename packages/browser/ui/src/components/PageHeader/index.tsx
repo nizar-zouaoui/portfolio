@@ -27,7 +27,7 @@ const PageHeader: React.FC<IPageHeader> = ({
       {icon && (
         <span
           aria-hidden="true"
-          className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center text-primary-600 sm:h-8 sm:w-8 dark:text-primary-400 [&>svg]:h-6 [&>svg]:w-6"
+          className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center text-primary-600 sm:h-8 sm:w-8 dark:text-primary-300 [&>svg]:h-6 [&>svg]:w-6"
         >
           {icon}
         </span>

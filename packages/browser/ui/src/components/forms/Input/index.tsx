@@ -92,8 +92,8 @@ const Input = <TFieldValues extends FieldValues>({
   const iconColour = hasError
     ? "text-error-500 dark:text-error-400"
     : isFocused
-      ? "text-primary-500 dark:text-primary-400"
-      : "text-neutral-400 dark:text-neutral-500";
+      ? "text-primary-500 dark:text-primary-300"
+      : "text-neutral-400 dark:text-neutral-400";
 
   const inputStyles = controlClasses(
     hasError,
