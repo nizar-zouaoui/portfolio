@@ -6,9 +6,12 @@ import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import Link from "next/link";
 
+import useDashboardEntry from "hooks/useDashboardEntry";
+
 import useUserIcon from "./useUserIcon";
 
 const UserIcon: React.FC = () => {
+  const showDashboard = useDashboardEntry() === "allowed";
   const {
     dropdownOpen,
     setDropdownOpen,
@@ -56,12 +59,15 @@ const UserIcon: React.FC = () => {
       )}
     </div>
   ) : hasSession ? (
-    // Signed in, but this page has no user data: link to the dashboard and
-    // offer to log out.
+    // Signed in, but this page has no user data: offer to log out, and link
+    // to the dashboard when the account's role opens it (not for a patient,
+    // nor a dentist whose application is not approved yet).
     <div className="flex items-center gap-2">
-      <Link href="/dashboard">
-        <Button variant="primary">Dashboard</Button>
-      </Link>
+      {showDashboard && (
+        <Link href="/dashboard">
+          <Button variant="primary">Dashboard</Button>
+        </Link>
+      )}
       <Button
         variant="outline"
         disabled={loggingOut}

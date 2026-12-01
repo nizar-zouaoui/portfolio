@@ -1,4 +1,5 @@
 import { APP_DESCRIPTION, APP_NAME } from "@nizar-repo/ui/src/brand";
+import DashboardLink from "Components/DashboardLink";
 
 import { Metadata } from "next";
 import Link from "next/link";
@@ -208,13 +209,7 @@ export default function Page(): React.JSX.Element {
                 Sign In
               </Link>
             </div>
-            {/* The dashboard is a separate app behind the same gateway, not a Next route. */}
-            <a
-              href="/dashboard"
-              className="inline-block text-sm text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors mt-4"
-            >
-              Go to the dashboard
-            </a>
+            <DashboardLink />
           </div>
         </div>
       </section>
