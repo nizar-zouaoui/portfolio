@@ -9,6 +9,8 @@ import {
   useFormContext,
 } from "react-hook-form";
 
+import { FieldError as FieldErrorText, RequiredMark } from "../Field";
+
 interface RadioOption {
   label: string;
   value: string | number;
@@ -46,41 +48,12 @@ const RadioInput = <TFieldValues extends FieldValues>({
   const hasError = !!error;
   const labelId = `${inputId}-label`;
 
-  // Enhanced label styles to match unified theme
-  const labelStyles = `
-    block mb-2 text-sm font-medium transition-colors duration-200
-    ${
-      hasError
-        ? "text-error-600 dark:text-error-400"
-        : "text-neutral-700 dark:text-neutral-300"
-    }
-  `.trim();
-
-  // Enhanced radio option styles to match unified theme
-  const optionLabelStyles = `
-    flex items-center gap-2 text-sm transition-colors duration-200 cursor-pointer
-    ${
-      hasError
-        ? "text-error-600 dark:text-error-400"
-        : "text-neutral-700 dark:text-neutral-300"
-    }
-    hover:text-primary-600 dark:hover:text-primary-400
-  `.trim();
-
   return (
-    <div className="mb-4">
+    <div className="field">
       {label && (
-        <span id={labelId} className={`${labelStyles}`}>
+        <span id={labelId} className="field-label">
           {label}
-          {required ? (
-            <span
-              aria-hidden="true"
-              className="text-error-600 dark:text-error-400"
-            >
-              {" "}
-              *
-            </span>
-          ) : null}
+          {required ? <RequiredMark /> : null}
         </span>
       )}
 
@@ -95,7 +68,9 @@ const RadioInput = <TFieldValues extends FieldValues>({
             aria-labelledby={label ? labelId : undefined}
             aria-required={required ? true : undefined}
             className={`flex ${
-              direction === "horizontal" ? "flex-row gap-4" : "flex-col"
+              direction === "horizontal"
+                ? "flex-row flex-wrap gap-x-4 gap-y-2"
+                : "flex-col gap-2"
             }`}
           >
             {options.map((option) => {
@@ -104,7 +79,7 @@ const RadioInput = <TFieldValues extends FieldValues>({
                 <label
                   key={option.value}
                   htmlFor={optionId}
-                  className={optionLabelStyles}
+                  className="field-check"
                 >
                   <input
                     id={optionId}
@@ -114,16 +89,7 @@ const RadioInput = <TFieldValues extends FieldValues>({
                     value={option.value}
                     checked={field.value === option.value}
                     onChange={() => field.onChange(option.value)}
-                    className={`
-                      h-4 w-4 transition-colors duration-200 cursor-pointer
-                      ${
-                        hasError
-                          ? "text-error-600 focus:ring-error-500 dark:focus:ring-error-400"
-                          : "text-primary-600 focus:ring-primary-500 dark:focus:ring-primary-400"
-                      }
-                      bg-white dark:bg-neutral-800 border-neutral-300 dark:border-neutral-600
-                      focus:ring-2 focus:ring-offset-1 dark:ring-offset-neutral-800
-                    `.trim()}
+                    className="field-checkbox"
                     aria-describedby={hasError ? `${inputId}-error` : undefined}
                   />
                   {option.label}
@@ -135,14 +101,7 @@ const RadioInput = <TFieldValues extends FieldValues>({
       />
 
       {hasError && (
-        <span
-          id={`${inputId}-error`}
-          className="text-error-600 dark:text-error-400 text-sm mt-1 block"
-          role="alert"
-          aria-live="polite"
-        >
-          {error?.message as string}
-        </span>
+        <FieldErrorText id={inputId}>{error?.message as string}</FieldErrorText>
       )}
     </div>
   );

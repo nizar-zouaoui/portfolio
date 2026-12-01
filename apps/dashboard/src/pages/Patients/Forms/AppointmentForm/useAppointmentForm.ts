@@ -11,6 +11,7 @@ import {
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
+import { formatPrice } from "@nizar-repo/ui";
 import { addMinutes, differenceInMinutes, format } from "date-fns";
 
 export type AddAppointmentType =
@@ -63,21 +64,24 @@ const nextQuarterHour = (now = new Date()) => {
  * date-time (the Calendar passes the time that was clicked), else the next
  * quarter of an hour. The form's own rules still apply to it.
  */
-export const proposedStart = (initialStart?: string | null, now = new Date()) => {
+export const proposedStart = (
+  initialStart?: string | null,
+  now = new Date(),
+) => {
   const given = initialStart ? new Date(initialStart) : null;
   return given && !Number.isNaN(given.getTime()) ? given : nextQuarterHour(now);
 };
 
 /** The form values of a stored appointment. */
 export const toFormValues = (
-  appointment: StoredAppointment
+  appointment: StoredAppointment,
 ): AppointmentFormValues => ({
   startsAt: toDateTimeInputValue(appointment.startsAt),
   duration: String(
     differenceInMinutes(
       new Date(appointment.endsAt),
-      new Date(appointment.startsAt)
-    )
+      new Date(appointment.startsAt),
+    ),
   ),
   status: appointment.status,
   notes: appointment.notes,
@@ -103,7 +107,7 @@ export const toTimes = (startsAt: string, duration: string) => {
 export const cleanAppointmentValues = <
   T extends Partial<Pick<AddAppointmentType, "acts" | "confirmedPrice">>,
 >(
-  values: T
+  values: T,
 ): T => {
   const cleaned = { ...values } as Record<string, unknown>;
   if (values.confirmedPrice !== undefined && values.confirmedPrice !== null)
@@ -130,11 +134,11 @@ export const toCreateBody = ({
  */
 export const toUpdateBody = (
   values: AppointmentFormValues,
-  dirty: Partial<Record<keyof AppointmentFormValues, unknown>>
+  dirty: Partial<Record<keyof AppointmentFormValues, unknown>>,
 ): EditAppointmentType => {
   const { startsAt, duration, ...rest } = values;
   const changed = Object.fromEntries(
-    Object.entries(rest).filter(([field]) => field in dirty)
+    Object.entries(rest).filter(([field]) => field in dirty),
   ) as Partial<AppointmentFormValues>;
   return cleanAppointmentValues({
     ...changed,
@@ -154,20 +158,22 @@ export const ARCHIVED_ACT_SUFFIX = "(archived)";
  */
 export const actChoices = (
   acts: PaginatedResult<LeanActDocument>,
-  appointment?: StoredAppointment
+  appointment?: StoredAppointment,
 ) => {
   const options = acts.items.map((act) => ({
-    label: `${act.name} - $${act.price}`,
+    label: `${act.name} - ${formatPrice(act.price)}`,
     value: act._id.toString(),
   }));
-  const prices = new Map(acts.items.map((act) => [act._id.toString(), act.price]));
+  const prices = new Map(
+    acts.items.map((act) => [act._id.toString(), act.price]),
+  );
   for (const entry of appointment?.acts ?? []) {
     if (prices.has(entry.id)) continue;
     const name = entry.name ?? "Act no longer available";
     options.push({
       label:
         typeof entry.price === "number"
-          ? `${name} - $${entry.price} ${ARCHIVED_ACT_SUFFIX}`
+          ? `${name} - ${formatPrice(entry.price)} ${ARCHIVED_ACT_SUFFIX}`
           : `${name} ${ARCHIVED_ACT_SUFFIX}`,
       value: entry.id,
     });
@@ -183,13 +189,13 @@ export const actChoices = (
 export const computeConfirmedPrice = (
   chosenActIds: (string | undefined)[],
   prices: Map<string, number>,
-  paymentStatus: PAYMENT_STATUS | undefined
+  paymentStatus: PAYMENT_STATUS | undefined,
 ) =>
   paymentStatus === PAYMENT_STATUS.FREE
     ? 0
     : chosenActIds.reduce<number>(
         (sum, id) => sum + (id ? (prices.get(id) ?? 0) : 0),
-        0
+        0,
       );
 
 const useAppointmentForm = ({
@@ -203,14 +209,14 @@ const useAppointmentForm = ({
     () =>
       defaultValues
         ? toFormValues(defaultValues)
-        : {
+        : ({
             startsAt: toDateTimeInputValue(proposedStart(initialStart)),
             duration: String(DEFAULT_APPOINTMENT_MINUTES),
             status: APPOINTMENT_STATUS.BOOKED,
             confirmedPrice: 0,
             acts: [],
-          } as unknown as AppointmentFormValues,
-    [defaultValues, initialStart]
+          } as unknown as AppointmentFormValues),
+    [defaultValues, initialStart],
   );
   const initialStartsAt = initialValues.startsAt;
 
@@ -228,7 +234,7 @@ const useAppointmentForm = ({
 
   const { options: actsOptions, prices } = useMemo(
     () => actChoices(acts, defaultValues),
-    [acts, defaultValues]
+    [acts, defaultValues],
   );
 
   // The total follows the chosen acts, and is 0 while the appointment is free.
@@ -245,7 +251,7 @@ const useAppointmentForm = ({
   const proposedPrice = computeConfirmedPrice(
     chosenIds,
     prices,
-    isFree ? PAYMENT_STATUS.FREE : undefined
+    isFree ? PAYMENT_STATUS.FREE : undefined,
   );
 
   const isFirstRun = useRef(true);
@@ -266,7 +272,7 @@ const useAppointmentForm = ({
   // read while rendering, which subscribes the form to it.
   const { dirtyFields } = formMethods.formState;
   const handleSubmit = formMethods.handleSubmit((values) =>
-    onSubmit(isEdit ? toUpdateBody(values, dirtyFields) : toCreateBody(values))
+    onSubmit(isEdit ? toUpdateBody(values, dirtyFields) : toCreateBody(values)),
   );
 
   return {

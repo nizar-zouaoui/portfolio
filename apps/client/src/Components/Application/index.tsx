@@ -2,7 +2,12 @@
 import { ReactNode, useEffect, useState } from "react";
 
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { Button, Loader } from "@nizar-repo/ui";
+import {
+  Button,
+  formatDate,
+  Loader,
+  Notice,
+} from "@nizar-repo/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
 import { useSessionClaims } from "Contexts/AuthContext";
@@ -29,7 +34,7 @@ export const MY_APPLICATIONS_QUERY_KEY = ["myApplications"] as const;
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="unified-form-container w-full space-y-4">
-    <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{title}</h2>
+    <h2 className="section-title">{title}</h2>
     {children}
   </section>
 );
@@ -49,7 +54,7 @@ const Details = ({ application }: { application: DoctorApplication }) => {
     ["Country", address?.country],
     ["Phone number", application.phoneNumber],
     ["Licence number", application.licenceNumber],
-    ["Sent on", new Date(application.createdAt).toLocaleDateString()],
+    ["Sent on", formatDate(application.createdAt)],
   ];
   return (
     <dl className="divide-y divide-neutral-200 dark:divide-neutral-700">
@@ -148,7 +153,7 @@ const Application = () => {
           Your practice {latest.practiceName} is ready and you are its doctor.
           Open the dashboard to start working.
         </Text>
-        <Button variant="primary" size="lg" disabled={opening} onClick={() => void openDashboard()}>
+        <Button variant="primary" disabled={opening} onClick={() => void openDashboard()}>
           {opening ? "Opening..." : "Open the dashboard"}
         </Button>
       </Card>
@@ -202,10 +207,10 @@ const Application = () => {
         </p>
       )}
       {activeDraft && !draftWaitsForEmail && (
-        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           Your account was created, but your application could not be sent:{" "}
           {activeDraft.message} Check the details and send it again.
-        </p>
+        </Notice>
       )}
       <ApplicationForm
         key={rejected?._id ?? "new"}

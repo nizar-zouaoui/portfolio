@@ -8,6 +8,11 @@
  * zone, named, with `Intl` only (no date library, no Temporal in browsers).
  */
 
+import {
+  formatDateTime as sharedFormatDateTime,
+  formatTime as sharedFormatTime,
+} from "@nizar-repo/ui/src/format";
+
 /** One bookable act (a reason for the visit). */
 export type BookableAct = { id: string; name: string; durationMinutes: number; price: number };
 
@@ -174,14 +179,8 @@ export const daysBetween = (from: string, to: string) =>
 export const isLocalDate = (value: unknown): value is string =>
   typeof value === "string" && DATE.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 
-/** "09:30": the clock time of an instant in the practice's zone. */
-export const formatTime = (iso: string, timeZone: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(iso));
+/** "09:30": the clock time of an instant in the practice's zone (shared format). */
+export const formatTime = (iso: string, timeZone: string) => sharedFormatTime(iso, timeZone);
 
 /** "Tuesday 1 December": a local date (no zone needed, it is already local). */
 export const formatDay = (date: string) =>
@@ -192,18 +191,8 @@ export const formatDay = (date: string) =>
     month: "long",
   }).format(new Date(`${date}T12:00:00Z`));
 
-/** "Tuesday 1 December 2026, 09:30": an instant in the practice's zone. */
-export const formatDateTime = (iso: string, timeZone: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(iso));
+/** "Tue 1 Dec 2026, 09:30": an instant in the practice's zone (shared format). */
+export const formatDateTime = (iso: string, timeZone: string) => sharedFormatDateTime(iso, timeZone);
 
 /** "Africa/Tunis (GMT+1)": the zone's name and its offset at that instant. */
 export const zoneLabel = (timeZone: string, at: Date = new Date()) => {
@@ -227,9 +216,8 @@ export const slotsByDay = (slots: string[], timeZone: string) => {
   return days;
 };
 
-/** "45" or "45.5": a price as the practice entered it (no currency is stored). */
-export const formatPrice = (price: number) =>
-  new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 }).format(price);
+/** "45 DT", "45.500 DT": a price in the app's one currency (shared format). */
+export { formatPrice } from "@nizar-repo/ui/src/format";
 
 export const minutesLabel = (minutes: number) =>
   minutes >= 60 && minutes % 60 === 0
@@ -278,12 +266,8 @@ export const parseDoctorPreselection = (params: SearchParams) => {
   };
 };
 
-export const STATUS_LABELS: Record<AppointmentStatus, string> = {
-  BOOKED: "Booked",
-  CANCELLED: "Cancelled",
-  COMPLETED: "Completed",
-  NO_SHOW: "Missed",
-};
+/** The shared status words of both apps (Booked, Completed, Cancelled, No-show). */
+export { APPOINTMENT_STATUS_LABELS as STATUS_LABELS } from "@nizar-repo/ui/src/status";
 
 export const PAYMENT_LABELS: Record<PaymentStatus, string> = {
   PENDING: "To pay at the practice",

@@ -4,9 +4,15 @@ import { FaUserMd } from "react-icons/fa";
 import { Link } from "react-router";
 
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
-import { Button, Input, Loader } from "@nizar-repo/ui";
+import {
+  Button,
+  formatDateTime,
+  Input,
+  Loader,
+  Notice,
+  PageHeader,
+} from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
 
@@ -17,11 +23,14 @@ import { ApplicationStatusBadge } from "../ApplicationStatusBadge";
 
 const { PENDING, APPROVED, REJECTED } = DOCTOR_APPLICATION_STATUS;
 
-const when = (date?: string | Date) => (date ? new Date(date).toLocaleString() : "-");
+const when = (date?: string | Date) =>
+  date ? formatDateTime(date) : "-";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="py-2 sm:grid sm:grid-cols-3 sm:gap-4">
-    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
+    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">
+      {label}
+    </dt>
     <dd className="text-sm text-gray-900 dark:text-white sm:col-span-2">
       {children || "-"}
     </dd>
@@ -30,11 +39,6 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 
 /** One doctor application with every field, and the administrator's decision. */
 const ApplicationDetail = () => {
-  usePageHeaderInit({
-    title: "Applications",
-    description: "Approve or reject a dentist's application.",
-    icon: <FaUserMd />,
-  });
   const { can } = useAccess();
   const canDecide = can(WRITE_ALL_APPLICATIONS);
   const {
@@ -50,10 +54,8 @@ const ApplicationDetail = () => {
 
   if (loadFailed)
     return (
-      <div className="max-w-xl mx-auto px-6 py-16 text-center">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          Application not found
-        </h1>
+      <div className="content-reading py-10 text-center">
+        <h1 className="page-title mb-2">Application not found</h1>
         <Link className="text-primary-600" to="/applications">
           Back to the applications
         </Link>
@@ -61,22 +63,27 @@ const ApplicationDetail = () => {
     );
   if (isLoading || !application) return <Loader />;
 
-  const roleNotGranted = application.status === APPROVED && !application.roleGranted;
+  const roleNotGranted =
+    application.status === APPROVED && !application.roleGranted;
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8">
+    <div className="content-reading">
       <SEOHelmet
         description="Doctor application"
         title="Doctor application - Dashboard"
       />
+      <PageHeader
+        icon={<FaUserMd />}
+        title="Application"
+        description="Approve or reject a dentist's application."
+      />
       <div className="unified-form-container">
         <div className="unified-form-header">
-          <FaUserMd className="w-8 h-8 text-primary-600" />
-          <div className="grow">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <div className="min-w-0 grow">
+            <h2 className="section-title wrap-anywhere">
               {application.practiceName}
             </h2>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-neutral-600 wrap-anywhere dark:text-neutral-300">
               {application.applicantEmail}
             </p>
           </div>
@@ -108,7 +115,9 @@ const ApplicationDetail = () => {
             </>
           )}
           {application.status === REJECTED && (
-            <Field label="Rejection reason">{application.rejectionReason}</Field>
+            <Field label="Rejection reason">
+              {application.rejectionReason}
+            </Field>
           )}
           {application.practiceId && (
             <Field label="Practice id">
@@ -118,26 +127,18 @@ const ApplicationDetail = () => {
         </dl>
 
         {roleNotGranted && (
-          <div
-            role="status"
-            className="mt-6 rounded-lg border border-warning-300 bg-warning-50 p-4 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-900 dark:text-warning-100"
-          >
+          <Notice role="status" tone="warning" className="mt-6">
             The application is approved and its practice exists, but the
             applicant has not been made its doctor yet: the role could not be
             granted. Retry to finish the approval; no second practice is
             created.
-          </div>
+          </Notice>
         )}
 
         {canDecide && application.status === PENDING && (
           <div className="mt-6 space-y-6">
             <div className="unified-form-actions">
-              <Button
-                variant="primary"
-                size="lg"
-                disabled={isBusy}
-                onClick={approve}
-              >
+              <Button variant="primary" disabled={isBusy} onClick={approve}>
                 Approve
               </Button>
             </div>
@@ -168,7 +169,7 @@ const ApplicationDetail = () => {
 
         {canDecide && roleNotGranted && (
           <div className="unified-form-actions mt-6">
-            <Button variant="primary" size="lg" disabled={isBusy} onClick={retry}>
+            <Button variant="primary" disabled={isBusy} onClick={retry}>
               Retry
             </Button>
           </div>

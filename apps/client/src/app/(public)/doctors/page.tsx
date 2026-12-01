@@ -1,4 +1,6 @@
 import { APP_NAME } from "@nizar-repo/ui/src/brand";
+import Button, { buttonClasses } from "@nizar-repo/ui/src/components/Button";
+import { Field, TextField } from "@nizar-repo/ui/src/components/forms/Field";
 
 import { Metadata } from "next";
 import Link from "next/link";
@@ -27,17 +29,11 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const inputClass =
-  "block w-full rounded-lg px-4 py-3 text-base border border-neutral-300 bg-white text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 focus:outline-hidden focus:ring-2 focus:ring-primary-500";
-
 const SearchForm = ({ search }: { search: DoctorSearch }) => (
   // A plain GET form: the search lives in the address and works without JavaScript.
   <form action="/doctors" method="get" role="search" aria-label="Doctor search" className="unified-card p-6 grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-4 items-end">
-    <div>
-      <label htmlFor="doctor-search-city" className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-        City
-      </label>
-      <input
+    <Field id="doctor-search-city" label="City">
+      <TextField
         id="doctor-search-city"
         name="city"
         type="text"
@@ -45,32 +41,27 @@ const SearchForm = ({ search }: { search: DoctorSearch }) => (
         maxLength={SEARCH_TEXT_MAX}
         autoComplete="address-level2"
         placeholder="Tunis"
-        className={inputClass}
       />
-    </div>
-    <div>
-      <label htmlFor="doctor-search-q" className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-        Name or speciality
-      </label>
-      <input
+    </Field>
+    <Field id="doctor-search-q" label="Name or speciality">
+      <TextField
         id="doctor-search-q"
         name="q"
         type="search"
         defaultValue={search.q}
         maxLength={SEARCH_TEXT_MAX}
         placeholder="Orthodontics"
-        className={inputClass}
       />
-    </div>
-    <button type="submit" className="unified-button-primary text-lg px-8 py-3 rounded-xl">
+    </Field>
+    <Button type="submit">
       Search
-    </button>
+    </Button>
   </form>
 );
 
 const Result = ({ doctor }: { doctor: PublicDoctor }) => (
   <li className="unified-card p-6">
-    <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+    <h2 className="section-title">
       <Link href={doctorHref(doctor.slug)} className="hover:text-primary-600 dark:hover:text-primary-400">
         {doctorName(doctor)}
       </Link>
@@ -94,7 +85,7 @@ const Pagination = ({
   totalPages: number;
 }) => {
   if (totalPages <= 1) return null;
-  const linkClass = "unified-button-outline px-4 py-2 rounded-lg";
+  const linkClass = buttonClasses({ variant: "outline" });
   return (
     <nav aria-label="Pages" className="flex items-center justify-between gap-4 mt-8">
       {currentPage > 1 ? (
@@ -128,7 +119,7 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
     <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       <section className="pt-24 pb-20 px-6">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+          <h1 className="page-title mb-4">
             Find a dentist
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
@@ -146,7 +137,7 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
               </p>
             ) : result.page.totalCount === 0 ? (
               <div className="text-center py-12">
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                <h2 className="section-title mb-2">
                   No dentist found
                 </h2>
                 <p className="text-gray-600 dark:text-gray-400">

@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 
 import { RESET_PASSWORD_PATH } from "@nizar-repo/auth-types/security/passwordReset";
 import { NewPasswordForm, NewPasswordValues } from "@nizar-repo/authenticator";
+import { Notice } from "@nizar-repo/ui";
 
 import { clearTokenFromAddressBar, takeTokenFromAddressBar } from "helpers/linkToken";
 import { isInvalidResetLink, resetPassword, waitText } from "helpers/passwordReset";
@@ -20,7 +21,7 @@ if (typeof window !== "undefined" && window.location.pathname === RESET_PASSWORD
   clearTokenFromAddressBar();
 
 const Card = ({ children }: { children: ReactNode }) => (
-  <section className="unified-card p-8 space-y-4">{children}</section>
+  <section className="unified-card p-6 space-y-4">{children}</section>
 );
 
 const Text = ({ children }: { children: ReactNode }) => (
@@ -92,15 +93,15 @@ const ResetPassword = () => {
   if (state.kind === "ready")
     return (
       <Card>
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Choose a new password</h2>
+        <h2 className="section-title">Choose a new password</h2>
         <Text>
           Once it is saved, every device signed in to your account is signed out, and you sign in
           with the new password.
         </Text>
         {state.error && (
-          <p role="alert" className="text-sm text-error-700 dark:text-error-300">
+          <Notice role="alert" tone="error">
             {state.error}
-          </p>
+          </Notice>
         )}
         <NewPasswordForm onSubmit={submit} loading={busy} />
       </Card>
@@ -110,7 +111,7 @@ const ResetPassword = () => {
     return (
       <Card>
         <div role="status">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Your password has been changed</h2>
+          <h2 className="section-title">Your password has been changed</h2>
         </div>
         <Text>Every device was signed out. Sign in with your new password.</Text>
         <a href="/login" className={linkClass}>
@@ -122,7 +123,7 @@ const ResetPassword = () => {
   if (state.kind === "failed")
     return (
       <Card>
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">This link did not work</h2>
+        <h2 className="section-title">This link did not work</h2>
         <p role="alert" className="text-error-700 dark:text-error-300">
           {state.message}
         </p>
@@ -135,7 +136,7 @@ const ResetPassword = () => {
   // No token.
   return (
     <Card>
-      <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Open the link from your email</h2>
+      <h2 className="section-title">Open the link from your email</h2>
       <Text>
         This page sets a new password with the link we email you. Open that link to come back here,
         or ask for a link if you do not have one.

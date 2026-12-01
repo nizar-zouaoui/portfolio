@@ -1,15 +1,5 @@
-import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
-
-const LABELS: Record<APPOINTMENT_STATUS, string> = {
-  [APPOINTMENT_STATUS.BOOKED]: "Booked",
-  [APPOINTMENT_STATUS.CANCELLED]: "Cancelled",
-  [APPOINTMENT_STATUS.COMPLETED]: "Completed",
-  [APPOINTMENT_STATUS.NO_SHOW]: "No show",
-};
-
-/** How an appointment status reads in the dashboard. */
-export const appointmentStatusLabel = (status: APPOINTMENT_STATUS) =>
-  LABELS[status] ?? status;
+/** How an appointment status reads in both apps (the shared wording). */
+export { appointmentStatusLabel } from "@nizar-repo/ui";
 
 /** "15 minutes", "1 hour", "1 hour 30 minutes". */
 export const durationLabel = (minutes: number) => {

@@ -2,7 +2,10 @@
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  Notice,
+} from "@nizar-repo/ui";
 import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
 
 import { sendApplication } from "helpers/applicationClient";
@@ -48,14 +51,13 @@ const ApplicationForm = ({
         <div className="space-y-4 mt-6">
           {needsConfirmation && <ConfirmEmailPrompt action="apply" />}
           {error && (
-            <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+            <Notice role="alert" tone="error">
               {error}
-            </p>
+            </Notice>
           )}
           <Button
             type="submit"
             variant={busy ? "outline" : "primary"}
-            size="lg"
             disabled={busy}
             className="w-full"
           >

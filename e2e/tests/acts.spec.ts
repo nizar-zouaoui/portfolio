@@ -13,7 +13,7 @@ test.beforeEach(async ({ signIn, doctor }) => {
 
 const openActs = async (page: import("@playwright/test").Page) => {
   await page.goto("/dashboard/acts");
-  await expect(page.getByRole("heading", { name: "Medical Acts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Acts", exact: true })).toBeVisible();
 };
 
 const DESCRIPTION = "A composite filling of one tooth, shade matched.";
@@ -57,7 +57,7 @@ test("creating an act checks the fields and adds it to the catalog", async ({ pa
 
   await searchList(page, name);
   const row = rowWith(page, name);
-  await expect(row).toContainText("$120.50");
+  await expect(row).toContainText("120.500 DT");
   await expect(row).toContainText(DESCRIPTION);
   await expect(row).toContainText("45 min");
   expect(await admin.findAct(name)).toMatchObject({
@@ -100,7 +100,7 @@ test("editing an act shows the stored values and saves the changes", async ({ pa
   await openActs(page);
   await searchList(page, word);
   const row = rowWith(page, act.name);
-  await expect(row).toContainText("$350.00");
+  await expect(row).toContainText("350 DT");
   await expect(row).toContainText(newDescription);
   expect(await admin.findAct(act.name)).toMatchObject({ _id: act._id, price: 350, description: newDescription });
 });

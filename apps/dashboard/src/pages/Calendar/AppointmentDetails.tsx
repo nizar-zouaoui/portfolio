@@ -1,10 +1,11 @@
+import React from "react";
 import { Link } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_SOURCE } from "@nizar-repo/medical-histories-types/enums";
+import { AppointmentStatusBadge } from "@nizar-repo/ui";
 
 import CalendarDialog from "./CalendarDialog";
-import { CALENDAR_STATUS_LABELS } from "./calendarStatus";
 import {
   actsOf,
   editAppointmentPath,
@@ -41,13 +42,26 @@ const AppointmentDetails = ({
   onClose: () => void;
 }) => {
   const online = appointment.source === APPOINTMENT_SOURCE.ONLINE;
-  const year = localDateOf(new Date(appointment.startsAt).getTime(), timeZone).slice(0, 4);
-  const rows: [string, string][] = [
+  const year = localDateOf(
+    new Date(appointment.startsAt).getTime(),
+    timeZone,
+  ).slice(0, 4);
+  const rows: [string, React.ReactNode][] = [
     ["When", `${whenOf(appointment, timeZone)} ${year}`],
-    ["Status", CALENDAR_STATUS_LABELS[appointment.status]],
-    ["Patient", patientNameOf(appointment, record) + (record?.archived ? " (archived)" : "")],
+    [
+      "Status",
+      <AppointmentStatusBadge key="status" status={appointment.status} />,
+    ],
+    [
+      "Patient",
+      patientNameOf(appointment, record) +
+        (record?.archived ? " (archived)" : ""),
+    ],
     ["Acts", actsOf(appointment)],
-    ["Made", online ? "Booked online by the patient" : "Entered by the practice"],
+    [
+      "Made",
+      online ? "Booked online by the patient" : "Entered by the practice",
+    ],
   ];
   if (online) rows.push(["Patient's note", appointment.patientNote ?? "None"]);
 
@@ -61,7 +75,9 @@ const AppointmentDetails = ({
           </div>
         ))}
       </dl>
-      <p className="text-sm text-gray-500 dark:text-gray-400">Times in {timeZone}.</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        Times in {timeZone}.
+      </p>
       <div className="flex flex-wrap gap-2">
         {online && (
           <Link to="/online-bookings" className={linkClass}>
@@ -69,7 +85,10 @@ const AppointmentDetails = ({
           </Link>
         )}
         {!online && record && canEdit && appointment.medicalHistoryId && (
-          <Link to={editAppointmentPath(record, appointment)} className={linkClass}>
+          <Link
+            to={editAppointmentPath(record, appointment)}
+            className={linkClass}
+          >
             Edit appointment
           </Link>
         )}
@@ -80,7 +99,9 @@ const AppointmentDetails = ({
         )}
       </div>
       {!online && !record && !recordsLoading && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">The patient record could not be found.</p>
+        <p className="text-sm text-gray-600 dark:text-gray-400">
+          The patient record could not be found.
+        </p>
       )}
     </CalendarDialog>
   );

@@ -30,10 +30,10 @@ const useActsList = () => {
   const [searchParams, setSearchParams] = useOwnSearchParams();
 
   const [query, setQuery] = useState<PaginationQuery>(
-    getInitalQueryParams(searchParams)
+    getInitalQueryParams(searchParams),
   );
   const [showArchived, setShowArchivedState] = useState(
-    searchParams.get("archived") === "true"
+    searchParams.get("archived") === "true",
   );
 
   useEffect(() => {
@@ -48,7 +48,7 @@ const useActsList = () => {
       },
       {
         replace: true,
-      }
+      },
     );
   }, [query, showArchived, setSearchParams]);
 
@@ -75,34 +75,36 @@ const useActsList = () => {
     });
   };
 
-  const { mutate: archiveActMutation, isPending: isArchiveLoading } = useMutation({
-    mutationFn: async (id: string) =>
-      Api.medicalHistoriesSDK.deleteActData({ params: { id } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["acts"] });
-      toast({
-        type: "success",
-        message: "The act is archived",
-        timer: 2000,
-      });
-    },
-    onError,
-  });
+  const { mutate: archiveActMutation, isPending: isArchiveLoading } =
+    useMutation({
+      mutationFn: async (id: string) =>
+        Api.medicalHistoriesSDK.deleteActData({ params: { id } }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["acts"] });
+        toast({
+          type: "success",
+          message: "The act is archived",
+          timer: 2000,
+        });
+      },
+      onError,
+    });
 
-  const { mutate: restoreActMutation, isPending: isRestoreLoading } = useMutation({
-    mutationFn: async (id: string) =>
-      Api.medicalHistoriesSDK.restoreAct({ params: { id } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["acts"] });
-      toast({
-        type: "success",
-        message: "The act is restored",
-        timer: 2000,
-      });
-    },
-    // A name taken by an active act: the API's message says what to do.
-    onError,
-  });
+  const { mutate: restoreActMutation, isPending: isRestoreLoading } =
+    useMutation({
+      mutationFn: async (id: string) =>
+        Api.medicalHistoriesSDK.restoreAct({ params: { id } }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["acts"] });
+        toast({
+          type: "success",
+          message: "The act is restored",
+          timer: 2000,
+        });
+      },
+      // A name taken by an active act: the API's message says what to do.
+      onError,
+    });
 
   /** Archives the act once the user has confirmed. */
   const archiveAct = (id: string, name: string) => {

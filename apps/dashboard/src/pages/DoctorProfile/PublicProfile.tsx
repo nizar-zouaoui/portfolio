@@ -2,10 +2,18 @@ import { Controller, FormProvider } from "react-hook-form";
 import { FaUserMd } from "react-icons/fa";
 
 import { DOCTOR_PROFILE_LIMITS } from "@nizar-repo/practices-types";
-import { Button, Input, Loader } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  Input,
+  Loader,
+  PageHeader,
+  SwitchField,
+  TextareaField,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+import { PageMessage } from "pages/Availability/Notice";
 
 import SEOHelmet from "components/SEO";
 import TagInput from "components/TagInput";
@@ -20,20 +28,8 @@ import {
 } from "./profileOptions";
 import useDoctorProfile from "./useDoctorProfile";
 
-const {
-  DISPLAY_NAME_MAX,
-  TITLE_MAX,
-  TAGS_MAX_COUNT,
-  TAG_MAX_LENGTH,
-  BIO_MAX,
-} = DOCTOR_PROFILE_LIMITS;
-
-const Notice = ({ title, text }: { title: string; text: string }) => (
-  <div className="max-w-xl mx-auto px-6 py-16 text-center">
-    <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{title}</h1>
-    <p className="text-gray-600 dark:text-gray-400">{text}</p>
-  </div>
-);
+const { DISPLAY_NAME_MAX, TITLE_MAX, TAGS_MAX_COUNT, TAG_MAX_LENGTH, BIO_MAX } =
+  DOCTOR_PROFILE_LIMITS;
 
 /**
  * The doctor's public profile: display name, title, specialities,
@@ -41,26 +37,30 @@ const Notice = ({ title, text }: { title: string; text: string }) => (
  * Editable with WRITE on PRACTICES; the account needs a practice.
  */
 const PublicProfile = () => {
-  usePageHeaderInit({
-    title: "Public profile",
-    description: "What patients see about you in the doctor search.",
-    icon: <FaUserMd />,
-  });
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_OWN_PRACTICE);
   const hasPractice = Boolean(practiceId);
-  const { profile, isNew, isLoading, loadFailed, formMethods, onSubmit, isSaving } =
-    useDoctorProfile({ enabled: hasPractice });
+  const {
+    profile,
+    isNew,
+    isLoading,
+    loadFailed,
+    formMethods,
+    onSubmit,
+    isSaving,
+  } = useDoctorProfile({ enabled: hasPractice });
 
   if (!hasPractice)
     return (
-      <Notice
+      <PageMessage
         title="No practice"
         text="Your account is not in a practice yet, so it cannot have a public profile. An administrator places accounts in a practice."
       />
     );
   if (loadFailed)
-    return <Notice title="Public profile" text="The profile could not be loaded." />;
+    return (
+      <PageMessage title="Public profile" text="The profile could not be loaded." />
+    );
   if (isLoading || (!profile && !isNew)) return <Loader />;
 
   const control = formMethods.control;
@@ -68,18 +68,25 @@ const PublicProfile = () => {
   const listedError = formMethods.formState.errors.isListed?.message;
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-8">
-      <SEOHelmet description="Your public profile" title="Public profile - Dashboard" />
+    <div className="content-form">
+      <SEOHelmet
+        description="Your public profile"
+        title="Public profile - Dashboard"
+      />
+      <PageHeader
+        icon={<FaUserMd />}
+        title="Public profile"
+        description="What patients see about you in the doctor search."
+      />
       <FormProvider {...formMethods}>
         <form onSubmit={onSubmit} className="unified-form-container" noValidate>
           <div className="unified-form-header">
-            <FaUserMd className="w-8 h-8 text-primary-600" />
-            <div className="grow">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+            <div className="min-w-0 grow">
+              <h2 className="section-title">
                 {profile ? profile.displayName : "Create your public profile"}
               </h2>
               {profile ? (
-                <p className="text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-neutral-600 dark:text-neutral-300">
                   Public web address:{" "}
                   <a
                     href={publicProfileUrl(profile.slug)}
@@ -87,10 +94,11 @@ const PublicProfile = () => {
                   >
                     {publicProfileUrl(profile.slug)}
                   </a>
-                  {!profile.isListed && " (visible only while the profile is listed)"}
+                  {!profile.isListed &&
+                    " (visible only while the profile is listed)"}
                 </p>
               ) : (
-                <p className="text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-neutral-600 dark:text-neutral-300">
                   Your profile gets its public web address when you save it.
                 </p>
               )}
@@ -151,13 +159,12 @@ const PublicProfile = () => {
               helpText="The languages you speak with patients."
             />
 
-            <div className="space-y-1">
-              <label
-                htmlFor="bio-input"
-                className="block mb-2 text-sm font-medium text-neutral-700 dark:text-neutral-300"
-              >
-                Bio
-              </label>
+            <Field
+              id="bio-input"
+              label="Bio"
+              help={`Plain text, at most ${BIO_MAX} characters. Line breaks are kept.`}
+              error={bioError}
+            >
               <Controller
                 name="bio"
                 control={control}
@@ -168,60 +175,36 @@ const PublicProfile = () => {
                   },
                 }}
                 render={({ field }) => (
-                  <textarea
+                  <TextareaField
                     id="bio-input"
                     {...field}
                     rows={6}
                     disabled={!canEdit}
-                    aria-invalid={!!bioError}
-                    aria-describedby={bioError ? "bio-error" : "bio-help"}
-                    className="block w-full rounded-lg px-3 py-2 text-sm border border-neutral-300 bg-white text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 focus:outline-hidden focus:ring-2 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    invalid={!!bioError}
+                    aria-describedby={
+                      bioError ? "bio-input-error" : "bio-input-help"
+                    }
                   />
                 )}
               />
-              {bioError ? (
-                <p id="bio-error" role="alert" className="text-sm text-error-600 dark:text-error-400">
-                  {bioError}
-                </p>
-              ) : (
-                <p id="bio-help" className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Plain text, at most {BIO_MAX} characters. Line breaks are kept.
-                </p>
-              )}
-            </div>
+            </Field>
 
-            <div className="space-y-1">
-              <Controller
-                name="isListed"
-                control={control}
-                render={({ field }) => (
-                  <label className="flex items-center gap-3 text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={field.value}
-                      onChange={(event) => field.onChange(event.target.checked)}
-                      onBlur={field.onBlur}
-                      disabled={!canEdit}
-                      aria-checked={field.value}
-                      aria-describedby={listedError ? "listed-error" : "listed-help"}
-                      aria-invalid={!!listedError}
-                      className="h-5 w-9 accent-primary-600"
-                    />
-                    Listed in the doctor search
-                  </label>
-                )}
-              />
-              {listedError ? (
-                <p id="listed-error" role="alert" className="text-sm text-error-600 dark:text-error-400">
-                  {listedError}
-                </p>
-              ) : (
-                <p id="listed-help" className="text-xs text-neutral-500 dark:text-neutral-400">
-                  {LISTING_EXPLANATION}
-                </p>
+            <Controller
+              name="isListed"
+              control={control}
+              render={({ field }) => (
+                <SwitchField
+                  id="listed"
+                  label="Listed in the doctor search"
+                  help={LISTING_EXPLANATION}
+                  error={listedError}
+                  checked={field.value}
+                  onChange={(event) => field.onChange(event.target.checked)}
+                  onBlur={field.onBlur}
+                  disabled={!canEdit}
+                />
               )}
-            </div>
+            />
           </div>
 
           {canEdit && (
@@ -229,7 +212,6 @@ const PublicProfile = () => {
               <Button
                 type="submit"
                 variant={isSaving ? "outline" : "primary"}
-                size="lg"
                 disabled={isSaving}
                 className="min-w-[120px]"
               >

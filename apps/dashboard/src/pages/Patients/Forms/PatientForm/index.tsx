@@ -23,18 +23,9 @@ const PatientForm: React.FC<IPatientFormProps> = ({
     <FormProvider {...formMethods}>
       <form
         onSubmit={handleSubmit}
-        className="unified-form-container max-w-2xl mx-auto"
+        noValidate
+        className="unified-form-container"
       >
-        {/* Form Header */}
-        <div className="text-center mb-8">
-          <h2 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
-            Patient Information
-          </h2>
-          <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-            Please fill in the patient's details below
-          </p>
-        </div>
-
         {/* Form Fields Grid */}
         <div className="grid gap-6">
           <div className="grid gap-6 md:grid-cols-2">
@@ -174,7 +165,8 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 }
                 rules={{
                   pattern: {
-                    value: /^[A-Z0-9._%+-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)*\.[A-Z]{2,}$/i,
+                    value:
+                      /^[A-Z0-9._%+-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)*\.[A-Z]{2,}$/i,
                     message: "Please enter a valid email address",
                   },
                 }}
@@ -189,7 +181,6 @@ const PatientForm: React.FC<IPatientFormProps> = ({
           <Button
             type="button"
             variant="outline"
-            size="lg"
             onClick={() => formMethods.reset()}
             className="w-full sm:w-auto"
           >
@@ -198,7 +189,6 @@ const PatientForm: React.FC<IPatientFormProps> = ({
           <Button
             type="submit"
             variant={loading ? "disabled" : "primary"}
-            size="lg"
             loading={loading}
             disabled={loading}
             className="w-full sm:w-auto min-w-32"

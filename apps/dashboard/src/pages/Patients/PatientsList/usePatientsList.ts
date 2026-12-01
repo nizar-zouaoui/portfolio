@@ -34,10 +34,10 @@ const usePatientsList = () => {
   const [searchParams, setSearchParams] = useOwnSearchParams();
 
   const [query, setQuery] = useState<PaginationQuery>(
-    getInitalQueryParams(searchParams)
+    getInitalQueryParams(searchParams),
   );
   const [showArchived, setShowArchivedState] = useState(
-    searchParams.get("archived") === "true"
+    searchParams.get("archived") === "true",
   );
 
   useEffect(() => {
@@ -52,7 +52,7 @@ const usePatientsList = () => {
       },
       {
         replace: true,
-      }
+      },
     );
   }, [query, showArchived, setSearchParams]);
 
@@ -79,37 +79,40 @@ const usePatientsList = () => {
     });
   };
 
-  const { mutate: archivePatientMutation, isPending: isArchiveLoading } = useMutation({
-    mutationFn: async (id: string) => archivePatientData(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["patients"] });
-      toast({
-        type: "success",
-        message: "The patient is archived",
-        timer: 2000,
-      });
-    },
-    onError,
-  });
+  const { mutate: archivePatientMutation, isPending: isArchiveLoading } =
+    useMutation({
+      mutationFn: async (id: string) => archivePatientData(id),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["patients"] });
+        toast({
+          type: "success",
+          message: "The patient is archived",
+          timer: 2000,
+        });
+      },
+      onError,
+    });
 
-  const { mutate: restorePatientMutation, isPending: isRestoreLoading } = useMutation({
-    mutationFn: async (id: string) =>
-      Api.patientsSDK.restorePatient({ params: { id } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["patients"] });
-      toast({
-        type: "success",
-        message: "The patient is restored",
-        timer: 2000,
-      });
-    },
-    // The same identity on an active patient: the API's message says what to do.
-    onError,
-  });
+  const { mutate: restorePatientMutation, isPending: isRestoreLoading } =
+    useMutation({
+      mutationFn: async (id: string) =>
+        Api.patientsSDK.restorePatient({ params: { id } }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["patients"] });
+        toast({
+          type: "success",
+          message: "The patient is restored",
+          timer: 2000,
+        });
+      },
+      // The same identity on an active patient: the API's message says what to do.
+      onError,
+    });
 
   /** Archives the patient once the user has confirmed. */
   const archivePatient = (id: string, name: string) => {
-    if (confirmArchive(archivePatientConfirmation(name))) archivePatientMutation(id);
+    if (confirmArchive(archivePatientConfirmation(name)))
+      archivePatientMutation(id);
   };
 
   return {

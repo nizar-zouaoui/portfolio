@@ -31,7 +31,7 @@ const tokens = {
       accessResources: access(
         ["PATIENTS", "READ_ALL"],
         ["PRACTICES", "READ"],
-        ["PRACTICES", "WRITE"]
+        ["PRACTICES", "WRITE"],
       ),
     },
   }),
@@ -60,7 +60,10 @@ const tokens = {
     email: "auditor@example.com",
     role: {
       name: "AUDITOR",
-      accessResources: access(["PATIENTS", "READ_ALL"], ["PRACTICES", "READ_ALL"]),
+      accessResources: access(
+        ["PATIENTS", "READ_ALL"],
+        ["PRACTICES", "READ_ALL"],
+      ),
     },
   }),
 };
@@ -106,13 +109,17 @@ describe("Practice page (own practice)", () => {
 
     openMine(tokens.doctor);
 
-    expect(await screen.findByRole("heading", { name: "First practice" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "First practice" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("first-practice")).toBeInTheDocument();
     // The slug is the practice's web name, not its postal address.
     expect(screen.getByText(/Web name:/)).toBeInTheDocument();
     expect(screen.queryByText(/^Address:/)).not.toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByLabelText(/Practice Name/)).toHaveValue("First practice");
+    expect(screen.getByLabelText(/Practice Name/)).toHaveValue(
+      "First practice",
+    );
     expect(screen.getByLabelText(/City/)).toHaveValue("Tunis");
     expect(screen.getByLabelText(/Street/)).toHaveValue("");
     expect(screen.getByLabelText(/Phone Number/)).toHaveValue("71 000 000");
@@ -159,7 +166,9 @@ describe("Practice page (own practice)", () => {
     await user.type(name, "   ");
     await user.click(screen.getByRole("button", { name: /Save Practice/ }));
 
-    expect(await screen.findByText("Practice name is required")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Practice name is required"),
+    ).toBeInTheDocument();
     expect(updateMyPractice).not.toHaveBeenCalled();
   });
 
@@ -169,7 +178,7 @@ describe("Practice page (own practice)", () => {
       Object.assign(new Error("422"), {
         isAxiosError: true,
         response: { status: 422, data: { message: "Validation failed" } },
-      })
+      }),
     );
     const user = userEvent.setup();
     openMine(tokens.doctor);
@@ -186,7 +195,9 @@ describe("Practice page (own practice)", () => {
     openMine(tokens.reader);
 
     expect(await screen.findByLabelText(/Practice Name/)).toBeDisabled();
-    expect(screen.queryByRole("button", { name: /Save Practice/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Save Practice/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("says so when the account is in no practice (404)", async () => {
@@ -194,14 +205,18 @@ describe("Practice page (own practice)", () => {
 
     openMine(tokens.doctor);
 
-    expect(await screen.findByRole("heading", { name: "No practice" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "No practice" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/not in a practice yet/)).toBeInTheDocument();
   });
 
   it("shows no page and calls nothing without READ on PRACTICES", async () => {
     openMine(tokens.noPractices);
 
-    expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "No access" }),
+    ).toBeInTheDocument();
     expect(getMyPractice).not.toHaveBeenCalled();
   });
 });
@@ -221,12 +236,14 @@ describe("Practices page (admin list)", () => {
     openList(tokens.god);
 
     expect(
-      await screen.findByRole("heading", { name: "All practices", level: 1 })
+      await screen.findByRole("heading", { name: "All practices", level: 1 }),
     ).toBeInTheDocument();
   });
 
   it("lists name, city and status of every practice", async () => {
-    getPracticesPaginated.mockResolvedValue(paged([practice(), smile]) as never);
+    getPracticesPaginated.mockResolvedValue(
+      paged([practice(), smile]) as never,
+    );
 
     openList(tokens.god);
 
@@ -254,7 +271,7 @@ describe("Practices page (admin list)", () => {
           "sort-direction": "desc",
           "sort-field": "createdAt",
         },
-      })
+      }),
     );
   });
 
@@ -265,14 +282,16 @@ describe("Practices page (admin list)", () => {
     const user = userEvent.setup();
     openList(tokens.god);
 
-    await user.click(await screen.findByRole("button", { name: "Suspend First practice" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Suspend First practice" }),
+    );
 
     expect(confirm).toHaveBeenCalledWith('Suspend practice "First practice"?');
     await waitFor(() =>
       expect(updatePracticeStatus).toHaveBeenCalledWith({
         params: { id: PRACTICE_ID },
         body: { status: "SUSPENDED" },
-      })
+      }),
     );
     expect(await screen.findByText("Practice suspended")).toBeInTheDocument();
   });
@@ -283,7 +302,9 @@ describe("Practices page (admin list)", () => {
     const user = userEvent.setup();
     openList(tokens.god);
 
-    await user.click(await screen.findByRole("button", { name: "Suspend First practice" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Suspend First practice" }),
+    );
 
     expect(updatePracticeStatus).not.toHaveBeenCalled();
   });
@@ -294,38 +315,49 @@ describe("Practices page (admin list)", () => {
     const user = userEvent.setup();
     openList(tokens.god);
 
-    await user.click(await screen.findByRole("button", { name: "Reactivate Smile Street" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Reactivate Smile Street" }),
+    );
 
     await waitFor(() =>
       expect(updatePracticeStatus).toHaveBeenCalledWith({
         params: { id: "a00000000000000000000002" },
         body: { status: "ACTIVE" },
-      })
+      }),
     );
     expect(await screen.findByText("Practice reactivated")).toBeInTheDocument();
   });
 
   it("shows when online booking was not updated and retries the same status", async () => {
     getPracticesPaginated.mockResolvedValue(
-      paged([practice({ status: "SUSPENDED", onlineBookingSynced: false }), smile]) as never
+      paged([
+        practice({ status: "SUSPENDED", onlineBookingSynced: false }),
+        smile,
+      ]) as never,
     );
     updatePracticeStatus.mockResolvedValue("OK" as never);
     const user = userEvent.setup();
     openList(tokens.god);
 
-    expect(await screen.findByText("Online booking not updated")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Retry updating online booking of Smile Street" })
+      await screen.findByText("Online booking not updated"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Retry updating online booking of Smile Street",
+      }),
     ).not.toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: "Retry updating online booking of First practice" })
+      screen.getByRole("button", {
+        name: "Retry updating online booking of First practice",
+      }),
     );
 
     await waitFor(() =>
       expect(updatePracticeStatus).toHaveBeenCalledWith({
         params: { id: PRACTICE_ID },
         body: { status: "SUSPENDED" },
-      })
+      }),
     );
   });
 
@@ -335,14 +367,18 @@ describe("Practices page (admin list)", () => {
     openList(tokens.listOnly);
 
     await screen.findByRole("table");
-    expect(screen.queryByRole("button", { name: /Suspend/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Suspend/ }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("Actions")).not.toBeInTheDocument();
   });
 
   it("shows no page to a doctor (no READ_ALL on PRACTICES)", async () => {
     openList(tokens.doctor);
 
-    expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "No access" }),
+    ).toBeInTheDocument();
     expect(getPracticesPaginated).not.toHaveBeenCalled();
   });
 });
@@ -354,7 +390,7 @@ describe("toUpdateBody", () => {
         name: "  Name  ",
         phoneNumber: " ",
         address: { street: " a ", postalCode: "", city: "c", country: " " },
-      })
+      }),
     ).toEqual({
       name: "Name",
       phoneNumber: "",

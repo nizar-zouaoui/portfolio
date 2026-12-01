@@ -1,4 +1,7 @@
-import { ACT_DURATION_LIMITS, TIME_STEP_MINUTES } from "@nizar-repo/medical-histories-types";
+import {
+  ACT_DURATION_LIMITS,
+  TIME_STEP_MINUTES,
+} from "@nizar-repo/medical-histories-types";
 
 /** The act fields the API may name in a 422. */
 export const ACT_FIELDS = [
@@ -48,12 +51,15 @@ export const toActBody = <T extends object>(values: T): T =>
 /** The API's field errors of an act request, for the form's fields. */
 export const actFieldErrors = (error: unknown) => {
   const fields =
-    (error as { response?: { data?: { fields?: { path?: string; msg?: string }[] } } } | null)
-      ?.response?.data?.fields ?? [];
+    (
+      error as {
+        response?: { data?: { fields?: { path?: string; msg?: string }[] } };
+      } | null
+    )?.response?.data?.fields ?? [];
   if (!Array.isArray(fields)) return [];
   return fields.flatMap(({ path, msg }) =>
     (ACT_FIELDS as readonly string[]).includes(String(path))
       ? [{ name: path as ActField, message: String(msg ?? "Invalid value") }]
-      : []
+      : [],
   );
 };

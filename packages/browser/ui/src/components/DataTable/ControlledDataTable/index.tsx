@@ -47,34 +47,18 @@ const ControlledDataTable = <T,>({
     setSearchTerm,
   } = useControlledDataTable<T>(setQuery);
 
-  // Enhanced variant styles
-  const containerStyles = {
-    default:
-      "bg-white dark:bg-neutral-800 rounded-xl shadow-xs border border-neutral-200 dark:border-neutral-700",
-    bordered:
-      "bg-white dark:bg-neutral-800 rounded-xl shadow-md border-2 border-neutral-300 dark:border-neutral-600",
-    striped:
-      "bg-white dark:bg-neutral-800 rounded-xl shadow-xs border border-neutral-200 dark:border-neutral-700 overflow-hidden",
-  };
-
-  const tableStyles = {
-    default: "min-w-full border-collapse bg-white dark:bg-neutral-800",
-    bordered:
-      "min-w-full border-collapse border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800",
-    striped: "min-w-full border-collapse bg-white dark:bg-neutral-800",
-  };
+  // `variant` is kept for callers; every table has one look.
+  void variant;
 
   return (
-    <div
-      className={`flex flex-col transition-all duration-200 ${containerStyles[variant]}`}
-    >
+    <div className="table-card flex flex-col">
       {/* Header Section */}
       {(title || description || showSearch) && (
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-700">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex-1">
               {title && (
-                <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+                <h2 className="section-title">
                   {title}
                 </h2>
               )}
@@ -100,7 +84,7 @@ const ControlledDataTable = <T,>({
       )}
 
       {/* Table Section */}
-      <div className="flex-1 overflow-hidden">
+      <div className="min-w-0 flex-1">
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
             <div className="flex flex-col items-center gap-3">
@@ -129,8 +113,8 @@ const ControlledDataTable = <T,>({
             </div>
           </div>
         ) : data?.items && data.items.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className={tableStyles[variant]}>
+          <div className="table-scroll">
+            <table className="data-table">
               <TableHeader<T>
                 columns={columns}
                 sortField={query["sort-field"]}
@@ -161,7 +145,7 @@ const ControlledDataTable = <T,>({
                 d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
               />
             </svg>
-            <h3 className="text-lg font-medium text-neutral-900 dark:text-neutral-100 mb-2">
+            <h3 className="subsection-title mb-2">
               No data found
             </h3>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 text-center max-w-sm">
@@ -173,7 +157,7 @@ const ControlledDataTable = <T,>({
 
       {/* Footer Section */}
       {data && data.items && data.items.length > 0 && (
-        <div className="px-6 py-4 border-t border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50">
+        <div className="border-t border-neutral-200 px-6 py-3 dark:border-neutral-700">
           <TableFooter
             currentPage={data.currentPage}
             handlePageChange={handlePageChange}

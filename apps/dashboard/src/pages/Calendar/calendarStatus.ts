@@ -1,12 +1,13 @@
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import { APPOINTMENT_STATUS_LABELS } from "@nizar-repo/ui";
 
-/** How each status reads on the Calendar (shown as text, never by colour alone). */
-export const CALENDAR_STATUS_LABELS: Record<APPOINTMENT_STATUS, string> = {
-  [APPOINTMENT_STATUS.BOOKED]: "Booked",
-  [APPOINTMENT_STATUS.COMPLETED]: "Completed",
-  [APPOINTMENT_STATUS.CANCELLED]: "Cancelled",
-  [APPOINTMENT_STATUS.NO_SHOW]: "No-show",
-};
+/**
+ * How each status reads on the Calendar (shown as text, never by colour
+ * alone): the shared wording. The colours below follow the shared badges
+ * (Booked blue, Completed green, No-show amber, Cancelled grey).
+ */
+export const CALENDAR_STATUS_LABELS: Record<APPOINTMENT_STATUS, string> =
+  APPOINTMENT_STATUS_LABELS;
 
 /** The order of the legend. */
 export const LEGEND_STATUSES = [
@@ -30,9 +31,12 @@ export const STATUS_BLOCK_CLASSES: Record<APPOINTMENT_STATUS, string> = {
 
 /** The legend's swatch of each status. */
 export const STATUS_SWATCH_CLASSES: Record<APPOINTMENT_STATUS, string> = {
-  [APPOINTMENT_STATUS.BOOKED]: "bg-primary-100 border-primary-600 dark:bg-primary-900 dark:border-primary-300",
-  [APPOINTMENT_STATUS.COMPLETED]: "bg-success-100 border-success-700 dark:bg-success-900 dark:border-success-300",
-  [APPOINTMENT_STATUS.NO_SHOW]: "bg-warning-100 border-warning-600 dark:bg-warning-900 dark:border-warning-300",
+  [APPOINTMENT_STATUS.BOOKED]:
+    "bg-primary-100 border-primary-600 dark:bg-primary-900 dark:border-primary-300",
+  [APPOINTMENT_STATUS.COMPLETED]:
+    "bg-success-100 border-success-700 dark:bg-success-900 dark:border-success-300",
+  [APPOINTMENT_STATUS.NO_SHOW]:
+    "bg-warning-100 border-warning-600 dark:bg-warning-900 dark:border-warning-300",
   [APPOINTMENT_STATUS.CANCELLED]:
     "bg-neutral-100 border-neutral-400 opacity-70 dark:bg-neutral-700 dark:border-neutral-400",
 };

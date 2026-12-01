@@ -20,7 +20,11 @@ const useEditAct = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast } = useToastContext();
-  const { mutate: addAct, isPending: isLoading, error } = useMutation({
+  const {
+    mutate: addAct,
+    isPending: isLoading,
+    error,
+  } = useMutation({
     mutationFn: async (data: EditActType) => {
       await Api.medicalHistoriesSDK.updateAct({
         params: { id: act._id.toString() },

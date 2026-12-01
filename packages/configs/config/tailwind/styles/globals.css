@@ -429,9 +429,10 @@
     font-weight: 100 900;
     font-display: optional;
     src: url("../fonts/inter-var-latin.woff2") format("woff2");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-      U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
-      U+2215, U+FEFF, U+FFFD;
+    unicode-range:
+      U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+      U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+      U+FEFF, U+FFFD;
   }
   /* #region  /**=========== Typography =========== */
   .h0 {
@@ -515,6 +516,257 @@
   }
   :root {
     @apply antialiased;
+  }
+}
+
+/* Shared component classes of the UI pass (both apps). In the components
+   layer, so a utility on the same element still wins (`field-control w-28`
+   is 7rem wide). */
+@layer components {
+  /* Page layout and the heading scale (both apps). One h1 per page
+     (`page-title`, through the shared PageHeader), card or section titles
+     `section-title` (h2), subsections `subsection-title` (h3). */
+  .page-header {
+    @apply mb-6 flex flex-wrap items-start justify-between gap-4;
+  }
+
+  .page-title {
+    @apply font-primary text-2xl font-bold text-neutral-900 sm:text-3xl dark:text-white;
+  }
+
+  .page-description {
+    @apply mt-1 text-sm text-neutral-600 sm:text-base dark:text-neutral-300;
+  }
+
+  .section-title {
+    @apply font-primary text-xl font-semibold text-neutral-900 dark:text-neutral-100;
+  }
+
+  .subsection-title {
+    @apply font-primary text-lg font-semibold text-neutral-900 dark:text-neutral-100;
+  }
+
+  /* A text link inside a page. */
+  .text-link {
+    @apply rounded-xs font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-400
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
+  }
+
+  /* The three content widths: a form, a page of text, a wide page (lists,
+     calendar). Centred, full width below their maximum. */
+  .content-form {
+    @apply mx-auto w-full max-w-xl;
+  }
+
+  .content-reading {
+    @apply mx-auto w-full max-w-3xl;
+  }
+
+  .content-wide {
+    @apply mx-auto w-full max-w-7xl;
+  }
+
+  /* Form fields (shared Field, Input, Select, Textarea, Checkbox,
+     RadioInput): one label, one height, one help and error text. An invalid
+     field gets a red border and ring; its background and placeholder keep
+     their colours. */
+  .field {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-neutral-700 dark:text-neutral-200;
+  }
+
+  .field-required {
+    @apply ml-1 text-error-600 dark:text-error-400;
+  }
+
+  .field-control {
+    @apply block h-10 w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-3 text-sm
+           text-neutral-900 placeholder-neutral-400 transition-colors duration-200
+           focus:border-primary-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-1
+           disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-500
+           dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-500
+           dark:focus:border-primary-400 dark:focus:ring-primary-400 dark:focus:ring-offset-neutral-800
+           dark:disabled:bg-neutral-800 dark:disabled:text-neutral-400;
+  }
+
+  .field-select {
+    @apply pr-8;
+  }
+
+  .field-textarea {
+    @apply h-auto min-h-24 py-2;
+  }
+
+  .field-control-invalid {
+    @apply border-error-500 focus:border-error-500 focus:ring-error-500
+           dark:border-error-400 dark:focus:border-error-400 dark:focus:ring-error-400;
+  }
+
+  .field-help {
+    @apply text-xs text-neutral-600 dark:text-neutral-300;
+  }
+
+  .field-error {
+    @apply flex items-start gap-1 text-sm text-error-600 dark:text-error-400;
+  }
+
+  .field-check {
+    @apply inline-flex cursor-pointer items-center gap-2 text-sm text-neutral-800 dark:text-neutral-200;
+  }
+
+  .field-checkbox {
+    @apply h-4 w-4 shrink-0 cursor-pointer border-neutral-300 text-primary-600 accent-primary-600
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1
+           dark:border-neutral-600 dark:accent-primary-400;
+  }
+
+  /* Tables (shared DataTable and the hand-written online bookings table):
+     the card scrolls sideways, the page never does. */
+  .table-card {
+    @apply relative min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-700 dark:bg-neutral-800;
+  }
+
+  /* relative: a visually hidden cell text (sr-only is absolute) stays
+     inside the scrolling box instead of widening the page. */
+  .table-scroll {
+    @apply relative w-full overflow-x-auto;
+  }
+
+  .data-table {
+    @apply w-full min-w-full border-collapse text-left text-sm;
+  }
+
+  .data-table > thead > tr > th {
+    @apply border-b border-neutral-200 bg-neutral-50 px-4 py-3 text-xs font-semibold tracking-wide text-neutral-600 uppercase
+           dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-300;
+  }
+
+  .data-table > tbody > tr > td {
+    @apply border-b border-neutral-200 px-4 py-3 align-top text-neutral-900 dark:border-neutral-700 dark:text-neutral-100;
+  }
+
+  .data-table > tbody > tr:last-child > td {
+    @apply border-b-0;
+  }
+
+  .data-table > tbody > tr:hover > td {
+    @apply bg-neutral-50 dark:bg-neutral-700/40;
+  }
+
+  /* A column of dates, times, amounts or badges: never wraps. */
+  .cell-nowrap {
+    @apply whitespace-nowrap;
+  }
+
+  /* A column of names or addresses: wraps (anywhere for a long address). */
+  .cell-text {
+    @apply min-w-40 wrap-anywhere;
+  }
+
+  .cell-muted {
+    @apply text-sm text-neutral-600 dark:text-neutral-300;
+  }
+
+  /* The actions of a table row: small buttons side by side. */
+  .row-actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  /* Status badges (shared Badge): one colour per meaning, readable in both
+     themes (solid dark fills, not a tint over the page). */
+  .badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+
+  .badge-blue {
+    @apply border-primary-200 bg-primary-50 text-primary-800 dark:border-primary-700 dark:bg-primary-900 dark:text-primary-100;
+  }
+
+  .badge-green {
+    @apply border-success-200 bg-success-50 text-success-800 dark:border-success-700 dark:bg-success-900 dark:text-success-100;
+  }
+
+  .badge-grey {
+    @apply border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-neutral-500 dark:bg-neutral-700 dark:text-neutral-100;
+  }
+
+  .badge-amber {
+    @apply border-warning-300 bg-warning-50 text-warning-900 dark:border-warning-600 dark:bg-warning-900 dark:text-warning-100;
+  }
+
+  .badge-red {
+    @apply border-error-200 bg-error-50 text-error-800 dark:border-error-700 dark:bg-error-900 dark:text-error-100;
+  }
+
+  /* Notices (shared Notice): a light tint in light mode; in dark mode a
+     solid card surface with a coloured edge and icon (no 30 % tint over the
+     page). */
+  .notice {
+    @apply rounded-lg border border-l-4 p-4 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100;
+  }
+
+  .notice-bar {
+    @apply rounded-none border-x-0 border-t-0 border-l-0 border-b px-4 py-3 sm:px-6;
+  }
+
+  .notice-info {
+    @apply border-info-200 border-l-info-500 bg-info-50 dark:border-l-info-400;
+  }
+
+  .notice-info .notice-icon {
+    @apply text-info-600 dark:text-info-300;
+  }
+
+  .notice-success {
+    @apply border-success-200 border-l-success-600 bg-success-50 dark:border-l-success-400;
+  }
+
+  .notice-success .notice-icon {
+    @apply text-success-700 dark:text-success-300;
+  }
+
+  .notice-warning {
+    @apply border-warning-300 border-l-warning-500 bg-warning-50 dark:border-l-warning-400;
+  }
+
+  .notice-warning .notice-icon {
+    @apply text-warning-700 dark:text-warning-300;
+  }
+
+  .notice-error {
+    @apply border-error-200 border-l-error-500 bg-error-50 dark:border-l-error-400;
+  }
+
+  .notice-error .notice-icon {
+    @apply text-error-600 dark:text-error-300;
+  }
+
+  /* The bar's bottom edge takes the tone's colour. */
+  .notice-bar.notice-warning {
+    @apply border-b-warning-300 dark:border-b-warning-600;
+  }
+
+  /* Navbar parts (shared NavBar, UserMenu): the brand link, a page link and
+     an icon or text control. */
+  .nav-brand {
+    @apply text-xl font-bold rounded-md transition-colors
+           hover:text-primary-600 dark:hover:text-primary-400
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
+  }
+
+  .nav-link {
+    @apply text-lg text-gray-700 dark:text-gray-200 rounded-md transition-colors
+           hover:text-primary-600 dark:hover:text-primary-400
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
+  }
+
+  .nav-control {
+    @apply text-gray-800 dark:text-gray-100 rounded-lg transition-colors
+           hover:text-primary-600 dark:hover:text-primary-400
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
 }
 
@@ -688,8 +940,10 @@
     margin-bottom: 0;
   }
 
+  /* The actions of a form, in every form of both apps: below the fields,
+     right-aligned from sm with the main action last (first on phones). */
   .unified-form-actions {
-    @apply flex flex-col sm:flex-row sm:justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-700;
+    @apply flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-700;
   }
 
   .unified-form-header {

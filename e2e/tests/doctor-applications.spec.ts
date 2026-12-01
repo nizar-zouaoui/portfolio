@@ -31,12 +31,12 @@ const openApplication = async (
 ) => {
   await adminPage.goto("/dashboard/");
   await adminPage.getByRole("link", { name: "Applications", exact: true }).click();
-  await expect(adminPage.getByRole("heading", { name: "Doctor applications", level: 1 })).toBeVisible();
+  await expect(adminPage.getByRole("heading", { name: "Applications", level: 1 })).toBeVisible();
   // Pending applications are listed by default.
   await expect(adminPage.getByRole("combobox", { name: "Status" })).toHaveValue("PENDING");
   await searchList(adminPage, practiceName);
   await rowWith(adminPage, practiceName)
-    .getByRole("button", { name: `Open the application of ${practiceName}` })
+    .getByRole("link", { name: `Open the application of ${practiceName}` })
     .click();
   await expect(adminPage.getByRole("heading", { name: practiceName })).toBeVisible();
 };
@@ -185,9 +185,9 @@ test("a dentist applies, is approved and works in its own new practice", async (
     await api.dispose();
 
     await page.goto("/dashboard/patients");
-    await expect(page.getByRole("heading", { name: "Patient Directory" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Patients", exact: true })).toBeVisible();
     await searchList(page, firstPracticePatient.fullName);
-    await expect(page.getByText("0 patients registered")).toBeVisible();
+    await expect(page.getByText("0 patients", { exact: true })).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: firstPracticePatient.fullName })).toHaveCount(0);
   });
 });

@@ -1,6 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 
+import {
+  Button,
+  buttonClasses,
+  Notice,
+} from "@nizar-repo/ui";
+
 import Link from "next/link";
 
 import { useAuthStatus } from "hooks/useAuthStatus";
@@ -42,10 +48,8 @@ type SlotsState =
 const chip =
   "px-3 py-2 rounded-lg border text-sm font-medium transition-colors border-primary-300 dark:border-primary-700 text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30";
 const chipSelected = "bg-primary-600 text-white border-primary-600 hover:bg-primary-600";
-const linkButton =
-  "inline-flex items-center justify-center px-5 py-2.5 rounded-lg font-medium bg-primary-600 text-white hover:bg-primary-700";
-const outlineLink =
-  "inline-flex items-center justify-center px-5 py-2.5 rounded-lg font-medium border border-primary-600 text-primary-700 dark:text-primary-300";
+const linkButton = buttonClasses();
+const outlineLink = buttonClasses({ variant: "outline" });
 
 /**
  * "Book an appointment" on a doctor's page: pick a reason (a bookable act,
@@ -123,17 +127,18 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
   const grouped = state.kind === "loaded" ? slotsByDay(state.slots, timezone) : new Map();
 
   return (
-    <section aria-labelledby="booking-heading" className="unified-card p-8 space-y-6">
-      <h2 id="booking-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+    <section aria-labelledby="booking-heading" className="unified-card p-6 space-y-6">
+      <h2 id="booking-heading" className="section-title">
         Book an appointment
       </h2>
 
       <fieldset className="space-y-2">
-        <legend className="font-medium text-gray-900 dark:text-white mb-2">Reason for the visit</legend>
+        <legend className="field-label mb-2">Reason for the visit</legend>
         {acts.map((entry) => (
-          <label key={entry.id} className="flex items-center gap-3 text-gray-800 dark:text-gray-200">
+          <label key={entry.id} className="field-check flex text-base">
             <input
               type="radio"
+              className="field-checkbox"
               name="booking-reason"
               value={entry.id}
               checked={actId === entry.id}
@@ -158,32 +163,34 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
             Times are in the practice&apos;s time zone: {zoneLabel(timezone)}.
           </p>
           <div className="flex items-center justify-between gap-4">
-            <button
+            <Button
               type="button"
-              className={outlineLink}
+              variant="outline"
+              size="sm"
               disabled={weekStart <= today}
               onClick={() => setWeekStart(weekStart <= today ? today : maxDate(today, addDays(weekStart, -WEEK_DAYS)))}
             >
               Previous week
-            </button>
+            </Button>
             <p className="font-medium text-gray-900 dark:text-white" aria-live="polite">
               {formatDay(weekStart)} to {formatDay(weekEnd)}
             </p>
-            <button
+            <Button
               type="button"
-              className={outlineLink}
+              variant="outline"
+              size="sm"
               disabled={addDays(weekStart, WEEK_DAYS) > lastDay}
               onClick={() => setWeekStart(addDays(weekStart, WEEK_DAYS))}
             >
               Next week
-            </button>
+            </Button>
           </div>
 
           {state.kind === "loading" && <p>Loading the free times...</p>}
           {state.kind === "error" && (
-            <p role="alert" className="text-error-600 dark:text-error-400">
+            <Notice role="alert" tone="error">
               {state.message}
-            </p>
+            </Notice>
           )}
           {state.kind === "loaded" && grouped.size === 0 && (
             <p>No free time this week. Try the next week, or call the practice.</p>
@@ -191,7 +198,7 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
           {state.kind === "loaded" &&
             [...grouped.entries()].map(([day, times]: [string, string[]]) => (
               <div key={day} className="space-y-2">
-                <h3 className="font-medium text-gray-800 dark:text-gray-200">{formatDay(day)}</h3>
+                <h3 className="subsection-title">{formatDay(day)}</h3>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={`Free times on ${formatDay(day)}`}>
                   {times.map((time) => (
                     <button

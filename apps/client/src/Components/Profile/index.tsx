@@ -1,7 +1,13 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  describedBy,
+  Field,
+  Notice,
+  TextField,
+} from "@nizar-repo/ui";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -34,9 +40,6 @@ const INPUTS: Record<ProfileField, { type: string; autoComplete: string; help?: 
     help: "The practice calls this number about your appointments.",
   },
 };
-
-const inputClass =
-  "w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-zinc-800 px-4 py-2 text-gray-900 dark:text-white";
 
 /**
  * The signed-in account's profile: email and username as they are, and the
@@ -122,7 +125,7 @@ const Profile = () => {
   return (
     <div className="space-y-8">
       <section aria-labelledby="account-heading" className="unified-card p-6">
-        <h2 id="account-heading" className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <h2 id="account-heading" className="section-title mb-4">
           Account
         </h2>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -134,7 +137,7 @@ const Profile = () => {
       </section>
 
       <form onSubmit={onSubmit} noValidate className="unified-card p-6 space-y-6" aria-label="Your details">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Your details</h2>
+        <h2 className="section-title">Your details</h2>
         {required ? (
           <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
             To book, the practice needs your full name, birth date and phone number. Fill them in,
@@ -149,44 +152,42 @@ const Profile = () => {
           const id = `profile-${field}`;
           const { type, autoComplete, help } = INPUTS[field];
           return (
-            <div key={field} className="space-y-1">
-              <label htmlFor={id} className="block text-sm font-medium text-gray-800 dark:text-gray-200">
-                {PROFILE_LABELS[field]}
-              </label>
-              <input
+            <Field
+              key={field}
+              id={id}
+              label={PROFILE_LABELS[field]}
+              help={help}
+              error={errors[field]}
+            >
+              <TextField
                 id={id}
                 name={field}
                 type={type}
                 autoComplete={autoComplete}
-                className={inputClass}
                 value={values[field]}
                 max={field === "birthDate" ? todayUtc() : undefined}
-                aria-invalid={errors[field] ? true : undefined}
-                aria-describedby={errors[field] ? `${id}-error` : undefined}
+                invalid={Boolean(errors[field])}
+                aria-describedby={describedBy(id, { help, error: errors[field] })}
                 onChange={(event) => setValues({ ...values, [field]: event.target.value })}
               />
-              {help && <p className="text-xs text-gray-500 dark:text-gray-400">{help}</p>}
-              {errors[field] && (
-                <p id={`${id}-error`} className="text-sm text-error-600 dark:text-error-400">
-                  {errors[field]}
-                </p>
-              )}
-            </div>
+            </Field>
           );
         })}
         {formError && (
-          <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+          <Notice role="alert" tone="error">
             {formError}
-          </p>
+          </Notice>
         )}
         {saved && (
-          <p role="status" className="text-sm text-success-600 dark:text-success-400">
+          <Notice role="status" tone="success">
             Profile saved.
-          </p>
+          </Notice>
         )}
-        <Button type="submit" variant={saving ? "outline" : "primary"} disabled={saving}>
-          {saving ? "Saving..." : required ? "Save and continue" : "Save profile"}
-        </Button>
+        <div className="unified-form-actions">
+          <Button type="submit" variant={saving ? "outline" : "primary"} disabled={saving}>
+            {saving ? "Saving..." : required ? "Save and continue" : "Save profile"}
+          </Button>
+        </div>
       </form>
 
       <EmailSettings profile={profile} onChanged={reloadProfile} />

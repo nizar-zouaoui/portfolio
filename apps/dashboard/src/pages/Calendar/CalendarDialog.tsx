@@ -43,7 +43,9 @@ const CalendarDialog = ({
         return;
       }
       if (event.key !== "Tab" || !panel.current) return;
-      const focusable = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const focusable = [
+        ...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE),
+      ];
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -51,7 +53,10 @@ const CalendarDialog = ({
       if (event.shiftKey && (document.activeElement === first || !inside)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !inside)) {
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || !inside)
+      ) {
         event.preventDefault();
         first.focus();
       }
@@ -71,7 +76,7 @@ const CalendarDialog = ({
         className="unified-card w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4 text-gray-900 dark:text-white"
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-xl font-bold">
+          <h2 id={titleId} className="section-title">
             {title}
           </h2>
           <button

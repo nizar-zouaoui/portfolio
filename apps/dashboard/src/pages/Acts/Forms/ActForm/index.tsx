@@ -6,7 +6,13 @@ import {
   ActRouteTypes,
   TIME_STEP_MINUTES,
 } from "@nizar-repo/medical-histories-types";
-import { Button, IBasicForm, Input } from "@nizar-repo/ui";
+import {
+  Button,
+  IBasicForm,
+  Input,
+  SwitchField,
+  Textarea,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import {
@@ -44,23 +50,8 @@ const ActForm: React.FC<IActFormProps> = ({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="unified-form-container max-w-2xl mx-auto"
+        className="unified-form-container"
       >
-        {/* Form Header */}
-        <div className="unified-form-header">
-          <Icons.Heart className="w-8 h-8 text-primary-600" />
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-              {isEdit ? "Edit Medical Act" : "Create New Medical Act"}
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              {isEdit
-                ? "Update medical procedure information"
-                : "Add a new medical procedure to your services"}
-            </p>
-          </div>
-        </div>
-
         {/* Form Fields */}
         <div className="space-y-6">
           {/* Act Name Field */}
@@ -96,16 +87,12 @@ const ActForm: React.FC<IActFormProps> = ({
 
           {/* Description Field */}
           <div>
-            <Input
+            <Textarea
               control={formMethods.control}
               name="description"
               label="Procedure Description"
               defaultValue=""
-              displayName="Description"
               placeholder="Detailed description of the procedure, its purpose, and what it involves..."
-              autoComplete="off"
-              type="textarea"
-              size="lg"
               rules={{
                 required: "Description is required",
                 minLength: {
@@ -175,39 +162,29 @@ const ActForm: React.FC<IActFormProps> = ({
               size="lg"
               rules={{
                 required: DURATION_REQUIRED_MESSAGE,
-                validate: (value) => isDuration(value) || DURATION_INVALID_MESSAGE,
+                validate: (value) =>
+                  isDuration(value) || DURATION_INVALID_MESSAGE,
               }}
               helpText={DURATION_HELP}
             />
           </div>
 
           {/* Bookable Online Switch */}
-          <div className="space-y-1">
-            <Controller
-              name="bookableOnline"
-              control={formMethods.control}
-              defaultValue={false}
-              render={({ field }) => (
-                <label className="flex items-center gap-3 text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={!!field.value}
-                    onChange={(event) => field.onChange(event.target.checked)}
-                    onBlur={field.onBlur}
-                    aria-checked={!!field.value}
-                    aria-describedby="bookable-online-help"
-                    className="h-5 w-9 accent-primary-600"
-                  />
-                  Bookable online
-                </label>
-              )}
-            />
-            <p id="bookable-online-help" className="text-xs text-neutral-500 dark:text-neutral-400">
-              Patients can choose this procedure when they book online, once your practice switches
-              online booking on.
-            </p>
-          </div>
+          <Controller
+            name="bookableOnline"
+            control={formMethods.control}
+            defaultValue={false}
+            render={({ field }) => (
+              <SwitchField
+                id="bookable-online"
+                label="Bookable online"
+                help="Patients can choose this procedure when they book online, once your practice switches online booking on."
+                checked={!!field.value}
+                onChange={(event) => field.onChange(event.target.checked)}
+                onBlur={field.onBlur}
+              />
+            )}
+          />
         </div>
 
         {/* Form Actions */}
@@ -215,7 +192,6 @@ const ActForm: React.FC<IActFormProps> = ({
           <Button
             type="button"
             variant="outline"
-            size="lg"
             disabled={loading}
             onClick={() => formMethods.reset()}
           >
@@ -226,7 +202,6 @@ const ActForm: React.FC<IActFormProps> = ({
           <Button
             type="submit"
             variant={loading ? "outline" : "primary"}
-            size="lg"
             disabled={loading}
             className="min-w-[120px]"
           >

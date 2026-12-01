@@ -116,9 +116,9 @@ describe("BookingConfirmation", () => {
     expect(screen.getByText("Dr. Amira Ben Salah")).toBeInTheDocument();
     expect(screen.getByText("Smile Street")).toBeInTheDocument();
     expect(screen.getByText("Check-up (30 minutes)")).toBeInTheDocument();
-    expect(screen.getByText(/Wednesday,? 2 December 2026,? (at )?09:30/)).toBeInTheDocument();
+    expect(screen.getByText(/Wed 2 Dec 2026, 09:30/)).toBeInTheDocument();
     expect(screen.getByText("Africa/Tunis (GMT+1)")).toBeInTheDocument();
-    expect(screen.getByText(/45, paid at the practice/)).toBeInTheDocument();
+    expect(screen.getByText(/45 DT, paid at the practice/)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Note for the practice (optional)"), "  Tooth ache ");
     await user.click(screen.getByRole("button", { name: "Confirm booking" }));
@@ -143,7 +143,7 @@ describe("BookingConfirmation", () => {
     expect(await screen.findByText("This time is no longer available")).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "10:00" }));
     expect(screen.queryByText("This time is no longer available")).not.toBeInTheDocument();
-    expect(screen.getByText(/Wednesday,? 2 December 2026,? (at )?10:00/)).toBeInTheDocument();
+    expect(screen.getByText(/Wed 2 Dec 2026, 10:00/)).toBeInTheDocument();
     expect(window.location.search).toContain(encodeURIComponent("2026-12-02T09:00:00.000Z"));
   });
 

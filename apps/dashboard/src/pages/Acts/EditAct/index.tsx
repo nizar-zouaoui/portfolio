@@ -1,19 +1,19 @@
 import { FaEdit } from "react-icons/fa";
 
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+import { PageHeader } from "@nizar-repo/ui";
 
 import useEditAct from "./useEditAct";
 import ActForm from "../Forms/ActForm";
 
 const EditAct = () => {
   const { defaultValues, onSubmit, isLoading, error } = useEditAct();
-  usePageHeaderInit({
-    title: "Edit Act",
-    description: "Edit Act page is destined to edit a act.",
-    icon: <FaEdit />,
-  });
   return (
-    <div className="w-2/3 lg:w-1/2 mx-auto mt-8">
+    <div className="content-form">
+      <PageHeader
+        icon={<FaEdit />}
+        title="Edit act"
+        description="Change the act's name, price, duration or description."
+      />
       <ActForm
         defaultValues={defaultValues}
         loading={isLoading}

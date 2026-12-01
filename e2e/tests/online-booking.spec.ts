@@ -191,7 +191,8 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
     const card = page.getByRole("article", { name: `Appointment with Dr. ${displayName}` });
     await card.getByRole("button", { name: "Cancel appointment" }).click();
     await card.getByRole("button", { name: "Yes, cancel it" }).click();
-    await expect(card.getByText(/Cancelled\s*\(by you\)/)).toBeVisible();
+    await expect(card.getByText("Cancelled", { exact: true })).toBeVisible();
+    await expect(card.getByText("by you", { exact: true })).toBeVisible();
   });
 
   await test.step("the time is offered again, and the doctor's list shows the booking cancelled", async () => {

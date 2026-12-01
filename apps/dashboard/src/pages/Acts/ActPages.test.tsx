@@ -18,14 +18,14 @@ const DESCRIPTION = "Removal of plaque and tartar from all the teeth.";
 
 const open = (path: string) => {
   vi.mocked(Api.medicalHistoriesSDK.getActsPaginated).mockResolvedValue(
-    paged([act]) as never
+    paged([act]) as never,
   );
   return renderRoutes(
     [
       { path: "/acts", children: actRoutes },
       { path: "/", element: <p>home</p> },
     ],
-    { route: path }
+    { route: path },
   );
 };
 
@@ -62,14 +62,18 @@ describe("AddAct", () => {
       price: "120.50",
       durationMinutes: 45,
     });
-    expect(await screen.findByText("Successfully added the act")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Successfully added the act"),
+    ).toBeInTheDocument();
   });
 
   it("asks for every field", async () => {
     const user = userEvent.setup();
     open("/acts/add");
     await submit(user);
-    expect(await screen.findByText("Procedure name is required")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Procedure name is required"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Description is required")).toBeInTheDocument();
     expect(screen.getByText("Price is required")).toBeInTheDocument();
     expect(screen.getByText("Duration is required")).toBeInTheDocument();
@@ -83,7 +87,11 @@ describe("AddAct", () => {
       "Bad <name>",
       "Name can only contain letters, numbers, spaces, and basic punctuation",
     ],
-    [/Procedure Description/, "too short", "Description must be at least 20 characters"],
+    [
+      /Procedure Description/,
+      "too short",
+      "Description must be at least 20 characters",
+    ],
     [/Procedure Cost/, "-5", "Price cannot be negative"],
     [/Procedure Cost/, "100000", "Price is too high"],
     [/Procedure Cost/, "1.234", "Price can have maximum 2 decimal places"],
@@ -119,7 +127,9 @@ describe("EditAct", () => {
     expect(getActById).toHaveBeenCalledWith({ params: { id: act._id } });
     expect(screen.getByLabelText(/Procedure Name/)).toHaveValue("Scaling");
     expect(screen.getByLabelText(/Procedure Cost/)).toHaveValue(80);
-    expect(screen.getByRole("heading", { name: "Edit Medical Act" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Edit act" }),
+    ).toBeInTheDocument();
   });
 
   it("sends only the changed field", async () => {
@@ -133,7 +143,9 @@ describe("EditAct", () => {
       params: { id: act._id },
       body: { price: "95" },
     });
-    expect(await screen.findByText("Successfully updated the act")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Successfully updated the act"),
+    ).toBeInTheDocument();
   });
 
   it("shows an error page when the act cannot be loaded", async () => {

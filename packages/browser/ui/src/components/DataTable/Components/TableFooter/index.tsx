@@ -1,5 +1,7 @@
 import React from "react";
 
+import Button from "../../../Button";
+
 interface ITableFooterProps {
   currentPage: number;
   totalPages: number;
@@ -9,6 +11,7 @@ interface ITableFooterProps {
   handlePageChange: (page: number) => void;
 }
 
+/** The pager under a table: Previous, "page / pages", Next. */
 const TableFooter: React.FC<ITableFooterProps> = ({
   handlePageChange,
   page,
@@ -18,24 +21,26 @@ const TableFooter: React.FC<ITableFooterProps> = ({
   hasPreviousPage,
 }) => {
   return (
-    <div className="flex justify-center items-center space-x-4 p-2">
-      <button
+    <div className="flex items-center justify-center gap-4">
+      <Button
+        variant="outline"
+        size="sm"
         onClick={() => handlePageChange(page - 1)}
         disabled={!hasPreviousPage}
-        className="px-4 py-2 border rounded-md text-gray-500 dark:text-gray-300 border-gray-300 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Previous
-      </button>
-      <span className="text-gray-600 dark:text-gray-400">
+      </Button>
+      <span className="text-sm text-neutral-600 dark:text-neutral-300">
         {currentPage || 1} / {totalPages || 1}
       </span>
-      <button
+      <Button
+        variant="outline"
+        size="sm"
         onClick={() => handlePageChange(page + 1)}
         disabled={!hasNextPage}
-        className="px-4 py-2 border rounded-md text-gray-500 dark:text-gray-300 border-gray-300 dark:border-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Next
-      </button>
+      </Button>
     </div>
   );
 };

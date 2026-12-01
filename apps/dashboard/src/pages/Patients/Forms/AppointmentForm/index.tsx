@@ -6,7 +6,16 @@ import {
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
-import { Button, Input, RadioInput, Select } from "@nizar-repo/ui";
+import {
+  Button,
+  FieldError,
+  formatPrice,
+  Input,
+  PAYMENT_STATUS_LABELS,
+  RadioInput,
+  Select,
+  Textarea,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import { format } from "date-fns";
 
@@ -29,7 +38,7 @@ type IAppointmentFormProps = {
 };
 
 const paymentStatusOptions = Object.values(PAYMENT_STATUS).map((status) => ({
-  label: status.charAt(0).toUpperCase() + status.slice(1).toLowerCase(),
+  label: PAYMENT_STATUS_LABELS[status],
   value: status,
 }));
 
@@ -82,25 +91,10 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="unified-form-container max-w-4xl mx-auto"
+        className="unified-form-container"
       >
-        {/* Form Header */}
-        <div className="unified-form-header">
-          <Icons.Calendar className="w-8 h-8 text-primary-600" />
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-              {isEdit ? "Edit Appointment" : "Schedule New Appointment"}
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              {isEdit
-                ? "Update appointment details and medical acts"
-                : "Create a new patient appointment with medical procedures"}
-            </p>
-          </div>
-        </div>
-
         {/* Form Fields Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 gap-6">
           {/* Left Column - Basic Info */}
           <div className="space-y-6">
             <Input
@@ -150,19 +144,18 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800">
-                <RadioInput
-                  control={formMethods.control}
-                  name="paymentStatus"
-                  label="Payment Status"
-                  options={paymentStatusOptions}
-                  rules={{
-                    required: "Payment status is required",
-                  }}
-                />
-              </div>
-              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+            <div className="space-y-1.5">
+              <RadioInput
+                control={formMethods.control}
+                name="paymentStatus"
+                label="Payment Status"
+                direction="horizontal"
+                options={paymentStatusOptions}
+                rules={{
+                  required: "Payment status is required",
+                }}
+              />
+              <p className="field-help">
                 Choose the payment status for this appointment
               </p>
             </div>
@@ -189,7 +182,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
               }}
               helpText={
                 isFree
-                  ? "Set to $0.00 for a free appointment; you can still change it"
+                  ? `Set to ${formatPrice(0)} for a free appointment; you can still change it`
                   : "Calculated from the selected acts; you can still change it"
               }
             />
@@ -197,16 +190,11 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
 
           {/* Right Column - Notes and Acts */}
           <div className="space-y-6">
-            <Input
+            <Textarea
               control={formMethods.control}
               name="notes"
               label="Appointment Notes"
-              displayName="Notes"
               placeholder="Enter any relevant notes or observations..."
-              autoComplete="off"
-              type="textarea"
-              size="lg"
-              leftIcon={<Icons.Document className="w-4 h-4" />}
               rules={{
                 required: "Appointment notes are required",
                 minLength: {
@@ -225,7 +213,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             <section className="space-y-4" aria-labelledby="procedures-heading">
               <h3
                 id="procedures-heading"
-                className="flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-300"
+                className="subsection-title flex items-center gap-2 text-neutral-700 dark:text-neutral-300"
               >
                 <Icons.Heart className="w-4 h-4 text-neutral-500" />
                 Medical Procedures
@@ -243,7 +231,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                       </h4>
                       <Button
                         type="button"
-                        variant="error"
+                        variant="error-outline"
                         size="sm"
                         onClick={() => remove(index)}
                         aria-label={`Remove procedure ${index + 1}`}
@@ -290,7 +278,6 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                 <Button
                   type="button"
                   variant="outline"
-                  size="lg"
                   onClick={() => append({ id: "", teeth: "" })}
                   className="w-full flex items-center justify-center gap-2 border-dashed border-2"
                 >
@@ -299,16 +286,9 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                 </Button>
               </div>
 
-              {actsError && (
-                <p
-                  role="alert"
-                  className="text-sm text-error-600 dark:text-error-400"
-                >
-                  {actsError}
-                </p>
-              )}
+              {actsError && <FieldError id="acts">{actsError}</FieldError>}
 
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <p className="field-help">
                 Add all medical procedures that will be performed during this
                 appointment
               </p>
@@ -321,7 +301,6 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
           <Button
             type="button"
             variant="outline"
-            size="lg"
             disabled={loading}
             onClick={() => formMethods.reset()}
             className="flex items-center gap-2"
@@ -333,7 +312,6 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
           <Button
             type="submit"
             variant={loading ? "outline" : "primary"}
-            size="lg"
             disabled={loading}
             className="flex items-center gap-2 min-w-[140px]"
           >
@@ -358,8 +336,8 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             <p className="font-medium mb-1">Appointment Guidelines:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>
-                Select the start and the duration; new appointments cannot be
-                on a past day
+                Select the start and the duration; new appointments cannot be on
+                a past day
               </li>
               <li>
                 Provide detailed notes about the patient&apos;s condition or

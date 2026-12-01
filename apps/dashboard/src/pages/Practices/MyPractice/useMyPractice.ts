@@ -26,7 +26,7 @@ export type MyPracticeFormValues = {
 export const MY_PRACTICE_QUERY_KEY = ["practices", "mine"] as const;
 
 export const toFormValues = (
-  practice?: LeanPracticeDocument
+  practice?: LeanPracticeDocument,
 ): MyPracticeFormValues => ({
   name: practice?.name ?? "",
   phoneNumber: practice?.phoneNumber ?? "",
@@ -43,7 +43,7 @@ export const toFormValues = (
  * and every address part, trimmed; an empty value removes it on the API.
  */
 export const toUpdateBody = (
-  values: MyPracticeFormValues
+  values: MyPracticeFormValues,
 ): PracticeMineUpdateBody => ({
   name: values.name.trim(),
   phoneNumber: values.phoneNumber.trim(),
@@ -57,7 +57,8 @@ export const toUpdateBody = (
 
 /** An API answer 404 (an axios error carries the response). */
 const isNotFound = (error: unknown) =>
-  (error as { response?: { status?: number } } | null)?.response?.status === 404;
+  (error as { response?: { status?: number } } | null)?.response?.status ===
+  404;
 
 const useMyPractice = () => {
   const queryClient = useQueryClient();

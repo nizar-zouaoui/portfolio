@@ -1,19 +1,19 @@
 import { FaUsers } from "react-icons/fa";
 
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+import { PageHeader } from "@nizar-repo/ui";
 
 import useAddPatient from "./useAddPatient";
 import PatientForm from "../Forms/PatientForm";
 
 const AddPatient = () => {
   const { onSubmit, isLoading } = useAddPatient();
-  usePageHeaderInit({
-    title: "Create New Patient",
-    description: "Create New Patient page is destined to create a new patient.",
-    icon: <FaUsers />,
-  });
   return (
-    <div className="w-2/3 lg:w-1/2 mx-auto my-8">
+    <div className="content-form">
+      <PageHeader
+        icon={<FaUsers />}
+        title="Add patient"
+        description="A new patient record for the practice."
+      />
       <PatientForm loading={isLoading} onSubmit={onSubmit} />
     </div>
   );

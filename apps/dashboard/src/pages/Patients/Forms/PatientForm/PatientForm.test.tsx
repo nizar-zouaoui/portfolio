@@ -23,7 +23,8 @@ const fill = async (user: User, values: Partial<typeof VALID>) => {
   }
   if (values.birthDate !== undefined) {
     await user.clear(field(/Birth Date/));
-    if (values.birthDate) await user.type(field(/Birth Date/), values.birthDate);
+    if (values.birthDate)
+      await user.type(field(/Birth Date/), values.birthDate);
   }
   if (values.phoneNumber !== undefined) {
     await user.clear(field(/Phone Number/));
@@ -43,7 +44,7 @@ const setup = (props: Partial<Parameters<typeof PatientForm>[0]> = {}) => {
   const onSubmit = vi.fn();
   const user = userEvent.setup();
   renderWithProviders(
-    <PatientForm loading={false} onSubmit={onSubmit} {...props} />
+    <PatientForm loading={false} onSubmit={onSubmit} {...props} />,
   );
   return { user, onSubmit };
 };
@@ -52,7 +53,9 @@ describe("PatientForm validation", () => {
   it("asks for the required fields", async () => {
     const { user, onSubmit } = setup();
     await user.click(screen.getByRole("button", { name: "Save Patient" }));
-    expect(await screen.findByText("Full Name is required")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Full Name is required"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Phone Number is required")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -62,7 +65,7 @@ describe("PatientForm validation", () => {
     await fill(user, { ...VALID, fullName: "A" });
     await save(user);
     expect(
-      await screen.findByText("Name must be at least 2 characters")
+      await screen.findByText("Name must be at least 2 characters"),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -72,7 +75,7 @@ describe("PatientForm validation", () => {
     await fill(user, { ...VALID, birthDate: "2999-01-01" });
     await save(user);
     expect(
-      await screen.findByText("Birth date cannot be in the future")
+      await screen.findByText("Birth date cannot be in the future"),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -84,7 +87,7 @@ describe("PatientForm validation", () => {
       await fill(user, { ...VALID, phoneNumber });
       await save(user);
       expect(onSubmit).toHaveBeenCalledOnce();
-    }
+    },
   );
 
   it.each(["12345678", "2012345", "201234567", "abcdefgh", "+21620123456"])(
@@ -94,16 +97,18 @@ describe("PatientForm validation", () => {
       await fill(user, { ...VALID, phoneNumber });
       await save(user);
       expect(
-        await screen.findByText("Please enter a valid phone number")
+        await screen.findByText("Please enter a valid phone number"),
       ).toBeInTheDocument();
       expect(onSubmit).not.toHaveBeenCalled();
-    }
+    },
   );
 
   it("explains the phone format without the country prefix", () => {
     setup();
     expect(
-      screen.getByText("Tunisian number: the 8 digits, without the +216 prefix")
+      screen.getByText(
+        "Tunisian number: the 8 digits, without the +216 prefix",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -118,7 +123,7 @@ describe("PatientForm validation", () => {
     setup();
     expect(screen.getAllByText(/Optional/)).toHaveLength(1);
     expect(
-      screen.getByText("Optional: Used for appointment notifications")
+      screen.getByText("Optional: Used for appointment notifications"),
     ).toBeInTheDocument();
   });
 
@@ -127,7 +132,7 @@ describe("PatientForm validation", () => {
     await fill(user, { ...VALID, email: "ann@example" });
     await save(user);
     expect(
-      await screen.findByText("Please enter a valid email address")
+      await screen.findByText("Please enter a valid email address"),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });

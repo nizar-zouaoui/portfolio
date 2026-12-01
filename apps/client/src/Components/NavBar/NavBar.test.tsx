@@ -185,7 +185,7 @@ describe("Navbar inside the AuthProvider", () => {
     expect(screen.queryByText("ann@example.com")).not.toBeInTheDocument();
   });
 
-  it("shortens a long username", () => {
+  it("names the menu button with the whole username (CSS draws the ellipsis)", () => {
     render(
       withAuth(
         signedInValue({
@@ -194,7 +194,10 @@ describe("Navbar inside the AuthProvider", () => {
         <Navbar />
       )
     );
-    expect(screen.getByRole("button", { name: "ave..." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "averylongusername" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
   });
 
   it("offers Login when nobody is signed in", () => {

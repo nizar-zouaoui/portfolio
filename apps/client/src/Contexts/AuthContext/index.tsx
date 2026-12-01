@@ -17,7 +17,7 @@ import {
   UserData,
 } from "@nizar-repo/authenticator";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { APP_NAME, Loader } from "@nizar-repo/ui";
+import { APP_NAME, forgetWelcome, Loader, shouldWelcome } from "@nizar-repo/ui";
 import {
   UseMutateFunction,
   useMutation,
@@ -137,12 +137,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (res?.sessionStatus === SESSION_STATUS.SESSION_UPDATED) {
       setUserData(res.userData);
       setClaims(res.claims ?? null);
-      toast({
-        type: "success",
-        message: `Welcome to ${APP_NAME}`,
-        timer: 2000,
-      });
+      // Once per sign-in, not on every full page load.
+      if (shouldWelcome(res.claims?.userId ?? res.userData?.email))
+        toast({
+          type: "success",
+          message: `Welcome to ${APP_NAME}`,
+          timer: 2000,
+        });
     } else {
+      forgetWelcome();
       setUserData(null);
       setClaims(null);
     }
@@ -265,6 +268,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = useCallback(async () => {
     await deleteSession();
+    forgetWelcome();
     setUserData(null);
     setClaims(null);
     queryClient.removeQueries({ queryKey: ["refreshSession"] });

@@ -26,14 +26,17 @@ const doctor = makeClaims({
       ["PATIENTS", "READ_ALL"],
       ["APPOINTMENTS", "READ"],
       ["APPOINTMENTS", "WRITE"],
-      ["AVAILABILITY", "READ"]
+      ["AVAILABILITY", "READ"],
     ),
   },
 });
 const reader = makeClaims({
   userId: "u4",
   practiceId: PRACTICE_ID,
-  role: { name: "READER", accessResources: access(["PATIENTS", "READ_ALL"], ["APPOINTMENTS", "READ"]) },
+  role: {
+    name: "READER",
+    accessResources: access(["PATIENTS", "READ_ALL"], ["APPOINTMENTS", "READ"]),
+  },
 });
 
 // Tokyo (UTC+9, no clock change): never the test machine's zone.
@@ -104,15 +107,21 @@ const open = (route = "/calendar?view=week&date=2026-12-02", claims = doctor) =>
     [
       { path: "/calendar", children: calendarRoutes },
       { path: "/online-bookings", element: <h1>Online bookings page</h1> },
-      { path: "/patients/:id/medical-histories", element: <h1>Patient record page</h1> },
+      {
+        path: "/patients/:id/medical-histories",
+        element: <h1>Patient record page</h1>,
+      },
       { path: "/patients/add", element: <h1>Add patient page</h1> },
-      { path: "/patients/:id/medical-histories/:mh/appointments/add", element: <h1>Add appointment page</h1> },
+      {
+        path: "/patients/:id/medical-histories/:mh/appointments/add",
+        element: <h1>Add appointment page</h1>,
+      },
       {
         path: "/patients/:id/medical-histories/:mh/appointments/edit/:appointmentId",
         element: <h1>Edit appointment page</h1>,
       },
     ],
-    { route, auth: { claims } }
+    { route, auth: { claims } },
   );
 
 const block = (name: RegExp) => screen.findByRole("button", { name });
@@ -132,7 +141,12 @@ beforeEach(() => {
     ],
   } as never);
   sdk.getMyAvailabilityExceptions.mockResolvedValue([
-    { _id: "x1", fromDate: "2026-12-04", toDate: "2026-12-04", reason: "Training" },
+    {
+      _id: "x1",
+      fromDate: "2026-12-04",
+      toDate: "2026-12-04",
+      reason: "Training",
+    },
   ] as never);
   sdk.getCalendarAppointments.mockResolvedValue({
     from: "",
@@ -140,8 +154,16 @@ beforeEach(() => {
     items: [practiceMade, online, cancelled, completed],
     truncated: false,
   } as never);
-  patients.getPatientData.mockImplementation((async ({ query }: { query: Record<string, unknown> }) =>
-    query.medicalHistoryIds ? page([record]) : page(String(query.keyword).startsWith("Ann") ? [record] : [])) as never);
+  patients.getPatientData.mockImplementation((async ({
+    query,
+  }: {
+    query: Record<string, unknown>;
+  }) =>
+    query.medicalHistoryIds
+      ? page([record])
+      : page(
+          String(query.keyword).startsWith("Ann") ? [record] : [],
+        )) as never);
 });
 
 afterEach(() => {
@@ -159,7 +181,9 @@ describe("Calendar: navigation entry", () => {
       }),
     ]);
     const names = privateLinks.map((link) => link.pageName);
-    expect(names.indexOf("Calendar")).toBe(names.indexOf("Online bookings") + 1);
+    expect(names.indexOf("Calendar")).toBe(
+      names.indexOf("Online bookings") + 1,
+    );
   });
 });
 
@@ -167,21 +191,37 @@ describe("Calendar: the week view", () => {
   it("asks for the week in the practice's zone and says which zone that is", async () => {
     open();
 
-    expect(await screen.findByRole("heading", { name: "30 November to 6 December 2026" })).toBeInTheDocument();
-    expect(screen.getByText(/Times in Asia\/Tokyo \(the practice's time zone\)/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "30 November to 6 December 2026",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Times in Asia\/Tokyo \(the practice's time zone\)/),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(sdk.getCalendarAppointments).toHaveBeenCalledWith({
-        query: { from: "2026-11-29T15:00:00.000Z", to: "2026-12-06T15:00:00.000Z" },
-      })
+        query: {
+          from: "2026-11-29T15:00:00.000Z",
+          to: "2026-12-06T15:00:00.000Z",
+        },
+      }),
     );
-    expect(screen.getByRole("button", { name: "Week" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getAllByRole("group").filter((group) => group.dataset.date)).toHaveLength(7);
+    expect(screen.getByRole("button", { name: "Week" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.getAllByRole("group").filter((group) => group.dataset.date),
+    ).toHaveLength(7);
   });
 
   it("shows every appointment as a block with time, patient, acts and status", async () => {
     open();
 
-    const first = await block(/^Appointment, Wednesday 2 December 09:00 to 09:30, Ann Lee, Check-up, Booked$/);
+    const first = await block(
+      /^Appointment, Wednesday 2 December 09:00 to 09:30, Ann Lee, Check-up, Booked$/,
+    );
     expect(within(first).getByText("09:00-09:30")).toBeInTheDocument();
     expect(within(first).getByText("Ann Lee")).toBeInTheDocument();
     expect(within(first).getByText("Check-up")).toBeInTheDocument();
@@ -189,10 +229,18 @@ describe("Calendar: the week view", () => {
     expect(
       screen.getByRole("button", {
         name: "Appointment, Wednesday 2 December 09:15 to 09:45, Leila Mansouri, Cleaning, Booked",
-      })
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Thursday 3 December 10:00 to 10:30, Ann Lee, Check-up, Cancelled/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Monday 30 November 11:00 to 11:30, Ann Lee, Check-up, Completed/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /Thursday 3 December 10:00 to 10:30, Ann Lee, Check-up, Cancelled/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /Monday 30 November 11:00 to 11:30, Ann Lee, Check-up, Completed/,
+      }),
+    ).toBeInTheDocument();
     expect(patients.getPatientData).toHaveBeenCalledWith({
       query: { medicalHistoryIds: record.medicalHistoryId, limit: 100 },
     });
@@ -213,14 +261,19 @@ describe("Calendar: the week view", () => {
     open();
     await block(/Leila Mansouri/);
 
-    const wednesday = screen.getByRole("group", { name: "Wednesday 2 December" });
+    const wednesday = screen.getByRole("group", {
+      name: "Wednesday 2 December",
+    });
     // 08:00 to 18:00: ten hours.
     expect(wednesday.style.height).toBe(`${600 * PX_PER_MINUTE}px`);
-    expect([...wednesday.querySelectorAll("[data-open-range]")].map((range) => range.getAttribute("data-open-range"))).toEqual([
-      "09:00-12:00",
-      "14:00-17:00",
-    ]);
-    const friday = screen.getByRole("group", { name: "Friday 4 December, closed: Training" });
+    expect(
+      [...wednesday.querySelectorAll("[data-open-range]")].map((range) =>
+        range.getAttribute("data-open-range"),
+      ),
+    ).toEqual(["09:00-12:00", "14:00-17:00"]);
+    const friday = screen.getByRole("group", {
+      name: "Friday 4 December, closed: Training",
+    });
     expect(friday.querySelectorAll("[data-open-range]")).toHaveLength(0);
     expect(screen.getByText("Closed: Training")).toBeInTheDocument();
   });
@@ -231,16 +284,29 @@ describe("Calendar: the week view", () => {
     await block(/Cancelled/);
 
     const legend = screen.getByRole("list", { name: "Legend" });
-    for (const label of ["Booked", "Completed", "No-show", "Cancelled", "Open (your working hours)", "Closed"])
+    for (const label of [
+      "Booked",
+      "Completed",
+      "No-show",
+      "Cancelled",
+      "Open (your working hours)",
+      "Closed",
+    ])
       expect(within(legend).getByText(label)).toBeInTheDocument();
 
     const toggle = screen.getByRole("switch", { name: "Show cancelled" });
     expect(toggle).toBeChecked();
     await user.click(toggle);
-    expect(screen.queryByRole("button", { name: /Cancelled$/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Leila Mansouri/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Cancelled$/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Leila Mansouri/ }),
+    ).toBeInTheDocument();
     await user.click(toggle);
-    expect(screen.getByRole("button", { name: /Cancelled$/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Cancelled$/ }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -248,11 +314,17 @@ describe("Calendar: navigation", () => {
   it("goes to the next and previous week, today, and the day view, in the URL", async () => {
     const user = userEvent.setup();
     const { router } = open();
-    await screen.findByRole("heading", { name: "30 November to 6 December 2026" });
+    await screen.findByRole("heading", {
+      name: "30 November to 6 December 2026",
+    });
 
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(searchOf(router)).toEqual({ view: "week", date: "2026-12-09" });
-    expect(await screen.findByRole("heading", { name: "7 December to 13 December 2026" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "7 December to 13 December 2026",
+      }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Previous" }));
     await user.click(screen.getByRole("button", { name: "Previous" }));
@@ -263,12 +335,20 @@ describe("Calendar: navigation", () => {
 
     await user.click(screen.getByRole("button", { name: "Day" }));
     expect(searchOf(router)).toEqual({ view: "day", date: "2026-12-01" });
-    expect(await screen.findByRole("heading", { name: "Tuesday 1 December 2026" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Day" })).toHaveAttribute("aria-pressed", "true");
+    expect(
+      await screen.findByRole("heading", { name: "Tuesday 1 December 2026" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Day" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await waitFor(() =>
       expect(sdk.getCalendarAppointments).toHaveBeenLastCalledWith({
-        query: { from: "2026-11-30T15:00:00.000Z", to: "2026-12-01T15:00:00.000Z" },
-      })
+        query: {
+          from: "2026-11-30T15:00:00.000Z",
+          to: "2026-12-01T15:00:00.000Z",
+        },
+      }),
     );
 
     await user.click(screen.getByRole("button", { name: "Next" }));
@@ -277,14 +357,22 @@ describe("Calendar: navigation", () => {
 
   it("opens on the view and date of the URL, and on today's week without them", async () => {
     open("/calendar?view=day&date=2026-12-02");
-    expect(await screen.findByRole("heading", { name: "Wednesday 2 December 2026" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Wednesday 2 December 2026" }),
+    ).toBeInTheDocument();
     expect(await block(/Leila Mansouri/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Monday 30 November/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Monday 30 November/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("falls back to this week for a missing or broken date", async () => {
     open("/calendar?date=2026-02-30");
-    expect(await screen.findByRole("heading", { name: "30 November to 6 December 2026" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "30 November to 6 December 2026",
+      }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -297,17 +385,27 @@ describe("Calendar: opening an appointment", () => {
     booking.focus();
     await user.keyboard("{Enter}");
     const dialog = screen.getByRole("dialog", { name: "Appointment" });
-    expect(within(dialog).getByText("Wednesday 2 December 09:15 to 09:45 2026")).toBeInTheDocument();
-    expect(within(dialog).getByText("Booked online by the patient")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Wednesday 2 December 09:15 to 09:45 2026"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Booked online by the patient"),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("First visit")).toBeInTheDocument();
-    expect(within(dialog).queryByRole("link", { name: "Edit appointment" })).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("link", { name: "Edit appointment" }),
+    ).not.toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(booking).toHaveFocus();
 
     await user.click(booking);
-    await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Open in Online bookings" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("link", {
+        name: "Open in Online bookings",
+      }),
+    );
     expect(router.state.location.pathname).toBe("/online-bookings");
   });
 
@@ -317,14 +415,17 @@ describe("Calendar: opening an appointment", () => {
     await user.click(await block(/Ann Lee, Check-up, Booked/));
 
     const dialog = screen.getByRole("dialog", { name: "Appointment" });
-    expect(within(dialog).getByText("Entered by the practice")).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "Patient record" })).toHaveAttribute(
-      "href",
-      `/patients/${record._id}/medical-histories`
+    expect(
+      within(dialog).getByText("Entered by the practice"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: "Patient record" }),
+    ).toHaveAttribute("href", `/patients/${record._id}/medical-histories`);
+    await user.click(
+      within(dialog).getByRole("link", { name: "Edit appointment" }),
     );
-    await user.click(within(dialog).getByRole("link", { name: "Edit appointment" }));
     expect(router.state.location.pathname).toBe(
-      `/patients/${record._id}/medical-histories/${record.medicalHistoryId}/appointments/edit/${practiceMade._id}`
+      `/patients/${record._id}/medical-histories/${record.medicalHistoryId}/appointments/edit/${practiceMade._id}`,
     );
   });
 
@@ -333,8 +434,12 @@ describe("Calendar: opening an appointment", () => {
     open(undefined, reader);
     await user.click(await block(/Ann Lee, Check-up, Booked/));
 
-    expect(screen.queryByRole("link", { name: "Edit appointment" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New appointment" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Edit appointment" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "New appointment" }),
+    ).not.toBeInTheDocument();
     // Without READ on AVAILABILITY, the browser's zone is used and said so.
     expect(screen.getByText(/your browser's time zone/)).toBeInTheDocument();
   });
@@ -347,19 +452,30 @@ describe("Calendar: creating an appointment", () => {
     await block(/Leila Mansouri/);
 
     // Wednesday, 10:32 (span starts at 08:00) -> 10:30.
-    fireEvent.click(screen.getByRole("group", { name: "Wednesday 2 December" }), {
-      clientY: 152 * PX_PER_MINUTE,
-    });
+    fireEvent.click(
+      screen.getByRole("group", { name: "Wednesday 2 December" }),
+      {
+        clientY: 152 * PX_PER_MINUTE,
+      },
+    );
     const dialog = screen.getByRole("dialog", { name: "New appointment" });
-    expect(within(dialog).getByText("Wednesday 2 December at 10:30")).toBeInTheDocument();
-    const search = within(dialog).getByRole("searchbox", { name: /Search the practice's patients by name/ });
+    expect(
+      within(dialog).getByText("Wednesday 2 December at 10:30"),
+    ).toBeInTheDocument();
+    const search = within(dialog).getByRole("searchbox", {
+      name: /Search the practice's patients by name/,
+    });
     expect(search).toHaveFocus();
 
     await user.type(search, "Ann{Enter}");
-    await user.click(await within(dialog).findByRole("button", { name: "Choose Ann Lee" }));
-    expect(patients.getPatientData).toHaveBeenCalledWith({ query: { keyword: "Ann", limit: 10 } });
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Choose Ann Lee" }),
+    );
+    expect(patients.getPatientData).toHaveBeenCalledWith({
+      query: { keyword: "Ann", limit: 10 },
+    });
     expect(router.state.location.pathname).toBe(
-      `/patients/${record._id}/medical-histories/${record.medicalHistoryId}/appointments/add`
+      `/patients/${record._id}/medical-histories/${record.medicalHistoryId}/appointments/add`,
     );
     expect(searchOf(router)).toEqual({ startsAt: "2026-12-02T01:30:00.000Z" });
   });
@@ -367,21 +483,31 @@ describe("Calendar: creating an appointment", () => {
   it("offers Add New Patient when no patient is found", async () => {
     const user = userEvent.setup();
     open();
-    await user.click(await screen.findByRole("button", { name: "New appointment" }));
+    await user.click(
+      await screen.findByRole("button", { name: "New appointment" }),
+    );
 
     const dialog = screen.getByRole("dialog", { name: "New appointment" });
     // The first 5-minute start after now (19:00 in Tokyo, later than the span of the week).
-    expect(within(dialog).getByText("Tuesday 1 December at 19:05")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Tuesday 1 December at 19:05"),
+    ).toBeInTheDocument();
     await user.type(within(dialog).getByRole("searchbox"), "Nobody{Enter}");
-    expect(await within(dialog).findByText(/No patient found/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "Add New Patient" })).toHaveAttribute("href", "/patients/add");
+    expect(
+      await within(dialog).findByText(/No patient found/),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: "Add New Patient" }),
+    ).toHaveAttribute("href", "/patients/add");
   });
 
   it("offers nothing for a time in the past", async () => {
     open();
     await block(/Leila Mansouri/);
 
-    fireEvent.click(screen.getByRole("group", { name: "Monday 30 November" }), { clientY: 120 * PX_PER_MINUTE });
+    fireEvent.click(screen.getByRole("group", { name: "Monday 30 November" }), {
+      clientY: 120 * PX_PER_MINUTE,
+    });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -389,7 +515,11 @@ describe("Calendar: creating an appointment", () => {
     const user = userEvent.setup();
     open();
     await user.click(await block(/Leila Mansouri/));
-    expect(screen.getByRole("dialog", { name: "Appointment" })).toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "New appointment" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Appointment" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "New appointment" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  AppointmentStatusBadge,
+  Button,
+  Notice,
+  PaymentStatusBadge,
+} from "@nizar-repo/ui";
 
 import Link from "next/link";
 
@@ -11,7 +16,6 @@ import {
   PatientAppointment,
   PatientAppointmentsPage,
   PAYMENT_LABELS,
-  STATUS_LABELS,
   zoneLabel,
 } from "helpers/booking";
 import { doctorName, PublicDoctor } from "helpers/doctors";
@@ -86,9 +90,9 @@ const ConnectionNotice = ({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -130,7 +134,7 @@ const AppointmentCard = ({
   return (
     <article aria-label={`Appointment with ${name}`} className="unified-card p-6 space-y-4">
       <header>
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{name}</h3>
+        <h3 className="subsection-title">{name}</h3>
         {doctor && (
           <p className="text-gray-700 dark:text-gray-300">
             {doctor.practice.name}
@@ -163,12 +167,20 @@ const AppointmentCard = ({
           </Detail>
         )}
         <Detail label="Status">
-          {STATUS_LABELS[appointment.status]}
-          {appointment.cancelledBy === "PATIENT" && " (by you)"}
-          {appointment.cancelledBy === "PRACTICE" && " (by the practice)"}
+          <AppointmentStatusBadge
+            status={appointment.status}
+            cancelledBy={appointment.cancelledBy}
+            viewer="patient"
+          />
         </Detail>
         <Detail label="Price">
-          {formatPrice(appointment.confirmedPrice)} · {PAYMENT_LABELS[appointment.paymentStatus]}
+          <span className="flex flex-wrap items-center gap-2">
+            {formatPrice(appointment.confirmedPrice)}
+            <PaymentStatusBadge
+              status={appointment.paymentStatus}
+              label={PAYMENT_LABELS[appointment.paymentStatus]}
+            />
+          </span>
         </Detail>
         {appointment.patientNote && <Detail label="Your note">{appointment.patientNote}</Detail>}
       </dl>
@@ -200,9 +212,9 @@ const AppointmentCard = ({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           {error}
-        </p>
+        </Notice>
       )}
       {appointment.linkedRecord && (
         <ConnectionNotice appointmentId={appointment.id} onRemoved={onConnectionRemoved} />
@@ -256,7 +268,7 @@ const MyAppointments = ({ now }: Props) => {
   if (!data) return <p>Loading your appointments...</p>;
   if (data.totalCount === 0)
     return (
-      <div className="unified-card p-8 space-y-4">
+      <div className="unified-card p-6 space-y-4">
         <p className="text-gray-900 dark:text-white">You have no appointments yet.</p>
         <Link href="/doctors" className="text-primary-600 dark:text-primary-400 font-medium">
           Find a dentist
@@ -292,7 +304,7 @@ const MyAppointments = ({ now }: Props) => {
     <div className="space-y-10">
       {upcoming.length > 0 && (
         <section aria-labelledby="upcoming-heading" className="space-y-4">
-          <h2 id="upcoming-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+          <h2 id="upcoming-heading" className="section-title">
             Upcoming
           </h2>
           {list(upcoming, true)}
@@ -300,7 +312,7 @@ const MyAppointments = ({ now }: Props) => {
       )}
       {past.length > 0 && (
         <section aria-labelledby="past-heading" className="space-y-4">
-          <h2 id="past-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+          <h2 id="past-heading" className="section-title">
             Past
           </h2>
           {list(past, false)}

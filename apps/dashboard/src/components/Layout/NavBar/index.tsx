@@ -1,8 +1,17 @@
-import { DarkMode } from "@nizar-repo/ui";
+import React from "react";
+import { Link } from "react-router";
 
-import HomeIcon from "./HomeIcon";
-import UserIcon from "./UserIcon";
+import {
+  ButtonLink,
+  DarkMode,
+  NavBar,
+  NavMenuButton,
+  UserMenu,
+} from "@nizar-repo/ui";
+import useAuth from "contexts/AuthContext/useAuth";
+
 import NavBarLinks, { LinkProp } from "../NavBarLinks";
+import { SIDEBAR_ID } from "../SideBar";
 
 const LINKS: LinkProp[] = [
   {
@@ -15,29 +24,50 @@ const LINKS: LinkProp[] = [
   },
 ];
 
-export default function Navbar() {
+export interface NavBarMenu {
+  open: boolean;
+  toggle: () => void;
+  buttonRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+/** The signed-in account's menu, or the Login link. */
+export const AccountControls: React.FC = () => {
+  const { logout, userData } = useAuth();
+  return userData ? (
+    <UserMenu
+      username={userData.username}
+      email={userData.email}
+      onLogout={logout}
+    />
+  ) : (
+    <ButtonLink as={Link} to="/login">
+      Login
+    </ButtonLink>
+  );
+};
+
+/** `menu`: the button that opens the clinic menu (the sidebar) on phones. */
+export default function Navbar({ menu }: { menu?: NavBarMenu }) {
   return (
-    <nav className="unified-navbar sticky top-0 z-50 px-4 sm:px-8 lg:px-16 min-h-16 h-16">
-      <div className="max-w-7xl mx-auto flex justify-between items-center h-full">
-        {/* Logo/Home */}
-        <div className="shrink-0">
-          <HomeIcon />
-        </div>
-
-        {/* Navigation Links & Controls */}
-        <div className="flex items-center space-x-8">
-          {/* Navigation Links */}
-          <div className="hidden md:flex items-center space-x-6">
-            <NavBarLinks links={LINKS} />
-          </div>
-
-          {/* User Controls */}
-          <div className="flex items-center space-x-4">
-            <UserIcon />
-            <DarkMode />
-          </div>
-        </div>
-      </div>
-    </nav>
+    <NavBar
+      menuButton={
+        menu && (
+          <NavMenuButton
+            open={menu.open}
+            onToggle={menu.toggle}
+            controls={SIDEBAR_ID}
+            buttonRef={menu.buttonRef}
+          />
+        )
+      }
+      home={
+        <Link to="/" className="nav-brand">
+          Home
+        </Link>
+      }
+      links={<NavBarLinks links={LINKS} />}
+      controls={<AccountControls />}
+      themeSwitch={<DarkMode />}
+    />
   );
 }

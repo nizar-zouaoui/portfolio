@@ -17,7 +17,12 @@ import {
   workingRanges,
 } from "./calendarLayout";
 import { CALENDAR_STATUS_LABELS, STATUS_BLOCK_CLASSES } from "./calendarStatus";
-import { actsOf, blockName, patientNameOf, PatientRecord } from "./calendarText";
+import {
+  actsOf,
+  blockName,
+  patientNameOf,
+  PatientRecord,
+} from "./calendarText";
 import { clockLabel, dayLabel, shortDayLabel, timeOf } from "./calendarTime";
 
 /**
@@ -44,7 +49,11 @@ export type GridProps = {
 
 const hours = (span: Span) => {
   const marks: number[] = [];
-  for (let minutes = Math.ceil(span.start / 60) * 60; minutes < span.end; minutes += 60)
+  for (
+    let minutes = Math.ceil(span.start / 60) * 60;
+    minutes < span.end;
+    minutes += 60
+  )
     marks.push(minutes);
   return marks;
 };
@@ -72,36 +81,54 @@ const CalendarGrid = ({
   const marks = hours(span);
   const week = days.length > 1;
 
-  const onColumnClick = (date: string) => (event: MouseEvent<HTMLDivElement>) => {
-    if (!onCreate) return;
-    const top = event.currentTarget.getBoundingClientRect().top;
-    const startsAt = clickedStart(date, span, (event.clientY - top) / PX_PER_MINUTE, timeZone);
-    if (startsAt <= Date.now()) return;
-    onCreate(startsAt);
-  };
+  const onColumnClick =
+    (date: string) => (event: MouseEvent<HTMLDivElement>) => {
+      if (!onCreate) return;
+      const top = event.currentTarget.getBoundingClientRect().top;
+      const startsAt = clickedStart(
+        date,
+        span,
+        (event.clientY - top) / PX_PER_MINUTE,
+        timeZone,
+      );
+      if (startsAt <= Date.now()) return;
+      onCreate(startsAt);
+    };
 
   return (
-    <div className="unified-card overflow-x-auto">
+    <div className="unified-card relative overflow-x-auto">
       <div className={week ? "min-w-[760px]" : ""}>
         {/* Day headings */}
         <div
           className="grid border-b border-neutral-200 dark:border-neutral-700"
-          style={{ gridTemplateColumns: `4rem repeat(${days.length}, minmax(0, 1fr))` }}
+          style={{
+            gridTemplateColumns: `4rem repeat(${days.length}, minmax(0, 1fr))`,
+          }}
         >
           <div />
           {days.map((date) => {
-            const closed = hoursKnown ? closedPeriodOf(exceptions, date) : undefined;
+            const closed = hoursKnown
+              ? closedPeriodOf(exceptions, date)
+              : undefined;
             return (
               <div
                 key={date}
                 className={`px-2 py-2 text-center border-l border-neutral-200 dark:border-neutral-700 ${
-                  date === today ? "text-primary-700 dark:text-primary-300" : "text-gray-900 dark:text-white"
+                  date === today
+                    ? "text-primary-700 dark:text-primary-300"
+                    : "text-gray-900 dark:text-white"
                 }`}
               >
                 <div className="font-semibold">
-                  {week ? <span aria-hidden="true">{shortDayLabel(date)}</span> : dayLabel(date)}
+                  {week ? (
+                    <span aria-hidden="true">{shortDayLabel(date)}</span>
+                  ) : (
+                    dayLabel(date)
+                  )}
                   {week && <span className="sr-only">{dayLabel(date)}</span>}
-                  {date === today && <span className="ml-1 text-xs font-normal">(today)</span>}
+                  {date === today && (
+                    <span className="ml-1 text-xs font-normal">(today)</span>
+                  )}
                 </div>
                 {closed && (
                   <div className="text-xs text-gray-600 dark:text-gray-300">
@@ -116,7 +143,9 @@ const CalendarGrid = ({
         {/* Time axis and day columns */}
         <div
           className="grid"
-          style={{ gridTemplateColumns: `4rem repeat(${days.length}, minmax(0, 1fr))` }}
+          style={{
+            gridTemplateColumns: `4rem repeat(${days.length}, minmax(0, 1fr))`,
+          }}
         >
           <div className="relative" style={{ height }} aria-hidden="true">
             {marks.map((minutes) => (
@@ -131,15 +160,27 @@ const CalendarGrid = ({
           </div>
 
           {days.map((date) => {
-            const closed = hoursKnown ? closedPeriodOf(exceptions, date) : undefined;
+            const closed = hoursKnown
+              ? closedPeriodOf(exceptions, date)
+              : undefined;
             const open: Range[] = !hoursKnown
               ? [span]
               : closed
                 ? []
                 : workingRanges(rules, date);
             const shown = appointments
-              .map((appointment) => ({ appointment, piece: pieceOnDay(appointment, date, timeZone) }))
-              .filter((entry): entry is { appointment: CalendarAppointment; piece: Range } => !!entry.piece);
+              .map((appointment) => ({
+                appointment,
+                piece: pieceOnDay(appointment, date, timeZone),
+              }))
+              .filter(
+                (
+                  entry,
+                ): entry is {
+                  appointment: CalendarAppointment;
+                  piece: Range;
+                } => !!entry.piece,
+              );
             const lanes = layoutLanes(shown.map((entry) => entry.piece));
             return (
               // A click on an empty time is a pointer shortcut only: the
@@ -208,10 +249,16 @@ const CalendarGrid = ({
                         <span className="font-semibold">
                           {timeOf(start, timeZone)}-{timeOf(end, timeZone)}
                         </span>{" "}
-                        <span className="italic">{CALENDAR_STATUS_LABELS[appointment.status]}</span>
+                        <span className="italic">
+                          {CALENDAR_STATUS_LABELS[appointment.status]}
+                        </span>
                       </span>
-                      <span className="block truncate font-medium">{patientNameOf(appointment, record)}</span>
-                      <span className="block truncate">{actsOf(appointment)}</span>
+                      <span className="block truncate font-medium">
+                        {patientNameOf(appointment, record)}
+                      </span>
+                      <span className="block truncate">
+                        {actsOf(appointment)}
+                      </span>
                     </button>
                   );
                 })}

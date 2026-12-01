@@ -21,8 +21,8 @@ export const metadata: Metadata = {
  */
 const ConfirmEmailPage = () => (
   <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800 flex justify-center px-6 py-12">
-    <div className="w-full max-w-lg space-y-8">
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Your email address</h1>
+    <div className="content-form space-y-8">
+      <h1 className="page-title">Your email address</h1>
       {/* ConfirmEmail reads the return path from the address (useSearchParams). */}
       <Suspense fallback={<p>Loading...</p>}>
         <ConfirmEmail />

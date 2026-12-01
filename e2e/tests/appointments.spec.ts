@@ -8,7 +8,7 @@ import { Page } from "@playwright/test";
 import { Act, Api, Patient } from "./support/api";
 import { tunisianPhone, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { answerNextConfirm, rowWith, searchList, tableRows, toast } from "./support/ui";
+import { answerNextConfirm, dinars, rowWith, searchList, tableRows, toast } from "./support/ui";
 
 test.beforeEach(async ({ signIn, doctor }) => {
   await signIn(doctor.token);
@@ -30,10 +30,10 @@ const setUp = async (admin: Api) => {
 
 const openHistory = async (page: Page, patient: Patient) => {
   await page.goto(`/dashboard/patients/${patient._id}/medical-histories`);
-  await expect(page.getByRole("heading", { name: "Patient Appointments" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Appointments", exact: true })).toBeVisible();
 };
 
-const option = (act: Act) => `${act.name} - $${act.price}`;
+const option = (act: Act) => `${act.name} - ${dinars(act.price)}`;
 
 /**
  * A date and time as the browser shows it, in the ISO form the API stores.
@@ -48,8 +48,8 @@ test("a patient's history starts empty and is reached from the patients list", a
   await searchList(page, word);
   await rowWith(page, patient.fullName).getByRole("link", { name: "Medical History" }).click();
   await expect(page).toHaveURL(new RegExp(`/patients/${patient._id}/medical-histories`));
-  await expect(page.getByRole("heading", { name: "Patient Appointments" })).toBeVisible();
-  await expect(page.getByText("0 appointments for this patient")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Appointments", exact: true })).toBeVisible();
+  await expect(page.getByText(/· 0 appointments$/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "No data found" })).toBeVisible();
 });
 
@@ -57,7 +57,7 @@ test("adding an appointment with two procedures computes the total cost", async 
   const { crown, filling, patient } = await setUp(admin);
   await openHistory(page, patient);
   await page.getByRole("link", { name: "Add Appointment" }).click();
-  await expect(page.getByRole("heading", { name: "Schedule New Appointment" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New appointment", exact: true })).toBeVisible();
 
   const totalCost = page.getByRole("spinbutton", { name: "Total Cost" });
 
@@ -91,12 +91,12 @@ test("adding an appointment with two procedures computes the total cost", async 
 
   await page.getByRole("button", { name: "Schedule Appointment" }).click();
   await expect(toast(page, "Successfully added the appointment")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Patient Appointments" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Appointments", exact: true })).toBeVisible();
 
   const row = tableRows(page).first();
   await expect(tableRows(page)).toHaveCount(1);
-  await expect(row).toContainText("March 05, 2030");
-  await expect(row).toContainText("Tuesday, 10:30 to 11:15");
+  await expect(row).toContainText("Tue 5 Mar 2030");
+  await expect(row).toContainText("10:30 to 11:15");
   await expect(row).toContainText("Booked");
   await expect(row).toContainText(crown.name);
   await expect(row.getByText(`Tooth 11, 12`)).toBeVisible();
@@ -136,7 +136,7 @@ test("editing an appointment shows the stored values and saves the changes", asy
 
   await openHistory(page, patient);
   await tableRows(page).first().getByRole("link", { name: "Edit" }).click();
-  await expect(page.getByRole("heading", { name: "Edit Appointment" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit appointment", exact: true })).toBeVisible();
 
   await expect(page.getByRole("textbox", { name: "Appointment Start" })).toHaveValue("2030-01-10T09:00");
   await expect(page.getByRole("combobox", { name: "Duration" })).toHaveValue("60");
@@ -154,7 +154,7 @@ test("editing an appointment shows the stored values and saves the changes", asy
   await expect(toast(page, "Successfully updated the appointment")).toBeVisible();
 
   await openHistory(page, patient);
-  await expect(tableRows(page).first()).toContainText("March 05, 2030");
+  await expect(tableRows(page).first()).toContainText("Tue 5 Mar 2030");
   await expect(tableRows(page).first()).toContainText("14:00 to 15:00");
   await expect(tableRows(page).first()).toContainText("Completed");
   const stored = await admin.appointment(appointment._id);
@@ -193,11 +193,11 @@ test("deleting an appointment asks first and refreshes the list in place", async
   // The list writes its query into the URL once loaded.
   await expect(page).toHaveURL(/[?&]page=1/);
   const url = page.url();
-  const row = rowWith(page, "March 05, 2030");
+  const row = rowWith(page, "Tue 5 Mar 2030");
 
   const dismissed = answerNextConfirm(page, false);
   await row.getByRole("button", { name: "Delete" }).click();
-  expect(await dismissed).toBe("Delete appointment of March 05, 2030 at 11:00? This cannot be undone.");
+  expect(await dismissed).toBe("Delete appointment of Tue 5 Mar 2030, 11:00? This cannot be undone.");
   await expect(tableRows(page)).toHaveCount(2);
 
   const reloaded = page.waitForResponse(
@@ -209,7 +209,7 @@ test("deleting an appointment asks first and refreshes the list in place", async
   await expect(toast(page, "Successfully deleted the appointment")).toBeVisible();
   await reloaded;
   await expect(tableRows(page)).toHaveCount(1);
-  await expect(rowWith(page, "February 01, 2030")).toBeVisible();
+  await expect(rowWith(page, "Fri 1 Feb 2030")).toBeVisible();
   expect(page.url()).toBe(url);
 
   expect((await admin.get(`/medical-histories/appointments/${remove._id}`)).status()).toBe(404);

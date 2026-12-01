@@ -1,10 +1,10 @@
 import { FormProvider } from "react-hook-form";
 import { FaClinicMedical } from "react-icons/fa";
 
-import { Button, Input, Loader } from "@nizar-repo/ui";
+import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+import { PageMessage } from "pages/Availability/Notice";
 
 import SEOHelmet from "components/SEO";
 
@@ -15,27 +15,17 @@ import { PracticeStatusBadge } from "../PracticeStatusBadge";
 
 const ADDRESS_FIELDS = [
   { name: "address.street", label: "Street", autoComplete: "street-address" },
-  { name: "address.postalCode", label: "Postal Code", autoComplete: "postal-code" },
+  {
+    name: "address.postalCode",
+    label: "Postal Code",
+    autoComplete: "postal-code",
+  },
   { name: "address.city", label: "City", autoComplete: "address-level2" },
   { name: "address.country", label: "Country", autoComplete: "country-name" },
 ] as const;
 
-const Notice = ({ title, text }: { title: string; text: string }) => (
-  <div className="max-w-xl mx-auto px-6 py-16 text-center">
-    <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-      {title}
-    </h1>
-    <p className="text-gray-600 dark:text-gray-400">{text}</p>
-  </div>
-);
-
 /** The member's own practice: name, address and phone, editable with WRITE. */
 const MyPractice = () => {
-  usePageHeaderInit({
-    title: "Practice",
-    description: "Your practice's name, address and phone number.",
-    icon: <FaClinicMedical />,
-  });
   const { can } = useAccess();
   const canEdit = can(WRITE_OWN_PRACTICE);
   const {
@@ -50,27 +40,29 @@ const MyPractice = () => {
 
   if (hasNoPractice)
     return (
-      <Notice
+      <PageMessage
         title="No practice"
         text="Your account is not in a practice yet. An administrator places accounts in a practice."
       />
     );
   if (loadFailed)
-    return <Notice title="Practice" text="The practice could not be loaded." />;
+    return <PageMessage title="Practice" text="The practice could not be loaded." />;
   if (isLoading || !practice) return <Loader />;
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-8">
+    <div className="content-form">
       <SEOHelmet description="Your practice" title="Practice - Dashboard" />
+      <PageHeader
+        icon={<FaClinicMedical />}
+        title="Practice"
+        description="Your practice's name, address and phone number."
+      />
       <FormProvider {...formMethods}>
-        <form onSubmit={onSubmit} className="unified-form-container">
+        <form onSubmit={onSubmit} noValidate className="unified-form-container">
           <div className="unified-form-header">
-            <FaClinicMedical className="w-8 h-8 text-primary-600" />
-            <div className="grow">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                {practice.name}
-              </h2>
-              <p className="text-gray-600 dark:text-gray-400">
+            <div className="min-w-0 grow">
+              <h2 className="section-title wrap-anywhere">{practice.name}</h2>
+              <p className="text-sm text-neutral-600 dark:text-neutral-300">
                 Web name: <span className="font-mono">{practice.slug}</span>
               </p>
             </div>
@@ -86,7 +78,8 @@ const MyPractice = () => {
               disabled={!canEdit}
               rules={{
                 validate: (value) =>
-                  String(value).trim().length > 0 || "Practice name is required",
+                  String(value).trim().length > 0 ||
+                  "Practice name is required",
                 maxLength: {
                   value: 100,
                   message: "Name must not exceed 100 characters",
@@ -130,7 +123,6 @@ const MyPractice = () => {
               <Button
                 type="submit"
                 variant={isSaving ? "outline" : "primary"}
-                size="lg"
                 disabled={isSaving}
                 className="min-w-[120px]"
               >

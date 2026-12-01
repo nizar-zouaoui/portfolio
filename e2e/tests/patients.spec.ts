@@ -20,7 +20,7 @@ test.beforeEach(async ({ signIn, doctor }) => {
 
 const openPatients = async (page: import("@playwright/test").Page) => {
   await page.goto("/dashboard/patients");
-  await expect(page.getByRole("heading", { name: "Patient Directory" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patients", exact: true })).toBeVisible();
 };
 
 test("creating a patient checks the fields and adds it to the list", async ({ page, admin }) => {
@@ -29,7 +29,7 @@ test("creating a patient checks the fields and adds it to the list", async ({ pa
 
   await openPatients(page);
   await page.getByRole("link", { name: "Add New Patient" }).click();
-  await expect(page.getByRole("heading", { name: "Patient Information" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add patient", exact: true })).toBeVisible();
 
   await test.step("required fields", async () => {
     await page.getByRole("button", { name: "Save Patient" }).click();
@@ -66,7 +66,7 @@ test("creating a patient checks the fields and adds it to the list", async ({ pa
     await expect(row).toHaveCount(1);
     await expect(row).toContainText(phone);
     await expect(row).toContainText("amel@example.test");
-    await expect(row).toContainText("May 4, 1990");
+    await expect(row).toContainText("4 May 1990");
     const stored = await admin.findPatient(fullName);
     expect(stored).toMatchObject({ phoneNumber: phone, email: "amel@example.test" });
     expect(stored.birthDate.slice(0, 10)).toBe("1990-05-04");
@@ -143,7 +143,7 @@ test("the list pages through more than one page", async ({ page, admin }) => {
 
   await openPatients(page);
   await searchList(page, word);
-  await expect(page.getByText("12 patients registered")).toBeVisible();
+  await expect(page.getByText("12 patients", { exact: true })).toBeVisible();
   await expect(page.getByText("1 / 2")).toBeVisible();
   await expect(tableRows(page)).toHaveCount(10);
   await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
@@ -189,7 +189,7 @@ test("editing a patient shows the stored values and saves the changes", async ({
   await searchList(page, word);
   const row = rowWith(page, newName);
   await expect(row).toContainText(newPhone);
-  await expect(row).toContainText("Jul 15, 1992");
+  await expect(row).toContainText("15 Jul 1992");
   const stored = await admin.findPatient(newName);
   expect(stored).toMatchObject({ _id: patient._id, phoneNumber: newPhone, email: "salma@example.test" });
   expect(stored.birthDate.slice(0, 10)).toBe("1992-07-15");

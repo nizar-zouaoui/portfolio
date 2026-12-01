@@ -48,7 +48,7 @@ const AboutUsPage = () => {
                 </p>
               </div>
             </div>
-            <div className="unified-card p-8">
+            <div className="unified-card p-6">
               <div className="text-center">
                 <div className="w-20 h-20 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center mx-auto mb-6">
                   <svg
@@ -91,7 +91,7 @@ const AboutUsPage = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="unified-card p-8 text-center">
+            <div className="unified-card p-6 text-center">
               <div className="w-16 h-16 bg-primary-100 dark:bg-primary-900 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <svg
                   className="w-8 h-8 text-primary-600"
@@ -116,7 +116,7 @@ const AboutUsPage = () => {
               </p>
             </div>
 
-            <div className="unified-card p-8 text-center">
+            <div className="unified-card p-6 text-center">
               <div className="w-16 h-16 bg-secondary-100 dark:bg-secondary-900 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <svg
                   className="w-8 h-8 text-secondary-600"
@@ -141,7 +141,7 @@ const AboutUsPage = () => {
               </p>
             </div>
 
-            <div className="unified-card p-8 text-center">
+            <div className="unified-card p-6 text-center">
               <div className="w-16 h-16 bg-success-100 dark:bg-success-900 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <svg
                   className="w-8 h-8 text-success-600"

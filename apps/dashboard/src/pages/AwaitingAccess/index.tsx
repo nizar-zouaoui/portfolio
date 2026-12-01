@@ -14,16 +14,14 @@ const AwaitingAccess: React.FC = () => {
   const { userData, logout, refreshSession } = useAuth();
 
   return (
-    <div className="max-w-xl mx-auto px-6 py-16 text-center space-y-6">
+    <div className="content-reading py-10 text-center space-y-6">
       <SEOHelmet
         title="Waiting for access"
         description="Your account is waiting for an administrator to grant access."
       />
       <Icons.Clock className="w-12 h-12 mx-auto text-warning-600" />
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-        Waiting for access
-      </h1>
-      <p className="text-gray-600 dark:text-gray-400">
+      <h1 className="page-title">Waiting for access</h1>
+      <p className="page-description">
         Your account{" "}
         {userData?.email ? (
           <strong data-testid="awaiting-access-email">{userData.email}</strong>
@@ -31,7 +29,7 @@ const AwaitingAccess: React.FC = () => {
         has been created, but it cannot open the clinic yet. An administrator
         has to grant it access first.
       </p>
-      <p className="text-gray-600 dark:text-gray-400">
+      <p className="page-description">
         Once access is granted, choose Check again, or sign in again.
       </p>
       <div className="flex justify-center gap-3">

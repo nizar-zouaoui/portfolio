@@ -13,7 +13,7 @@ describe("AwaitingAccess", () => {
       auth: { hasClinicAccess: false },
     });
     expect(
-      screen.getByRole("heading", { name: "Waiting for access" })
+      screen.getByRole("heading", { name: "Waiting for access" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/administrator/)).toBeInTheDocument();
   });
@@ -23,14 +23,14 @@ describe("AwaitingAccess", () => {
       auth: { userData: { email: "new@example.com", username: "new" } },
     });
     expect(screen.getByTestId("awaiting-access-email")).toHaveTextContent(
-      "new@example.com"
+      "new@example.com",
     );
   });
 
   it("still renders when the user data is not known", () => {
     renderWithProviders(<AwaitingAccess />, { auth: { userData: null } });
     expect(
-      screen.getByRole("heading", { name: "Waiting for access" })
+      screen.getByRole("heading", { name: "Waiting for access" }),
     ).toBeInTheDocument();
   });
 

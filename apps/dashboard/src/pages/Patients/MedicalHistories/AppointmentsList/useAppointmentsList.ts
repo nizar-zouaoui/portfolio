@@ -47,7 +47,7 @@ const useAppointmentsList = () => {
       },
       {
         replace: true,
-      }
+      },
     );
   }, [query, setSearchParams]);
 
@@ -86,7 +86,7 @@ const useAppointmentsList = () => {
           timer: 6000,
         });
       },
-  });
+    });
 
   /** Deletes the appointment once the user has confirmed. */
   const deleteAppointment = (id: string, label: string) => {
@@ -104,25 +104,40 @@ const useAppointmentsList = () => {
       if (result?.linked)
         toast({ type: "error", message: STILL_LINKED_MESSAGE, timer: 4000 });
       else
-        toast({ type: "success", message: "The online account is no longer linked", timer: 2000 });
+        toast({
+          type: "success",
+          message: "The online account is no longer linked",
+          timer: 2000,
+        });
     },
     onError: (error) => {
       toast({ type: "error", message: generateApiMessage(error), timer: 2000 });
     },
   });
 
-  const { mutate: restorePatientMutation, isPending: isRestoring } = useMutation({
-    mutationFn: () =>
-      Api.patientsSDK.restorePatient({ params: { id: patient._id.toString() } }),
-    onSuccess: () => {
-      revalidator.revalidate();
-      toast({ type: "success", message: "The patient is restored", timer: 2000 });
-    },
-    // The same identity on an active patient: the API's message says what to do.
-    onError: (error) => {
-      toast({ type: "error", message: generateApiMessage(error), timer: 4000 });
-    },
-  });
+  const { mutate: restorePatientMutation, isPending: isRestoring } =
+    useMutation({
+      mutationFn: () =>
+        Api.patientsSDK.restorePatient({
+          params: { id: patient._id.toString() },
+        }),
+      onSuccess: () => {
+        revalidator.revalidate();
+        toast({
+          type: "success",
+          message: "The patient is restored",
+          timer: 2000,
+        });
+      },
+      // The same identity on an active patient: the API's message says what to do.
+      onError: (error) => {
+        toast({
+          type: "error",
+          message: generateApiMessage(error),
+          timer: 4000,
+        });
+      },
+    });
 
   /** Removes the record's account link once the user has confirmed. */
   const unlinkAccount = () => {

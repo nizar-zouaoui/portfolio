@@ -58,8 +58,13 @@ export const dayTimes = (stepMinutes: number = PICKER_STEP_MINUTES) => {
 };
 
 /** The choices of a time select: the offered times, plus `current` when it is not one of them. */
-export const timeChoices = (current: string, stepMinutes: number = PICKER_STEP_MINUTES) =>
-  [...new Set([...dayTimes(stepMinutes), ...(current ? [current] : [])])].sort();
+export const timeChoices = (
+  current: string,
+  stepMinutes: number = PICKER_STEP_MINUTES,
+) =>
+  [
+    ...new Set([...dayTimes(stepMinutes), ...(current ? [current] : [])]),
+  ].sort();
 
 export type Range = { startTime: string; endTime: string };
 /** The week as the page edits it: the ranges of each weekday. */
@@ -86,14 +91,19 @@ export const toRules = (week: WeekForm) => {
   const origin: { weekday: number; index: number }[] = [];
   for (const { weekday } of WEEKDAYS)
     (week[weekday] ?? []).forEach((range, index) => {
-      rules.push({ weekday, startTime: range.startTime, endTime: range.endTime });
+      rules.push({
+        weekday,
+        startTime: range.startTime,
+        endTime: range.endTime,
+      });
       origin.push({ weekday, index });
     });
   return { rules, origin };
 };
 
 /** The key of a range's error: "weekday.index". */
-export const rangeKey = (weekday: number, index: number) => `${weekday}.${index}`;
+export const rangeKey = (weekday: number, index: number) =>
+  `${weekday}.${index}`;
 
 /**
  * The page's own checks, the API's rules: the end after the start, both on
@@ -106,10 +116,13 @@ export const checkWeek = (week: WeekForm) => {
     ranges.forEach((range, index) => {
       const start = minutesOf(range.startTime);
       const end = minutesOf(range.endTime);
-      if (isNaN(start) || isNaN(end)) errors[rangeKey(weekday, index)] = "Choose a start and an end";
-      else if (end <= start) errors[rangeKey(weekday, index)] = "The end must be after the start";
+      if (isNaN(start) || isNaN(end))
+        errors[rangeKey(weekday, index)] = "Choose a start and an end";
+      else if (end <= start)
+        errors[rangeKey(weekday, index)] = "The end must be after the start";
       else if (start % TIME_STEP_MINUTES !== 0 || end % TIME_STEP_MINUTES !== 0)
-        errors[rangeKey(weekday, index)] = `Times must be on ${TIME_STEP_MINUTES}-minute clock times`;
+        errors[rangeKey(weekday, index)] =
+          `Times must be on ${TIME_STEP_MINUTES}-minute clock times`;
       else if (
         ranges.some((other, otherIndex) => {
           if (otherIndex === index) return false;
@@ -144,17 +157,23 @@ export const nextRange = (ranges: Range[]): Range => {
 /** The API's field errors of a PUT /availability/mine, keyed by range. */
 export const apiRangeErrors = (
   error: unknown,
-  origin: { weekday: number; index: number }[]
+  origin: { weekday: number; index: number }[],
 ) => {
   const fields =
-    (error as { response?: { data?: { fields?: { path?: string; msg?: string }[] } } } | null)
-      ?.response?.data?.fields ?? [];
+    (
+      error as {
+        response?: { data?: { fields?: { path?: string; msg?: string }[] } };
+      } | null
+    )?.response?.data?.fields ?? [];
   const errors: Record<string, string> = {};
   if (!Array.isArray(fields)) return errors;
   for (const { path, msg } of fields) {
     const match = /^rules\[(\d+)\]/.exec(String(path ?? ""));
     const from = match ? origin[Number(match[1])] : undefined;
-    if (from) errors[rangeKey(from.weekday, from.index)] ??= String(msg ?? "Invalid range");
+    if (from)
+      errors[rangeKey(from.weekday, from.index)] ??= String(
+        msg ?? "Invalid range",
+      );
   }
   return errors;
 };
@@ -173,22 +192,33 @@ export const timeZoneGroups = (current?: string) => {
   if (current) zones.add(current);
   const groups = new Map<string, string[]>();
   for (const zone of [...zones].sort()) {
-    const region = zone.includes("/") ? zone.slice(0, zone.indexOf("/")) : "Other";
+    const region = zone.includes("/")
+      ? zone.slice(0, zone.indexOf("/"))
+      : "Other";
     groups.set(region, [...(groups.get(region) ?? []), zone]);
   }
-  return [...groups.entries()].map(([region, names]) => ({ region, zones: names }));
+  return [...groups.entries()].map(([region, names]) => ({
+    region,
+    zones: names,
+  }));
 };
 
 /** The field errors of an API 422 for the given form fields. */
-export const apiFieldErrors = <Name extends string>(error: unknown, names: readonly Name[]) => {
+export const apiFieldErrors = <Name extends string>(
+  error: unknown,
+  names: readonly Name[],
+) => {
   const fields =
-    (error as { response?: { data?: { fields?: { path?: string; msg?: string }[] } } } | null)
-      ?.response?.data?.fields ?? [];
+    (
+      error as {
+        response?: { data?: { fields?: { path?: string; msg?: string }[] } };
+      } | null
+    )?.response?.data?.fields ?? [];
   if (!Array.isArray(fields)) return [];
   return fields.flatMap(({ path, msg }) =>
     (names as readonly string[]).includes(String(path))
       ? [{ name: path as Name, message: String(msg ?? "Invalid value") }]
-      : []
+      : [],
   );
 };
 
@@ -209,7 +239,9 @@ export const SETTINGS_FIELDS = [
   "onlineBookingEnabled",
 ] as const;
 
-export const toSettingsFormValues = (settings: IBookingSettings): BookingSettingsFormValues => ({
+export const toSettingsFormValues = (
+  settings: IBookingSettings,
+): BookingSettingsFormValues => ({
   timezone: settings.timezone,
   horizonDays: String(settings.horizonDays),
   minNoticeMinutes: String(settings.minNoticeMinutes),
@@ -218,7 +250,9 @@ export const toSettingsFormValues = (settings: IBookingSettings): BookingSetting
 });
 
 /** The PUT body: every writable field, numbers as numbers. */
-export const toSettingsBody = (values: BookingSettingsFormValues): IBookingSettingsBody => ({
+export const toSettingsBody = (
+  values: BookingSettingsFormValues,
+): IBookingSettingsBody => ({
   timezone: values.timezone,
   horizonDays: Number(values.horizonDays),
   minNoticeMinutes: Number(values.minNoticeMinutes),

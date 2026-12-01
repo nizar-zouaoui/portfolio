@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 
+import { forgetWelcome } from "@nizar-repo/ui";
 import { AuthContext } from "Contexts/AuthContext";
 import { deleteSession } from "Contexts/AuthContext/sessionHandlers";
 
@@ -12,11 +13,9 @@ const useUserIcon = () => {
   // The readable AUTH_STATUS cookie: known on the public pages too, where
   // there is no AuthProvider (and so no session refresh) above the navbar.
   const hasSession = useAuthStatus();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
-    setDropdownOpen(false);
     if (logout) {
       logout();
       return;
@@ -26,6 +25,7 @@ const useUserIcon = () => {
     setLoggingOut(true);
     try {
       await deleteSession();
+      forgetWelcome();
     } catch {
       // The request did not go through: the status cookie is still there,
       // so the navbar keeps showing the signed-in controls.
@@ -38,8 +38,6 @@ const useUserIcon = () => {
   return {
     hasSession,
     userData,
-    dropdownOpen,
-    setDropdownOpen,
     handleLogout,
     loggingOut,
   };

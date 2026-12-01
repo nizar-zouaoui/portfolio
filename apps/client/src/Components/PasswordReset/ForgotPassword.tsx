@@ -1,12 +1,14 @@
 "use client";
 import { FormEvent, useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  Notice,
+  TextField,
+} from "@nizar-repo/ui";
 
 import { forgotPassword, waitText } from "helpers/passwordReset";
-
-const inputClass =
-  "w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-zinc-800 px-4 py-2 text-gray-900 dark:text-white";
 
 const linkClass = "text-primary-600 dark:text-primary-400 font-medium";
 
@@ -51,9 +53,9 @@ const ForgotPassword = () => {
 
   if (sent)
     return (
-      <section className="unified-card p-8 space-y-4">
+      <section className="unified-card p-6 space-y-4">
         <div role="status">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Check your inbox</h2>
+          <h2 className="section-title">Check your inbox</h2>
         </div>
         <p className="text-gray-700 dark:text-gray-300">{sent}</p>
         <p className="text-gray-700 dark:text-gray-300">
@@ -71,40 +73,31 @@ const ForgotPassword = () => {
     );
 
   return (
-    <section className="unified-card p-8 space-y-4">
+    <section className="unified-card p-6 space-y-4">
       <p className="text-gray-700 dark:text-gray-300">
         Enter the email address of your account. If an account uses it, we send a link to choose a
         new password.
       </p>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <div className="space-y-1">
-          <label htmlFor="forgot-password-email" className="block font-medium text-gray-900 dark:text-white">
-            Email Address
-          </label>
-          <input
+        <Field id="forgot-password-email" label="Email Address" error={fieldError}>
+          <TextField
             id="forgot-password-email"
             name="email"
             type="email"
-            className={inputClass}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            aria-invalid={fieldError ? true : undefined}
+            invalid={Boolean(fieldError)}
             aria-describedby={fieldError ? "forgot-password-email-error" : undefined}
           />
-          {fieldError && (
-            <p id="forgot-password-email-error" className="text-sm text-error-700 dark:text-error-300">
-              {fieldError}
-            </p>
-          )}
-        </div>
+        </Field>
         {formError && (
-          <p role="alert" className="text-sm text-error-700 dark:text-error-300">
+          <Notice role="alert" tone="error">
             {formError}
-          </p>
+          </Notice>
         )}
         <Button type="submit" variant="primary" disabled={busy} className="w-full">
           {busy ? "Sending..." : "Send me a reset link"}

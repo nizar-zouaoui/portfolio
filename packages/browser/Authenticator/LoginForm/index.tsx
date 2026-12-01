@@ -39,7 +39,7 @@ const LoginForm: React.FC<ILoginForm> = ({
               default size classes won over the w-12 h-12 passed here. */}
           <Icons.User className="text-primary-600 mx-auto mb-4" />
           <div>
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white">
+            <h2 className="section-title">
               Welcome Back
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
@@ -107,7 +107,6 @@ const LoginForm: React.FC<ILoginForm> = ({
           <Button
             type="submit"
             variant={busy ? "outline" : "primary"}
-            size="lg"
             disabled={busy}
             className="w-full"
           >

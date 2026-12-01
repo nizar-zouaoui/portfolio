@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  Notice,
+} from "@nizar-repo/ui";
 import { signOutEverywhere } from "Contexts/AuthContext/sessionHandlers";
 
 import { notifyAuthStatusChanged } from "hooks/useAuthStatus";
@@ -36,7 +39,7 @@ const SignOutEverywhere = ({
 
   return (
     <section aria-labelledby="sessions-heading" className="unified-card p-6 space-y-4">
-      <h2 id="sessions-heading" className="text-lg font-semibold text-gray-900 dark:text-white">
+      <h2 id="sessions-heading" className="section-title">
         Sessions
       </h2>
       <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -44,9 +47,9 @@ const SignOutEverywhere = ({
         of your account, this one included. Other devices are signed out within 15 minutes.
       </p>
       {failed && (
-        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           Signing out everywhere did not work. Please try again.
-        </p>
+        </Notice>
       )}
       <Button type="button" variant="outline" disabled={pending} onClick={() => void signOut()}>
         {pending ? "Signing out..." : "Sign out everywhere"}

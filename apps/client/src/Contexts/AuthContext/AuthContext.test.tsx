@@ -6,7 +6,7 @@ import {
 } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -159,6 +159,7 @@ const setup = () => {
 const email = () => screen.getByTestId("email").textContent;
 
 beforeEach(() => {
+  window.localStorage.clear();
   vi.mocked(deleteSession).mockResolvedValue(undefined as never);
 });
 
@@ -179,6 +180,16 @@ describe("AuthProvider", () => {
     setup();
     await waitFor(() => expect(email()).toBe("ann@example.com"));
     expect(await screen.findByText("Welcome to Dentini")).toBeInTheDocument();
+  });
+
+  it("welcomes once per sign-in, not again on the next page load", async () => {
+    vi.mocked(updateSession).mockResolvedValue(signedIn);
+    setup();
+    expect(await screen.findByText("Welcome to Dentini")).toBeInTheDocument();
+    cleanup();
+    setup();
+    await waitFor(() => expect(email()).toBe("ann@example.com"));
+    expect(screen.queryByText("Welcome to Dentini")).not.toBeInTheDocument();
   });
 
   it("has no user when there is no session", async () => {

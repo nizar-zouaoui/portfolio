@@ -20,7 +20,11 @@ import {
 
 export const BOOKING_SETTINGS_QUERY_KEY = ["booking-settings"] as const;
 export const MY_AVAILABILITY_QUERY_KEY = ["availability", "mine"] as const;
-export const MY_EXCEPTIONS_QUERY_KEY = ["availability", "mine", "exceptions"] as const;
+export const MY_EXCEPTIONS_QUERY_KEY = [
+  "availability",
+  "mine",
+  "exceptions",
+] as const;
 
 /** The practice's booking settings (the defaults before the first save). */
 export const useBookingSettingsQuery = (enabled: boolean) =>
@@ -31,7 +35,9 @@ export const useBookingSettingsQuery = (enabled: boolean) =>
     enabled,
   });
 
-export const useSaveBookingSettings = (onFieldErrors: (error: unknown) => void) => {
+export const useSaveBookingSettings = (
+  onFieldErrors: (error: unknown) => void,
+) => {
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
   return useMutation({
@@ -39,7 +45,11 @@ export const useSaveBookingSettings = (onFieldErrors: (error: unknown) => void) 
       Api.medicalHistoriesSDK.saveBookingSettings({ body }),
     onSuccess: (saved) => {
       queryClient.setQueryData(BOOKING_SETTINGS_QUERY_KEY, saved);
-      toast({ type: "success", message: "Booking settings saved", timer: 2000 });
+      toast({
+        type: "success",
+        message: "Booking settings saved",
+        timer: 2000,
+      });
     },
     onError: (error) => {
       onFieldErrors(error);
@@ -66,7 +76,8 @@ export const useWeek = (enabled: boolean) => {
 
   const { rules, origin } = toRules(week);
   const mutation = useMutation({
-    mutationFn: () => Api.medicalHistoriesSDK.saveMyAvailability({ body: { rules } }),
+    mutationFn: () =>
+      Api.medicalHistoriesSDK.saveMyAvailability({ body: { rules } }),
     onSuccess: (saved) => {
       queryClient.setQueryData(MY_AVAILABILITY_QUERY_KEY, saved);
       toast({ type: "success", message: "Working hours saved", timer: 2000 });
@@ -107,7 +118,8 @@ export const useClosedDays = (enabled: boolean) => {
     refetchOnWindowFocus: false,
     enabled,
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: MY_EXCEPTIONS_QUERY_KEY });
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: MY_EXCEPTIONS_QUERY_KEY });
 
   const add = useMutation({
     mutationFn: (body: IAvailabilityExceptionBody) =>

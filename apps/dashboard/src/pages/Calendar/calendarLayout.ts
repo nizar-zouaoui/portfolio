@@ -14,7 +14,13 @@ import {
   IAvailabilityRule,
 } from "@nizar-repo/medical-histories-types";
 
-import { addDays, MINUTE, weekdayOf, zonedInstant, zonedParts } from "./calendarTime";
+import {
+  addDays,
+  MINUTE,
+  weekdayOf,
+  zonedInstant,
+  zonedParts,
+} from "./calendarTime";
 
 /** The span shown when the shown days have no working hours: 08:00 to 18:00. */
 export const DEFAULT_SPAN = { start: 8 * 60, end: 18 * 60 } as const;
@@ -34,15 +40,24 @@ const minutesOf = (time: string) => {
 };
 
 /** The working ranges of a local date (by its weekday), in minutes, by start. */
-export const workingRanges = (rules: IAvailabilityRule[], date: string): Range[] =>
+export const workingRanges = (
+  rules: IAvailabilityRule[],
+  date: string,
+): Range[] =>
   rules
     .filter((rule) => rule.weekday === weekdayOf(date))
-    .map((rule) => ({ start: minutesOf(rule.startTime), end: minutesOf(rule.endTime) }))
+    .map((rule) => ({
+      start: minutesOf(rule.startTime),
+      end: minutesOf(rule.endTime),
+    }))
     .filter((range) => range.end > range.start)
     .sort((a, b) => a.start - b.start);
 
 /** The closed period that holds `date` (both ends included), if any. */
-export const closedPeriodOf = (exceptions: IAvailabilityExceptionBody[], date: string) =>
+export const closedPeriodOf = (
+  exceptions: IAvailabilityExceptionBody[],
+  date: string,
+) =>
   exceptions.find((period) => period.fromDate <= date && date <= period.toDate);
 
 /**
@@ -54,7 +69,7 @@ export const closedPeriodOf = (exceptions: IAvailabilityExceptionBody[], date: s
 export const pieceOnDay = (
   appointment: Pick<CalendarAppointment, "startsAt" | "endsAt">,
   date: string,
-  timeZone: string
+  timeZone: string,
 ): Range | null => {
   const start = new Date(appointment.startsAt).getTime();
   const end = new Date(appointment.endsAt).getTime();
@@ -63,8 +78,12 @@ export const pieceOnDay = (
   if (!(start < dayEnd && end > dayStart)) return null;
   const from = Math.max(start, dayStart);
   const to = Math.min(end, dayEnd);
-  const startMinutes = start <= dayStart ? 0 : zonedParts(from, timeZone).minutes;
-  const endMinutes = end >= dayEnd ? 1440 : Math.min(1440, startMinutes + Math.round((to - from) / MINUTE));
+  const startMinutes =
+    start <= dayStart ? 0 : zonedParts(from, timeZone).minutes;
+  const endMinutes =
+    end >= dayEnd
+      ? 1440
+      : Math.min(1440, startMinutes + Math.round((to - from) / MINUTE));
   return { start: startMinutes, end: Math.max(endMinutes, startMinutes) };
 };
 
@@ -80,14 +99,18 @@ const ceilHour = (minutes: number) => Math.ceil(minutes / 60) * 60;
 export const gridSpan = (
   days: string[],
   rules: IAvailabilityRule[],
-  pieces: Range[] = []
+  pieces: Range[] = [],
 ): Span => {
   const ranges = days.flatMap((date) => workingRanges(rules, date));
   let start: number = DEFAULT_SPAN.start;
   let end: number = DEFAULT_SPAN.end;
   if (ranges.length > 0) {
-    start = floorHour(Math.min(...ranges.map((range) => range.start)) - SPAN_MARGIN_MINUTES);
-    end = ceilHour(Math.max(...ranges.map((range) => range.end)) + SPAN_MARGIN_MINUTES);
+    start = floorHour(
+      Math.min(...ranges.map((range) => range.start)) - SPAN_MARGIN_MINUTES,
+    );
+    end = ceilHour(
+      Math.max(...ranges.map((range) => range.end)) + SPAN_MARGIN_MINUTES,
+    );
   }
   for (const piece of pieces) {
     start = Math.min(start, floorHour(piece.start));
@@ -100,7 +123,10 @@ export const gridSpan = (
 export const position = (range: Range, span: Span) => {
   const length = span.end - span.start;
   const start = Math.max(range.start, span.start);
-  const end = Math.max(Math.min(range.end, span.end), Math.min(start + MIN_BLOCK_MINUTES, span.end));
+  const end = Math.max(
+    Math.min(range.end, span.end),
+    Math.min(start + MIN_BLOCK_MINUTES, span.end),
+  );
   return {
     top: ((start - span.start) / length) * 100,
     height: ((end - start) / length) * 100,
@@ -119,10 +145,14 @@ export type Lane = { lane: number; lanes: number };
  * piece, in the order given.
  */
 export const layoutLanes = (pieces: Range[]): Lane[] => {
-  const drawnEnd = (piece: Range) => Math.max(piece.end, piece.start + MIN_BLOCK_MINUTES);
+  const drawnEnd = (piece: Range) =>
+    Math.max(piece.end, piece.start + MIN_BLOCK_MINUTES);
   const order = pieces
     .map((piece, index) => ({ piece, index }))
-    .sort((a, b) => a.piece.start - b.piece.start || drawnEnd(b.piece) - drawnEnd(a.piece));
+    .sort(
+      (a, b) =>
+        a.piece.start - b.piece.start || drawnEnd(b.piece) - drawnEnd(a.piece),
+    );
   const result: Lane[] = pieces.map(() => ({ lane: 0, lanes: 1 }));
   let group: number[] = [];
   let laneEnds: number[] = [];
@@ -141,7 +171,10 @@ export const layoutLanes = (pieces: Range[]): Lane[] => {
     } else laneEnds[lane] = drawnEnd(piece);
     result[index].lane = lane;
     group.push(index);
-    groupEnd = Math.max(groupEnd === -Infinity ? piece.start : groupEnd, drawnEnd(piece));
+    groupEnd = Math.max(
+      groupEnd === -Infinity ? piece.start : groupEnd,
+      drawnEnd(piece),
+    );
   }
   closeGroup();
   return result;
@@ -152,10 +185,18 @@ export const layoutLanes = (pieces: Range[]): Lane[] => {
  * that clock time rounded to the nearest START_STEP_MINUTES, as an instant
  * in `timeZone`.
  */
-export const clickedStart = (date: string, span: Span, offsetMinutes: number, timeZone: string) => {
+export const clickedStart = (
+  date: string,
+  span: Span,
+  offsetMinutes: number,
+  timeZone: string,
+) => {
   const raw = span.start + offsetMinutes;
   const rounded = Math.round(raw / START_STEP_MINUTES) * START_STEP_MINUTES;
-  const minutes = Math.min(Math.max(rounded, span.start), span.end - START_STEP_MINUTES);
+  const minutes = Math.min(
+    Math.max(rounded, span.start),
+    span.end - START_STEP_MINUTES,
+  );
   return zonedInstant(date, minutes, timeZone);
 };
 
