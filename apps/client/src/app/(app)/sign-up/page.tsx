@@ -17,13 +17,13 @@ const SignUpPage = async ({ searchParams }: Props) => {
   const next = returnPathFrom((await searchParams) ?? {});
   return (
     <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-lg">
+      <div className="content-form">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+          <h1 className="page-title mb-2">
             {APP_NAME}
           </h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="page-description">
             Create an account to manage your clinic
           </p>
         </div>

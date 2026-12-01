@@ -1,24 +1,18 @@
 import { Link } from "react-router";
 
-import { APP_DESCRIPTION, APP_NAME } from "@nizar-repo/ui";
+import { APP_DESCRIPTION, APP_NAME, PageHeader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAuth from "contexts/AuthContext/useAuth";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
 
 const Home = () => {
   const { hasClinicAccess } = useAuth();
-  usePageHeaderInit({
-    title: "Home",
-    description: APP_DESCRIPTION,
-    icon: <Icons.Home />,
-  });
   return (
-    <>
+    <div className="content-reading">
       <SEOHelmet title={APP_NAME} description={APP_DESCRIPTION} />
-      <div className="text-center">
-        <h1>Welcome to {APP_NAME}</h1>
+      <PageHeader icon={<Icons.Home />} title="Home" description={APP_DESCRIPTION} />
+      <div className="unified-card space-y-3 p-6">
         <p>
           This workspace is for clinic staff to manage patients, the catalog of
           acts and each patient&apos;s appointments.
@@ -26,15 +20,22 @@ const Home = () => {
         <p>
           {hasClinicAccess ? (
             <>
-              <Link to="/patients">Patients</Link> |{" "}
-              <Link to="/acts">Acts</Link>
+              <Link className="text-link" to="/patients">
+                Patients
+              </Link>{" "}
+              |{" "}
+              <Link className="text-link" to="/acts">
+                Acts
+              </Link>
             </>
           ) : (
-            <Link to="/login">Sign in to continue</Link>
+            <Link className="text-link" to="/login">
+              Sign in to continue
+            </Link>
           )}
         </p>
       </div>
-    </>
+    </div>
   );
 };
 

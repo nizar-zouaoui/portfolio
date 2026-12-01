@@ -1,6 +1,6 @@
 import React from "react";
 
-import { ButtonSize, ButtonVariant, buttonClasses } from ".";
+import { buttonClasses, ButtonSize, ButtonVariant } from ".";
 
 type ButtonLinkOwnProps<C extends React.ElementType> = {
   /** The link component: the app's router link (react-router or Next), `a` by default. */

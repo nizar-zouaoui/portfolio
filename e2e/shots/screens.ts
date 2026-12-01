@@ -327,14 +327,14 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("user-menu-open-over-notice");
     }),
     asDashboard("home", "doctor", async (c) => {
-      await open(c.page, `${DASH}/`, "Welcome to Dentini");
+      await open(c.page, `${DASH}/`, "This workspace is for clinic staff");
       await c.page.waitForTimeout(500);
       await c.shot("doctor");
       await openUserMenu(c.page, c.me!);
       await c.shot("user-menu-open");
     }),
     asDashboard("home", "admin", async (c) => {
-      await open(c.page, `${DASH}/`, "Welcome to Dentini");
+      await open(c.page, `${DASH}/`, "This workspace is for clinic staff");
       await c.page.waitForTimeout(500);
       await c.shot("admin");
     }),
@@ -344,12 +344,12 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("unknown-address");
     }),
     asDashboard("about", "doctor", async (c) => {
-      await open(c.page, `${DASH}/about-us`, "About Dentini");
+      await open(c.page, `${DASH}/about-us`, "What this application manages");
       await c.shot();
     }),
     // ---- patients
     asDashboard("patients", "doctor", async (c) => {
-      await open(c.page, `${DASH}/patients`, "Patient Directory");
+      await open(c.page, `${DASH}/patients`, "Patients");
       await visible(c.page, "Salma Dridi");
       await c.shot("list");
       await c.page.getByRole("switch", { name: "Show archived" }).check();
@@ -365,12 +365,12 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("empty");
     }),
     asDashboard("patient-form", "doctor", async (c) => {
-      await open(c.page, `${DASH}/patients/add`, "Patient Information");
+      await open(c.page, `${DASH}/patients/add`, "Add patient");
       await c.shot("add");
       await c.page.getByRole("button", { name: "Save Patient" }).click();
       await visible(c.page, "Full Name is required");
       await c.shot("add-errors");
-      await open(c.page, `${DASH}/patients/edit/${D.patients.leila._id}`, "Patient Information");
+      await open(c.page, `${DASH}/patients/edit/${D.patients.leila._id}`, "Edit patient");
       await expect(c.page.getByRole("textbox", { name: "Full Name" })).toHaveValue("Leila Trabelsi");
       await c.shot("edit");
       await c.page.getByRole("textbox", { name: "Full Name" }).fill("");
@@ -380,13 +380,13 @@ export const buildScreens = (seed: Seed): Screen[] => {
     }),
     asDashboard("patient-appointments", "doctor", async (c) => {
       const base = `${DASH}/patients/${D.patients.leila._id}/medical-histories`;
-      await open(c.page, base, "Patient Appointments");
+      await open(c.page, base, "Appointments");
       await visible(c.page, "Filling");
       await c.shot("list");
-      await open(c.page, `${DASH}/patients/${D.patients.karim._id}/medical-histories`, "Patient Appointments");
+      await open(c.page, `${DASH}/patients/${D.patients.karim._id}/medical-histories`, "Appointments");
       await visible(c.page, "Root canal treatment");
       await c.shot("one-row");
-      await open(c.page, `${DASH}/patients/${D.patients.nour._id}/medical-histories`, "Patient Appointments");
+      await open(c.page, `${DASH}/patients/${D.patients.nour._id}/medical-histories`, "Appointments");
       await visible(c.page, "No data found");
       await c.shot("empty");
     }),
@@ -397,7 +397,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
     asDashboard("appointment-form", "doctor", async (c) => {
       const patient = D.patients.leila;
       const base = `${DASH}/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments`;
-      await open(c.page, `${base}/add`, "Schedule New Appointment");
+      await open(c.page, `${base}/add`, "New appointment");
       await c.shot("add");
       await c.page.getByRole("button", { name: "Schedule Appointment" }).click();
       await visible(c.page, "Add at least one medical procedure");
@@ -406,13 +406,13 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.page.getByRole("combobox", { name: "Medical Act 1" }).selectOption({ index: 1 });
       await c.page.getByRole("textbox", { name: "Affected Teeth 1" }).fill("11, 12");
       await c.shot("add-with-procedure");
-      await open(c.page, `${base}/edit/${D.appointments["leila-done"]._id}`, "Edit Appointment");
+      await open(c.page, `${base}/edit/${D.appointments["leila-done"]._id}`, "Edit appointment");
       await expect(c.page.getByRole("combobox", { name: "Medical Act 1" })).toBeVisible();
       await c.shot("edit");
     }),
     // ---- acts
     asDashboard("acts", "doctor", async (c) => {
-      await open(c.page, `${DASH}/acts`, "Medical Acts");
+      await open(c.page, `${DASH}/acts`, "Add New Act");
       await visible(c.page, "Root canal treatment");
       await c.shot("list");
       await c.page.getByRole("switch", { name: "Show archived" }).check();
@@ -535,7 +535,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
     }),
     // ---- administrator
     asDashboard("applications", "admin", async (c) => {
-      await open(c.page, `${DASH}/applications`, "Doctor applications");
+      await open(c.page, `${DASH}/applications`, "Applications");
       await visible(c.page, seed.pending.practiceName);
       await c.shot("pending");
       await c.page.getByRole("combobox", { name: "Status" }).selectOption({ label: "All" });

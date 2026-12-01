@@ -53,7 +53,7 @@ const ForgotPassword = () => {
     return (
       <section className="unified-card p-8 space-y-4">
         <div role="status">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Check your inbox</h2>
+          <h2 className="section-title">Check your inbox</h2>
         </div>
         <p className="text-gray-700 dark:text-gray-300">{sent}</p>
         <p className="text-gray-700 dark:text-gray-300">

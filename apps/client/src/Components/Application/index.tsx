@@ -29,7 +29,7 @@ export const MY_APPLICATIONS_QUERY_KEY = ["myApplications"] as const;
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="unified-form-container w-full space-y-4">
-    <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{title}</h2>
+    <h2 className="section-title">{title}</h2>
     {children}
   </section>
 );

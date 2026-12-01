@@ -174,7 +174,7 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
   if (step.kind === "booked")
     return (
       <section aria-labelledby="booked-heading" className="unified-card p-8 space-y-6">
-        <h2 id="booked-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+        <h2 id="booked-heading" className="section-title">
           Your appointment is booked
         </h2>
         {details(step.appointment.startsAt)}
@@ -191,7 +191,7 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
 
   return (
     <form onSubmit={onSubmit} aria-labelledby="confirm-heading" className="unified-card p-8 space-y-6">
-      <h2 id="confirm-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+      <h2 id="confirm-heading" className="section-title">
         Confirm your booking
       </h2>
       {details(at)}

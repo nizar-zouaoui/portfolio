@@ -79,7 +79,7 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
 
   return (
     <section aria-labelledby="email-heading" className="unified-card p-6 space-y-6">
-      <h2 id="email-heading" className="text-lg font-semibold text-gray-900 dark:text-white">
+      <h2 id="email-heading" className="section-title">
         Email address
       </h2>
 
@@ -118,7 +118,7 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
       )}
 
       <form onSubmit={onSubmit} noValidate className="space-y-4" aria-label="Change your email address">
-        <h3 className="font-medium text-gray-900 dark:text-white">Change your email address</h3>
+        <h3 className="subsection-title">Change your email address</h3>
         <p className="text-sm text-gray-600 dark:text-gray-400">
           We send a link to the new address. The change takes effect once you open it; until then you
           keep signing in with your current address, and we let it know about the request.

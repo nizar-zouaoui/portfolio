@@ -1,7 +1,5 @@
-import { renderHook, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import usePageHeader from "contexts/PageHeaderContext/usePageHeader";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { renderWithProviders } from "testing/render";
 import { describe, expect, it, vi } from "vitest";
 
@@ -38,7 +36,7 @@ describe("Home", () => {
 describe("AboutUs", () => {
   it("describes the application", () => {
     renderWithProviders(<AboutUs />);
-    expect(screen.getByRole("heading", { name: "About Dentini" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "About Us" })).toBeInTheDocument();
   });
 });
 
@@ -70,36 +68,3 @@ describe("Login page", () => {
   });
 });
 
-describe("PageHeader context", () => {
-  it("refuses to be read outside a provider", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => usePageHeader())).toThrow(
-      "usePageHeader must be used within a PageHeaderProvider"
-    );
-    error.mockRestore();
-  });
-
-  it("stores the title and description a page sets", () => {
-    const { result } = renderHook(
-      () => {
-        usePageHeaderInit({ title: "Acts", description: "All acts" });
-        return usePageHeader();
-      },
-      {
-        wrapper: ({ children }) => (
-          <PageHeaderWrapper>{children}</PageHeaderWrapper>
-        ),
-      }
-    );
-    expect(result.current.title).toBe("Acts");
-    expect(result.current.description).toBe("All acts");
-  });
-});
-
-import type { ReactNode } from "react";
-
-import { PageHeaderProvider } from "contexts/PageHeaderContext";
-
-const PageHeaderWrapper = ({ children }: { children: ReactNode }) => (
-  <PageHeaderProvider>{children}</PageHeaderProvider>
-);

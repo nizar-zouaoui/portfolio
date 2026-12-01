@@ -58,7 +58,7 @@ export default async function DoctorPage({ params, searchParams }: Props): Promi
           </Link>
 
           <header>
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3">
+            <h1 className="page-title mb-3">
               {doctorName(doctor)}
             </h1>
             {doctor.specialities.length > 0 && (
@@ -79,7 +79,7 @@ export default async function DoctorPage({ params, searchParams }: Props): Promi
             </dl>
             {doctor.bio && (
               <section aria-labelledby="doctor-bio">
-                <h2 id="doctor-bio" className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                <h2 id="doctor-bio" className="section-title mb-2">
                   About
                 </h2>
                 {/* Plain text: React escapes it; line breaks are kept by CSS. */}
@@ -89,7 +89,7 @@ export default async function DoctorPage({ params, searchParams }: Props): Promi
           </div>
 
           <section aria-labelledby="doctor-practice" className="unified-card p-8 space-y-4">
-            <h2 id="doctor-practice" className="text-2xl font-semibold text-gray-900 dark:text-white">
+            <h2 id="doctor-practice" className="section-title">
               {practice.name}
             </h2>
             <dl className="space-y-4">

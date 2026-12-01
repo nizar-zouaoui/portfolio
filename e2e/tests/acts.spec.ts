@@ -13,7 +13,7 @@ test.beforeEach(async ({ signIn, doctor }) => {
 
 const openActs = async (page: import("@playwright/test").Page) => {
   await page.goto("/dashboard/acts");
-  await expect(page.getByRole("heading", { name: "Medical Acts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Acts", exact: true })).toBeVisible();
 };
 
 const DESCRIPTION = "A composite filling of one tooth, shade matched.";

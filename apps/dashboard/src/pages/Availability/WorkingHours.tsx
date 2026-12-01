@@ -2,10 +2,9 @@ import { FormEvent, useState } from "react";
 import { FaClock } from "react-icons/fa";
 
 import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
-import { Button, Loader } from "@nizar-repo/ui";
+import { Button, Loader, PageHeader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
 
@@ -48,11 +47,6 @@ const showDate = (date: string) => {
  * closed days. READ on AVAILABILITY to see them, WRITE to change them.
  */
 const WorkingHours = () => {
-  usePageHeaderInit({
-    title: "Working hours",
-    description: "Your weekly hours and the days you are closed.",
-    icon: <FaClock />,
-  });
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_AVAILABILITY);
   const hasPractice = Boolean(practiceId);
@@ -115,21 +109,24 @@ const WorkingHours = () => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8 space-y-10">
+    <div className="content-reading">
       <SEOHelmet description="Your working hours" title="Working hours - Dashboard" />
+      <PageHeader
+        icon={<FaClock />}
+        title="Working hours"
+        description="Your weekly hours and the days you are closed."
+      />
+      <div className="space-y-8">
 
       <section aria-labelledby="week-heading" className="unified-form-container">
-        <div className="unified-form-header">
-          <FaClock className="w-8 h-8 text-primary-600" />
-          <div>
-            <h2 id="week-heading" className="text-2xl font-bold text-gray-900 dark:text-white">
-              Weekly hours
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              Times are in the practice&apos;s time zone ({timezone}). Saving replaces your
-              whole week.
-            </p>
-          </div>
+        <div>
+          <h2 id="week-heading" className="section-title">
+            Weekly hours
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
+            Times are in the practice&apos;s time zone ({timezone}). Saving replaces your whole
+            week.
+          </p>
         </div>
 
         <div className="space-y-4">
@@ -141,7 +138,7 @@ const WorkingHours = () => {
               className="flex flex-col gap-2 border-b border-neutral-200 dark:border-neutral-700 pb-3"
             >
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-gray-900 dark:text-white">{name}</h3>
+                <h3 className="subsection-title">{name}</h3>
                 {canEdit && (
                   <Button
                     type="button"
@@ -242,13 +239,15 @@ const WorkingHours = () => {
       </section>
 
       <section aria-labelledby="closed-heading" className="unified-form-container">
-        <h2 id="closed-heading" className="text-2xl font-bold text-gray-900 dark:text-white">
-          Closed days
-        </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
-          No appointment can be offered on these days. The reason is for your practice only; patients
-          never see it.
-        </p>
+        <div>
+          <h2 id="closed-heading" className="section-title">
+            Closed days
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
+            No appointment can be offered on these days. The reason is for your practice only; patients
+            never see it.
+          </p>
+        </div>
 
         {closed.isLoading ? (
           <Loader />
@@ -344,6 +343,7 @@ const WorkingHours = () => {
           </form>
         )}
       </section>
+      </div>
     </div>
   );
 };

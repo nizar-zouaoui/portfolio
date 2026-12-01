@@ -7,7 +7,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./index.css";
 
 import { AuthProvider } from "./contexts/AuthContext";
-import { PageHeaderProvider } from "./contexts/PageHeaderContext";
 import AppRouter from "./Wrappers/AppRouter";
 
 // "offlineFirst" keeps the react-query 3 behaviour of running a request even
@@ -22,15 +21,13 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   // <StrictMode>
   <QueryClientProvider client={queryClient}>
-    <PageHeaderProvider>
-      <DarkModeProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <AppRouter />
-          </AuthProvider>
-        </ToastProvider>
-      </DarkModeProvider>
-    </PageHeaderProvider>
+    <DarkModeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <AppRouter />
+        </AuthProvider>
+      </ToastProvider>
+    </DarkModeProvider>
   </QueryClientProvider>
   // </StrictMode>
 );

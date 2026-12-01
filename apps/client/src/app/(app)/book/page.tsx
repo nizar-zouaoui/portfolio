@@ -20,8 +20,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const Shell = ({ children }: { children: React.ReactNode }) => (
   <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800 flex justify-center px-6 py-12">
-    <div className="w-full max-w-2xl space-y-8">
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Book an appointment</h1>
+    <div className="content-form space-y-8">
+      <h1 className="page-title">Book an appointment</h1>
       {children}
     </div>
   </main>

@@ -103,7 +103,7 @@ test("a doctor's hours become public free slots, closed days and suspension incl
     // Through the list, as a user does: the form goes back one page after
     // saving, which must stay inside the dashboard for the toast to show.
     await page.goto("/dashboard/acts");
-    await expect(page.getByRole("heading", { name: "Medical Acts" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Acts", exact: true })).toBeVisible();
     await searchList(page, actName);
     await rowWith(page, actName).getByRole("link", { name: "Edit" }).click();
     await expect(page).toHaveURL(new RegExp(`/dashboard/acts/edit/${actId}$`));

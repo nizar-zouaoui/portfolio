@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 /** Signed-in accounts only: the proxy sends anyone else to the login page. */
 const ProfilePage = () => (
   <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800 flex justify-center px-6 py-12">
-    <div className="w-full max-w-2xl space-y-8">
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Your profile</h1>
+    <div className="content-form space-y-8">
+      <h1 className="page-title">Your profile</h1>
       {/* Profile reads the return path from the address (useSearchParams). */}
       <Suspense fallback={<p>Loading your profile...</p>}>
         <Profile />

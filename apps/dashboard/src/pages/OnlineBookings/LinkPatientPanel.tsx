@@ -209,7 +209,7 @@ const LinkPatientPanel = ({
       </div>
 
       <section aria-label="Possible matches" className="space-y-2">
-        <h3 className="font-semibold">Possible matches</h3>
+        <h3 className="subsection-title">Possible matches</h3>
         {matches.isPending && <p>Looking for possible matches...</p>}
         {matches.isError && <p role="alert">The possible matches could not be loaded.</p>}
         {matches.data && matches.data.length === 0 && (

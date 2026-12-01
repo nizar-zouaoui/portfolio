@@ -13,7 +13,6 @@ import Toasts from "@nizar-repo/toast/Toasts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, type RenderResult } from "@testing-library/react";
 import { AuthContext, type AuthContextType } from "contexts/AuthContext";
-import { PageHeaderProvider } from "contexts/PageHeaderContext";
 
 export const makeAuth = (
   overrides: Partial<AuthContextType> = {}
@@ -52,18 +51,16 @@ const Providers = ({
 }: { children: ReactNode } & Required<Pick<Options, "queryClient">> &
   Pick<Options, "auth">) => (
   <QueryClientProvider client={queryClient}>
-    <PageHeaderProvider>
-      <ToastProvider>
-        <AuthContext.Provider value={makeAuth(auth)}>
-          {children}
-          <ToastOutlet />
-        </AuthContext.Provider>
-      </ToastProvider>
-    </PageHeaderProvider>
+    <ToastProvider>
+      <AuthContext.Provider value={makeAuth(auth)}>
+        {children}
+        <ToastOutlet />
+      </AuthContext.Provider>
+    </ToastProvider>
   </QueryClientProvider>
 );
 
-/** Renders a component with query client, toasts, page header, auth and a router. */
+/** Renders a component with query client, toasts, auth and a router. */
 export const renderWithProviders = (
   ui: ReactNode,
   { route = "/", ...options }: Options & { route?: string } = {}

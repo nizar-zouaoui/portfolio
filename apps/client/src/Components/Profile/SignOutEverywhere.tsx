@@ -36,7 +36,7 @@ const SignOutEverywhere = ({
 
   return (
     <section aria-labelledby="sessions-heading" className="unified-card p-6 space-y-4">
-      <h2 id="sessions-heading" className="text-lg font-semibold text-gray-900 dark:text-white">
+      <h2 id="sessions-heading" className="section-title">
         Sessions
       </h2>
       <p className="text-sm text-gray-600 dark:text-gray-400">

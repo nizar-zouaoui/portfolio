@@ -40,7 +40,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
               default size classes won over the w-12 h-12 passed here. */}
           <Icons.Users className="text-primary-600 mx-auto mb-4" />
           <div>
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white">
+            <h2 className="section-title">
               Create Account
             </h2>
             <p className="text-gray-600 dark:text-gray-400">

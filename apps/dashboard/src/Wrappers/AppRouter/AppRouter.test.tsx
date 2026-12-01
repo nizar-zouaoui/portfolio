@@ -116,7 +116,7 @@ describe("AppRouter", () => {
   it("shows the sidebar and the patients list to an account with access", async () => {
     visit("/patients");
     renderWithoutRouter(<AppRouter />, { auth: doctor });
-    expect(await screen.findByText("Patient Directory")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Patients" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Patients" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Acts" })).toBeInTheDocument();
   });
@@ -124,7 +124,7 @@ describe("AppRouter", () => {
   it("shows the acts list to an account with access", async () => {
     visit("/acts");
     renderWithoutRouter(<AppRouter />, { auth: doctor });
-    expect(await screen.findByText("Medical Acts")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Acts" })).toBeInTheDocument();
   });
 
   it.each([
@@ -157,7 +157,7 @@ describe("AppRouter", () => {
     visit("/login");
     renderWithoutRouter(<AppRouter />, { auth: doctor });
     expect(
-      await screen.findByRole("heading", { name: /Welcome to/ })
+      await screen.findByRole("heading", { level: 1, name: "Home" })
     ).toBeInTheDocument();
     expect(window.location.pathname).toBe("/dashboard");
   });

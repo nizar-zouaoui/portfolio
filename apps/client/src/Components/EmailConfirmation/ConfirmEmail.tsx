@@ -100,7 +100,7 @@ const ConfirmEmail = () => {
   if (state.kind === "ready")
     return (
       <Card>
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Confirm your email address</h2>
+        <h2 className="section-title">Confirm your email address</h2>
         <Text>
           This link confirms the email address of a {APP_NAME} account: the address of a new account, or
           a new address the account asked for. Once confirmed, the account can book online, be linked
@@ -129,7 +129,7 @@ const ConfirmEmail = () => {
     return (
       <Card>
         <div role="status">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <h2 className="section-title">
             {state.purpose === "email-change"
               ? "Your new email address is confirmed"
               : "Your email address is confirmed"}
@@ -155,7 +155,7 @@ const ConfirmEmail = () => {
   if (state.kind === "failed")
     return (
       <Card>
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">This link did not work</h2>
+        <h2 className="section-title">This link did not work</h2>
         <p role="alert" className="text-error-700 dark:text-error-300">
           {state.message}
         </p>
@@ -176,7 +176,7 @@ const ConfirmEmail = () => {
   if (signedIn && claims?.emailConfirmed === false)
     return (
       <Card>
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Check your inbox</h2>
+        <h2 className="section-title">Check your inbox</h2>
         <Text>
           We sent a confirmation link to <strong>{userData?.email ?? claims.email}</strong>. Open it to
           confirm your address; it works once, for a limited time. You can open it in any browser.

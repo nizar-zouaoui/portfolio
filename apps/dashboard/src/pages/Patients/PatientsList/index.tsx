@@ -1,9 +1,14 @@
 import { Link } from "react-router";
 
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
-import { Button, ControlledDataTable } from "@nizar-repo/ui";
+import {
+  Button,
+  ButtonLink,
+  ControlledDataTable,
+  countLabel,
+  PageHeader,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
 import ShowArchivedSwitch from "components/ShowArchivedSwitch";
@@ -11,22 +16,6 @@ import ShowArchivedSwitch from "components/ShowArchivedSwitch";
 import usePatientsList from "./usePatientsList";
 
 const PatientsList = () => {
-  usePageHeaderInit({
-    title: "Patients",
-    description:
-      "Manage all patient records, view medical histories, and track appointments in one centralized location.",
-    icon: <Icons.Users className="w-6 h-6" />,
-    buttons: (
-      <>
-        <Link to="/patients/add">
-          <Button variant="primary">
-            <Icons.Plus className="w-4 h-4" />
-            Add New Patient
-          </Button>
-        </Link>
-      </>
-    ),
-  });
 
   const {
     data,
@@ -41,38 +30,38 @@ const PatientsList = () => {
   } = usePatientsList();
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="content-wide">
       <SEOHelmet
         description="Comprehensive patient management system for medical practices. View, edit, and manage patient records efficiently."
         title="Patient Management - Dashboard"
       />
 
-      {/* Page Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900 rounded-xl flex items-center justify-center">
-            <Icons.Users className="w-6 h-6 text-primary-600" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Patient Directory
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              {showArchived
-                ? `${data?.totalCount ?? 0} archived patients`
-                : `${data?.totalCount ?? 0} patients registered`}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <ShowArchivedSwitch checked={showArchived} onChange={setShowArchived} />
-          {showArchived && (
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              Archived patients keep their medical history, appointments and
-              online account link; open one to see or manage them.
-            </p>
-          )}
-        </div>
+      <PageHeader
+        icon={<Icons.Users />}
+        title="Patients"
+        description={
+          showArchived
+            ? countLabel(data?.totalCount ?? 0, "archived patient")
+            : countLabel(data?.totalCount ?? 0, "patient")
+        }
+        actions={
+          <ButtonLink
+            as={Link}
+            to="/patients/add"
+            leftIcon={<Icons.Plus className="w-4 h-4" />}
+          >
+            Add New Patient
+          </ButtonLink>
+        }
+      />
+      <div className="mb-6 flex flex-wrap items-center gap-4">
+        <ShowArchivedSwitch checked={showArchived} onChange={setShowArchived} />
+        {showArchived && (
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            Archived patients keep their medical history, appointments and
+            online account link; open one to see or manage them.
+          </p>
+        )}
       </div>
 
       {/* Data Table Container */}

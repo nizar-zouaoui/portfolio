@@ -5,8 +5,12 @@ import {
   DOCTOR_APPLICATION_STATUS,
   DoctorApplicationRouteTypes,
 } from "@nizar-repo/practices-types";
-import { Button, ControlledDataTable } from "@nizar-repo/ui";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+import {
+  Button,
+  ControlledDataTable,
+  countLabel,
+  PageHeader,
+} from "@nizar-repo/ui";
 
 import SEOHelmet from "components/SEO";
 
@@ -28,29 +32,21 @@ const submittedOn = (date?: string | Date) =>
 
 /** Every doctor application, for an administrator; pending ones first by default. */
 const ApplicationsList = () => {
-  usePageHeaderInit({
-    title: "Applications",
-    description: "Dentists who asked for their own practice.",
-    icon: <FaUserMd />,
-  });
   const { data, isLoading, query, setQuery, status, setStatus } =
     useApplicationsList();
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="content-wide">
       <SEOHelmet
         description="Doctor applications"
         title="Doctor applications - Dashboard"
       />
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            Doctor applications
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            {data?.totalCount ?? 0} applications
-          </p>
-        </div>
+      <PageHeader
+        icon={<FaUserMd />}
+        title="Applications"
+        description={countLabel(data?.totalCount ?? 0, "application")}
+      />
+      <div className="mb-6 flex flex-wrap items-end gap-4">
         <label className="flex flex-col text-sm font-medium text-gray-700 dark:text-gray-300">
           Status
           <select

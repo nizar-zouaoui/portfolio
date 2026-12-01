@@ -74,7 +74,7 @@ const ControlledDataTable = <T,>({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex-1">
               {title && (
-                <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+                <h2 className="section-title">
                   {title}
                 </h2>
               )}
@@ -161,7 +161,7 @@ const ControlledDataTable = <T,>({
                 d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
               />
             </svg>
-            <h3 className="text-lg font-medium text-neutral-900 dark:text-neutral-100 mb-2">
+            <h3 className="subsection-title mb-2">
               No data found
             </h3>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 text-center max-w-sm">

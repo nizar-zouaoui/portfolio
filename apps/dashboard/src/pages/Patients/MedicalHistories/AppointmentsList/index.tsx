@@ -5,10 +5,15 @@ import {
   APPOINTMENT_STATUS,
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
-import { Button, ControlledDataTable } from "@nizar-repo/ui";
+import {
+  Button,
+  ButtonLink,
+  ControlledDataTable,
+  countLabel,
+  PageHeader,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { format } from "date-fns";
 import { appointmentStatusLabel } from "pages/Patients/Forms/AppointmentForm/labels";
 
@@ -52,48 +57,28 @@ const AppointmentsList = () => {
   const { can } = useAccess();
   const link = medicalHistory?.link ?? null;
 
-  usePageHeaderInit({
-    title: "Appointments",
-    description:
-      "Patient appointment history and medical procedure tracking system.",
-    icon: <Icons.Calendar className="w-6 h-6" />,
-    buttons: (
-      <>
-        <Link
-          to={`patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments/add`}
-        >
-          <Button variant="primary">
-            <Icons.Plus className="w-4 h-4" />
-            Add Appointment
-          </Button>
-        </Link>
-      </>
-    ),
-  });
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="content-wide">
       <SEOHelmet
         description="Patient appointment history and medical procedure tracking system."
         title="Appointments - Dashboard"
       />
 
-      {/* Page Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 bg-secondary-100 dark:bg-secondary-900 rounded-xl flex items-center justify-center">
-            <Icons.Calendar className="w-6 h-6 text-secondary-600" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Patient Appointments
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              {medicalHistory?.totalCount ?? 0} appointments for this patient
-            </p>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        icon={<Icons.Calendar />}
+        title="Appointments"
+        description={`${patient.fullName} · ${countLabel(medicalHistory?.totalCount ?? 0, "appointment")}`}
+        actions={
+          <ButtonLink
+            as={Link}
+            to={`/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments/add`}
+            leftIcon={<Icons.Plus className="w-4 h-4" />}
+          >
+            Add Appointment
+          </ButtonLink>
+        }
+      />
 
       {patient.archived && (
         <div

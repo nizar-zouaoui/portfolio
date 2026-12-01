@@ -3,10 +3,9 @@ import { Controller, useForm } from "react-hook-form";
 import { FaCalendarCheck } from "react-icons/fa";
 
 import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
-import { Button, Loader } from "@nizar-repo/ui";
+import { Button, Loader, PageHeader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
 
@@ -37,11 +36,6 @@ const wholeNumber = (min: number, max: number, what: string) => (value: string) 
 
 /** The practice's booking settings, shared by its doctors. */
 const BookingSettings = () => {
-  usePageHeaderInit({
-    title: "Booking settings",
-    description: "How patients will book your practice online.",
-    icon: <FaCalendarCheck />,
-  });
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_AVAILABILITY);
   const hasPractice = Boolean(practiceId);
@@ -75,23 +69,18 @@ const BookingSettings = () => {
     ) : null;
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-8">
+    <div className="content-form">
       <SEOHelmet description="Your practice's booking settings" title="Booking settings - Dashboard" />
+      <PageHeader
+        icon={<FaCalendarCheck />}
+        title="Booking settings"
+        description="These settings apply to every doctor of your practice."
+      />
       <form
         onSubmit={handleSubmit((values) => save.mutate(toSettingsBody(values)))}
         className="unified-form-container"
         noValidate
       >
-        <div className="unified-form-header">
-          <FaCalendarCheck className="w-8 h-8 text-primary-600" />
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Booking settings</h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              These settings apply to every doctor of your practice.
-            </p>
-          </div>
-        </div>
-
         {settings.practiceSuspended && (
           <p role="status" className="mb-4 rounded-lg bg-warning-50 dark:bg-warning-900/30 p-3 text-sm">
             Your practice is suspended by an administrator: online booking stays off until it is

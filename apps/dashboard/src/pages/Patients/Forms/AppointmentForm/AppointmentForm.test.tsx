@@ -448,9 +448,6 @@ describe("AppointmentForm editing", () => {
     expect(screen.getByRole("radio", { name: "Paid" })).toBeChecked();
     expect(screen.getByRole("combobox", { name: "Medical Act 1" })).toHaveValue("a2");
     expect(screen.getByLabelText("Affected Teeth 1")).toHaveValue("11");
-    expect(
-      screen.getByRole("heading", { name: "Edit Appointment" })
-    ).toBeInTheDocument();
   });
 
   it("keeps the stored total instead of recomputing it", () => {

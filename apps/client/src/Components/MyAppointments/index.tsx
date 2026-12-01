@@ -130,7 +130,7 @@ const AppointmentCard = ({
   return (
     <article aria-label={`Appointment with ${name}`} className="unified-card p-6 space-y-4">
       <header>
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{name}</h3>
+        <h3 className="subsection-title">{name}</h3>
         {doctor && (
           <p className="text-gray-700 dark:text-gray-300">
             {doctor.practice.name}
@@ -292,7 +292,7 @@ const MyAppointments = ({ now }: Props) => {
     <div className="space-y-10">
       {upcoming.length > 0 && (
         <section aria-labelledby="upcoming-heading" className="space-y-4">
-          <h2 id="upcoming-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+          <h2 id="upcoming-heading" className="section-title">
             Upcoming
           </h2>
           {list(upcoming, true)}
@@ -300,7 +300,7 @@ const MyAppointments = ({ now }: Props) => {
       )}
       {past.length > 0 && (
         <section aria-labelledby="past-heading" className="space-y-4">
-          <h2 id="past-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+          <h2 id="past-heading" className="section-title">
             Past
           </h2>
           {list(past, false)}

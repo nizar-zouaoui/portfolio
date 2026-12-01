@@ -128,14 +128,14 @@ test("a doctor of another practice cannot see or open the first practice's patie
   await test.step("in the dashboard, B's lists do not show A's patient or act", async () => {
     await signIn(doctorB.token);
     await page.goto("/dashboard/patients");
-    await expect(page.getByRole("heading", { name: "Patient Directory" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Patients", exact: true })).toBeVisible();
     await searchList(page, `Nour ${word}`);
     // Only B's own patient of that name: one row, and not A's id.
-    await expect(page.getByText("1 patients registered")).toBeVisible();
+    await expect(page.getByText("1 patient", { exact: true })).toBeVisible();
     await expect(page.getByText(`ID: ${patient._id.slice(-8)}`)).toHaveCount(0);
 
     await page.goto("/dashboard/acts");
-    await expect(page.getByRole("heading", { name: "Medical Acts" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Acts", exact: true })).toBeVisible();
     await searchList(page, act.name);
     await expect(page.getByRole("row").filter({ hasText: "410" })).toHaveCount(0);
     await expect(page.getByRole("row").filter({ hasText: act.name })).toHaveCount(1);
@@ -180,6 +180,6 @@ test("a doctor in no practice sees the No practice notice and the APIs answer 40
     await anonymous.dispose();
     await signIn(token);
     await page.goto("/dashboard/patients");
-    await expect(page.getByRole("heading", { name: "Patient Directory" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Patients", exact: true })).toBeVisible();
   });
 });

@@ -202,7 +202,7 @@ test("the calendar shows the practice's appointments by week and day, opens them
     await expect(page).toHaveURL(
       new RegExp(`/dashboard/patients/${patientId}/medical-histories/${medicalHistoryId}/appointments/edit/`)
     );
-    await expect(page.getByRole("heading", { name: "Edit Appointment" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Edit appointment", exact: true })).toBeVisible();
   });
 
   await test.step("a click on an empty time creates an appointment there for a chosen patient", async () => {
@@ -220,7 +220,7 @@ test("the calendar shows the practice's appointments by week and day, opens them
     await expect(page).toHaveURL(
       new RegExp(`/patients/${patientId}/medical-histories/${medicalHistoryId}/appointments/add\\?startsAt=`)
     );
-    await expect(page.getByRole("heading", { name: "Schedule New Appointment" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "New appointment", exact: true })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Appointment Start" })).toHaveValue(`${date}T11:00`);
     await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Follow-up from the calendar.");
     await page.getByRole("radio", { name: "Pending" }).check();

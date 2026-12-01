@@ -44,23 +44,8 @@ const ActForm: React.FC<IActFormProps> = ({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="unified-form-container max-w-2xl mx-auto"
+        className="unified-form-container"
       >
-        {/* Form Header */}
-        <div className="unified-form-header">
-          <Icons.Heart className="w-8 h-8 text-primary-600" />
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-              {isEdit ? "Edit Medical Act" : "Create New Medical Act"}
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              {isEdit
-                ? "Update medical procedure information"
-                : "Add a new medical procedure to your services"}
-            </p>
-          </div>
-        </div>
-
         {/* Form Fields */}
         <div className="space-y-6">
           {/* Act Name Field */}

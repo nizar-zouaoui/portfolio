@@ -119,7 +119,7 @@ describe("EditAct", () => {
     expect(getActById).toHaveBeenCalledWith({ params: { id: act._id } });
     expect(screen.getByLabelText(/Procedure Name/)).toHaveValue("Scaling");
     expect(screen.getByLabelText(/Procedure Cost/)).toHaveValue(80);
-    expect(screen.getByRole("heading", { name: "Edit Medical Act" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Edit act" })).toBeInTheDocument();
   });
 
   it("sends only the changed field", async () => {

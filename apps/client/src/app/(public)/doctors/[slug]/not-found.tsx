@@ -9,7 +9,7 @@ export default function DoctorNotFound(): React.JSX.Element {
     <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       <section className="pt-32 pb-20 px-6">
         <div className="max-w-xl mx-auto text-center">
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
+          <h1 className="page-title mb-4">
             Doctor not found
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">

@@ -674,6 +674,49 @@
            shadow-xs backdrop-blur-xs;
   }
 
+  /* Page layout and the heading scale (both apps). One h1 per page
+     (`page-title`, through the shared PageHeader), card or section titles
+     `section-title` (h2), subsections `subsection-title` (h3). */
+  .page-header {
+    @apply mb-6 flex flex-wrap items-start justify-between gap-4;
+  }
+
+  .page-title {
+    @apply font-primary text-2xl font-bold text-neutral-900 sm:text-3xl dark:text-white;
+  }
+
+  .page-description {
+    @apply mt-1 text-sm text-neutral-600 sm:text-base dark:text-neutral-300;
+  }
+
+  .section-title {
+    @apply font-primary text-xl font-semibold text-neutral-900 dark:text-neutral-100;
+  }
+
+  .subsection-title {
+    @apply font-primary text-lg font-semibold text-neutral-900 dark:text-neutral-100;
+  }
+
+  /* A text link inside a page. */
+  .text-link {
+    @apply rounded-xs font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-400
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
+  }
+
+  /* The three content widths: a form, a page of text, a wide page (lists,
+     calendar). Centred, full width below their maximum. */
+  .content-form {
+    @apply mx-auto w-full max-w-xl;
+  }
+
+  .content-reading {
+    @apply mx-auto w-full max-w-3xl;
+  }
+
+  .content-wide {
+    @apply mx-auto w-full max-w-7xl;
+  }
+
   /* Navbar parts (shared NavBar, UserMenu): the brand link, a page link and
      an icon or text control. */
   .nav-brand {

@@ -1,26 +1,27 @@
 import { Route, Routes } from "react-router";
 
+import { PageHeader } from "@nizar-repo/ui";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { renderWithProviders } from "testing/render";
 import { makeClaims } from "testing/token";
 import { describe, expect, it, vi } from "vitest";
 
 import Layout from ".";
 import { AccountControls as UserIcon } from "./NavBar";
-import PageHeader from "./PageHeader";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const Page = () => {
-  usePageHeaderInit({
-    title: "Patients",
-    description: "All the patients",
-    buttons: <button>Page action</button>,
-  });
-  return <p>page content</p>;
-};
+const Page = () => (
+  <>
+    <PageHeader
+      title="Patients"
+      description="All the patients"
+      actions={<button>Page action</button>}
+    />
+    <p>page content</p>
+  </>
+);
 
 const renderLayout = (auth = {}) =>
   renderWithProviders(
@@ -57,7 +58,7 @@ describe("Layout", () => {
     expect(screen.getByText("page content")).toBeInTheDocument();
   });
 
-  it("shows the sidebar and the page header to an account with clinic access", () => {
+  it("shows the sidebar and the page to an account with clinic access", () => {
     renderLayout({ hasClinicAccess: true });
     expect(
       screen.getByRole("complementary", { name: "Clinic menu" }),
@@ -67,7 +68,7 @@ describe("Layout", () => {
     expect(screen.getByText("All the patients")).toBeInTheDocument();
   });
 
-  it("shows no sidebar and no page header to an account without clinic access", () => {
+  it("shows no sidebar to an account without clinic access", () => {
     renderLayout({ isAuthenticated: true, hasClinicAccess: false });
     expect(
       screen.queryByRole("complementary", { name: "Clinic menu" }),
@@ -75,7 +76,6 @@ describe("Layout", () => {
     expect(
       screen.queryByRole("link", { name: "Patients" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText("All the patients")).not.toBeInTheDocument();
   });
 
   it("opens the clinic menu as a drawer from the navbar and closes it with Escape", async () => {
@@ -222,14 +222,12 @@ describe("Layout practice links", () => {
 });
 
 describe("PageHeader", () => {
-  it("shows the title, the description and the buttons a page set", () => {
-    renderWithProviders(
-      <>
-        <Page />
-        <PageHeader />
-      </>,
-    );
-    expect(screen.getByText("Patients")).toBeInTheDocument();
+  it("shows the page's one h1, the description and the main action", () => {
+    renderWithProviders(<Page />);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Patients" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("All the patients")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Page action" }),

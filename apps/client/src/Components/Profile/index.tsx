@@ -122,7 +122,7 @@ const Profile = () => {
   return (
     <div className="space-y-8">
       <section aria-labelledby="account-heading" className="unified-card p-6">
-        <h2 id="account-heading" className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <h2 id="account-heading" className="section-title mb-4">
           Account
         </h2>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -134,7 +134,7 @@ const Profile = () => {
       </section>
 
       <form onSubmit={onSubmit} noValidate className="unified-card p-6 space-y-6" aria-label="Your details">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Your details</h2>
+        <h2 className="section-title">Your details</h2>
         {required ? (
           <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
             To book, the practice needs your full name, birth date and phone number. Fill them in,

@@ -100,7 +100,7 @@ describe("ActsList", () => {
 
   it("shows the real total of acts, not the size of the page", async () => {
     await setup();
-    expect(screen.getByText("30 medical acts in your catalog")).toBeInTheDocument();
+    expect(screen.getByText("30 acts")).toBeInTheDocument();
     const totalCard = screen.getByText("Total Acts").parentElement!;
     expect(within(totalCard).getByText("30")).toBeInTheDocument();
   });
@@ -228,7 +228,7 @@ describe("ActsList show archived", () => {
     getActsPaginated.mockResolvedValue(paged([archivedScaling]) as never);
     await user.click(screen.getByRole("switch", { name: "Show archived" }));
     await waitFor(() => expect(lastQuery()).toMatchObject({ archived: "true", page: 1 }));
-    expect(await screen.findByText("1 archived medical acts")).toBeInTheDocument();
+    expect(await screen.findByText("1 archived act")).toBeInTheDocument();
     const row = screen.getByText("Scaling").closest("tr")!;
     expect(within(row).getByRole("button", { name: /Restore/ })).toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /Archive/ })).not.toBeInTheDocument();

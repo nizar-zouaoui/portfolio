@@ -82,23 +82,8 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="unified-form-container max-w-4xl mx-auto"
+        className="unified-form-container"
       >
-        {/* Form Header */}
-        <div className="unified-form-header">
-          <Icons.Calendar className="w-8 h-8 text-primary-600" />
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-              {isEdit ? "Edit Appointment" : "Schedule New Appointment"}
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              {isEdit
-                ? "Update appointment details and medical acts"
-                : "Create a new patient appointment with medical procedures"}
-            </p>
-          </div>
-        </div>
-
         {/* Form Fields Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Left Column - Basic Info */}
@@ -225,7 +210,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             <section className="space-y-4" aria-labelledby="procedures-heading">
               <h3
                 id="procedures-heading"
-                className="flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-300"
+                className="subsection-title flex items-center gap-2 text-neutral-700 dark:text-neutral-300"
               >
                 <Icons.Heart className="w-4 h-4 text-neutral-500" />
                 Medical Procedures

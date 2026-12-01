@@ -2,9 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { ACT_DURATION_LIMITS, ActRouteTypes } from "@nizar-repo/medical-histories-types";
-import { Button, ControlledDataTable } from "@nizar-repo/ui";
+import {
+  Button,
+  ButtonLink,
+  ControlledDataTable,
+  countLabel,
+  PageHeader,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
 import ShowArchivedSwitch from "components/ShowArchivedSwitch";
@@ -41,22 +46,6 @@ const Description = ({ text }: { text: string }) => {
 };
 
 const ActsList = () => {
-  usePageHeaderInit({
-    title: "Acts",
-    description:
-      "Medical acts and procedures management for patient care billing.",
-    icon: <Icons.Heart className="w-6 h-6" />,
-    buttons: (
-      <>
-        <Link to="/acts/add">
-          <Button variant="primary">
-            <Icons.Plus className="w-4 h-4" />
-            Add New Act
-          </Button>
-        </Link>
-      </>
-    ),
-  });
 
   const {
     data,
@@ -71,38 +60,38 @@ const ActsList = () => {
   } = useActsList();
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="content-wide">
       <SEOHelmet
         description="Medical acts and procedures management for patient care billing."
         title="Medical Acts - Dashboard"
       />
 
-      {/* Page Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 bg-secondary-100 dark:bg-secondary-900 rounded-xl flex items-center justify-center">
-            <Icons.Heart className="w-6 h-6 text-secondary-600" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Medical Acts
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              {showArchived
-                ? `${data?.totalCount ?? 0} archived medical acts`
-                : `${data?.totalCount ?? 0} medical acts in your catalog`}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <ShowArchivedSwitch checked={showArchived} onChange={setShowArchived} />
-          {showArchived && (
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              Archived acts are hidden from new appointments and from online
-              booking; the appointments that have them keep them.
-            </p>
-          )}
-        </div>
+      <PageHeader
+        icon={<Icons.Heart />}
+        title="Acts"
+        description={
+          showArchived
+            ? countLabel(data?.totalCount ?? 0, "archived act")
+            : countLabel(data?.totalCount ?? 0, "act")
+        }
+        actions={
+          <ButtonLink
+            as={Link}
+            to="/acts/add"
+            leftIcon={<Icons.Plus className="w-4 h-4" />}
+          >
+            Add New Act
+          </ButtonLink>
+        }
+      />
+      <div className="mb-6 flex flex-wrap items-center gap-4">
+        <ShowArchivedSwitch checked={showArchived} onChange={setShowArchived} />
+        {showArchived && (
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            Archived acts are hidden from new appointments and from online
+            booking; the appointments that have them keep them.
+          </p>
+        )}
       </div>
 
       {/* Data Table Container */}

@@ -71,7 +71,7 @@ const CalendarDialog = ({
         className="unified-card w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4 text-gray-900 dark:text-white"
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-xl font-bold">
+          <h2 id={titleId} className="section-title">
             {title}
           </h2>
           <button

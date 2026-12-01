@@ -4,10 +4,9 @@ import { useSearchParams } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
-import { Button, Loader } from "@nizar-repo/ui";
+import { Button, Loader, PageHeader } from "@nizar-repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import {
   BOOKING_SETTINGS_QUERY_KEY,
   MY_AVAILABILITY_QUERY_KEY,
@@ -66,11 +65,6 @@ const toggleClass = (active: boolean) =>
  * appointment, starts a new one for a chosen patient in the existing form.
  */
 const Calendar = () => {
-  usePageHeaderInit({
-    title: "Calendar",
-    description: "Every appointment of the practice by day or week.",
-    icon: <FaCalendarWeek />,
-  });
   const { can } = useAccess();
   const canReadHours = can(READ_AVAILABILITY);
   const canReadPatients = can(READ_ALL_PATIENTS);
@@ -187,22 +181,25 @@ const Calendar = () => {
   const heading = viewHeading(view, date);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="content-wide space-y-6">
       <SEOHelmet description="The practice's appointments by day or week" title="Calendar - Dashboard" />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Calendar</h1>
-          <p className="text-gray-600 dark:text-gray-400">
+      <PageHeader
+        icon={<FaCalendarWeek />}
+        title="Calendar"
+        description={
+          <>
             Times in {timeZone}
             {zoneKnown ? " (the practice's time zone)" : " (your browser's time zone: the practice's is not known)"}
-          </p>
-        </div>
-        {canCreate && (
-          <Button variant="primary" onClick={() => setNewStart(newAppointmentStart())}>
-            New appointment
-          </Button>
-        )}
-      </div>
+          </>
+        }
+        actions={
+          canCreate && (
+            <Button variant="primary" onClick={() => setNewStart(newAppointmentStart())}>
+              New appointment
+            </Button>
+          )
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -235,7 +232,7 @@ const Calendar = () => {
         </div>
       </div>
 
-      <h2 className="text-xl font-semibold text-gray-900 dark:text-white" aria-live="polite">
+      <h2 className="section-title" aria-live="polite">
         {heading}
       </h2>
 

@@ -124,7 +124,7 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
 
   return (
     <section aria-labelledby="booking-heading" className="unified-card p-8 space-y-6">
-      <h2 id="booking-heading" className="text-2xl font-semibold text-gray-900 dark:text-white">
+      <h2 id="booking-heading" className="section-title">
         Book an appointment
       </h2>
 
@@ -191,7 +191,7 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
           {state.kind === "loaded" &&
             [...grouped.entries()].map(([day, times]: [string, string[]]) => (
               <div key={day} className="space-y-2">
-                <h3 className="font-medium text-gray-800 dark:text-gray-200">{formatDay(day)}</h3>
+                <h3 className="subsection-title">{formatDay(day)}</h3>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={`Free times on ${formatDay(day)}`}>
                   {times.map((time) => (
                     <button

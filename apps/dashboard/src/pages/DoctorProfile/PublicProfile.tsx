@@ -2,10 +2,10 @@ import { Controller, FormProvider } from "react-hook-form";
 import { FaUserMd } from "react-icons/fa";
 
 import { DOCTOR_PROFILE_LIMITS } from "@nizar-repo/practices-types";
-import { Button, Input, Loader } from "@nizar-repo/ui";
+import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
+import { Notice } from "pages/Availability/Notice";
 
 import SEOHelmet from "components/SEO";
 import TagInput from "components/TagInput";
@@ -28,12 +28,6 @@ const {
   BIO_MAX,
 } = DOCTOR_PROFILE_LIMITS;
 
-const Notice = ({ title, text }: { title: string; text: string }) => (
-  <div className="max-w-xl mx-auto px-6 py-16 text-center">
-    <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{title}</h1>
-    <p className="text-gray-600 dark:text-gray-400">{text}</p>
-  </div>
-);
 
 /**
  * The doctor's public profile: display name, title, specialities,
@@ -41,11 +35,6 @@ const Notice = ({ title, text }: { title: string; text: string }) => (
  * Editable with WRITE on PRACTICES; the account needs a practice.
  */
 const PublicProfile = () => {
-  usePageHeaderInit({
-    title: "Public profile",
-    description: "What patients see about you in the doctor search.",
-    icon: <FaUserMd />,
-  });
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_OWN_PRACTICE);
   const hasPractice = Boolean(practiceId);
@@ -68,18 +57,22 @@ const PublicProfile = () => {
   const listedError = formMethods.formState.errors.isListed?.message;
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-8">
+    <div className="content-form">
       <SEOHelmet description="Your public profile" title="Public profile - Dashboard" />
+      <PageHeader
+        icon={<FaUserMd />}
+        title="Public profile"
+        description="What patients see about you in the doctor search."
+      />
       <FormProvider {...formMethods}>
         <form onSubmit={onSubmit} className="unified-form-container" noValidate>
           <div className="unified-form-header">
-            <FaUserMd className="w-8 h-8 text-primary-600" />
-            <div className="grow">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+            <div className="min-w-0 grow">
+              <h2 className="section-title">
                 {profile ? profile.displayName : "Create your public profile"}
               </h2>
               {profile ? (
-                <p className="text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-neutral-600 dark:text-neutral-300">
                   Public web address:{" "}
                   <a
                     href={publicProfileUrl(profile.slug)}
@@ -90,7 +83,7 @@ const PublicProfile = () => {
                   {!profile.isListed && " (visible only while the profile is listed)"}
                 </p>
               ) : (
-                <p className="text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-neutral-600 dark:text-neutral-300">
                   Your profile gets its public web address when you save it.
                 </p>
               )}

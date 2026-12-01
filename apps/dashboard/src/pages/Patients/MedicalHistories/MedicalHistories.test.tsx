@@ -152,7 +152,7 @@ describe("AppointmentsList", () => {
   it("shows the real total of appointments and labels the page-only figures", async () => {
     open(LIST);
     await screen.findByRole("table");
-    expect(screen.getByText("12 appointments for this patient")).toBeInTheDocument();
+    expect(screen.getByText(/· 12 appointments$/)).toBeInTheDocument();
     const total = screen.getByText("Total Appointments").parentElement!;
     expect(within(total).getByText("12")).toBeInTheDocument();
     expect(screen.getByText("Paid (on this page)")).toBeInTheDocument();
@@ -231,7 +231,7 @@ describe("AppointmentsList delete", () => {
       before
     );
     expect(router.state.location.pathname).toBe(LIST);
-    expect(screen.getByText("11 appointments for this patient")).toBeInTheDocument();
+    expect(screen.getByText(/· 11 appointments$/)).toBeInTheDocument();
   });
 
   it("shows an error toast and keeps the row when the delete fails", async () => {
@@ -269,7 +269,7 @@ describe("AppointmentsList delete of a live online booking", () => {
 describe("AddAppointment", () => {
   it("loads up to 100 acts so each of them can be picked", async () => {
     open(ADD);
-    await screen.findByRole("heading", { name: "Schedule New Appointment" });
+    await screen.findByRole("heading", { level: 1, name: "New appointment" });
     expect(medical.getActsPaginated).toHaveBeenCalledWith({
       query: { limit: 100 },
     });
@@ -279,7 +279,7 @@ describe("AddAppointment", () => {
     medical.addAppointmentData.mockResolvedValue("created" as never);
     const user = userEvent.setup();
     open(ADD);
-    await screen.findByRole("heading", { name: "Schedule New Appointment" });
+    await screen.findByRole("heading", { level: 1, name: "New appointment" });
 
     await user.click(screen.getByRole("button", { name: "Add Medical Procedure" }));
     const select = screen.getByRole("combobox", { name: "Medical Act 1" });
@@ -314,7 +314,7 @@ describe("AddAppointment", () => {
     medical.addAppointmentData.mockRejectedValue(new Error("422"));
     const user = userEvent.setup();
     open(ADD);
-    await screen.findByRole("heading", { name: "Schedule New Appointment" });
+    await screen.findByRole("heading", { level: 1, name: "New appointment" });
     await user.click(screen.getByRole("button", { name: "Add Medical Procedure" }));
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Medical Act 1" }),
@@ -330,7 +330,7 @@ describe("AddAppointment", () => {
 describe("EditAppointment", () => {
   const openEdit = async () => {
     open(EDIT);
-    await screen.findByRole("heading", { name: "Edit Appointment" });
+    await screen.findByRole("heading", { level: 1, name: "Edit appointment" });
   };
 
   it("loads the appointment and the acts", async () => {
@@ -631,7 +631,7 @@ describe("EditAppointment with an archived act", () => {
 
   const openEdit = async () => {
     open(EDIT);
-    await screen.findByRole("heading", { name: "Edit Appointment" });
+    await screen.findByRole("heading", { level: 1, name: "Edit appointment" });
   };
 
   it("shows the archived act selected, with its stored name and price", async () => {

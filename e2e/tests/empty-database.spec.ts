@@ -12,8 +12,8 @@ test.beforeEach(async ({ signIn, doctor }) => {
 
 test("the patients list shows its empty state", async ({ page }) => {
   await page.goto("/dashboard/patients");
-  await expect(page.getByRole("heading", { name: "Patient Directory" })).toBeVisible();
-  await expect(page.getByText("0 patients registered")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patients", exact: true })).toBeVisible();
+  await expect(page.getByText("0 patients", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No data found" })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByText("Total Patients")).toBeVisible();
@@ -21,8 +21,8 @@ test("the patients list shows its empty state", async ({ page }) => {
 
 test("the acts list shows its empty state", async ({ page }) => {
   await page.goto("/dashboard/acts");
-  await expect(page.getByRole("heading", { name: "Medical Acts" })).toBeVisible();
-  await expect(page.getByText("0 medical acts in your catalog")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Acts", exact: true })).toBeVisible();
+  await expect(page.getByText("0 acts", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No data found" })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 });

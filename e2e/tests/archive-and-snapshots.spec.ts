@@ -20,7 +20,7 @@ const DESCRIPTION = "Ceramic inlay, one visit, impression included.";
 
 const openActs = async (page: Page) => {
   await page.goto("/dashboard/acts");
-  await expect(page.getByRole("heading", { name: "Medical Acts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Acts", exact: true })).toBeVisible();
 };
 
 test("an appointment keeps its act's name and price after the act is renamed, re-priced and archived", async ({
@@ -39,7 +39,7 @@ test("an appointment keeps its act's name and price after the act is renamed, re
   await test.step("the doctor enters an appointment with the act", async () => {
     await page.goto(history);
     await page.getByRole("link", { name: "Add Appointment" }).click();
-    await expect(page.getByRole("heading", { name: "Schedule New Appointment" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "New appointment", exact: true })).toBeVisible();
     await page.getByRole("textbox", { name: "Appointment Start" }).fill("2030-06-04T09:00");
     await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Inlay on 46, impression taken.");
     await page.getByRole("button", { name: "Add Medical Procedure" }).click();
@@ -94,7 +94,7 @@ test("an appointment keeps its act's name and price after the act is renamed, re
   await test.step("the appointment's edit page still shows it, archived, with the stored values", async () => {
     await page.goto(history);
     await tableRows(page).first().getByRole("link", { name: "Edit" }).click();
-    await expect(page.getByRole("heading", { name: "Edit Appointment" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Edit appointment", exact: true })).toBeVisible();
     const select = page.getByRole("combobox", { name: "Medical Act 1" });
     await expect(select.locator("option:checked")).toHaveText(`${act.name} - $210 (archived)`);
   });

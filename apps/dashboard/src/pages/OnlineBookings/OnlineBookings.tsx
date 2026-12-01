@@ -5,10 +5,9 @@ import { Link } from "react-router";
 import { PracticeOnlineAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { Button } from "@nizar-repo/ui";
+import { Button, countLabel, PageHeader } from "@nizar-repo/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import Api from "sdks";
 
 import SEOHelmet from "components/SEO";
@@ -49,11 +48,6 @@ const CANCELLED_BY_LABELS = { PATIENT: "by the patient", PRACTICE: "by the pract
  * search, or a new patient from the booking; see LinkPatientPanel).
  */
 const OnlineBookings = () => {
-  usePageHeaderInit({
-    title: "Online bookings",
-    description: "Appointments patients booked online.",
-    icon: <FaCalendarAlt />,
-  });
   const { can } = useAccess();
   const canCancel = can(WRITE_APPOINTMENTS);
   const canReadPatients = can(READ_ALL_PATIENTS);
@@ -127,16 +121,14 @@ const OnlineBookings = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
+    <div className="content-wide space-y-6">
       <SEOHelmet description="Appointments patients booked online" title="Online bookings - Dashboard" />
+      <PageHeader
+        icon={<FaCalendarAlt />}
+        title="Online bookings"
+        description={`${countLabel(data?.totalCount ?? 0, "booking")}${timezone ? ` · times in ${timezone}` : ""}`}
+      />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Online bookings</h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            {data?.totalCount ?? 0} bookings
-            {timezone ? ` · times in ${timezone}` : ""}
-          </p>
-        </div>
         <label className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
           Status
           <select

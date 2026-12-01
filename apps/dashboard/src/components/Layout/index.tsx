@@ -14,7 +14,6 @@ import ConfirmEmailNotice from "components/ConfirmEmailNotice";
 
 import { links, visibleSideBarLinks } from "./links";
 import Navbar from "./NavBar";
-import PageHeader from "./PageHeader";
 import SideBar, { SIDEBAR_ID } from "./SideBar";
 import useLayout from "./useLayout";
 
@@ -62,10 +61,9 @@ const Layout: React.FC = () => {
           <SideBar links={sideBarLinks} open={menuOpen} onClose={closeMenu} />
         )}
         <div className="flex min-w-0 grow flex-col">
-          {hasClinicAccess && <PageHeader />}
-          <div className="grow mt-12">
+          <main className="grow px-4 py-6 sm:px-6 lg:px-8">
             <Outlet />
-          </div>
+          </main>
         </div>
       </div>
     </div>

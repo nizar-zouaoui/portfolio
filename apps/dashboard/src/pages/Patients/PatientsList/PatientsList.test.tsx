@@ -94,7 +94,7 @@ describe("PatientsList", () => {
 
   it("shows the real total of patients, not the size of the page", async () => {
     await setup();
-    expect(screen.getByText("42 patients registered")).toBeInTheDocument();
+    expect(screen.getByText("42 patients")).toBeInTheDocument();
     const totalCard = screen.getByText("Total Patients").parentElement!;
     expect(within(totalCard).getByText("42")).toBeInTheDocument();
   });
@@ -119,7 +119,7 @@ describe("PatientsList", () => {
   it("shows 0 patients for an empty result", async () => {
     getPatientData.mockResolvedValue(paged([], { totalCount: 0 }) as never);
     renderWithProviders(<PatientsList />, { route: "/patients" });
-    expect(await screen.findByText("0 patients registered")).toBeInTheDocument();
+    expect(await screen.findByText("0 patients")).toBeInTheDocument();
   });
 
   it("changes the query to the typed keyword after the debounce, on page 1", async () => {
@@ -226,7 +226,7 @@ describe("PatientsList show archived", () => {
     getPatientData.mockResolvedValue(paged([archivedAnn]) as never);
     await user.click(screen.getByRole("switch", { name: "Show archived" }));
     await waitFor(() => expect(lastQuery()).toMatchObject({ archived: "true", page: 1 }));
-    expect(await screen.findByText("1 archived patients")).toBeInTheDocument();
+    expect(await screen.findByText("1 archived patient")).toBeInTheDocument();
     const row = screen.getByText("Ann O'Brien").closest("tr")!;
     expect(within(row).getByRole("button", { name: /Restore/ })).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: /Medical History/ })).toHaveAttribute(

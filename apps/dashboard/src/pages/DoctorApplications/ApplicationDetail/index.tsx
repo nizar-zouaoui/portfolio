@@ -4,9 +4,8 @@ import { FaUserMd } from "react-icons/fa";
 import { Link } from "react-router";
 
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
-import { Button, Input, Loader } from "@nizar-repo/ui";
+import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
-import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 
 import SEOHelmet from "components/SEO";
 
@@ -30,11 +29,6 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 
 /** One doctor application with every field, and the administrator's decision. */
 const ApplicationDetail = () => {
-  usePageHeaderInit({
-    title: "Applications",
-    description: "Approve or reject a dentist's application.",
-    icon: <FaUserMd />,
-  });
   const { can } = useAccess();
   const canDecide = can(WRITE_ALL_APPLICATIONS);
   const {
@@ -50,8 +44,8 @@ const ApplicationDetail = () => {
 
   if (loadFailed)
     return (
-      <div className="max-w-xl mx-auto px-6 py-16 text-center">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+      <div className="content-reading py-10 text-center">
+        <h1 className="page-title mb-2">
           Application not found
         </h1>
         <Link className="text-primary-600" to="/applications">
@@ -64,19 +58,23 @@ const ApplicationDetail = () => {
   const roleNotGranted = application.status === APPROVED && !application.roleGranted;
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8">
+    <div className="content-reading">
       <SEOHelmet
         description="Doctor application"
         title="Doctor application - Dashboard"
       />
+      <PageHeader
+        icon={<FaUserMd />}
+        title="Application"
+        description="Approve or reject a dentist's application."
+      />
       <div className="unified-form-container">
         <div className="unified-form-header">
-          <FaUserMd className="w-8 h-8 text-primary-600" />
-          <div className="grow">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <div className="min-w-0 grow">
+            <h2 className="section-title wrap-anywhere">
               {application.practiceName}
             </h2>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-neutral-600 wrap-anywhere dark:text-neutral-300">
               {application.applicantEmail}
             </p>
           </div>
