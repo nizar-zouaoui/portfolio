@@ -24,6 +24,12 @@ delete process.env.RATE_LIMIT_EMAIL_CONFIRM_WINDOW_MINUTES;
 delete process.env.RATE_LIMIT_EMAIL_LINKS_PER_ACCOUNT;
 delete process.env.RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES;
 delete process.env.EMAIL_CONFIRMATION_LINK_HOURS;
+process.env.RATE_LIMIT_PASSWORD_FORGOT_PER_ADDRESS = "100000";
+process.env.RATE_LIMIT_PASSWORD_RESET_PER_ADDRESS = "100000";
+delete process.env.RATE_LIMIT_PASSWORD_FORGOT_PER_EMAIL;
+delete process.env.RATE_LIMIT_PASSWORD_FORGOT_WINDOW_MINUTES;
+delete process.env.RATE_LIMIT_PASSWORD_RESET_WINDOW_MINUTES;
+delete process.env.PASSWORD_RESET_LINK_MINUTES;
 
 // No test ever reaches a notifications API (the developer's own may be
 // running on port 4008): queueEmail is replaced by a recorder in every test

@@ -37,9 +37,11 @@ export const isEmailNotConfirmedRefusal = (status: number, body: unknown): boole
  * - `email-confirmation`: confirms the account's current address;
  * - `email-change`: confirms a new address (the account's `pendingEmail`)
  *   and makes it the login address.
- * Password reset (email step 3) adds its own purpose.
+ * - `password-reset`: sets a new password (email step 3, see
+ *   security/passwordReset). Unlike the other two, a new reset link does
+ *   not void the earlier ones; using one voids them all.
  */
-export const EMAIL_TOKEN_PURPOSES = ["email-confirmation", "email-change"] as const;
+export const EMAIL_TOKEN_PURPOSES = ["email-confirmation", "email-change", "password-reset"] as const;
 export type EmailTokenPurpose = (typeof EMAIL_TOKEN_PURPOSES)[number];
 
 /** The one answer of POST /auth/email/confirm to any token that confirms nothing. */

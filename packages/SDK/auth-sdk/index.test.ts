@@ -115,6 +115,20 @@ describe("AuthSDK requests", () => {
     expect(bodyOf(lastRequest())).toEqual({ purpose: "email-change" });
   });
 
+  it("forgotPassword posts the email to /auth/password/forgot", async () => {
+    await sdk.forgotPassword({ body: { email: "a@example.test" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/auth/password/forgot`);
+    expect(bodyOf(lastRequest())).toEqual({ email: "a@example.test" });
+  });
+
+  it("resetPassword posts the token and the new password to /auth/password/reset", async () => {
+    await sdk.resetPassword({ body: { token: "t".repeat(43), password: "New-pass1!" } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/auth/password/reset`);
+    expect(bodyOf(lastRequest())).toEqual({ token: "t".repeat(43), password: "New-pass1!" });
+  });
+
   it("cancelPendingEmail deletes /users/me/pending-email", async () => {
     await sdk.cancelPendingEmail();
     expect(lastRequest().method).toBe("delete");

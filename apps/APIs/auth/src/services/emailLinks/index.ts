@@ -1,7 +1,8 @@
 /**
  * One-time email links (email step 2): confirming the account's address,
- * and confirming a new address before it replaces the old one (A35). Built
- * so that the password reset (step 3) reuses it with its own purpose.
+ * and confirming a new address before it replaces the old one (A35). The
+ * password reset (step 3, services/passwordReset) reuses it with its own
+ * purpose and lifetime.
  *
  * A link's token is 32 random bytes from node:crypto in base64url; the
  * database keeps only its SHA-256 hash (models/emailTokens), together with
@@ -16,8 +17,9 @@
  *   it would confirm (the account's `email` for a confirmation, its
  *   `pendingEmail` for a change): the account is only written by a filter on
  *   that address;
- * - issuing a link for an account and purpose voids the earlier unused ones
- *   (marked used), so only the newest link works;
+ * - issuing a confirmation or change link for an account voids the earlier
+ *   unused ones of that purpose (marked used), so only the newest works
+ *   (password reset links do not: services/passwordReset);
  * - every failure is the same INVALID_EMAIL_LINK_MESSAGE.
  *
  * The emails are queued with the notifications API (queueEmail("auth")),
@@ -88,16 +90,22 @@ export const invalidEmailLink = () => createHttpError(400, INVALID_EMAIL_LINK_ME
 export type IssuedEmailToken = { record: IEmailToken; token: string };
 
 /**
- * Stores a new link for `userId`, `purpose` and the address `email`, then
- * voids every other unused link of that account and purpose. Inserting
- * first and voiding "all but mine" after means that two links issued at the
- * same moment never both stay valid.
+ * Stores a new link for `userId`, `purpose` and the address `email`, valid
+ * for `lifetimeMs` (the confirmation links' setting by default), then voids
+ * every other unused link of that account and purpose, unless `keepOthers`
+ * (password reset links: see services/passwordReset). Inserting first and
+ * voiding "all but mine" after means that two links issued at the same
+ * moment never both stay valid.
  */
 export const issueEmailToken = async (
   userId: string,
   purpose: EmailTokenPurpose,
   email: string,
-  now: Date = new Date()
+  {
+    now = new Date(),
+    lifetimeMs = emailLinkHours() * HOUR_MS,
+    keepOthers = false,
+  }: { now?: Date; lifetimeMs?: number; keepOthers?: boolean } = {}
 ): Promise<IssuedEmailToken> => {
   const token = newEmailToken();
   const record = await EmailToken.create({
@@ -105,10 +113,10 @@ export const issueEmailToken = async (
     purpose,
     email: normaliseEmail(email),
     tokenHash: hashEmailToken(token),
-    expiresAt: new Date(now.getTime() + emailLinkHours() * HOUR_MS),
+    expiresAt: new Date(now.getTime() + lifetimeMs),
     createdAt: now,
   });
-  await voidEmailTokens(userId, purpose, { except: record._id, now });
+  if (!keepOthers) await voidEmailTokens(userId, purpose, { except: record._id, now });
   return { record: record.toObject(), token };
 };
 
@@ -139,7 +147,8 @@ export const queueLinkEmail = async (
   userId: string,
   idempotencyKey: string,
   data: Record<string, string | number>,
-  notAfter: Date
+  notAfter?: Date,
+  { anonymous = false }: { anonymous?: boolean } = {}
 ) => {
   try {
     await queueEmail("auth", {
@@ -147,13 +156,17 @@ export const queueLinkEmail = async (
       to: { userId },
       data,
       idempotencyKey,
-      notAfter: notAfter.toISOString(),
+      ...(notAfter && { notAfter: notAfter.toISOString() }),
     });
     return true;
   } catch (error) {
     const status = error instanceof QueueEmailError ? (error.status ?? "no answer") : "error";
+    // `anonymous`: the log line names no account, so it never tells which
+    // addresses have one (a password reset asked for by anyone).
     logger.error(
-      `The email ${template} for account ${userId} could not be queued (${status}); the account can ask for a new link`
+      anonymous
+        ? `An email ${template} could not be queued (${status})`
+        : `The email ${template} for account ${userId} could not be queued (${status}); the account can ask for a new link`
     );
     return false;
   }

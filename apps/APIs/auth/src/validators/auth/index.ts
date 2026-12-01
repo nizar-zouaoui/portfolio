@@ -61,3 +61,16 @@ export const resendEmailLinkValidator = [
     .optional()
     .isIn(["email-confirmation", "email-change"]),
 ];
+
+/** POST /auth/password/forgot: an email (nothing else is looked at). */
+export const forgotPasswordValidator = [
+  body("email", "Invalid email").isString().bail().trim().isLength({ max: 320 }).bail().isEmail(),
+];
+
+/**
+ * POST /auth/password/reset: the new password must follow the rules of a
+ * new account's password, checked here, before the link is looked at, so
+ * a refused password never uses it. The token is not checked here: every
+ * token that resets nothing gets the one fixed 400 from the service.
+ */
+export const resetPasswordValidator = [newPassword()];
