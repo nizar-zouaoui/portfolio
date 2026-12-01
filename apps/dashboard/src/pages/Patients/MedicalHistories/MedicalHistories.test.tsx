@@ -131,7 +131,7 @@ describe("AppointmentsList", () => {
     const row = screen.getByText("March 05, 2030").closest("tr")!;
     expect(within(row).getByText("Completed")).toBeInTheDocument();
     const other = screen.getByText("April 10, 2030").closest("tr")!;
-    expect(within(other).getByText("No show")).toBeInTheDocument();
+    expect(within(other).getByText("No-show")).toBeInTheDocument();
   });
 
   it("asks for the appointments newest first by start", async () => {

@@ -1,12 +1,12 @@
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import { APPOINTMENT_STATUS_LABELS } from "@nizar-repo/ui";
 
-/** How each status reads on the Calendar (shown as text, never by colour alone). */
-export const CALENDAR_STATUS_LABELS: Record<APPOINTMENT_STATUS, string> = {
-  [APPOINTMENT_STATUS.BOOKED]: "Booked",
-  [APPOINTMENT_STATUS.COMPLETED]: "Completed",
-  [APPOINTMENT_STATUS.CANCELLED]: "Cancelled",
-  [APPOINTMENT_STATUS.NO_SHOW]: "No-show",
-};
+/**
+ * How each status reads on the Calendar (shown as text, never by colour
+ * alone): the shared wording. The colours below follow the shared badges
+ * (Booked blue, Completed green, No-show amber, Cancelled grey).
+ */
+export const CALENDAR_STATUS_LABELS: Record<APPOINTMENT_STATUS, string> = APPOINTMENT_STATUS_LABELS;
 
 /** The order of the legend. */
 export const LEGEND_STATUSES = [

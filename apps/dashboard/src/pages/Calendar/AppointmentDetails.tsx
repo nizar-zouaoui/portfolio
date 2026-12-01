@@ -1,10 +1,11 @@
+import React from "react";
 import { Link } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_SOURCE } from "@nizar-repo/medical-histories-types/enums";
+import { AppointmentStatusBadge } from "@nizar-repo/ui";
 
 import CalendarDialog from "./CalendarDialog";
-import { CALENDAR_STATUS_LABELS } from "./calendarStatus";
 import {
   actsOf,
   editAppointmentPath,
@@ -42,9 +43,9 @@ const AppointmentDetails = ({
 }) => {
   const online = appointment.source === APPOINTMENT_SOURCE.ONLINE;
   const year = localDateOf(new Date(appointment.startsAt).getTime(), timeZone).slice(0, 4);
-  const rows: [string, string][] = [
+  const rows: [string, React.ReactNode][] = [
     ["When", `${whenOf(appointment, timeZone)} ${year}`],
-    ["Status", CALENDAR_STATUS_LABELS[appointment.status]],
+    ["Status", <AppointmentStatusBadge key="status" status={appointment.status} />],
     ["Patient", patientNameOf(appointment, record) + (record?.archived ? " (archived)" : "")],
     ["Acts", actsOf(appointment)],
     ["Made", online ? "Booked online by the patient" : "Entered by the practice"],

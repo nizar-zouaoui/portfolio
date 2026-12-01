@@ -6,6 +6,7 @@ import { PracticeOnlineAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import {
+  AppointmentStatusBadge,
   Button,
   countLabel,
   Field,
@@ -33,14 +34,12 @@ import {
   formatBookingTime,
   ONLINE_BOOKINGS_PAGE_SIZE,
   STATUS_FILTERS,
-  STATUS_LABELS,
   telHref,
 } from "./bookingFormat";
 import LinkPatientPanel from "./LinkPatientPanel";
 
 export const NOT_IN_RECORD = "Not in a patient record yet";
 
-const CANCELLED_BY_LABELS = { PATIENT: "by the patient", PRACTICE: "by the practice" } as const;
 
 /**
  * The practice's online bookings, upcoming first: time (in the practice's
@@ -227,10 +226,7 @@ const OnlineBookings = () => {
                       </td>
                       <td className="cell-muted min-w-40 whitespace-pre-line">{row.patientNote || "-"}</td>
                       <td className="cell-nowrap">
-                        {STATUS_LABELS[row.status]}
-                        {row.status === APPOINTMENT_STATUS.CANCELLED && row.cancelledBy && (
-                          <span className="block text-xs text-gray-500">{CANCELLED_BY_LABELS[row.cancelledBy]}</span>
-                        )}
+                        <AppointmentStatusBadge status={row.status} cancelledBy={row.cancelledBy} />
                       </td>
                       <td className="cell-nowrap">
                         <div className="row-actions">

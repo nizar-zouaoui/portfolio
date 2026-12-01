@@ -673,6 +673,32 @@
     @apply flex flex-wrap items-center gap-2;
   }
 
+  /* Status badges (shared Badge): one colour per meaning, readable in both
+     themes (solid dark fills, not a tint over the page). */
+  .badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+
+  .badge-blue {
+    @apply border-primary-200 bg-primary-50 text-primary-800 dark:border-primary-700 dark:bg-primary-900 dark:text-primary-100;
+  }
+
+  .badge-green {
+    @apply border-success-200 bg-success-50 text-success-800 dark:border-success-700 dark:bg-success-900 dark:text-success-100;
+  }
+
+  .badge-grey {
+    @apply border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-neutral-500 dark:bg-neutral-700 dark:text-neutral-100;
+  }
+
+  .badge-amber {
+    @apply border-warning-300 bg-warning-50 text-warning-900 dark:border-warning-600 dark:bg-warning-900 dark:text-warning-100;
+  }
+
+  .badge-red {
+    @apply border-error-200 bg-error-50 text-error-800 dark:border-error-700 dark:bg-error-900 dark:text-error-100;
+  }
+
   /* Navbar parts (shared NavBar, UserMenu): the brand link, a page link and
      an icon or text control. */
   .nav-brand {

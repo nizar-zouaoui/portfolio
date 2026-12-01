@@ -10,6 +10,7 @@ import {
   Button,
   FieldError,
   Input,
+  PAYMENT_STATUS_LABELS,
   RadioInput,
   Select,
   Textarea,
@@ -36,7 +37,7 @@ type IAppointmentFormProps = {
 };
 
 const paymentStatusOptions = Object.values(PAYMENT_STATUS).map((status) => ({
-  label: status.charAt(0).toUpperCase() + status.slice(1).toLowerCase(),
+  label: PAYMENT_STATUS_LABELS[status],
   value: status,
 }));
 

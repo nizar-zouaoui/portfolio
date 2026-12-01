@@ -406,7 +406,7 @@ describe("AppointmentForm start, duration and status", () => {
       within(status())
         .getAllByRole("option")
         .map((option) => option.textContent)
-    ).toEqual(["Booked", "Cancelled", "Completed", "No show"]);
+    ).toEqual(["Booked", "Cancelled", "Completed", "No-show"]);
     expect(status()).toHaveValue("BOOKED");
   });
 
@@ -526,7 +526,7 @@ describe("AppointmentForm editing", () => {
 
   it("sends only the status when only the status changes", async () => {
     const { user, onSubmit } = setupEdit();
-    await user.selectOptions(status(), "No show");
+    await user.selectOptions(status(), "No-show");
     await submit(user, "Update Appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0]).toEqual({ status: "NO_SHOW" });

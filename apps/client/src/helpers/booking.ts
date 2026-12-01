@@ -278,12 +278,8 @@ export const parseDoctorPreselection = (params: SearchParams) => {
   };
 };
 
-export const STATUS_LABELS: Record<AppointmentStatus, string> = {
-  BOOKED: "Booked",
-  CANCELLED: "Cancelled",
-  COMPLETED: "Completed",
-  NO_SHOW: "Missed",
-};
+/** The shared status words of both apps (Booked, Completed, Cancelled, No-show). */
+export { APPOINTMENT_STATUS_LABELS as STATUS_LABELS } from "@nizar-repo/ui/src/status";
 
 export const PAYMENT_LABELS: Record<PaymentStatus, string> = {
   PENDING: "To pay at the practice",

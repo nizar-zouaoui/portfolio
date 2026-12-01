@@ -126,10 +126,11 @@ describe("/appointments, My appointments", () => {
     expect(card.getByText(/Saturday,? 5 December 2026,? (at )?09:30/)).toBeInTheDocument();
     expect(card.getByText("Africa/Tunis (GMT+1)")).toBeInTheDocument();
     expect(card.getByText("Booked")).toBeInTheDocument();
-    expect(card.getByText(/45 · To pay at the practice/)).toBeInTheDocument();
+    expect(card.getAllByText("45")).not.toHaveLength(0);
+    expect(card.getByText("To pay at the practice")).toBeInTheDocument();
     const past = within(screen.getByRole("region", { name: "Past" }));
     expect(past.getByText("Completed")).toBeInTheDocument();
-    expect(past.getByText(/45 · Paid/)).toBeInTheDocument();
+    expect(past.getByText("Paid")).toBeInTheDocument();
     expect(past.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();
     expect(asked).toContain(`/api/v1/practices/public/doctors-by-id?ids=${VISIBLE}`);
   });
@@ -190,7 +191,8 @@ describe("/appointments, My appointments", () => {
     await user.click(screen.getByRole("button", { name: "Cancel appointment" }));
     await user.click(screen.getByRole("button", { name: "Yes, cancel it" }));
 
-    expect(await screen.findByText(/Cancelled\s*\(by you\)/)).toBeInTheDocument();
+    expect(await screen.findByText("by you")).toBeInTheDocument();
+    expect(screen.getByText("Cancelled")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       "/api/bookings/65f0000000000000000000b1/cancel",
@@ -232,7 +234,8 @@ describe("/appointments, My appointments", () => {
 
     render(<MyAppointments now={NOW} />);
 
-    expect(await screen.findByText(/Cancelled\s*\(by the practice\)/)).toBeInTheDocument();
+    expect(await screen.findByText("by the practice")).toBeInTheDocument();
+    expect(screen.getByText("Cancelled")).toBeInTheDocument();
   });
 
   it("says there are none yet and leads to the doctor search", async () => {

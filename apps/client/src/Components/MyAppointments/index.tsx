@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import { AppointmentStatusBadge, Button, PaymentStatusBadge } from "@nizar-repo/ui";
 
 import Link from "next/link";
 
@@ -11,7 +11,6 @@ import {
   PatientAppointment,
   PatientAppointmentsPage,
   PAYMENT_LABELS,
-  STATUS_LABELS,
   zoneLabel,
 } from "helpers/booking";
 import { doctorName, PublicDoctor } from "helpers/doctors";
@@ -163,12 +162,20 @@ const AppointmentCard = ({
           </Detail>
         )}
         <Detail label="Status">
-          {STATUS_LABELS[appointment.status]}
-          {appointment.cancelledBy === "PATIENT" && " (by you)"}
-          {appointment.cancelledBy === "PRACTICE" && " (by the practice)"}
+          <AppointmentStatusBadge
+            status={appointment.status}
+            cancelledBy={appointment.cancelledBy}
+            viewer="patient"
+          />
         </Detail>
         <Detail label="Price">
-          {formatPrice(appointment.confirmedPrice)} · {PAYMENT_LABELS[appointment.paymentStatus]}
+          <span className="flex flex-wrap items-center gap-2">
+            {formatPrice(appointment.confirmedPrice)}
+            <PaymentStatusBadge
+              status={appointment.paymentStatus}
+              label={PAYMENT_LABELS[appointment.paymentStatus]}
+            />
+          </span>
         </Detail>
         {appointment.patientNote && <Detail label="Your note">{appointment.patientNote}</Detail>}
       </dl>

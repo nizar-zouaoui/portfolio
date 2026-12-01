@@ -3,13 +3,10 @@
  * with `Intl` only (no date library in the browser).
  */
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import { APPOINTMENT_STATUS_LABELS } from "@nizar-repo/ui";
 
-export const STATUS_LABELS: Record<APPOINTMENT_STATUS, string> = {
-  [APPOINTMENT_STATUS.BOOKED]: "Booked",
-  [APPOINTMENT_STATUS.CANCELLED]: "Cancelled",
-  [APPOINTMENT_STATUS.COMPLETED]: "Completed",
-  [APPOINTMENT_STATUS.NO_SHOW]: "Missed",
-};
+/** The shared status words (Booked, Completed, Cancelled, No-show). */
+export const STATUS_LABELS: Record<APPOINTMENT_STATUS, string> = APPOINTMENT_STATUS_LABELS;
 
 /** The filter choices: every status, or all. */
 export const STATUS_FILTERS: { value: "" | APPOINTMENT_STATUS; label: string }[] = [
