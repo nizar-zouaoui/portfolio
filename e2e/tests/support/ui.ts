@@ -129,7 +129,9 @@ export const expectNoDashboardEntry = async (page: Page, path: string) => {
   await page.waitForLoadState("networkidle");
   // Still signed in (no Login link), yet no way into the dashboard.
   await expect(
-    page.getByRole("link", { name: "Sign in", exact: true }),
+    page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Dashboard", exact: true }),

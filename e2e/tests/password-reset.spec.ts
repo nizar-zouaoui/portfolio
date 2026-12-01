@@ -113,11 +113,11 @@ test("forgot password: the email, a new password, every other browser signed out
   await test.step("the old password is refused, the new one signs in", async () => {
     const old = await anonymous.post("/auth/auth/classic/login", { email: account.email, password: account.password });
     expect(old.status()).toBe(401);
-    await page.getByRole("link", { name: "Sign in" }).click();
+    await page.locator("section").getByRole("link", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await signInThroughClient(page, account.email, newPassword);
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
   });
 
   await test.step("the other browser's session ended: its refresh token is refused at once", async () => {
