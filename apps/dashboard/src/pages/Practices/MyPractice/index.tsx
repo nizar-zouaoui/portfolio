@@ -4,7 +4,7 @@ import { FaClinicMedical } from "react-icons/fa";
 import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import { Notice } from "pages/Availability/Notice";
+import { PageMessage } from "pages/Availability/Notice";
 
 import SEOHelmet from "components/SEO";
 
@@ -40,13 +40,13 @@ const MyPractice = () => {
 
   if (hasNoPractice)
     return (
-      <Notice
+      <PageMessage
         title="No practice"
         text="Your account is not in a practice yet. An administrator places accounts in a practice."
       />
     );
   if (loadFailed)
-    return <Notice title="Practice" text="The practice could not be loaded." />;
+    return <PageMessage title="Practice" text="The practice could not be loaded." />;
   if (isLoading || !practice) return <Loader />;
 
   return (

@@ -12,6 +12,7 @@ import {
   formatDateWithWeekday,
   formatPrice,
   formatTime,
+  Notice,
   PageHeader,
   PaymentStatusBadge,
 } from "@nizar-repo/ui";
@@ -68,62 +69,60 @@ const AppointmentsList = () => {
       />
 
       {patient.archived && (
-        <div
+        <Notice
           role="status"
           aria-label="Archived patient"
-          className="unified-card mb-6 p-4 flex flex-wrap items-center justify-between gap-3"
+          tone="warning"
+          className="mb-6"
+          title="Archived patient"
+          stacked
+          actions={
+            can(WRITE_PATIENTS) && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isRestoring}
+                onClick={restorePatient}
+              >
+                Restore
+              </Button>
+            )
+          }
         >
-          <div>
-            <p className="font-semibold text-gray-900 dark:text-white">
-              Archived patient
-            </p>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {ARCHIVED_PATIENT_NOTICE}
-            </p>
-          </div>
-          {can(WRITE_PATIENTS) && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isRestoring}
-              onClick={restorePatient}
-            >
-              Restore
-            </Button>
-          )}
-        </div>
+          {ARCHIVED_PATIENT_NOTICE}
+        </Notice>
       )}
 
       {link && (
-        <div
+        <Notice
           role="status"
-          className="unified-card mb-6 p-4 flex flex-wrap items-center justify-between gap-3"
+          tone="info"
+          className="mb-6"
+          title="Linked to an online account"
+          stacked
+          actions={
+            can(WRITE_MEDICAL_HISTORIES) && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isUnlinking}
+                onClick={unlinkAccount}
+              >
+                Unlink
+              </Button>
+            )
+          }
         >
-          <div>
-            <p className="font-semibold text-gray-900 dark:text-white">
-              Linked to an online account
-            </p>
-            <p className="text-gray-800 dark:text-gray-200">
-              Account: <strong>{link.accountEmail ?? "unknown"}</strong>
-              {link.linkedByEmail ? ` · linked by ${link.linkedByEmail}` : ""}
-              {` on ${formatDate(link.linkedAt)}`}
-            </p>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              The account sees this record's appointments (never your notes),
-              and its new online bookings come into this record.
-            </p>
-          </div>
-          {can(WRITE_MEDICAL_HISTORIES) && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isUnlinking}
-              onClick={unlinkAccount}
-            >
-              Unlink
-            </Button>
-          )}
-        </div>
+          <span className="block">
+            Account: <strong>{link.accountEmail ?? "unknown"}</strong>
+            {link.linkedByEmail ? ` · linked by ${link.linkedByEmail}` : ""}
+            {` on ${formatDate(link.linkedAt)}`}
+          </span>
+          <span className="mt-1 block">
+            The account sees this record's appointments (never your notes),
+            and its new online bookings come into this record.
+          </span>
+        </Notice>
       )}
 
       <ControlledDataTable<

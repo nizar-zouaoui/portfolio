@@ -1,7 +1,13 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
 
-import { Button, describedBy, Field, TextField } from "@nizar-repo/ui";
+import {
+  Button,
+  describedBy,
+  Field,
+  Notice,
+  TextField,
+} from "@nizar-repo/ui";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -168,14 +174,14 @@ const Profile = () => {
           );
         })}
         {formError && (
-          <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+          <Notice role="alert" tone="error">
             {formError}
-          </p>
+          </Notice>
         )}
         {saved && (
-          <p role="status" className="text-sm text-success-600 dark:text-success-400">
+          <Notice role="status" tone="success">
             Profile saved.
-          </p>
+          </Notice>
         )}
         <div className="unified-form-actions">
           <Button type="submit" variant={saving ? "outline" : "primary"} disabled={saving}>

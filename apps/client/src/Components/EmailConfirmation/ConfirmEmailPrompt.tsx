@@ -1,4 +1,6 @@
 "use client";
+import { Notice } from "@nizar-repo/ui";
+
 import { EMAIL_NOT_CONFIRMED_MESSAGE } from "helpers/emailConfirmation";
 
 import ResendLink from "./ResendLink";
@@ -24,17 +26,15 @@ const WHAT: Record<Props["action"], string> = {
  * button to get a new link.
  */
 const ConfirmEmailPrompt = ({ action, live = "alert" }: Props) => (
-  <div
+  <Notice
+    tone="warning"
     role={live === "alert" ? "alert" : undefined}
-    className="space-y-3 rounded-lg border border-warning-300 bg-warning-50 dark:border-warning-700 dark:bg-warning-900/30 p-4"
+    title={WHAT[action]}
+    actions={<ResendLink />}
   >
-    <p className="font-medium text-gray-900 dark:text-white">{WHAT[action]}</p>
-    <p className="text-sm text-gray-700 dark:text-gray-300">{EMAIL_NOT_CONFIRMED_MESSAGE}</p>
-    <p className="text-sm text-gray-700 dark:text-gray-300">
-      Once you opened the link, even in another browser, try again here.
-    </p>
-    <ResendLink />
-  </div>
+    <span className="mt-1 block">{EMAIL_NOT_CONFIRMED_MESSAGE}</span>
+    <span className="mt-1 block">Once you opened the link, even in another browser, try again here.</span>
+  </Notice>
 );
 
 export default ConfirmEmailPrompt;

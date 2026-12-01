@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 
-import { AppointmentStatusBadge, Button, PaymentStatusBadge } from "@nizar-repo/ui";
+import {
+  AppointmentStatusBadge,
+  Button,
+  Notice,
+  PaymentStatusBadge,
+} from "@nizar-repo/ui";
 
 import Link from "next/link";
 
@@ -85,9 +90,9 @@ const ConnectionNotice = ({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -207,9 +212,9 @@ const AppointmentCard = ({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           {error}
-        </p>
+        </Notice>
       )}
       {appointment.linkedRecord && (
         <ConnectionNotice appointmentId={appointment.id} onRemoved={onConnectionRemoved} />
@@ -263,7 +268,7 @@ const MyAppointments = ({ now }: Props) => {
   if (!data) return <p>Loading your appointments...</p>;
   if (data.totalCount === 0)
     return (
-      <div className="unified-card p-8 space-y-4">
+      <div className="unified-card p-6 space-y-4">
         <p className="text-gray-900 dark:text-white">You have no appointments yet.</p>
         <Link href="/doctors" className="text-primary-600 dark:text-primary-400 font-medium">
           Find a dentist

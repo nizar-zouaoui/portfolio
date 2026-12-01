@@ -1,7 +1,12 @@
 import { FormEvent, useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { Button, Field, TextField } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  Notice,
+  TextField,
+} from "@nizar-repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -86,9 +91,9 @@ const NewAppointmentDialog = ({
 
       {search.isFetching && <p>Searching...</p>}
       {search.isError && (
-        <p role="alert" className="text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           The patients could not be searched.
-        </p>
+        </Notice>
       )}
       {search.data && patients.length === 0 && (
         <p>

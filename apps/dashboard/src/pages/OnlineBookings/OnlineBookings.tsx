@@ -10,6 +10,7 @@ import {
   Button,
   countLabel,
   Field,
+  Notice,
   PageHeader,
   SelectField,
   TablePager,
@@ -172,9 +173,9 @@ const OnlineBookings = () => {
       </div>
 
       {isError && (
-        <p role="alert" className="text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           The online bookings could not be loaded.
-        </p>
+        </Notice>
       )}
       {isPending && <p>Loading...</p>}
       {data && data.items.length === 0 && (

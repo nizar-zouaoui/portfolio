@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
+import { Notice } from "@nizar-repo/ui";
 import { useAuth } from "Contexts/AuthContext";
 
 import { usePathname } from "next/navigation";
@@ -46,19 +47,17 @@ const ConfirmEmailNotice = () => {
 
   const email = userData?.email ?? claims?.email;
   return (
-    <section
+    <Notice
+      as="section"
+      variant="bar"
+      tone="warning"
       aria-label="Confirm your email address"
-      className="border-b border-warning-300 bg-warning-50 dark:border-warning-700 dark:bg-warning-900/30"
+      title="Please confirm your email address."
+      actions={<ResendLink />}
     >
-      <div className="mx-auto max-w-5xl px-6 py-3 space-y-2">
-        <p className="text-sm text-gray-900 dark:text-white">
-          <strong>Please confirm your email address.</strong> We sent a link to{" "}
-          <span className="font-medium">{email}</span>. Until you open it, you cannot book online, have
-          your account linked to your patient record, or apply as a dentist.
-        </p>
-        <ResendLink />
-      </div>
-    </section>
+      We sent a link to <span className="font-medium">{email}</span>. Until you open it, you cannot
+      book online, have your account linked to your patient record, or apply as a dentist.
+    </Notice>
   );
 };
 

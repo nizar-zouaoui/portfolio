@@ -7,6 +7,7 @@ import {
   Button,
   Field,
   Loader,
+  Notice,
   PageHeader,
   SelectField,
   SwitchField,
@@ -29,7 +30,7 @@ import {
   toSettingsBody,
   toSettingsFormValues,
 } from "./availabilityOptions";
-import { Notice } from "./Notice";
+import { PageMessage } from "./Notice";
 import {
   useBookingSettingsQuery,
   useSaveBookingSettings,
@@ -64,14 +65,14 @@ const BookingSettings = () => {
 
   if (!hasPractice)
     return (
-      <Notice
+      <PageMessage
         title="No practice"
         text="Your account is not in a practice yet, so it has no booking settings. An administrator places accounts in a practice."
       />
     );
   if (error)
     return (
-      <Notice
+      <PageMessage
         title="Booking settings"
         text="The settings could not be loaded."
       />
@@ -99,13 +100,10 @@ const BookingSettings = () => {
         noValidate
       >
         {settings.practiceSuspended && (
-          <p
-            role="status"
-            className="mb-4 rounded-lg bg-warning-50 dark:bg-warning-900/30 p-3 text-sm"
-          >
+          <Notice role="status" tone="warning">
             Your practice is suspended by an administrator: online booking stays
             off until it is reactivated.
-          </p>
+          </Notice>
         )}
 
         <div className="space-y-6">

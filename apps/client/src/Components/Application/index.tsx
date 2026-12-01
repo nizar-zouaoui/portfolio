@@ -6,6 +6,7 @@ import {
   Button,
   formatDate,
   Loader,
+  Notice,
 } from "@nizar-repo/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
@@ -206,10 +207,10 @@ const Application = () => {
         </p>
       )}
       {activeDraft && !draftWaitsForEmail && (
-        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           Your account was created, but your application could not be sent:{" "}
           {activeDraft.message} Check the details and send it again.
-        </p>
+        </Notice>
       )}
       <ApplicationForm
         key={rejected?._id ?? "new"}

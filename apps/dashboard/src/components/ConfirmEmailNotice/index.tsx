@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import { Button, Notice } from "@nizar-repo/ui";
 import useAuth from "contexts/AuthContext/useAuth";
 import { renewSessionOnce } from "sdks/sessionRenewal";
 
@@ -41,18 +41,14 @@ const ConfirmEmailNotice = () => {
 
   const email = userData?.email ?? claims.email;
   return (
-    <section
+    <Notice
+      as="section"
+      variant="bar"
+      tone="warning"
       aria-label="Confirm your email address"
-      className="border-b border-warning-300 bg-warning-50 dark:border-warning-700 dark:bg-warning-900/30"
-    >
-      <div className="px-6 py-3 space-y-2">
-        <p className="text-sm text-gray-900 dark:text-white">
-          <strong>Please confirm your email address.</strong> We sent a link to{" "}
-          <span className="font-medium">{email}</span>. Until you open it, you get no email
-          about your online bookings: no notice of a new booking, nor of a patient&apos;s
-          cancellation.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
+      title="Please confirm your email address."
+      actions={
+        <>
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void resend()}>
             {busy ? "Please wait..." : "Send the link again"}
           </Button>
@@ -62,14 +58,18 @@ const ConfirmEmailNotice = () => {
           <p
             role="status"
             className={`text-sm ${
-              result?.ok === false ? "text-error-700 dark:text-error-300" : "text-gray-700 dark:text-gray-300"
+              result?.ok === false ? "text-error-700 dark:text-error-300" : "text-neutral-700 dark:text-neutral-300"
             }`}
           >
             {result?.message ?? ""}
           </p>
-        </div>
-      </div>
-    </section>
+        </>
+      }
+    >
+      We sent a link to <span className="font-medium">{email}</span>. Until you open it, you get no
+      email about your online bookings: no notice of a new booking, nor of a patient&apos;s
+      cancellation.
+    </Notice>
   );
 };
 

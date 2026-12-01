@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import {
   Button,
   Field,
+  Notice,
   TextField,
 } from "@nizar-repo/ui";
 
@@ -52,7 +53,7 @@ const ForgotPassword = () => {
 
   if (sent)
     return (
-      <section className="unified-card p-8 space-y-4">
+      <section className="unified-card p-6 space-y-4">
         <div role="status">
           <h2 className="section-title">Check your inbox</h2>
         </div>
@@ -72,7 +73,7 @@ const ForgotPassword = () => {
     );
 
   return (
-    <section className="unified-card p-8 space-y-4">
+    <section className="unified-card p-6 space-y-4">
       <p className="text-gray-700 dark:text-gray-300">
         Enter the email address of your account. If an account uses it, we send a link to choose a
         new password.
@@ -94,9 +95,9 @@ const ForgotPassword = () => {
           />
         </Field>
         {formError && (
-          <p role="alert" className="text-sm text-error-700 dark:text-error-300">
+          <Notice role="alert" tone="error">
             {formError}
-          </p>
+          </Notice>
         )}
         <Button type="submit" variant="primary" disabled={busy} className="w-full">
           {busy ? "Sending..." : "Send me a reset link"}

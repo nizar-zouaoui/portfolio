@@ -13,7 +13,7 @@ import {
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import { Notice } from "pages/Availability/Notice";
+import { PageMessage } from "pages/Availability/Notice";
 
 import SEOHelmet from "components/SEO";
 import TagInput from "components/TagInput";
@@ -52,14 +52,14 @@ const PublicProfile = () => {
 
   if (!hasPractice)
     return (
-      <Notice
+      <PageMessage
         title="No practice"
         text="Your account is not in a practice yet, so it cannot have a public profile. An administrator places accounts in a practice."
       />
     );
   if (loadFailed)
     return (
-      <Notice title="Public profile" text="The profile could not be loaded." />
+      <PageMessage title="Public profile" text="The profile could not be loaded." />
     );
   if (isLoading || (!profile && !isNew)) return <Loader />;
 

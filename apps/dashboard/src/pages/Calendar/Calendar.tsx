@@ -4,7 +4,13 @@ import { useSearchParams } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
-import { Button, Loader, PageHeader, SwitchField } from "@nizar-repo/ui";
+import {
+  Button,
+  Loader,
+  Notice,
+  PageHeader,
+  SwitchField,
+} from "@nizar-repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
 import {
@@ -338,9 +344,9 @@ const Calendar = () => {
         </p>
       )}
       {calendar.isError && (
-        <p role="alert" className="text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           The appointments could not be loaded.
-        </p>
+        </Notice>
       )}
       {calendar.data?.truncated && (
         <p role="status" className="text-warning-700 dark:text-warning-300">

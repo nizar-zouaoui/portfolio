@@ -9,6 +9,7 @@ import {
   formatDateTime,
   Input,
   Loader,
+  Notice,
   PageHeader,
 } from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
@@ -126,15 +127,12 @@ const ApplicationDetail = () => {
         </dl>
 
         {roleNotGranted && (
-          <div
-            role="status"
-            className="mt-6 rounded-lg border border-warning-300 bg-warning-50 p-4 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-900 dark:text-warning-100"
-          >
+          <Notice role="status" tone="warning" className="mt-6">
             The application is approved and its practice exists, but the
             applicant has not been made its doctor yet: the role could not be
             granted. Retry to finish the approval; no second practice is
             created.
-          </div>
+          </Notice>
         )}
 
         {canDecide && application.status === PENDING && (

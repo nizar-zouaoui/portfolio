@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  Notice,
+} from "@nizar-repo/ui";
 import { signOutEverywhere } from "Contexts/AuthContext/sessionHandlers";
 
 import { notifyAuthStatusChanged } from "hooks/useAuthStatus";
@@ -44,9 +47,9 @@ const SignOutEverywhere = ({
         of your account, this one included. Other devices are signed out within 15 minutes.
       </p>
       {failed && (
-        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           Signing out everywhere did not work. Please try again.
-        </p>
+        </Notice>
       )}
       <Button type="button" variant="outline" disabled={pending} onClick={() => void signOut()}>
         {pending ? "Signing out..." : "Sign out everywhere"}

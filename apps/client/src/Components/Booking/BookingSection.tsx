@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 
-import { Button, buttonClasses } from "@nizar-repo/ui";
+import {
+  Button,
+  buttonClasses,
+  Notice,
+} from "@nizar-repo/ui";
 
 import Link from "next/link";
 
@@ -123,7 +127,7 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
   const grouped = state.kind === "loaded" ? slotsByDay(state.slots, timezone) : new Map();
 
   return (
-    <section aria-labelledby="booking-heading" className="unified-card p-8 space-y-6">
+    <section aria-labelledby="booking-heading" className="unified-card p-6 space-y-6">
       <h2 id="booking-heading" className="section-title">
         Book an appointment
       </h2>
@@ -184,9 +188,9 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
 
           {state.kind === "loading" && <p>Loading the free times...</p>}
           {state.kind === "error" && (
-            <p role="alert" className="text-error-600 dark:text-error-400">
+            <Notice role="alert" tone="error">
               {state.message}
-            </p>
+            </Notice>
           )}
           {state.kind === "loaded" && grouped.size === 0 && (
             <p>No free time this week. Try the next week, or call the practice.</p>

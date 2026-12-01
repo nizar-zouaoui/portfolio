@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 
 import { RESET_PASSWORD_PATH } from "@nizar-repo/auth-types/security/passwordReset";
 import { NewPasswordForm, NewPasswordValues } from "@nizar-repo/authenticator";
+import { Notice } from "@nizar-repo/ui";
 
 import { clearTokenFromAddressBar, takeTokenFromAddressBar } from "helpers/linkToken";
 import { isInvalidResetLink, resetPassword, waitText } from "helpers/passwordReset";
@@ -20,7 +21,7 @@ if (typeof window !== "undefined" && window.location.pathname === RESET_PASSWORD
   clearTokenFromAddressBar();
 
 const Card = ({ children }: { children: ReactNode }) => (
-  <section className="unified-card p-8 space-y-4">{children}</section>
+  <section className="unified-card p-6 space-y-4">{children}</section>
 );
 
 const Text = ({ children }: { children: ReactNode }) => (
@@ -98,9 +99,9 @@ const ResetPassword = () => {
           with the new password.
         </Text>
         {state.error && (
-          <p role="alert" className="text-sm text-error-700 dark:text-error-300">
+          <Notice role="alert" tone="error">
             {state.error}
-          </p>
+          </Notice>
         )}
         <NewPasswordForm onSubmit={submit} loading={busy} />
       </Card>

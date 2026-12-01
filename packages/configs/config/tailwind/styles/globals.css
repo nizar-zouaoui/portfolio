@@ -699,6 +699,54 @@
     @apply border-error-200 bg-error-50 text-error-800 dark:border-error-700 dark:bg-error-900 dark:text-error-100;
   }
 
+  /* Notices (shared Notice): a light tint in light mode; in dark mode a
+     solid card surface with a coloured edge and icon (no 30 % tint over the
+     page). */
+  .notice {
+    @apply rounded-lg border border-l-4 p-4 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100;
+  }
+
+  .notice-bar {
+    @apply rounded-none border-x-0 border-t-0 border-l-0 border-b px-4 py-3 sm:px-6;
+  }
+
+  .notice-info {
+    @apply border-info-200 border-l-info-500 bg-info-50 dark:border-l-info-400;
+  }
+
+  .notice-info .notice-icon {
+    @apply text-info-600 dark:text-info-300;
+  }
+
+  .notice-success {
+    @apply border-success-200 border-l-success-600 bg-success-50 dark:border-l-success-400;
+  }
+
+  .notice-success .notice-icon {
+    @apply text-success-700 dark:text-success-300;
+  }
+
+  .notice-warning {
+    @apply border-warning-300 border-l-warning-500 bg-warning-50 dark:border-l-warning-400;
+  }
+
+  .notice-warning .notice-icon {
+    @apply text-warning-700 dark:text-warning-300;
+  }
+
+  .notice-error {
+    @apply border-error-200 border-l-error-500 bg-error-50 dark:border-l-error-400;
+  }
+
+  .notice-error .notice-icon {
+    @apply text-error-600 dark:text-error-300;
+  }
+
+  /* The bar's bottom edge takes the tone's colour. */
+  .notice-bar.notice-warning {
+    @apply border-b-warning-300 dark:border-b-warning-600;
+  }
+
   /* Navbar parts (shared NavBar, UserMenu): the brand link, a page link and
      an icon or text control. */
   .nav-brand {

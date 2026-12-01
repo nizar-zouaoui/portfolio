@@ -27,7 +27,7 @@ import {
   timeChoices,
   WEEKDAYS,
 } from "./availabilityOptions";
-import { Notice } from "./Notice";
+import { PageMessage } from "./Notice";
 import {
   useBookingSettingsQuery,
   useClosedDays,
@@ -63,14 +63,14 @@ const WorkingHours = () => {
 
   if (!hasPractice)
     return (
-      <Notice
+      <PageMessage
         title="No practice"
         text="Your account is not in a practice yet, so it has no working hours. An administrator places accounts in a practice."
       />
     );
   if (loadFailed || settings.error)
     return (
-      <Notice
+      <PageMessage
         title="Working hours"
         text="Your working hours could not be loaded."
       />
