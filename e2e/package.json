@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test:e2e": "playwright test",
+    "shots": "node shots/run.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
