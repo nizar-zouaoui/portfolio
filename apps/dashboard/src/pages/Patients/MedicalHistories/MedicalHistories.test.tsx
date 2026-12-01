@@ -540,13 +540,20 @@ describe("an archived patient's appointments page", () => {
   });
 
   it("restores the patient from the page and reloads it", async () => {
-    patients.restorePatient.mockResolvedValue("OK" as never);
+    // The patient reads as restored only once Restore was sent: a reload of
+    // the page before the click (which can happen) still shows the notice.
+    patients.restorePatient.mockImplementation((async () => {
+      patients.getPatientDataById.mockResolvedValue({ ...patient, archived: false } as never);
+      return "OK";
+    }) as never);
     const user = userEvent.setup();
     openAs(withWrite);
 
-    const notice = await screen.findByRole("status", { name: "Archived patient" });
-    patients.getPatientDataById.mockResolvedValue({ ...patient, archived: false } as never);
-    await user.click(within(notice).getByRole("button", { name: "Restore" }));
+    await user.click(
+      within(await screen.findByRole("status", { name: "Archived patient" })).getByRole("button", {
+        name: "Restore",
+      })
+    );
 
     await waitFor(() =>
       expect(patients.restorePatient).toHaveBeenCalledWith({ params: { id: "p1" } })
