@@ -84,7 +84,7 @@ const FeatureCard = ({ title, text, icon, tone }: Feature) => (
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} />
       </svg>
     </div>
-    <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">{title}</h3>
+    <h3 className="subsection-title mb-3">{title}</h3>
     <p className="text-gray-600 dark:text-gray-300">{text}</p>
   </div>
 );
@@ -94,7 +94,7 @@ export default function Page(): React.JSX.Element {
     <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       {/* Hero Section */}
       <section className="pt-32 pb-20 px-6">
-        <div className="max-w-7xl mx-auto text-center">
+        <div className="content-wide text-center">
           <div className="mb-8">
             <h1 className="text-5xl md:text-7xl font-bold text-gray-900 dark:text-white mb-6 leading-tight md:leading-none">
               Welcome to{" "}
@@ -132,17 +132,17 @@ export default function Page(): React.JSX.Element {
       <section
         id="for-patients"
         aria-labelledby="for-patients-heading"
-        className="py-20 px-6 bg-white dark:bg-gray-900"
+        className="py-20 px-6 bg-white dark:bg-transparent dark:border-t dark:border-neutral-800"
       >
-        <div className="max-w-7xl mx-auto">
+        <div className="content-wide">
           <div className="text-center mb-12">
             <h2
               id="for-patients-heading"
-              className="text-4xl font-bold text-gray-900 dark:text-white mb-4"
+              className="section-title mb-4"
             >
               For patients
             </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+            <p className="page-description max-w-2xl mx-auto">
               Look for a dentist near you and know who they are before you call. No
               account is needed to search.
             </p>
@@ -169,15 +169,15 @@ export default function Page(): React.JSX.Element {
         aria-labelledby="for-dentists-heading"
         className="py-20 px-6"
       >
-        <div className="max-w-7xl mx-auto">
+        <div className="content-wide">
           <div className="text-center mb-12">
             <h2
               id="for-dentists-heading"
-              className="text-4xl font-bold text-gray-900 dark:text-white mb-4"
+              className="section-title mb-4"
             >
               For dentists
             </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+            <p className="page-description max-w-2xl mx-auto">
               Your patients, your acts, your appointments and their payments in one
               place, and a public profile so patients can find you.
             </p>
@@ -188,7 +188,7 @@ export default function Page(): React.JSX.Element {
             ))}
           </div>
           <div className="unified-card p-6 lg:p-12 mt-12 max-w-3xl mx-auto text-center">
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            <h3 className="subsection-title mb-4">
               Bring your practice to {APP_NAME}
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-8">
@@ -207,7 +207,7 @@ export default function Page(): React.JSX.Element {
                 href="/login"
                 className={buttonClasses({ variant: "outline", size: "lg" })}
               >
-                Sign In
+                Sign in
               </Link>
             </div>
             <DashboardLink />

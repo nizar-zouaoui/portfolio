@@ -34,9 +34,7 @@ const ResendLink = ({ purpose = "email-confirmation", label = "Send the link aga
       </Button>
       <p
         role="status"
-        className={`text-sm ${
-          result?.ok === false ? "text-error-700 dark:text-error-300" : "text-gray-700 dark:text-gray-300"
-        }`}
+        className={`inline-message ${result?.ok === false ? "inline-message-error" : ""}`}
       >
         {result?.message ?? ""}
       </p>

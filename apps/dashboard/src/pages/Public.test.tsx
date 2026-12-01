@@ -39,7 +39,7 @@ describe("AboutUs", () => {
   it("describes the application", () => {
     renderWithProviders(<AboutUs />);
     expect(
-      screen.getByRole("heading", { level: 1, name: "About Us" }),
+      screen.getByRole("heading", { level: 1, name: "About us" }),
     ).toBeInTheDocument();
   });
 });
@@ -50,11 +50,11 @@ describe("Login page", () => {
     const user = userEvent.setup();
     renderWithProviders(<Login />, { auth: { login } });
     await user.type(
-      screen.getByLabelText(/Email Address/),
+      screen.getByLabelText(/Email address/),
       "doctor@example.com",
     );
     await user.type(screen.getByLabelText(/^Password/), "secret");
-    await user.click(screen.getByRole("button", { name: "Sign In" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(login).toHaveBeenCalledWith({
       authMethod: "CLASSIC",
       data: { email: "doctor@example.com", password: "secret" },
@@ -71,7 +71,7 @@ describe("Login page", () => {
   it("disables the button while the login runs", () => {
     renderWithProviders(<Login />, { auth: { classicLoginLoading: true } });
     expect(
-      screen.getByRole("button", { name: "Signing In..." }),
+      screen.getByRole("button", { name: "Signing in..." }),
     ).toBeDisabled();
   });
 });

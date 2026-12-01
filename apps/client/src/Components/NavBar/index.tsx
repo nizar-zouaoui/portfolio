@@ -24,7 +24,7 @@ const LINKS: LinkProp[] = [
     path: "/doctors",
   },
   {
-    pageName: "About Us",
+    pageName: "About us",
     path: "/about-us",
   },
 ];

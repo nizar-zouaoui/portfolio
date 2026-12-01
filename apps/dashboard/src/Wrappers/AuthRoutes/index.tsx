@@ -19,7 +19,7 @@ export default routes;
 export const authLinks = [
   {
     main: true,
-    pageName: "Login",
+    pageName: "Sign in",
     path: "/login",
     icon: <Icons.User />,
   },

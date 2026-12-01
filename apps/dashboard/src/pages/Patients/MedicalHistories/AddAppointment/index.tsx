@@ -1,8 +1,9 @@
-import { FaNotesMedical } from "react-icons/fa";
 import { useSearchParams } from "react-router";
 
 import { PageHeader } from "@nizar-repo/ui";
 import AppointmentForm from "pages/Patients/Forms/AppointmentForm";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 import useAddAppointment from "./useAddAppointment";
 
@@ -13,7 +14,7 @@ const AddAppointment = () => {
   return (
     <div className="content-form">
       <PageHeader
-        icon={<FaNotesMedical />}
+        icon={<SectionIcon.appointments />}
         title="New appointment"
         description="An appointment for this patient, with its medical acts."
       />

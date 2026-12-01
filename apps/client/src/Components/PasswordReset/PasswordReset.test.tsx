@@ -45,8 +45,8 @@ afterEach(() => {
 });
 
 const fillPasswords = async (user: ReturnType<typeof userEvent.setup>, password: string, repeat = password) => {
-  await user.type(await screen.findByLabelText(/^New Password/), password);
-  await user.type(screen.getByLabelText(/^Repeat New Password/), repeat);
+  await user.type(await screen.findByLabelText(/^New password/), password);
+  await user.type(screen.getByLabelText(/^Repeat new password/), repeat);
 };
 
 describe("/forgot-password", () => {
@@ -60,7 +60,7 @@ describe("/forgot-password", () => {
     const user = userEvent.setup();
 
     render(<ForgotPasswordPage />);
-    await user.type(screen.getByLabelText("Email Address"), "  ann@example.com ");
+    await user.type(screen.getByLabelText("Email address"), "  ann@example.com ");
     await user.click(screen.getByRole("button", { name: "Send me a reset link" }));
 
     expect(await screen.findByText(FORGOT_PASSWORD_MESSAGE)).toBeInTheDocument();
@@ -80,11 +80,11 @@ describe("/forgot-password", () => {
     const user = userEvent.setup();
 
     render(<ForgotPasswordPage />);
-    await user.type(screen.getByLabelText("Email Address"), "not-an-email");
+    await user.type(screen.getByLabelText("Email address"), "not-an-email");
     await user.click(screen.getByRole("button", { name: "Send me a reset link" }));
 
     expect(await screen.findByText("Enter a valid email address")).toBeInTheDocument();
-    expect(screen.getByLabelText("Email Address")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Email address")).toHaveAttribute("aria-invalid", "true");
     expect(calls).toEqual([]);
   });
 
@@ -99,7 +99,7 @@ describe("/forgot-password", () => {
     const user = userEvent.setup();
 
     render(<ForgotPasswordPage />);
-    await user.type(screen.getByLabelText("Email Address"), "ann@example.com");
+    await user.type(screen.getByLabelText("Email address"), "ann@example.com");
     await user.click(screen.getByRole("button", { name: "Send me a reset link" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -164,8 +164,8 @@ describe("/reset-password", () => {
     await user.click(screen.getByRole("button", { name: "Set new password" }));
     expect(await screen.findByText("Password must contain at least one uppercase letter")).toBeInTheDocument();
 
-    await user.clear(screen.getByLabelText(/^New Password/));
-    await user.clear(screen.getByLabelText(/^Repeat New Password/));
+    await user.clear(screen.getByLabelText(/^New password/));
+    await user.clear(screen.getByLabelText(/^Repeat new password/));
     await fillPasswords(user, PASSWORD, `${PASSWORD}x`);
     await user.click(screen.getByRole("button", { name: "Set new password" }));
     expect(await screen.findByText("Passwords do not match")).toBeInTheDocument();

@@ -10,6 +10,7 @@
 
 import {
   formatDateTime as sharedFormatDateTime,
+  formatLongDay,
   formatTime as sharedFormatTime,
 } from "@nizar-repo/ui/src/format";
 
@@ -182,14 +183,8 @@ export const isLocalDate = (value: unknown): value is string =>
 /** "09:30": the clock time of an instant in the practice's zone (shared format). */
 export const formatTime = (iso: string, timeZone: string) => sharedFormatTime(iso, timeZone);
 
-/** "Tuesday 1 December": a local date (no zone needed, it is already local). */
-export const formatDay = (date: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(new Date(`${date}T12:00:00Z`));
+/** "Tuesday 1 December": a local date (the shared long day wording, as in the calendar). */
+export const formatDay = (date: string) => formatLongDay(date);
 
 /** "Tue 1 Dec 2026, 09:30": an instant in the practice's zone (shared format). */
 export const formatDateTime = (iso: string, timeZone: string) => sharedFormatDateTime(iso, timeZone);

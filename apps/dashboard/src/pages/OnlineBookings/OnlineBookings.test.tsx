@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { answerConfirms } from "testing/confirm";
 import { renderRoutes } from "testing/render";
 import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -167,10 +168,7 @@ describe("Online bookings", () => {
     sdk.getBookingSettings.mockResolvedValue(settings as never);
     sdk.getOnlineAppointments.mockResolvedValue(page([booking()]) as never);
     sdk.updateAppointmentData.mockResolvedValue("OK" as never);
-    const confirm = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    const confirm = answerConfirms(false, true);
     const user = userEvent.setup();
     open();
 

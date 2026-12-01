@@ -136,7 +136,7 @@ test("Sign out everywhere in one browser signs the other browser out within the 
     await expectProfile(second.page, account.email);
     await second.page.getByRole("button", { name: "Sign out everywhere" }).click();
     await expect(second.page).toHaveURL(/\/$/);
-    await expect(second.page.getByRole("link", { name: "Login" })).toBeVisible();
+    await expect(second.page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
     expect(await cookie(second.context, "__Host-AUTH_REFRESH")).toBeUndefined();
   });
   const signedOutAt = Date.now();
@@ -150,7 +150,7 @@ test("Sign out everywhere in one browser signs the other browser out within the 
     await first.page.waitForTimeout(Math.max(0, signedOutAt + PAST_EXPIRY_MS - Date.now()));
     await first.page.goto("/profile");
     await expect(first.page).toHaveURL(/\/login\?next=%2Fprofile$/);
-    await expect(first.page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+    await expect(first.page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     expect(await cookie(first.context, "__Host-AUTH_REFRESH")).toBeUndefined();
   });
   await anonymous.dispose();
@@ -197,7 +197,7 @@ test("an account stored in the previous scheme logs in with its typed password a
   // The browser sent the password as typed.
   expect(response.request().postDataJSON()).toMatchObject({ password: account.password });
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
 
   const moved = await stored();
   expect(moved).toMatch(/^scrypt-typed\$N=16384,r=8,p=5\$/);

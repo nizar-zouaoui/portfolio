@@ -19,7 +19,7 @@ const maxLength = (label: string, value: number) => ({
 
 const OPTIONAL_ADDRESS_FIELDS = [
   { name: "address.street", label: "Street", autoComplete: "street-address" },
-  { name: "address.postalCode", label: "Postal Code", autoComplete: "postal-code" },
+  { name: "address.postalCode", label: "Postal code", autoComplete: "postal-code" },
   { name: "address.country", label: "Country", autoComplete: "country-name" },
 ] as const;
 
@@ -39,7 +39,7 @@ const PracticeFields = () => {
       <Input
         control={control}
         name="practiceName"
-        label="Practice Name"
+        label="Practice name"
         defaultValue=""
         autoComplete="organization"
         rules={{
@@ -72,7 +72,7 @@ const PracticeFields = () => {
       <Input
         control={control}
         name="phoneNumber"
-        label="Phone Number"
+        label="Phone number"
         type="tel"
         defaultValue=""
         autoComplete="tel"
@@ -86,7 +86,7 @@ const PracticeFields = () => {
       <Input
         control={control}
         name="licenceNumber"
-        label="Licence Number"
+        label="Licence number"
         defaultValue=""
         helpText="Your licence to practise dentistry, as it appears on your registration"
         rules={{

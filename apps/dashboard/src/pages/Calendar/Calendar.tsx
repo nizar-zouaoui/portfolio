@@ -1,16 +1,19 @@
 import { useMemo, useState } from "react";
-import { FaCalendarWeek } from "react-icons/fa";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import {
   Button,
+  ButtonLink,
+  EmptyState,
   Loader,
   Notice,
   PageHeader,
+  SegmentedControl,
   SwitchField,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 import { useQuery } from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
 import {
@@ -20,6 +23,7 @@ import {
 } from "pages/Availability/useAvailability";
 import Api from "sdks";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import {
@@ -60,12 +64,10 @@ const RECORDS_PER_REQUEST = 100;
 
 const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const toggleClass = (active: boolean) =>
-  `px-4 py-2 text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:z-10 ${
-    active
-      ? "bg-primary-500 text-white dark:bg-primary-600"
-      : "bg-white text-gray-800 hover:bg-primary-50 dark:bg-neutral-800 dark:text-gray-100 dark:hover:bg-neutral-700"
-  }`;
+const VIEW_OPTIONS = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+] as const;
 
 /**
  * The practice's appointments on a time grid, a day or a week at a time
@@ -217,7 +219,7 @@ const Calendar = () => {
         title="Calendar - Dashboard"
       />
       <PageHeader
-        icon={<FaCalendarWeek />}
+        icon={<SectionIcon.calendar />}
         title="Calendar"
         description={
           <>
@@ -263,23 +265,12 @@ const Calendar = () => {
             Next
           </Button>
         </div>
-        <div
-          role="group"
-          aria-label="View"
-          className="inline-flex overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-600"
-        >
-          {(["day", "week"] as const).map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              aria-pressed={view === choice}
-              onClick={() => go({ view: choice })}
-              className={toggleClass(view === choice)}
-            >
-              {choice === "day" ? "Day" : "Week"}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="View"
+          options={VIEW_OPTIONS}
+          value={view}
+          onChange={(choice) => go({ view: choice })}
+        />
       </div>
 
       <h2 className="section-title" aria-live="polite">
@@ -332,11 +323,26 @@ const Calendar = () => {
         </p>
       )}
       {noHours && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          You have no working hours on{" "}
-          {view === "day" ? "this day" : "these days"}; set them under Working
-          hours.
-        </p>
+        <div className="unified-card">
+          <EmptyState
+            compact
+            icon={<Icons.Clock size="lg" />}
+            action={
+              <ButtonLink
+                as={Link}
+                to="/working-hours"
+                variant="outline"
+                size="sm"
+              >
+                Working hours
+              </ButtonLink>
+            }
+          >
+            You have no working hours on{" "}
+            {view === "day" ? "this day" : "these days"}. Set them under Working
+            hours.
+          </EmptyState>
+        </div>
       )}
       {canCreate && (
         <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -349,7 +355,7 @@ const Calendar = () => {
         </Notice>
       )}
       {calendar.data?.truncated && (
-        <p role="status" className="text-warning-700 dark:text-warning-300">
+        <p role="status" className="inline-message inline-message-warning">
           There are more appointments than the calendar can show at once; only
           the first ones are shown.
         </p>

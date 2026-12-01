@@ -57,9 +57,7 @@ const ConfirmEmailNotice = () => {
           </Button>
           <p
             role="status"
-            className={`text-sm ${
-              result?.ok === false ? "text-error-700 dark:text-error-300" : "text-neutral-700 dark:text-neutral-300"
-            }`}
+            className={`inline-message ${result?.ok === false ? "inline-message-error" : ""}`}
           >
             {result?.message ?? ""}
           </p>

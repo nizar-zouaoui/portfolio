@@ -2,6 +2,8 @@ import { ReactNode } from "react";
 
 import useAccess from "contexts/AuthContext/useAccess";
 
+import PageMessage from "components/PageMessage";
+
 import { Access } from "helpers/clinicAccess";
 
 /**
@@ -19,14 +21,10 @@ const RequireAccess = ({
   const { can } = useAccess();
   if (can(access)) return <>{children}</>;
   return (
-    <div className="content-reading py-10 text-center">
-      <h1 className="page-title mb-2">
-        No access
-      </h1>
-      <p className="page-description">
-        Your account does not have access to this page.
-      </p>
-    </div>
+    <PageMessage
+      title="No access"
+      text="Your account does not have access to this page."
+    />
   );
 };
 

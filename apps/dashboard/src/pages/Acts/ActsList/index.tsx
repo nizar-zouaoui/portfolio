@@ -16,6 +16,7 @@ import {
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 import ShowArchivedSwitch from "components/ShowArchivedSwitch";
 
@@ -41,7 +42,7 @@ const Description = ({ text }: { text: string }) => {
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
-          className="text-primary-600 text-sm hover:text-primary-700 mt-1"
+          className="text-link mt-1 text-sm"
         >
           {expanded ? "Show less" : "Read more"}
         </button>
@@ -67,11 +68,11 @@ const ActsList = () => {
     <div className="content-wide">
       <SEOHelmet
         description="Medical acts and procedures management for patient care billing."
-        title="Medical Acts - Dashboard"
+        title="Acts - Dashboard"
       />
 
       <PageHeader
-        icon={<Icons.Heart />}
+        icon={<SectionIcon.acts />}
         title="Acts"
         description={
           showArchived
@@ -84,7 +85,7 @@ const ActsList = () => {
             to="/acts/add"
             leftIcon={<Icons.Plus className="w-4 h-4" />}
           >
-            Add New Act
+            Add act
           </ButtonLink>
         }
       />
@@ -103,11 +104,11 @@ const ActsList = () => {
       >
         columns={[
           {
-            title: "Act Information",
+            title: "Act information",
             cell: (row) => (
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
-                  <Icons.Heart className="w-5 h-5 text-secondary-600" />
+                <div className="w-10 h-10 bg-secondary-100 dark:bg-neutral-700 rounded-full flex items-center justify-center">
+                  <SectionIcon.acts className="w-5 h-5 text-secondary-600 dark:text-secondary-300" />
                 </div>
                 <div className="font-semibold text-gray-900 dark:text-white">
                   {row.name}
@@ -202,6 +203,19 @@ const ActsList = () => {
           },
         ]}
         keyExtractor={(item) => item._id.toString()}
+        emptyIcon={<SectionIcon.acts size="lg" />}
+        emptyStateMessage={showArchived ? "No archived acts." : "No acts yet."}
+        emptyAction={
+          showArchived ? undefined : (
+            <ButtonLink
+              as={Link}
+              to="/acts/add"
+              leftIcon={<Icons.Plus className="w-4 h-4" />}
+            >
+              Add act
+            </ButtonLink>
+          )
+        }
         showSearch
         data={data}
         isLoading={isLoading}

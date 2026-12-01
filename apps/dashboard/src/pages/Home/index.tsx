@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 
 import { APP_DESCRIPTION, APP_NAME, PageHeader } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAuth from "contexts/AuthContext/useAuth";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 const Home = () => {
@@ -12,7 +12,7 @@ const Home = () => {
     <div className="content-reading">
       <SEOHelmet title={APP_NAME} description={APP_DESCRIPTION} />
       <PageHeader
-        icon={<Icons.Home />}
+        icon={<SectionIcon.home />}
         title="Home"
         description={APP_DESCRIPTION}
       />

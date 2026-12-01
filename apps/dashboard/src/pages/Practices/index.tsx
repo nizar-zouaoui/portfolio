@@ -1,6 +1,6 @@
-import { FaClinicMedical, FaHospital } from "react-icons/fa";
 import { RouteObject } from "react-router";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import RequireAccess from "components/RequireAccess";
 
 import { READ_ALL_PRACTICES, READ_OWN_PRACTICE } from "helpers/clinicAccess";
@@ -38,7 +38,7 @@ export const practiceLinks = [
     main: true,
     pageName: "Practice",
     path: "/practice",
-    icon: <FaClinicMedical />,
+    icon: <SectionIcon.practice />,
     requires: READ_OWN_PRACTICE,
   },
   {
@@ -47,7 +47,7 @@ export const practiceLinks = [
     // entry the two read alike.
     pageName: "All practices",
     path: "/practices",
-    icon: <FaHospital />,
+    icon: <SectionIcon.practices />,
     requires: READ_ALL_PRACTICES,
   },
 ] as const;

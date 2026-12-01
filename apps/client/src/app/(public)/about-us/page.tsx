@@ -13,7 +13,7 @@ const AboutUsPage = () => {
     <main className="min-h-screen bg-linear-to-br/srgb from-gray-50 to-primary-50 dark:from-gray-900 dark:to-gray-800">
       {/* Hero Section */}
       <section className="pt-32 pb-20 px-6">
-        <div className="max-w-4xl mx-auto text-center">
+        <div className="content-reading text-center">
           <h1 className="text-5xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6 leading-tight md:leading-none">
             About{" "}
             <span className="bg-linear-to-r/srgb from-primary-600 to-secondary-600 bg-clip-text text-transparent">
@@ -27,13 +27,11 @@ const AboutUsPage = () => {
       </section>
 
       {/* What It Is Section */}
-      <section className="py-20 px-6 bg-white dark:bg-gray-900">
-        <div className="max-w-6xl mx-auto">
+      <section className="py-20 px-6 bg-white dark:bg-transparent dark:border-t dark:border-neutral-800">
+        <div className="content-wide">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">
-                What It Does
-              </h2>
+              <h2 className="section-title mb-6">What it does</h2>
               <div className="space-y-4 text-lg text-gray-600 dark:text-gray-300">
                 <p>
                   {APP_NAME} is a management application for dental clinics. It
@@ -65,9 +63,7 @@ const AboutUsPage = () => {
                     />
                   </svg>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                  For Clinic Staff
-                </h3>
+                <h3 className="subsection-title mb-4">For clinic staff</h3>
                 <p className="text-gray-600 dark:text-gray-300">
                   Built for the people who run the clinic day to day, with
                   access controlled by role.
@@ -79,13 +75,11 @@ const AboutUsPage = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 px-6 bg-gray-50 dark:bg-gray-800">
-        <div className="max-w-6xl mx-auto">
+      <section className="py-20 px-6 bg-gray-50 dark:bg-transparent dark:border-t dark:border-neutral-800">
+        <div className="content-wide">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              What You Can Manage
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+            <h2 className="section-title mb-4">What you can manage</h2>
+            <p className="page-description max-w-2xl mx-auto">
               The core records of a dental practice, kept simple.
             </p>
           </div>
@@ -107,9 +101,7 @@ const AboutUsPage = () => {
                   />
                 </svg>
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-                Patients
-              </h3>
+              <h3 className="subsection-title mb-3">Patients</h3>
               <p className="text-gray-600 dark:text-gray-300">
                 Patient records with their full appointment and treatment
                 history.
@@ -132,9 +124,7 @@ const AboutUsPage = () => {
                   />
                 </svg>
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-                Acts
-              </h3>
+              <h3 className="subsection-title mb-3">Acts</h3>
               <p className="text-gray-600 dark:text-gray-300">
                 A catalog of treatments, each with a price, ready to attach to
                 appointments.
@@ -157,8 +147,8 @@ const AboutUsPage = () => {
                   />
                 </svg>
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
-                Appointments &amp; Payments
+              <h3 className="subsection-title mb-3">
+                Appointments and payments
               </h3>
               <p className="text-gray-600 dark:text-gray-300">
                 Appointments with tooth numbers, confirmed price and a payment
@@ -171,11 +161,11 @@ const AboutUsPage = () => {
 
       {/* CTA Section */}
       <section className="py-20 px-6 bg-primary-600 dark:bg-primary-700">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold text-white mb-6">
-            Start Managing Your Clinic
+        <div className="content-reading text-center">
+          <h2 className="section-title mb-6 text-white dark:text-white">
+            Start managing your clinic
           </h2>
-          <p className="text-xl text-primary-100 mb-8 max-w-2xl mx-auto">
+          <p className="page-description mb-8 max-w-2xl mx-auto text-primary-50 dark:text-primary-50">
             Create an account, or sign in if you already have one.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -183,13 +173,13 @@ const AboutUsPage = () => {
               href="/sign-up"
               className="bg-white text-primary-600 hover:bg-gray-50 px-8 py-4 rounded-xl text-lg font-semibold transition-colors"
             >
-              Create an Account
+              Create an account
             </Link>
             <Link
               href="/login"
               className="border-2 border-white text-white hover:bg-white hover:text-primary-600 px-8 py-4 rounded-xl text-lg font-semibold transition-colors"
             >
-              Sign In
+              Sign in
             </Link>
           </div>
         </div>

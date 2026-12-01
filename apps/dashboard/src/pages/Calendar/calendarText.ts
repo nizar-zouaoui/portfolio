@@ -66,7 +66,7 @@ export const blockName = (
 /** At most this many patients are offered per search in the create dialog. */
 export const PATIENT_SEARCH_LIMIT = 10;
 
-/** The existing "Schedule New Appointment" form of a patient, its start given. */
+/** The existing "New appointment" form of a patient, its start given. */
 export const newAppointmentPath = (patient: PatientRecord, startsAt: number) =>
   `/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments/add?startsAt=${encodeURIComponent(
     new Date(startsAt).toISOString(),

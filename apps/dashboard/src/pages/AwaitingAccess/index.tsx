@@ -24,7 +24,9 @@ const AwaitingAccess: React.FC = () => {
       <p className="page-description">
         Your account{" "}
         {userData?.email ? (
-          <strong data-testid="awaiting-access-email">{userData.email}</strong>
+          <strong data-testid="awaiting-access-email" className="wrap-anywhere">
+            {userData.email}
+          </strong>
         ) : null}{" "}
         has been created, but it cannot open the clinic yet. An administrator
         has to grant it access first.
@@ -37,7 +39,7 @@ const AwaitingAccess: React.FC = () => {
           Check again
         </Button>
         <Button variant="primary" onClick={() => logout()}>
-          Logout
+          Sign out
         </Button>
       </div>
     </div>

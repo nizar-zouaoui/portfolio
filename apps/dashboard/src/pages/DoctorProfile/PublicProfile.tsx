@@ -1,5 +1,4 @@
 import { Controller, FormProvider } from "react-hook-form";
-import { FaUserMd } from "react-icons/fa";
 
 import { DOCTOR_PROFILE_LIMITS } from "@nizar-repo/practices-types";
 import {
@@ -13,8 +12,9 @@ import {
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import { PageMessage } from "pages/Availability/Notice";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
+import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 import TagInput from "components/TagInput";
 
@@ -74,7 +74,7 @@ const PublicProfile = () => {
         title="Public profile - Dashboard"
       />
       <PageHeader
-        icon={<FaUserMd />}
+        icon={<SectionIcon.publicProfile />}
         title="Public profile"
         description="What patients see about you in the doctor search."
       />
@@ -90,7 +90,7 @@ const PublicProfile = () => {
                   Public web address:{" "}
                   <a
                     href={publicProfileUrl(profile.slug)}
-                    className="font-mono text-primary-600 dark:text-primary-400 underline break-all"
+                    className="font-mono text-primary-600 dark:text-primary-300 underline break-all"
                   >
                     {publicProfileUrl(profile.slug)}
                   </a>
@@ -109,7 +109,7 @@ const PublicProfile = () => {
             <Input
               control={control}
               name="displayName"
-              label="Display Name"
+              label="Display name"
               autoComplete="name"
               disabled={!canEdit}
               rules={{
@@ -223,7 +223,7 @@ const PublicProfile = () => {
                 ) : (
                   <>
                     <Icons.Save className="w-4 h-4" />
-                    Save Profile
+                    Save profile
                   </>
                 )}
               </Button>

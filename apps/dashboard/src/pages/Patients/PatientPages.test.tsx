@@ -45,11 +45,11 @@ describe("AddPatient", () => {
     addPatientData.mockResolvedValue("created" as never);
     const user = userEvent.setup();
     open("/patients/add");
-    await type(user, /Full Name/, "Ann O'Brien");
-    await type(user, /Birth Date/, "1990-05-01");
-    await type(user, /Phone Number/, "20123456");
-    await type(user, /Email Address/, "ann@example.com");
-    await user.click(screen.getByRole("button", { name: "Save Patient" }));
+    await type(user, /Full name/, "Ann O'Brien");
+    await type(user, /Birth date/, "1990-05-01");
+    await type(user, /Phone number/, "20123456");
+    await type(user, /Email address/, "ann@example.com");
+    await user.click(screen.getByRole("button", { name: "Save patient" }));
 
     await waitFor(() => expect(addPatientData).toHaveBeenCalledOnce());
     const { body } = addPatientData.mock.calls[0][0];
@@ -69,11 +69,11 @@ describe("AddPatient", () => {
     addPatientData.mockRejectedValue(new Error("422"));
     const user = userEvent.setup();
     open("/patients/add");
-    await type(user, /Full Name/, "Ann");
-    await type(user, /Phone Number/, "20123456");
-    await user.click(screen.getByRole("button", { name: "Save Patient" }));
+    await type(user, /Full name/, "Ann");
+    await type(user, /Phone number/, "20123456");
+    await user.click(screen.getByRole("button", { name: "Save patient" }));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
-    expect(screen.getByLabelText(/Full Name/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Full name/)).toBeInTheDocument();
   });
 });
 
@@ -81,7 +81,7 @@ describe("EditPatient", () => {
   const openEdit = async () => {
     getPatientDataById.mockResolvedValue(patient as never);
     const view = open(`/patients/edit/${patient._id}`);
-    await screen.findByLabelText(/Full Name/);
+    await screen.findByLabelText(/Full name/);
     return view;
   };
 
@@ -90,10 +90,10 @@ describe("EditPatient", () => {
     expect(getPatientDataById).toHaveBeenCalledWith({
       params: { id: patient._id },
     });
-    expect(screen.getByLabelText(/Full Name/)).toHaveValue("Ann O'Brien");
-    expect(screen.getByLabelText(/Birth Date/)).toHaveValue("1990-05-01");
-    expect(screen.getByLabelText(/Phone Number/)).toHaveValue("20123456");
-    expect(screen.getByLabelText(/Email Address/)).toHaveValue(
+    expect(screen.getByLabelText(/Full name/)).toHaveValue("Ann O'Brien");
+    expect(screen.getByLabelText(/Birth date/)).toHaveValue("1990-05-01");
+    expect(screen.getByLabelText(/Phone number/)).toHaveValue("20123456");
+    expect(screen.getByLabelText(/Email address/)).toHaveValue(
       "ann@example.com",
     );
   });
@@ -102,8 +102,8 @@ describe("EditPatient", () => {
     updatePatientData.mockResolvedValue("updated" as never);
     const user = userEvent.setup();
     await openEdit();
-    await type(user, /Phone Number/, "98765432");
-    await user.click(screen.getByRole("button", { name: "Save Patient" }));
+    await type(user, /Phone number/, "98765432");
+    await user.click(screen.getByRole("button", { name: "Save patient" }));
     await waitFor(() => expect(updatePatientData).toHaveBeenCalledOnce());
     expect(updatePatientData.mock.calls[0][0]).toEqual({
       params: { id: patient._id },
@@ -115,8 +115,8 @@ describe("EditPatient", () => {
     updatePatientData.mockResolvedValue("updated" as never);
     const user = userEvent.setup();
     await openEdit();
-    await type(user, /Birth Date/, "1991-06-02");
-    await user.click(screen.getByRole("button", { name: "Save Patient" }));
+    await type(user, /Birth date/, "1991-06-02");
+    await user.click(screen.getByRole("button", { name: "Save patient" }));
     await waitFor(() => expect(updatePatientData).toHaveBeenCalledOnce());
     const { body } = updatePatientData.mock.calls[0][0];
     expect(body.birthDate).toBeInstanceOf(Date);
@@ -127,8 +127,8 @@ describe("EditPatient", () => {
     updatePatientData.mockResolvedValue("updated" as never);
     const user = userEvent.setup();
     await openEdit();
-    await type(user, /Full Name/, "Ann Smith");
-    await user.click(screen.getByRole("button", { name: "Save Patient" }));
+    await type(user, /Full name/, "Ann Smith");
+    await user.click(screen.getByRole("button", { name: "Save patient" }));
     expect(
       await screen.findByText("Successfully updated the patient"),
     ).toBeInTheDocument();

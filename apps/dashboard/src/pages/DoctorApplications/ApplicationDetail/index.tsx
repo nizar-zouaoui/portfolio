@@ -1,11 +1,11 @@
 import { ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
-import { FaUserMd } from "react-icons/fa";
 import { Link } from "react-router";
 
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
 import {
   Button,
+  ButtonLink,
   formatDateTime,
   Input,
   Loader,
@@ -14,6 +14,8 @@ import {
 } from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
+import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_ALL_APPLICATIONS } from "helpers/clinicAccess";
@@ -54,12 +56,15 @@ const ApplicationDetail = () => {
 
   if (loadFailed)
     return (
-      <div className="content-reading py-10 text-center">
-        <h1 className="page-title mb-2">Application not found</h1>
-        <Link className="text-primary-600" to="/applications">
-          Back to the applications
-        </Link>
-      </div>
+      <PageMessage
+        title="Application not found"
+        text="This application does not exist or was removed."
+        action={
+          <ButtonLink as={Link} to="/applications" variant="outline">
+            Applications
+          </ButtonLink>
+        }
+      />
     );
   if (isLoading || !application) return <Loader />;
 
@@ -73,7 +78,7 @@ const ApplicationDetail = () => {
         title="Doctor application - Dashboard"
       />
       <PageHeader
-        icon={<FaUserMd />}
+        icon={<SectionIcon.applications />}
         title="Application"
         description="Approve or reject a dentist's application."
       />

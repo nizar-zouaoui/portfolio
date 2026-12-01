@@ -109,7 +109,7 @@ test("a doctor's hours become public free slots, closed days and suspension incl
     await expect(page).toHaveURL(new RegExp(`/dashboard/acts/edit/${actId}$`));
     await expect(page.getByLabel(/Duration \(minutes\)/)).toHaveValue("30");
     await page.getByRole("switch", { name: "Bookable online" }).check();
-    await page.getByRole("button", { name: "Update Act" }).click();
+    await page.getByRole("button", { name: "Save act" }).click();
     await expect(toast(page, "Successfully updated the act")).toBeVisible();
   });
 

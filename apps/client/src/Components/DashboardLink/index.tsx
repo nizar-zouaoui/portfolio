@@ -15,7 +15,7 @@ const DashboardLink = () => {
   return (
     <a
       href="/dashboard"
-      className="inline-block text-sm text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors mt-4"
+      className="inline-block text-sm text-primary-600 hover:text-primary-500 dark:text-primary-300 dark:hover:text-primary-300 font-medium transition-colors mt-4"
     >
       Go to the dashboard
     </a>

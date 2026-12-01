@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { answerConfirms } from "testing/confirm";
 import { makePatient, paged } from "testing/fixtures";
 import { renderWithProviders } from "testing/render";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -120,15 +121,15 @@ describe("PatientsList", () => {
 
   it("sorts by a column, ascending first", async () => {
     const { user } = await setup();
-    await user.click(screen.getByRole("button", { name: "Patient Name" }));
+    await user.click(screen.getByRole("button", { name: "Patient name" }));
     await waitFor(() => expect(lastQuery()["sort-field"]).toBe("fullName"));
     expect(lastQuery()["sort-direction"]).toBe("asc");
   });
 
   it("flips the direction when the same column is sorted again", async () => {
     const { user } = await setup();
-    await user.click(screen.getByRole("button", { name: "Patient Name" }));
-    await user.click(screen.getByRole("button", { name: "Patient Name" }));
+    await user.click(screen.getByRole("button", { name: "Patient name" }));
+    await user.click(screen.getByRole("button", { name: "Patient name" }));
     await waitFor(() => expect(lastQuery()["sort-direction"]).toBe("desc"));
   });
 
@@ -148,7 +149,7 @@ describe("PatientsList", () => {
       `/patients/edit/${ann._id}`,
     );
     expect(
-      within(row).getByRole("link", { name: /Medical History/ }),
+      within(row).getByRole("link", { name: "Appointments" }),
     ).toHaveAttribute("href", `/patients/${ann._id}/medical-histories`);
   });
 });
@@ -168,7 +169,7 @@ describe("PatientsList archive", () => {
   });
 
   it("asks for confirmation naming the patient and saying what archiving means", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const confirm = answerConfirms(false);
     const { user } = await setup();
     await user.click(archiveButton("Ann O'Brien"));
     expect(confirm).toHaveBeenCalledWith(
@@ -186,14 +187,14 @@ describe("PatientsList archive", () => {
   });
 
   it("does not archive when the user cancels", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+    answerConfirms(false);
     const { user } = await setup();
     await user.click(archiveButton("Ann O'Brien"));
     expect(deletePatientData).not.toHaveBeenCalled();
   });
 
   it("archives the patient once confirmed, then reloads the list", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     deletePatientData.mockResolvedValue("OK" as never);
     const { user } = await setup();
     await user.click(archiveButton("Bob & <Co>"));
@@ -209,7 +210,7 @@ describe("PatientsList archive", () => {
   });
 
   it("shows an error toast when the archive fails", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     deletePatientData.mockRejectedValue(new Error("boom"));
     const { user } = await setup();
     await user.click(archiveButton("Ann O'Brien"));
@@ -233,7 +234,7 @@ describe("PatientsList show archived", () => {
       within(row).getByRole("button", { name: /Restore/ }),
     ).toBeInTheDocument();
     expect(
-      within(row).getByRole("link", { name: /Medical History/ }),
+      within(row).getByRole("link", { name: "Appointments" }),
     ).toHaveAttribute("href", `/patients/${archivedAnn._id}/medical-histories`);
     expect(
       within(row).queryByRole("button", { name: /Archive/ }),

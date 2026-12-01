@@ -1,8 +1,9 @@
-import { FaUsers } from "react-icons/fa";
 import { RouteObject } from "react-router";
 
 import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
 import Api from "sdks";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 import AddAppointment from "./AddAppointment";
 import AppointmentsList from "./AppointmentsList";
@@ -86,19 +87,19 @@ export const appointmentsLinks = [
     main: false,
     pageName: "Appointments",
     path: "/patients/:id/medical-histories",
-    icon: <FaUsers />,
+    icon: <SectionIcon.appointments />,
   },
   {
     main: false,
-    pageName: "Create New Appointment",
+    pageName: "New appointment",
     path: "/patients/:id/medical-histories/add",
-    icon: <FaUsers />,
+    icon: <SectionIcon.appointments />,
   },
 
   {
     main: false,
-    pageName: "Edit Appointment",
+    pageName: "Edit appointment",
     path: "/patients/:id/medical-histories/edit/:appointmentId",
-    icon: <FaUsers />,
+    icon: <SectionIcon.appointments />,
   },
 ] as const;

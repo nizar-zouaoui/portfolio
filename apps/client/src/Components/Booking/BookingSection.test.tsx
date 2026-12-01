@@ -154,7 +154,7 @@ describe("BookingSection", () => {
     expect(screen.getByRole("button", { name: "09:30" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/You picked/)).toHaveTextContent(/Wed 2 Dec 2026, 09:30/);
     const back = `/book?doctor=amira-ben-salah&act=${CHECK_UP}&at=${encodeURIComponent("2026-12-02T08:30:00.000Z")}`;
-    expect(screen.getByRole("link", { name: "Log in to book" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Sign in to book" })).toHaveAttribute(
       "href",
       `/login?next=${encodeURIComponent(back)}`
     );

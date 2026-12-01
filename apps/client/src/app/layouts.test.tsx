@@ -8,9 +8,6 @@ import AppLayout from "./(app)/layout";
 import PublicLayout from "./(public)/layout";
 import RootLayout from "./layout";
 
-vi.mock("next/font/google", () => ({
-  Inter: () => ({ className: "inter" }),
-}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("sdks", () => ({
   default: { authSDK: { classicSignIn: vi.fn(), classicSignUp: vi.fn() } },
@@ -84,7 +81,7 @@ describe("PublicLayout", () => {
       </PublicLayout>
     );
     expect(screen.getByText("public page")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
   });
 
   it("does not request the session", async () => {

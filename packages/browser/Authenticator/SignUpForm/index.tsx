@@ -41,7 +41,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
           <Icons.Users className="text-primary-600 mx-auto mb-4" />
           <div>
             <h2 className="section-title">
-              Create Account
+              Create account
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
               Join us today and get started with your account
@@ -88,7 +88,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
             <Input
               control={formMethods.control}
               name="email"
-              label="Email Address"
+              label="Email address"
               leftIcon={<Icons.Mail className="w-4 h-4" />}
               defaultValue=""
               displayName="Email"
@@ -138,14 +138,14 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
             />
           </div>
 
-          {/* Confirm Password Field */}
+          {/* Confirm password Field */}
           <div>
             <Input
               control={formMethods.control}
               name="verifyPassword"
-              label="Confirm Password"
+              label="Confirm password"
               defaultValue=""
-              displayName="Verify Password"
+              displayName="Verify password"
               placeholder="Re-enter your password"
               autoComplete="new-password"
               type="password"
@@ -163,7 +163,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
           {submitError && (
             <p
               role="alert"
-              className="text-sm text-error-600 dark:text-error-400"
+              className="inline-message inline-message-error"
             >
               {submitError}
             </p>
@@ -177,12 +177,12 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
             {busy ? (
               <>
                 <Icons.LoadingSpinner className="w-4 h-4" />
-                Creating Account...
+                Creating account...
               </>
             ) : (
               <>
                 <Icons.CheckCircle className="w-4 h-4" />
-                Create Account
+                Create account
               </>
             )}
           </Button>
@@ -192,7 +192,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
         <div className="unified-form-help">
           <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            <p className="font-medium mb-1">Account Creation Guidelines:</p>
+            <p className="font-medium mb-1">Account creation guidelines:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>Choose a unique username that represents you</li>
               <li>Use a valid email address you have access to</li>

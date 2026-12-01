@@ -7,6 +7,8 @@ import {
   formatDate,
   formatDateTime,
   formatDateWithWeekday,
+  formatDayMonth,
+  formatLongDay,
   formatPrice,
   formatTime,
 } from "./index";
@@ -59,5 +61,19 @@ describe("countLabel", () => {
   it("uses the singular for one", () => {
     expect(countLabel(1, "patient")).toBe("1 patient");
     expect(countLabel(11, "patient")).toBe("11 patients");
+  });
+});
+
+describe("long day wording", () => {
+  it("writes a local date with its full weekday and month, with or without the year", () => {
+    expect(formatLongDay("2026-12-03")).toBe("Thursday 3 December");
+    expect(formatLongDay("2026-12-03", { year: true })).toBe(
+      "Thursday 3 December 2026",
+    );
+    expect(formatDayMonth("2027-01-31")).toBe("31 January");
+    expect(formatDayMonth("2027-01-31", { year: true })).toBe(
+      "31 January 2027",
+    );
+    expect(formatLongDay("not a date")).toBe("not a date");
   });
 });

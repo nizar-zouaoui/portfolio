@@ -11,6 +11,7 @@ import {
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 import ShowArchivedSwitch from "components/ShowArchivedSwitch";
 
@@ -33,11 +34,11 @@ const PatientsList = () => {
     <div className="content-wide">
       <SEOHelmet
         description="Comprehensive patient management system for medical practices. View, edit, and manage patient records efficiently."
-        title="Patient Management - Dashboard"
+        title="Patients - Dashboard"
       />
 
       <PageHeader
-        icon={<Icons.Users />}
+        icon={<SectionIcon.patients />}
         title="Patients"
         description={
           showArchived
@@ -50,7 +51,7 @@ const PatientsList = () => {
             to="/patients/add"
             leftIcon={<Icons.Plus className="w-4 h-4" />}
           >
-            Add New Patient
+            Add patient
           </ButtonLink>
         }
       />
@@ -69,14 +70,14 @@ const PatientsList = () => {
       >
         columns={[
           {
-            title: "Patient Name",
+            title: "Patient name",
             selector: "fullName",
             sortable: true,
             className: "cell-text",
             cell: (row) => (
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 shrink-0 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center">
-                  <Icons.User className="w-5 h-5 text-primary-600" />
+                <div className="w-10 h-10 shrink-0 bg-primary-100 dark:bg-neutral-700 rounded-full flex items-center justify-center">
+                  <Icons.User className="w-5 h-5 text-primary-600 dark:text-primary-300" />
                 </div>
                 <div className="font-semibold text-gray-900 dark:text-white">
                   {row.fullName}
@@ -85,21 +86,21 @@ const PatientsList = () => {
             ),
           },
           {
-            title: "Contact Information",
+            title: "Contact information",
             selector: "phoneNumber",
             sortable: true,
             className: "cell-text",
             cell: (row) => (
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-sm">
-                  <Icons.Phone className="w-4 h-4 text-gray-500" />
+                  <Icons.Phone className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                   <span className="text-gray-900 dark:text-white">
                     {row.phoneNumber}
                   </span>
                 </div>
                 {row.email && (
                   <div className="flex items-center gap-2 text-sm">
-                    <Icons.Mail className="w-4 h-4 text-gray-500" />
+                    <Icons.Mail className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     <span className="text-gray-600 dark:text-gray-300">
                       {row.email}
                     </span>
@@ -109,7 +110,7 @@ const PatientsList = () => {
             ),
           },
           {
-            title: "Birth Date",
+            title: "Birth date",
             selector: "birthDate",
             className: "cell-nowrap",
             cell: (row) => {
@@ -120,7 +121,7 @@ const PatientsList = () => {
               return (
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-sm">
-                    <Icons.Calendar className="w-4 h-4 text-gray-500" />
+                    <Icons.Calendar className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     <span className="text-gray-900 dark:text-white">
                       {formatBirthDate(row.birthDate as unknown as string)}
                     </span>
@@ -144,8 +145,8 @@ const PatientsList = () => {
                   variant="outline"
                   size="sm"
                 >
-                  <Icons.Heart className="w-3 h-3" />
-                  Medical History
+                  <Icons.Calendar className="w-3 h-3" />
+                  Appointments
                 </ButtonLink>
                 {row.archived ? (
                   <Button
@@ -196,6 +197,21 @@ const PatientsList = () => {
           },
         ]}
         keyExtractor={(item) => item._id.toString()}
+        emptyIcon={<Icons.Users size="lg" />}
+        emptyStateMessage={
+          showArchived ? "No archived patients." : "No patients yet."
+        }
+        emptyAction={
+          showArchived ? undefined : (
+            <ButtonLink
+              as={Link}
+              to="/patients/add"
+              leftIcon={<Icons.Plus className="w-4 h-4" />}
+            >
+              Add patient
+            </ButtonLink>
+          )
+        }
         showSearch
         data={data}
         isLoading={isLoading}

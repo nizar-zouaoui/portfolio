@@ -243,7 +243,7 @@ const MultiSelect = <TFieldValues extends FieldValues>({
       {hasError && (
         <span
           role="alert"
-          className="text-error-600 dark:text-error-400 text-sm mt-1 block"
+          className="field-error mt-1"
         >
           {error?.message as string}
         </span>

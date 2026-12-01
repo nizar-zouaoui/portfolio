@@ -116,7 +116,7 @@ const Profile = () => {
 
   if (loadError)
     return (
-      <p role="alert" className="text-error-600 dark:text-error-400">
+      <p role="alert" className="inline-message inline-message-error">
         Your profile could not be loaded: {loadError}
       </p>
     );
@@ -139,7 +139,7 @@ const Profile = () => {
       <form onSubmit={onSubmit} noValidate className="unified-card p-6 space-y-6" aria-label="Your details">
         <h2 className="section-title">Your details</h2>
         {required ? (
-          <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
+          <p role="status" className="inline-message">
             To book, the practice needs your full name, birth date and phone number. Fill them in,
             then you go back to your booking.
           </p>

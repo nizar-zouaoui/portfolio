@@ -35,33 +35,33 @@ const setup = (props: Partial<Parameters<typeof AppointmentForm>[0]> = {}) => {
 };
 
 const addProcedure = (user: User) =>
-  user.click(screen.getByRole("button", { name: "Add Medical Procedure" }));
+  user.click(screen.getByRole("button", { name: "Add medical procedure" }));
 
 const chooseAct = (user: User, n: number, name: string) => {
-  const select = screen.getByRole("combobox", { name: `Medical Act ${n}` });
+  const select = screen.getByRole("combobox", { name: `Medical act ${n}` });
   return user.selectOptions(
     select,
     within(select).getByRole("option", { name: new RegExp(`^${name} -`) }),
   );
 };
 
-const total = () => screen.getByLabelText(/Total Cost/);
+const total = () => screen.getByLabelText(/Total cost/);
 
 const setPayment = (user: User, name: string) =>
   user.click(screen.getByRole("radio", { name }));
 
 const fillRest = async (user: User) => {
   await user.type(
-    screen.getByLabelText(/Appointment Notes/),
+    screen.getByLabelText(/Appointment notes/),
     "Routine cleaning visit",
   );
   await setPayment(user, "Pending");
 };
 
-const submit = (user: User, name = "Schedule Appointment") =>
+const submit = (user: User, name = "Save appointment") =>
   user.click(screen.getByRole("button", { name }));
 
-const start = () => screen.getByLabelText(/Appointment Start/);
+const start = () => screen.getByLabelText(/Appointment start/);
 const duration = () => screen.getByRole("combobox", { name: /Duration/ });
 const status = () => screen.getByRole("combobox", { name: /^Status/ });
 
@@ -192,10 +192,10 @@ describe("AppointmentForm procedures", () => {
   it("adds a procedure row with a single act select and a teeth field", async () => {
     const { user } = setup();
     await addProcedure(user);
-    const select = screen.getByRole("combobox", { name: "Medical Act 1" });
+    const select = screen.getByRole("combobox", { name: "Medical act 1" });
     expect(select).not.toHaveAttribute("multiple");
     expect(within(select).getAllByRole("option")).toHaveLength(3);
-    expect(screen.getByLabelText("Affected Teeth 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Affected teeth 1")).toBeInTheDocument();
   });
 
   it("offers every act with its price", async () => {
@@ -234,7 +234,7 @@ describe("AppointmentForm procedures", () => {
     const { user, onSubmit } = setup();
     await addProcedure(user);
     await chooseAct(user, 1, "Scaling");
-    await user.type(screen.getByLabelText("Affected Teeth 1"), "upper left");
+    await user.type(screen.getByLabelText("Affected teeth 1"), "upper left");
     await fillRest(user);
     await submit(user);
     expect(
@@ -261,7 +261,7 @@ describe("AppointmentForm submit", () => {
     const { user, onSubmit } = setup();
     await addProcedure(user);
     await chooseAct(user, 1, "Scaling");
-    await user.type(screen.getByLabelText("Affected Teeth 1"), "24, 25-26");
+    await user.type(screen.getByLabelText("Affected teeth 1"), "24, 25-26");
     await fillRest(user);
     await submit(user);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
@@ -343,7 +343,7 @@ describe("AppointmentForm submit", () => {
     await addProcedure(user);
     await chooseAct(user, 1, "Scaling");
     await user.type(
-      screen.getByLabelText(/Appointment Notes/),
+      screen.getByLabelText(/Appointment notes/),
       "Free checkup visit",
     );
     await setPayment(user, "Free");
@@ -356,7 +356,7 @@ describe("AppointmentForm submit", () => {
     const { user, onSubmit } = setup();
     await addProcedure(user);
     await chooseAct(user, 1, "Scaling");
-    await user.type(screen.getByLabelText(/Appointment Notes/), "short");
+    await user.type(screen.getByLabelText(/Appointment notes/), "short");
     await submit(user);
     expect(
       await screen.findByText("Notes must be at least 10 characters"),
@@ -455,14 +455,14 @@ describe("AppointmentForm editing", () => {
     expect(start()).toHaveValue("2001-02-03T09:00");
     expect(duration()).toHaveValue("45");
     expect(status()).toHaveValue("COMPLETED");
-    expect(screen.getByLabelText(/Appointment Notes/)).toHaveValue(
+    expect(screen.getByLabelText(/Appointment notes/)).toHaveValue(
       "Previous visit notes",
     );
     expect(screen.getByRole("radio", { name: "Paid" })).toBeChecked();
-    expect(screen.getByRole("combobox", { name: "Medical Act 1" })).toHaveValue(
+    expect(screen.getByRole("combobox", { name: "Medical act 1" })).toHaveValue(
       "a2",
     );
-    expect(screen.getByLabelText("Affected Teeth 1")).toHaveValue("11");
+    expect(screen.getByLabelText("Affected teeth 1")).toHaveValue("11");
   });
 
   it("keeps the stored total instead of recomputing it", () => {
@@ -472,8 +472,8 @@ describe("AppointmentForm editing", () => {
 
   it("saves a change to the notes without complaining about the past date", async () => {
     const { user, onSubmit } = setupEdit();
-    await user.type(screen.getByLabelText(/Appointment Notes/), " updated");
-    await submit(user, "Update Appointment");
+    await user.type(screen.getByLabelText(/Appointment notes/), " updated");
+    await submit(user, "Save appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0]).toEqual({
       notes: "Previous visit notes updated",
@@ -483,7 +483,7 @@ describe("AppointmentForm editing", () => {
   it("rejects a new date in the past", async () => {
     const { user, onSubmit } = setupEdit();
     await setStart(user, "2001-02-04T09:00");
-    await submit(user, "Update Appointment");
+    await submit(user, "Save appointment");
     expect(
       await screen.findByText("Appointment date cannot be in the past"),
     ).toBeInTheDocument();
@@ -492,7 +492,7 @@ describe("AppointmentForm editing", () => {
 
   it("sends nothing when nothing changed", async () => {
     const { user, onSubmit } = setupEdit();
-    await submit(user, "Update Appointment");
+    await submit(user, "Save appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0]).toEqual({});
   });
@@ -501,7 +501,7 @@ describe("AppointmentForm editing", () => {
     const { user, onSubmit } = setupEdit();
     await chooseAct(user, 1, "Scaling");
     expect(total()).toHaveValue(80);
-    await submit(user, "Update Appointment");
+    await submit(user, "Save appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0]).toEqual({
       acts: [{ id: "a1", teeth: "11" }],
@@ -511,8 +511,8 @@ describe("AppointmentForm editing", () => {
 
   it("sends only the act id and teeth of each procedure, not database fields", async () => {
     const { user, onSubmit } = setupEdit();
-    await user.type(screen.getByLabelText("Affected Teeth 1"), "2");
-    await submit(user, "Update Appointment");
+    await user.type(screen.getByLabelText("Affected teeth 1"), "2");
+    await submit(user, "Save appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0].acts).toEqual([
       { id: "a2", teeth: "112" },
@@ -522,7 +522,7 @@ describe("AppointmentForm editing", () => {
   it("sends both times, keeping the duration, when only the start changes", async () => {
     const { user, onSubmit } = setupEdit();
     await setStart(user, "2999-01-01T10:00");
-    await submit(user, "Update Appointment");
+    await submit(user, "Save appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0]).toEqual({
       startsAt: new Date(2999, 0, 1, 10, 0),
@@ -533,7 +533,7 @@ describe("AppointmentForm editing", () => {
   it("sends both times when only the duration changes", async () => {
     const { user, onSubmit } = setupEdit();
     await user.selectOptions(duration(), "60");
-    await submit(user, "Update Appointment");
+    await submit(user, "Save appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0]).toEqual({
       startsAt: new Date(startsAt),
@@ -544,7 +544,7 @@ describe("AppointmentForm editing", () => {
   it("sends only the status when only the status changes", async () => {
     const { user, onSubmit } = setupEdit();
     await user.selectOptions(status(), "No-show");
-    await submit(user, "Update Appointment");
+    await submit(user, "Save appointment");
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit.mock.calls[0][0]).toEqual({ status: "NO_SHOW" });
   });

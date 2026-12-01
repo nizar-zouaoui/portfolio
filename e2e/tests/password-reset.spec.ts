@@ -39,7 +39,7 @@ const askForLink = async (page: Page, email: string) => {
   await page.goto("/login");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await page.getByRole("textbox", { name: "Email Address" }).fill(email);
+  await page.getByRole("textbox", { name: "Email address" }).fill(email);
   await page.getByRole("button", { name: "Send me a reset link" }).click();
   await expect(page.getByText(FORGOT_MESSAGE)).toBeVisible();
 };
@@ -58,8 +58,8 @@ const resetThroughLink = async (page: Page, linkPath: string, password: string) 
   await page.goto(linkPath);
   await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
   expect(new URL(page.url()).hash, "the token left the address bar").toBe("");
-  await page.getByLabel(/^New Password/).fill(password);
-  await page.getByLabel(/^Repeat New Password/).fill(password);
+  await page.getByLabel(/^New password/).fill(password);
+  await page.getByLabel(/^Repeat new password/).fill(password);
   page.off("response", watch);
   expect(sentEarly, "nothing is sent before the form is submitted").toEqual([]);
   const answer = page.waitForResponse(isResetRequest);
@@ -113,11 +113,11 @@ test("forgot password: the email, a new password, every other browser signed out
   await test.step("the old password is refused, the new one signs in", async () => {
     const old = await anonymous.post("/auth/auth/classic/login", { email: account.email, password: account.password });
     expect(old.status()).toBe(401);
-    await page.getByRole("link", { name: "Sign in" }).click();
+    await page.locator("section").getByRole("link", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await signInThroughClient(page, account.email, newPassword);
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
+    await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
   });
 
   await test.step("the other browser's session ended: its refresh token is refused at once", async () => {

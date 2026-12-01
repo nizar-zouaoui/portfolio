@@ -57,14 +57,14 @@ test("a listed doctor is found by a visitor and disappears when the practice is 
     await expect(page).toHaveURL(/\/dashboard\/public-profile$/);
     await expect(page.getByRole("heading", { name: "Create your public profile" })).toBeVisible();
 
-    await page.getByRole("textbox", { name: "Display Name" }).fill(displayName);
+    await page.getByRole("textbox", { name: "Display name" }).fill(displayName);
     await page.getByRole("textbox", { name: "Title" }).fill("Dr.");
     await page.getByRole("button", { name: "+ Orthodontics" }).click();
     await page.getByLabel("Languages", { exact: true }).fill("French");
     await page.getByLabel("Languages", { exact: true }).press("Enter");
     await page.getByRole("textbox", { name: "Bio" }).fill("Gentle care for the whole family.");
     await page.getByRole("switch", { name: "Listed in the doctor search" }).check();
-    await page.getByRole("button", { name: "Save Profile" }).click();
+    await page.getByRole("button", { name: "Save profile" }).click();
     await expect(toast(page, "Profile saved")).toBeVisible();
 
     const doctorApi = await Api.create(token);
@@ -127,7 +127,7 @@ test("a listed doctor is found by a visitor and disappears when the practice is 
     await admin.setPracticeStatus(practiceId, "SUSPENDED");
 
     await visitor.goto(`/doctors?city=${city}`);
-    await expect(visitor.getByRole("heading", { name: "No dentist found" })).toBeVisible();
+    await expect(visitor.getByText(/^No dentist matches this search\./)).toBeVisible();
     await expect(visitor.getByRole("link", { name: `Dr. ${displayName}` })).toHaveCount(0);
 
     const response = await visitor.goto(`/doctors/${slug}`);

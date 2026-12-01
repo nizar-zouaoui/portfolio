@@ -1,9 +1,9 @@
 import { FormEvent, useState } from "react";
-import { FaClock } from "react-icons/fa";
 
 import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
 import {
   Button,
+  EmptyState,
   Field,
   FieldError,
   formatBirthDate,
@@ -11,14 +11,16 @@ import {
   PageHeader,
   SelectField,
   TextField,
+  useConfirm,
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
+import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_AVAILABILITY } from "helpers/clinicAccess";
-import confirmDelete from "helpers/confirmDelete";
 
 import {
   apiFieldErrors,
@@ -27,7 +29,6 @@ import {
   timeChoices,
   WEEKDAYS,
 } from "./availabilityOptions";
-import { PageMessage } from "./Notice";
 import {
   useBookingSettingsQuery,
   useClosedDays,
@@ -45,6 +46,7 @@ const showDate = (date: string) => formatBirthDate(date);
  * closed days. READ on AVAILABILITY to see them, WRITE to change them.
  */
 const WorkingHours = () => {
+  const confirm = useConfirm();
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_AVAILABILITY);
   const hasPractice = Boolean(practiceId);
@@ -138,7 +140,7 @@ const WorkingHours = () => {
         title="Working hours - Dashboard"
       />
       <PageHeader
-        icon={<FaClock />}
+        icon={<SectionIcon.workingHours />}
         title="Working hours"
         description="Your weekly hours and the days you are closed."
       />
@@ -246,7 +248,7 @@ const WorkingHours = () => {
                         {canEdit && (
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="error-outline"
                             size="sm"
                             aria-label={`Remove ${label}`}
                             onClick={() => removeRange(weekday, index)}
@@ -308,9 +310,9 @@ const WorkingHours = () => {
           {closed.isLoading ? (
             <Loader />
           ) : closed.exceptions.length === 0 ? (
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            <EmptyState compact icon={<Icons.Calendar size="lg" />}>
               No closed days.
-            </p>
+            </EmptyState>
           ) : (
             <ul aria-label="Closed days" className="space-y-2 mb-6">
               {closed.exceptions.map((entry) => {
@@ -336,12 +338,19 @@ const WorkingHours = () => {
                     {canEdit && (
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="error-outline"
                         size="sm"
                         aria-label={`Remove closed period ${period}`}
                         disabled={closed.remove.isPending}
-                        onClick={() => {
-                          if (confirmDelete(`the closed period ${period}`))
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: "Remove this closed period?",
+                              message: `Remove the closed period ${period}? This cannot be undone.`,
+                              confirmLabel: "Remove",
+                              destructive: true,
+                            })
+                          )
                             closed.remove.mutate(id);
                         }}
                       >

@@ -136,10 +136,16 @@ test("photograph every screen", async ({ browser }) => {
             else await settle(page);
             // A modal dialog is fixed to the viewport: its picture is the viewport, where the dialog is (a panel inside the page is photographed with the page).
             // Otherwise from the top, so a sticky bar sits where it belongs.
-            const dialog = page.getByRole("dialog").first();
+            const dialog = page.locator('[role="dialog"], [role="alertdialog"]').first();
             const dialogOpen =
-              (await dialog.count()) > 0 &&
-              (await dialog.evaluate((element) => element.closest(".fixed") !== null || getComputedStyle(element).position === "fixed").catch(() => false));
+              options.viewport === true ||
+              ((await dialog.count()) > 0 &&
+                (await dialog
+                  .evaluate(
+                    (element) =>
+                      element.closest(".fixed, .dialog-backdrop") !== null || getComputedStyle(element).position === "fixed",
+                  )
+                  .catch(() => false)));
             if (!dialogOpen) await page.evaluate(() => window.scrollTo(0, 0));
             await page.screenshot({
               path: path.join(OUT, file),

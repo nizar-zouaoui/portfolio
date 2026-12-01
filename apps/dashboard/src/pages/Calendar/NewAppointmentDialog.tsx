@@ -3,22 +3,25 @@ import { Link, useNavigate } from "react-router";
 
 import {
   Button,
+  ButtonLink,
+  Dialog,
+  EmptyState,
   Field,
   Notice,
   TextField,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 import { useQuery } from "@tanstack/react-query";
 import Api from "sdks";
 
-import CalendarDialog from "./CalendarDialog";
 import { newAppointmentPath, PATIENT_SEARCH_LIMIT } from "./calendarText";
 import { dayLabel, localDateOf, timeOf } from "./calendarTime";
 
 /**
  * Starts a new appointment at `startsAt`: the dentist searches the practice's
  * patients by name and picks one, and lands in that patient's existing
- * "Schedule New Appointment" form with the start filled in (the form checks
- * everything as usual). With no patient found, "Add New Patient" leads to
+ * "New appointment" form with the start filled in (the form checks
+ * everything as usual). With no patient found, "Add patient" leads to
  * the existing form for a new patient.
  */
 const NewAppointmentDialog = ({
@@ -58,7 +61,7 @@ const NewAppointmentDialog = ({
   const when = `${dayLabel(localDateOf(startsAt, timeZone))} at ${timeOf(startsAt, timeZone)}`;
 
   return (
-    <CalendarDialog title="New appointment" onClose={onClose}>
+    <Dialog title="New appointment" onClose={onClose}>
       <p>
         Starts on <strong>{when}</strong> ({timeZone}). Choose the patient; the
         appointment form opens with this start, and you can still change it
@@ -96,15 +99,22 @@ const NewAppointmentDialog = ({
         </Notice>
       )}
       {search.data && patients.length === 0 && (
-        <p>
-          No patient found.{" "}
-          <Link
-            to="/patients/add"
-            className="font-medium text-primary-600 dark:text-primary-400"
-          >
-            Add New Patient
-          </Link>
-        </p>
+        <EmptyState
+          compact
+          icon={<Icons.Search size="lg" />}
+          action={
+            <ButtonLink
+              as={Link}
+              to="/patients/add"
+              variant="outline"
+              size="sm"
+            >
+              Add patient
+            </ButtonLink>
+          }
+        >
+          No patient found.
+        </EmptyState>
       )}
       {patients.length > 0 && (
         <ul aria-label="Patients found" className="space-y-2">
@@ -124,7 +134,7 @@ const NewAppointmentDialog = ({
           ))}
         </ul>
       )}
-    </CalendarDialog>
+    </Dialog>
   );
 };
 

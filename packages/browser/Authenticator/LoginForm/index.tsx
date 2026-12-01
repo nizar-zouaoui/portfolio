@@ -40,7 +40,7 @@ const LoginForm: React.FC<ILoginForm> = ({
           <Icons.User className="text-primary-600 mx-auto mb-4" />
           <div>
             <h2 className="section-title">
-              Welcome Back
+              Welcome back
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
               Sign in to your account to continue
@@ -53,7 +53,7 @@ const LoginForm: React.FC<ILoginForm> = ({
           <Input
             control={formMethods.control}
             name="email"
-            label="Email Address"
+            label="Email address"
             defaultValue=""
             displayName="Email"
             placeholder="Enter your email address"
@@ -99,7 +99,7 @@ const LoginForm: React.FC<ILoginForm> = ({
           {submitError && (
             <p
               role="alert"
-              className="text-sm text-error-600 dark:text-error-400"
+              className="inline-message inline-message-error"
             >
               {submitError}
             </p>
@@ -113,21 +113,21 @@ const LoginForm: React.FC<ILoginForm> = ({
             {busy ? (
               <>
                 <Icons.LoadingSpinner className="w-4 h-4" />
-                Signing In...
+                Signing in...
               </>
             ) : (
               <>
                 <Icons.CheckCircle className="w-4 h-4" />
-                Sign In
+                Sign in
               </>
             )}
           </Button>
           {/* After the button, so the keyboard order stays email, password,
-              show password, Sign In. */}
+              show password, Sign in. */}
           <p className="text-center text-sm">
             <a
               href={forgotPasswordHref}
-              className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors"
+              className="text-primary-600 hover:text-primary-500 dark:text-primary-300 dark:hover:text-primary-300 font-medium transition-colors"
             >
               Forgot your password?
             </a>
@@ -138,7 +138,7 @@ const LoginForm: React.FC<ILoginForm> = ({
         <div className="unified-form-help">
           <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            <p className="font-medium mb-1">Sign In Tips:</p>
+            <p className="font-medium mb-1">Sign-in tips:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>Use the email address associated with your account</li>
               <li>Password is case-sensitive</li>

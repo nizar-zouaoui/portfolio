@@ -37,13 +37,13 @@ const type = async (user: User, label: RegExp, text: string) => {
 };
 
 const fillValid = async (user: User) => {
-  await type(user, /Procedure Name/, "Root canal");
-  await type(user, /Procedure Description/, DESCRIPTION);
-  await type(user, /Procedure Cost/, "120.50");
+  await type(user, /Procedure name/, "Root canal");
+  await type(user, /Procedure description/, DESCRIPTION);
+  await type(user, /Procedure cost/, "120.50");
   await type(user, /Duration \(minutes\)/, "45");
 };
 
-const submit = (user: User, name = "Create Act") =>
+const submit = (user: User, name = "Save act") =>
   user.click(screen.getByRole("button", { name }));
 
 afterEach(() => vi.clearAllMocks());
@@ -81,20 +81,20 @@ describe("AddAct", () => {
   });
 
   it.each([
-    [/Procedure Name/, "ab", "Name must be at least 3 characters"],
+    [/Procedure name/, "ab", "Name must be at least 3 characters"],
     [
-      /Procedure Name/,
+      /Procedure name/,
       "Bad <name>",
       "Name can only contain letters, numbers, spaces, and basic punctuation",
     ],
     [
-      /Procedure Description/,
+      /Procedure description/,
       "too short",
       "Description must be at least 20 characters",
     ],
-    [/Procedure Cost/, "-5", "Price cannot be negative"],
-    [/Procedure Cost/, "100000", "Price is too high"],
-    [/Procedure Cost/, "1.234", "Price can have maximum 2 decimal places"],
+    [/Procedure cost/, "-5", "Price cannot be negative"],
+    [/Procedure cost/, "100000", "Price is too high"],
+    [/Procedure cost/, "1.234", "Price can have maximum 2 decimal places"],
   ])("rejects %s = %s", async (label, text, message) => {
     const user = userEvent.setup();
     open("/acts/add");
@@ -119,14 +119,14 @@ describe("EditAct", () => {
   const openEdit = async () => {
     getActById.mockResolvedValue(act as never);
     open(`/acts/edit/${act._id}`);
-    await screen.findByLabelText(/Procedure Name/);
+    await screen.findByLabelText(/Procedure name/);
   };
 
   it("loads the act and shows its values", async () => {
     await openEdit();
     expect(getActById).toHaveBeenCalledWith({ params: { id: act._id } });
-    expect(screen.getByLabelText(/Procedure Name/)).toHaveValue("Scaling");
-    expect(screen.getByLabelText(/Procedure Cost/)).toHaveValue(80);
+    expect(screen.getByLabelText(/Procedure name/)).toHaveValue("Scaling");
+    expect(screen.getByLabelText(/Procedure cost/)).toHaveValue(80);
     expect(
       screen.getByRole("heading", { level: 1, name: "Edit act" }),
     ).toBeInTheDocument();
@@ -136,8 +136,8 @@ describe("EditAct", () => {
     updateAct.mockResolvedValue("updated" as never);
     const user = userEvent.setup();
     await openEdit();
-    await type(user, /Procedure Cost/, "95");
-    await submit(user, "Update Act");
+    await type(user, /Procedure cost/, "95");
+    await submit(user, "Save act");
     await waitFor(() => expect(updateAct).toHaveBeenCalledOnce());
     expect(updateAct.mock.calls[0][0]).toEqual({
       params: { id: act._id },

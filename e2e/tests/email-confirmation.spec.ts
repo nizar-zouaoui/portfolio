@@ -180,10 +180,10 @@ test("an unconfirmed account is told to confirm when it tries to book and when i
   await test.step("applying as a dentist: said up front, and refused with the same prompt", async () => {
     await page.goto("/application");
     await expect(page.getByText(/Before you can send your application/)).toBeVisible();
-    await page.getByRole("textbox", { name: "Practice Name" }).fill(`Smile ${uniqueWord()}`);
+    await page.getByRole("textbox", { name: "Practice name" }).fill(`Smile ${uniqueWord()}`);
     await page.getByRole("textbox", { name: "City" }).fill("Sfax");
-    await page.getByRole("textbox", { name: "Phone Number" }).fill("+216 74 000 001");
-    await page.getByRole("textbox", { name: "Licence Number" }).fill("TN-E2E-UNCONFIRMED");
+    await page.getByRole("textbox", { name: "Phone number" }).fill("+216 74 000 001");
+    await page.getByRole("textbox", { name: "Licence number" }).fill("TN-E2E-UNCONFIRMED");
     await page.getByRole("button", { name: "Send application" }).click();
     await expect(
       page.getByRole("alert").filter({ hasText: "Before you can send your application" })

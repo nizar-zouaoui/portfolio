@@ -28,7 +28,7 @@ const Text = ({ children }: { children: ReactNode }) => (
   <p className="text-gray-700 dark:text-gray-300">{children}</p>
 );
 
-const linkClass = "text-primary-600 dark:text-primary-400 font-medium";
+const linkClass = "text-primary-600 dark:text-primary-300 font-medium";
 
 /**
  * The password reset page's content.
@@ -124,7 +124,7 @@ const ResetPassword = () => {
     return (
       <Card>
         <h2 className="section-title">This link did not work</h2>
-        <p role="alert" className="text-error-700 dark:text-error-300">
+        <p role="alert" className="inline-message inline-message-error">
           {state.message}
         </p>
         <a href="/forgot-password" className={linkClass}>

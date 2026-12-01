@@ -80,10 +80,10 @@ const setup = () => {
 };
 
 const fillForm = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(screen.getByLabelText(/Practice Name/), "Smile Street");
+  await user.type(screen.getByLabelText(/Practice name/), "Smile Street");
   await user.type(screen.getByLabelText(/City/), "Tunis");
-  await user.type(screen.getByLabelText(/Phone Number/), "71 000 000");
-  await user.type(screen.getByLabelText(/Licence Number/), "TN-1");
+  await user.type(screen.getByLabelText(/Phone number/), "71 000 000");
+  await user.type(screen.getByLabelText(/Licence number/), "TN-1");
 };
 
 const postedBody = (fetchMock: ReturnType<typeof serve>) => {
@@ -171,8 +171,8 @@ describe("Application page after a failed sign-up send", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your account was created, but your application could not be sent: The application service could not be reached."
     );
-    expect(screen.getByLabelText(/Practice Name/)).toHaveValue("Smile Street");
-    expect(screen.getByLabelText(/Licence Number/)).toHaveValue("TN-1");
+    expect(screen.getByLabelText(/Practice name/)).toHaveValue("Smile Street");
+    expect(screen.getByLabelText(/Licence number/)).toHaveValue("TN-1");
 
     await user.click(screen.getByRole("button", { name: "Send again" }));
 
@@ -222,10 +222,10 @@ describe("Application page states", () => {
       await screen.findByRole("heading", { name: "Your application was rejected" })
     ).toBeInTheDocument();
     expect(screen.getByText("Licence not found")).toBeInTheDocument();
-    expect(screen.getByLabelText(/Practice Name/)).toHaveValue("Smile Street");
+    expect(screen.getByLabelText(/Practice name/)).toHaveValue("Smile Street");
 
-    await user.clear(screen.getByLabelText(/Licence Number/));
-    await user.type(screen.getByLabelText(/Licence Number/), "TN-2");
+    await user.clear(screen.getByLabelText(/Licence number/));
+    await user.type(screen.getByLabelText(/Licence number/), "TN-2");
     await user.click(screen.getByRole("button", { name: "Send again" }));
 
     await waitFor(() => expect(postedBody(fetchMock).licenceNumber).toBe("TN-2"));
@@ -409,7 +409,7 @@ describe("Application page and the email address (A32)", () => {
     serve({ mine: [mine([])] });
     setupWithClaims(false);
 
-    expect(await screen.findByLabelText(/Practice Name/)).toHaveValue("Smile Street");
+    expect(await screen.findByLabelText(/Practice name/)).toHaveValue("Smile Street");
     expect(screen.queryByText(/could not be sent/)).not.toBeInTheDocument();
     expect(screen.getByText(/Before you can send your application/)).toBeInTheDocument();
   });

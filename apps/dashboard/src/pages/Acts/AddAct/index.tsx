@@ -1,6 +1,6 @@
-import { FaEdit } from "react-icons/fa";
-
 import { PageHeader } from "@nizar-repo/ui";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 import useAddAct from "./useAddAct";
 import ActForm from "../Forms/ActForm";
@@ -10,7 +10,7 @@ const AddAct = () => {
   return (
     <div className="content-form">
       <PageHeader
-        icon={<FaEdit />}
+        icon={<SectionIcon.acts />}
         title="Add act"
         description="A new medical act for the practice's catalogue."
       />

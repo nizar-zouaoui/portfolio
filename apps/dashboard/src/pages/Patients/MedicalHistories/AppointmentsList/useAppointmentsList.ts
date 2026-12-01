@@ -8,10 +8,11 @@ import {
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { useConfirm } from "@nizar-repo/ui";
 import { useMutation } from "@tanstack/react-query";
 import Api from "sdks";
 
-import confirmDelete from "helpers/confirmDelete";
+import deleteConfirmation from "helpers/confirmDelete";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 import useOwnSearchParams from "helpers/useOwnSearchParams";
@@ -59,6 +60,7 @@ const useAppointmentsList = () => {
   // The list comes from the route loader: revalidating runs it again.
   const revalidator = useRevalidator();
   const { toast } = useToastContext();
+  const confirm = useConfirm();
 
   const { mutate: deleteAppointmentMutation, isPending: isDeleteLoading } =
     useMutation({
@@ -89,8 +91,16 @@ const useAppointmentsList = () => {
     });
 
   /** Deletes the appointment once the user has confirmed. */
-  const deleteAppointment = (id: string, label: string) => {
-    if (confirmDelete(`appointment of ${label}`)) deleteAppointmentMutation(id);
+  const deleteAppointment = async (id: string, label: string) => {
+    if (
+      await confirm(
+        deleteConfirmation(
+          "Delete this appointment?",
+          `appointment of ${label}`,
+        ),
+      )
+    )
+      deleteAppointmentMutation(id);
   };
 
   const { mutate: unlinkMutation, isPending: isUnlinking } = useMutation({
@@ -140,8 +150,16 @@ const useAppointmentsList = () => {
     });
 
   /** Removes the record's account link once the user has confirmed. */
-  const unlinkAccount = () => {
-    if (window.confirm(UNLINK_CONFIRMATION)) unlinkMutation();
+  const unlinkAccount = async () => {
+    if (
+      await confirm({
+        title: "Unlink the online account?",
+        message: UNLINK_CONFIRMATION,
+        confirmLabel: "Unlink",
+        destructive: true,
+      })
+    )
+      unlinkMutation();
   };
 
   return {

@@ -1,5 +1,4 @@
 import { Fragment, useState } from "react";
-import { FaCalendarAlt } from "react-icons/fa";
 import { Link } from "react-router";
 
 import { PracticeOnlineAppointment } from "@nizar-repo/medical-histories-types";
@@ -9,12 +8,15 @@ import {
   AppointmentStatusBadge,
   Button,
   countLabel,
+  EmptyState,
   Field,
   Notice,
   PageHeader,
   SelectField,
   TablePager,
+  useConfirm,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 import {
   keepPreviousData,
   useMutation,
@@ -24,6 +26,7 @@ import {
 import useAccess from "contexts/AuthContext/useAccess";
 import Api from "sdks";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import {
@@ -68,6 +71,7 @@ const OnlineBookings = () => {
   const [linking, setLinking] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
+  const confirm = useConfirm();
   const [status, setStatus] = useState<"" | APPOINTMENT_STATUS>("");
   const [page, setPage] = useState(1);
 
@@ -132,12 +136,18 @@ const OnlineBookings = () => {
     },
   });
 
-  const confirmCancel = (row: PracticeOnlineAppointment) => {
+  const linkingRow = data?.items.find((row) => row._id === linking);
+
+  const confirmCancel = async (row: PracticeOnlineAppointment) => {
     const who = row.patientSnapshot?.fullName ?? "this patient";
     if (
-      window.confirm(
-        `Cancel the appointment of ${who} on ${formatBookingTime(row.startsAt, timezone)}?`,
-      )
+      await confirm({
+        title: "Cancel this appointment?",
+        message: `Cancel the appointment of ${who} on ${formatBookingTime(row.startsAt, timezone)}?`,
+        confirmLabel: "Cancel appointment",
+        cancelLabel: "Keep it",
+        destructive: true,
+      })
     )
       cancel(row._id);
   };
@@ -149,7 +159,7 @@ const OnlineBookings = () => {
         title="Online bookings - Dashboard"
       />
       <PageHeader
-        icon={<FaCalendarAlt />}
+        icon={<SectionIcon.onlineBookings />}
         title="Online bookings"
         description={`${countLabel(data?.totalCount ?? 0, "booking")}${timezone ? ` · times in ${timezone}` : ""}`}
       />
@@ -179,9 +189,11 @@ const OnlineBookings = () => {
       )}
       {isPending && <p>Loading...</p>}
       {data && data.items.length === 0 && (
-        <p className="text-gray-700 dark:text-gray-300">
-          No online bookings{status ? " with this status" : " yet"}.
-        </p>
+        <div className="table-card">
+          <EmptyState icon={<Icons.Calendar size="lg" />}>
+            No online bookings{status ? " with this status" : " yet"}.
+          </EmptyState>
+        </div>
       )}
 
       {data && data.items.length > 0 && (
@@ -227,7 +239,7 @@ const OnlineBookings = () => {
                               </div>
                               <a
                                 href={telHref(patient.phoneNumber)}
-                                className="text-sm text-primary-600 dark:text-primary-400"
+                                className="text-sm text-primary-600 dark:text-primary-300"
                               >
                                 {patient.phoneNumber}
                               </a>
@@ -246,7 +258,7 @@ const OnlineBookings = () => {
                                 Patient record:{" "}
                                 <Link
                                   to={`/patients/${record._id.toString()}/medical-histories`}
-                                  className="text-primary-600 dark:text-primary-400 font-medium"
+                                  className="text-primary-600 dark:text-primary-300 font-medium"
                                 >
                                   {record.fullName}
                                 </Link>
@@ -257,7 +269,7 @@ const OnlineBookings = () => {
                               !record &&
                               "In a patient record"}
                             {row.medicalHistoryId && !row.linked && (
-                              <span className="block text-gray-500">
+                              <span className="block text-gray-500 dark:text-gray-400">
                                 The account is not linked to it.
                               </span>
                             )}
@@ -279,11 +291,7 @@ const OnlineBookings = () => {
                                 variant="outline"
                                 size="sm"
                                 aria-label={`Link ${patient.fullName} to a patient`}
-                                onClick={() =>
-                                  setLinking(
-                                    linking === row._id ? null : row._id,
-                                  )
-                                }
+                                onClick={() => setLinking(row._id)}
                               >
                                 Link to a patient
                               </Button>
@@ -291,7 +299,7 @@ const OnlineBookings = () => {
                             {canCancel &&
                               row.status === APPOINTMENT_STATUS.BOOKED && (
                                 <Button
-                                  variant="outline"
+                                  variant="error-outline"
                                   size="sm"
                                   disabled={cancelling}
                                   aria-label={`Cancel the appointment of ${patient?.fullName ?? "the patient"}`}
@@ -303,17 +311,6 @@ const OnlineBookings = () => {
                           </div>
                         </td>
                       </tr>
-                      {linking === row._id && patient && (
-                        <tr>
-                          <td colSpan={6}>
-                            <LinkPatientPanel
-                              booking={{ ...row, patientSnapshot: patient }}
-                              canCreatePatient={canCreatePatient}
-                              onClose={() => setLinking(null)}
-                            />
-                          </td>
-                        </tr>
-                      )}
                     </Fragment>
                   );
                 })}
@@ -321,6 +318,17 @@ const OnlineBookings = () => {
             </table>
           </div>
         </div>
+      )}
+
+      {linkingRow?.patientSnapshot && (
+        <LinkPatientPanel
+          booking={{
+            ...linkingRow,
+            patientSnapshot: linkingRow.patientSnapshot,
+          }}
+          canCreatePatient={canCreatePatient}
+          onClose={() => setLinking(null)}
+        />
       )}
 
       {data && data.totalPages > 1 && (

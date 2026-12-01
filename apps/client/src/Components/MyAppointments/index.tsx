@@ -4,8 +4,12 @@ import { useEffect, useState } from "react";
 import {
   AppointmentStatusBadge,
   Button,
+  ButtonLink,
+  EmptyState,
+  Icons,
   Notice,
   PaymentStatusBadge,
+  useConfirm,
 } from "@nizar-repo/ui";
 
 import Link from "next/link";
@@ -31,14 +35,24 @@ export const UNKNOWN_DOCTOR_LABEL = "Your dentist";
 /** The mark of an appointment that comes from the practice's patient record. */
 export const FROM_RECORD_LABEL = "From your record at this practice";
 export const REMOVE_CONNECTION_LABEL = "Remove my connection to this practice";
+export const CANCEL_QUESTION =
+  "Cancel this appointment? The time is freed for others.";
 export const REMOVE_CONNECTION_EXPLANATION =
   "The practice connected your account to your patient record there, so you see the appointments it entered. If you remove the connection, those appointments disappear from this list. Your own online bookings stay, and the practice keeps your record.";
 
 type Props = { now?: Date };
 
-const Detail = ({ label, children }: { label: string; children: React.ReactNode }) => (
+const Detail = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) => (
   <div>
-    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
+    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">
+      {label}
+    </dt>
     <dd className="text-gray-900 dark:text-white">{children}</dd>
   </div>
 );
@@ -53,42 +67,39 @@ const ConnectionNotice = ({
   appointmentId: string;
   onRemoved: () => void;
 }) => {
-  const [confirming, setConfirming] = useState(false);
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const remove = async () => {
+    const yes = await confirm({
+      title: "Remove the connection?",
+      message: REMOVE_CONNECTION_EXPLANATION,
+      confirmLabel: "Remove connection",
+      cancelLabel: "Keep it",
+      destructive: true,
+    });
+    if (!yes) return;
     setBusy(true);
     setError(null);
     const result = await removeConnection(appointmentId);
     setBusy(false);
-    if (result.ok) {
-      setConfirming(false);
-      onRemoved();
-    } else setError(result.message);
+    if (result.ok) onRemoved();
+    else setError(result.message);
   };
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-primary-700 dark:text-primary-300">{FROM_RECORD_LABEL}</p>
-      {!confirming && (
-        <Button variant="outline" onClick={() => setConfirming(true)}>
-          {REMOVE_CONNECTION_LABEL}
-        </Button>
-      )}
-      {confirming && (
-        <div role="group" aria-label="Confirm removing the connection" className="space-y-2">
-          <p className="text-gray-900 dark:text-white">{REMOVE_CONNECTION_EXPLANATION}</p>
-          <div className="flex gap-3">
-            <Button variant="primary" disabled={busy} onClick={() => void remove()}>
-              {busy ? "Removing..." : "Yes, remove the connection"}
-            </Button>
-            <Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>
-              Keep it
-            </Button>
-          </div>
-        </div>
-      )}
+      <p className="text-sm font-medium text-primary-700 dark:text-primary-300">
+        {FROM_RECORD_LABEL}
+      </p>
+      <Button
+        variant="error-outline"
+        disabled={busy}
+        onClick={() => void remove()}
+      >
+        {busy ? "Removing..." : REMOVE_CONNECTION_LABEL}
+      </Button>
       {error && (
         <Notice role="alert" tone="error">
           {error}
@@ -111,7 +122,7 @@ const AppointmentCard = ({
   onCancelled: (updated: PatientAppointment) => void;
   onConnectionRemoved: () => void;
 }) => {
-  const [confirming, setConfirming] = useState(false);
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { timezone } = appointment;
@@ -122,17 +133,27 @@ const AppointmentCard = ({
   const acts = appointment.acts.filter((act) => act.name);
 
   const cancel = async () => {
+    const yes = await confirm({
+      title: "Cancel this appointment?",
+      message: CANCEL_QUESTION,
+      confirmLabel: "Cancel appointment",
+      cancelLabel: "Keep it",
+      destructive: true,
+    });
+    if (!yes) return;
     setBusy(true);
     setError(null);
     const result = await cancelAppointment(appointment.id);
     setBusy(false);
-    setConfirming(false);
     if (result.ok) onCancelled(result.value);
     else setError(result.message);
   };
 
   return (
-    <article aria-label={`Appointment with ${name}`} className="unified-card p-6 space-y-4">
+    <article
+      aria-label={`Appointment with ${name}`}
+      className="unified-card p-6 space-y-4"
+    >
       <header>
         <h3 className="subsection-title">{name}</h3>
         {doctor && (
@@ -141,7 +162,10 @@ const AppointmentCard = ({
             {phone && (
               <>
                 {" · "}
-                <a href={telHref(phone)} className="text-primary-600 dark:text-primary-400">
+                <a
+                  href={telHref(phone)}
+                  className="text-primary-600 dark:text-primary-300"
+                >
                   {phone}
                 </a>
               </>
@@ -161,7 +185,9 @@ const AppointmentCard = ({
             {acts.map((act, index) => (
               <span key={index} className="block">
                 <span>{act.name}</span>{" "}
-                <span className="text-sm text-gray-600 dark:text-gray-400">{formatPrice(act.price)}</span>
+                <span className="text-sm text-gray-600 dark:text-gray-400">
+                  {formatPrice(act.price)}
+                </span>
               </span>
             ))}
           </Detail>
@@ -182,42 +208,40 @@ const AppointmentCard = ({
             />
           </span>
         </Detail>
-        {appointment.patientNote && <Detail label="Your note">{appointment.patientNote}</Detail>}
+        {appointment.patientNote && (
+          <Detail label="Your note">{appointment.patientNote}</Detail>
+        )}
       </dl>
 
-      {appointment.canCancel && !confirming && (
-        <Button variant="outline" onClick={() => setConfirming(true)}>
-          Cancel appointment
+      {appointment.canCancel && (
+        <Button
+          variant="error-outline"
+          disabled={busy}
+          onClick={() => void cancel()}
+        >
+          {busy ? "Cancelling..." : "Cancel appointment"}
         </Button>
       )}
-      {appointment.canCancel && confirming && (
-        <div role="group" aria-label="Confirm the cancellation" className="space-y-2">
-          <p className="text-gray-900 dark:text-white">Cancel this appointment? The time is freed for others.</p>
-          <div className="flex gap-3">
-            <Button variant="primary" disabled={busy} onClick={() => void cancel()}>
-              {busy ? "Cancelling..." : "Yes, cancel it"}
-            </Button>
-            <Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>
-              Keep it
-            </Button>
-          </div>
-        </div>
-      )}
-      {!appointment.canCancel && isUpcoming && appointment.status === "BOOKED" && (
-        <p className="text-sm text-gray-700 dark:text-gray-300">
-          {appointment.cancelUntil
-            ? `Cancelling online was possible until ${formatDateTime(appointment.cancelUntil, timezone)}. `
-            : ""}
-          To cancel now, call the practice{phone ? ` on ${phone}` : ""}.
-        </p>
-      )}
+      {!appointment.canCancel &&
+        isUpcoming &&
+        appointment.status === "BOOKED" && (
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            {appointment.cancelUntil
+              ? `Cancelling online was possible until ${formatDateTime(appointment.cancelUntil, timezone)}. `
+              : ""}
+            To cancel now, call the practice{phone ? ` on ${phone}` : ""}.
+          </p>
+        )}
       {error && (
         <Notice role="alert" tone="error">
           {error}
         </Notice>
       )}
       {appointment.linkedRecord && (
-        <ConnectionNotice appointmentId={appointment.id} onRemoved={onConnectionRemoved} />
+        <ConnectionNotice
+          appointmentId={appointment.id}
+          onRemoved={onConnectionRemoved}
+        />
       )}
     </article>
   );
@@ -250,7 +274,9 @@ const MyAppointments = ({ now }: Props) => {
       }
       setError(null);
       setData(result.value);
-      const ids = result.value.items.map((item) => item.doctorId).filter((id): id is string => !!id);
+      const ids = result.value.items
+        .map((item) => item.doctorId)
+        .filter((id): id is string => !!id);
       const found = await fetchDoctorsById(ids);
       if (!cancelled) setDoctors(found);
     });
@@ -261,28 +287,38 @@ const MyAppointments = ({ now }: Props) => {
 
   if (error)
     return (
-      <p role="alert" className="text-error-600 dark:text-error-400">
+      <p role="alert" className="inline-message inline-message-error">
         Your appointments could not be loaded: {error}
       </p>
     );
   if (!data) return <p>Loading your appointments...</p>;
   if (data.totalCount === 0)
     return (
-      <div className="unified-card p-6 space-y-4">
-        <p className="text-gray-900 dark:text-white">You have no appointments yet.</p>
-        <Link href="/doctors" className="text-primary-600 dark:text-primary-400 font-medium">
-          Find a dentist
-        </Link>
+      <div className="unified-card">
+        <EmptyState
+          icon={<Icons.Calendar size="lg" />}
+          action={
+            <ButtonLink as={Link} href="/doctors">
+              Find a dentist
+            </ButtonLink>
+          }
+        >
+          You have no appointments yet.
+        </EmptyState>
       </div>
     );
 
   const instant = (now ?? new Date()).getTime();
-  const upcoming = data.items.filter((item) => Date.parse(item.startsAt) >= instant);
+  const upcoming = data.items.filter(
+    (item) => Date.parse(item.startsAt) >= instant,
+  );
   const past = data.items.filter((item) => Date.parse(item.startsAt) < instant);
   const replace = (updated: PatientAppointment) =>
     setData({
       ...data,
-      items: data.items.map((item) => (item.id === updated.id ? updated : item)),
+      items: data.items.map((item) =>
+        item.id === updated.id ? updated : item,
+      ),
     });
 
   const list = (items: PatientAppointment[], isUpcoming: boolean) =>
@@ -290,7 +326,9 @@ const MyAppointments = ({ now }: Props) => {
       <AppointmentCard
         key={appointment.id}
         appointment={appointment}
-        doctor={appointment.doctorId ? doctors.get(appointment.doctorId) : undefined}
+        doctor={
+          appointment.doctorId ? doctors.get(appointment.doctorId) : undefined
+        }
         isUpcoming={isUpcoming}
         onCancelled={replace}
         onConnectionRemoved={() => {
@@ -320,13 +358,21 @@ const MyAppointments = ({ now }: Props) => {
       )}
       {data.totalPages > 1 && (
         <nav aria-label="Pages" className="flex items-center justify-between">
-          <Button variant="outline" disabled={!data.hasPreviousPage} onClick={() => setPage(page - 1)}>
+          <Button
+            variant="outline"
+            disabled={!data.hasPreviousPage}
+            onClick={() => setPage(page - 1)}
+          >
             Previous
           </Button>
           <span>
             Page {data.currentPage} of {data.totalPages}
           </span>
-          <Button variant="outline" disabled={!data.hasNextPage} onClick={() => setPage(page + 1)}>
+          <Button
+            variant="outline"
+            disabled={!data.hasNextPage}
+            onClick={() => setPage(page + 1)}
+          >
             Next
           </Button>
         </nav>

@@ -13,8 +13,8 @@ const setup = (onSubmit = vi.fn(), loading = false) => {
 };
 
 const fill = async (user: User, password: string, repeat: string) => {
-  if (password) await user.type(screen.getByLabelText(/^New Password/), password);
-  if (repeat) await user.type(screen.getByLabelText(/^Repeat New Password/), repeat);
+  if (password) await user.type(screen.getByLabelText(/^New password/), password);
+  if (repeat) await user.type(screen.getByLabelText(/^Repeat new password/), repeat);
 };
 
 const submit = (user: User) => user.click(screen.getByRole("button", { name: "Set new password" }));
@@ -22,7 +22,7 @@ const submit = (user: User) => user.click(screen.getByRole("button", { name: "Se
 describe("NewPasswordForm", () => {
   it("shows two labelled password fields that browsers fill as a new password", () => {
     setup();
-    for (const label of [/^New Password/, /^Repeat New Password/]) {
+    for (const label of [/^New password/, /^Repeat new password/]) {
       const field = screen.getByLabelText(label);
       expect(field).toHaveAttribute("type", "password");
       expect(field).toHaveAttribute("autocomplete", "new-password");

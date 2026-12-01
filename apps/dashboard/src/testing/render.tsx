@@ -8,14 +8,18 @@ import {
   RouterProvider,
 } from "react-router";
 
-import { ToastContext, ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
+import {
+  ToastContext,
+  ToastProvider,
+} from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
+import { ConfirmProvider } from "@nizar-repo/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, type RenderResult } from "@testing-library/react";
 import { AuthContext, type AuthContextType } from "contexts/AuthContext";
 
 export const makeAuth = (
-  overrides: Partial<AuthContextType> = {}
+  overrides: Partial<AuthContextType> = {},
 ): AuthContextType => ({
   claims: null,
   isAuthenticated: true,
@@ -52,10 +56,12 @@ const Providers = ({
   Pick<Options, "auth">) => (
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
-      <AuthContext.Provider value={makeAuth(auth)}>
-        {children}
-        <ToastOutlet />
-      </AuthContext.Provider>
+      <ConfirmProvider>
+        <AuthContext.Provider value={makeAuth(auth)}>
+          {children}
+          <ToastOutlet />
+        </AuthContext.Provider>
+      </ConfirmProvider>
     </ToastProvider>
   </QueryClientProvider>
 );
@@ -63,13 +69,13 @@ const Providers = ({
 /** Renders a component with query client, toasts, auth and a router. */
 export const renderWithProviders = (
   ui: ReactNode,
-  { route = "/", ...options }: Options & { route?: string } = {}
+  { route = "/", ...options }: Options & { route?: string } = {},
 ): RenderResult & { queryClient: QueryClient } => {
   const queryClient = options.queryClient ?? makeQueryClient();
   const result = render(
     <Providers auth={options.auth} queryClient={queryClient}>
       <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
-    </Providers>
+    </Providers>,
   );
   return { ...result, queryClient };
 };
@@ -77,14 +83,14 @@ export const renderWithProviders = (
 /** Renders route objects (with their loaders) in a memory data router. */
 export const renderRoutes = (
   routes: RouteObject[],
-  { route = "/", ...options }: Options & { route?: string } = {}
+  { route = "/", ...options }: Options & { route?: string } = {},
 ) => {
   const queryClient = options.queryClient ?? makeQueryClient();
   const router = createMemoryRouter(routes, { initialEntries: [route] });
   const result = render(
     <Providers auth={options.auth} queryClient={queryClient}>
       <RouterProvider router={router} />
-    </Providers>
+    </Providers>,
   );
   return { ...result, router, queryClient };
 };
@@ -95,7 +101,7 @@ export const renderWithoutRouter = (ui: ReactNode, options: Options = {}) => {
   const result = render(
     <Providers auth={options.auth} queryClient={queryClient}>
       {ui}
-    </Providers>
+    </Providers>,
   );
   return { ...result, queryClient };
 };

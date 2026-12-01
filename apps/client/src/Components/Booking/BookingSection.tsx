@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Button,
   buttonClasses,
+  Chip,
   Notice,
 } from "@nizar-repo/ui";
 
@@ -45,9 +46,6 @@ type SlotsState =
   | { kind: "error"; message: string }
   | { kind: "loaded"; slots: string[] };
 
-const chip =
-  "px-3 py-2 rounded-lg border text-sm font-medium transition-colors border-primary-300 dark:border-primary-700 text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30";
-const chipSelected = "bg-primary-600 text-white border-primary-600 hover:bg-primary-600";
 const linkButton = buttonClasses();
 const outlineLink = buttonClasses({ variant: "outline" });
 
@@ -201,15 +199,9 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
                 <h3 className="subsection-title">{formatDay(day)}</h3>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={`Free times on ${formatDay(day)}`}>
                   {times.map((time) => (
-                    <button
-                      key={time}
-                      type="button"
-                      className={`${chip} ${selected === time ? chipSelected : ""}`}
-                      aria-pressed={selected === time}
-                      onClick={() => setSelected(time)}
-                    >
+                    <Chip key={time} selected={selected === time} onClick={() => setSelected(time)}>
                       {formatTime(time, timezone)}
-                    </button>
+                    </Chip>
                   ))}
                 </div>
               </div>
@@ -229,12 +221,12 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
           ) : (
             <div className="space-y-2">
               <p className="text-sm text-gray-700 dark:text-gray-300">
-                Log in or create an account to book this time. You come back to this choice
+                Sign in or create an account to book this time. You come back to this choice
                 afterwards.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link href={loginHref(choiceHref)} className={linkButton}>
-                  Log in to book
+                  Sign in to book
                 </Link>
                 <Link href={signUpHref(choiceHref)} className={outlineLink}>
                   Create an account

@@ -69,7 +69,7 @@ test("a dentist applies, is approved and works in its own new practice", async (
     // filled in, next to the request to confirm.
     await expect(page).toHaveURL("/application");
     await expect(page.getByText(/Before you can send your application/)).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(practiceName);
+    await expect(page.getByRole("textbox", { name: "Practice name" })).toHaveValue(practiceName);
   });
 
   await test.step("the dentist confirms the address with the link of the real email, then sends the application", async () => {
@@ -78,7 +78,7 @@ test("a dentist applies, is approved and works in its own new practice", async (
     await expect(page.getByRole("heading", { name: "Your email address is confirmed" })).toBeVisible();
     await page.goto("/application");
     await expect(page.getByText(/Before you can send your application/)).toHaveCount(0);
-    await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(practiceName);
+    await expect(page.getByRole("textbox", { name: "Practice name" })).toHaveValue(practiceName);
     await page.getByRole("button", { name: "Send application" }).click();
     await expect(
       page.getByRole("heading", { name: "Your application is under review" })
@@ -173,7 +173,7 @@ test("a dentist applies, is approved and works in its own new practice", async (
 
   await test.step("the Practice page shows the new practice's name", async () => {
     await page.getByRole("link", { name: "Practice", exact: true }).click();
-    await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(practiceName);
+    await expect(page.getByRole("textbox", { name: "Practice name" })).toHaveValue(practiceName);
     await expect(page.getByRole("heading", { name: practiceName })).toBeVisible();
   });
 
@@ -246,7 +246,7 @@ test("a second dentist is rejected and sees the reason on the application page",
     await page.reload();
     await expect(page.getByRole("heading", { name: "Your application was rejected" })).toBeVisible();
     await expect(page.getByText(reason)).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(practiceName);
+    await expect(page.getByRole("textbox", { name: "Practice name" })).toHaveValue(practiceName);
     await expect(page.getByRole("button", { name: "Send again" })).toBeVisible();
   });
 

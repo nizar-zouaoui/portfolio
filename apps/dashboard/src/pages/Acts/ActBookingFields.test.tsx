@@ -45,9 +45,9 @@ const type = async (user: User, label: RegExp, text: string) => {
   }
 };
 const fillValid = async (user: User) => {
-  await type(user, /Procedure Name/, "Root canal");
-  await type(user, /Procedure Description/, DESCRIPTION);
-  await type(user, /Procedure Cost/, "120");
+  await type(user, /Procedure name/, "Root canal");
+  await type(user, /Procedure description/, DESCRIPTION);
+  await type(user, /Procedure cost/, "120");
 };
 
 const axiosError = (status: number, data: unknown) =>
@@ -82,7 +82,7 @@ describe("act form: duration and Bookable online", () => {
     open("/acts/add");
 
     await fillValid(user);
-    await user.click(screen.getByRole("button", { name: "Create Act" }));
+    await user.click(screen.getByRole("button", { name: "Save act" }));
 
     expect(await screen.findByText("Duration is required")).toBeInTheDocument();
     expect(addAct).not.toHaveBeenCalled();
@@ -95,7 +95,7 @@ describe("act form: duration and Bookable online", () => {
 
     await fillValid(user);
     await type(user, /Duration \(minutes\)/, "30");
-    await user.click(screen.getByRole("button", { name: "Create Act" }));
+    await user.click(screen.getByRole("button", { name: "Save act" }));
 
     await waitFor(() => expect(addAct).toHaveBeenCalledOnce());
     expect(addAct.mock.calls[0][0].body).toMatchObject({ durationMinutes: 30 });
@@ -110,7 +110,7 @@ describe("act form: duration and Bookable online", () => {
     await fillValid(user);
     await type(user, /Duration \(minutes\)/, "45");
     await user.click(screen.getByRole("switch", { name: "Bookable online" }));
-    await user.click(screen.getByRole("button", { name: "Create Act" }));
+    await user.click(screen.getByRole("button", { name: "Save act" }));
 
     await waitFor(() => expect(addAct).toHaveBeenCalledOnce());
     expect(addAct.mock.calls[0][0].body).toMatchObject({
@@ -127,7 +127,7 @@ describe("act form: duration and Bookable online", () => {
 
       await fillValid(user);
       await type(user, /Duration \(minutes\)/, value);
-      await user.click(screen.getByRole("button", { name: "Create Act" }));
+      await user.click(screen.getByRole("button", { name: "Save act" }));
 
       expect(
         await screen.findByText(
@@ -152,7 +152,7 @@ describe("act form: duration and Bookable online", () => {
       screen.getByRole("switch", { name: "Bookable online" }),
     ).toBeChecked();
     await user.click(screen.getByRole("switch", { name: "Bookable online" }));
-    await user.click(screen.getByRole("button", { name: "Update Act" }));
+    await user.click(screen.getByRole("button", { name: "Save act" }));
 
     await waitFor(() =>
       expect(updateAct).toHaveBeenCalledWith({
@@ -174,7 +174,7 @@ describe("act form: duration and Bookable online", () => {
 
     await fillValid(user);
     await type(user, /Duration \(minutes\)/, "45");
-    await user.click(screen.getByRole("button", { name: "Create Act" }));
+    await user.click(screen.getByRole("button", { name: "Save act" }));
 
     expect(
       await screen.findAllByText("Duration from the API"),

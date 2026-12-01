@@ -1,4 +1,3 @@
-import { FaUserMd } from "react-icons/fa";
 import { Link } from "react-router";
 
 import {
@@ -14,7 +13,9 @@ import {
   PageHeader,
   SelectField,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import useApplicationsList, { StatusFilter } from "./useApplicationsList";
@@ -45,7 +46,7 @@ const ApplicationsList = () => {
         title="Doctor applications - Dashboard"
       />
       <PageHeader
-        icon={<FaUserMd />}
+        icon={<SectionIcon.applications />}
         title="Applications"
         description={countLabel(data?.totalCount ?? 0, "application")}
       />
@@ -142,7 +143,8 @@ const ApplicationsList = () => {
         isLoading={isLoading}
         query={query}
         setQuery={setQuery}
-        emptyStateMessage="No application found"
+        emptyIcon={<Icons.Document size="lg" />}
+        emptyStateMessage="No applications."
       />
     </div>
   );

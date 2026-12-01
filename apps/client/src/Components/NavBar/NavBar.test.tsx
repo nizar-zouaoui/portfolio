@@ -43,18 +43,18 @@ afterEach(() => {
 describe("Navbar on a public page (no AuthProvider)", () => {
   it("offers Login to a visitor without a session", () => {
     render(<Navbar />);
-    expect(screen.getByRole("link", { name: "Login" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/login"
     );
     expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
   });
 
-  it("offers Logout instead of Login to a signed-in visitor", () => {
+  it("offers Sign out instead of Sign in to a signed-in visitor", () => {
     setStatusCookie(true);
     render(<Navbar />);
-    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
   it("lets a signed-in visitor log out, and then offers Login again", async () => {
@@ -70,7 +70,7 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<Navbar />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(
       fetchMock.mock.calls.filter(([url, init]) => url === "/api/session" && init?.method === "DELETE")
@@ -80,9 +80,9 @@ describe("Navbar on a public page (no AuthProvider)", () => {
       expect.objectContaining({ method: "DELETE" })
     );
     // At once, not at the next five-second check of the cookie.
-    expect(await screen.findByRole("link", { name: "Login" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Logout" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   });
 
   it("keeps the signed-in controls when the logout request fails", async () => {
@@ -95,31 +95,31 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     );
     render(<Navbar />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
-    expect(screen.getByRole("button", { name: "Logout" })).toBeEnabled();
-    expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
-  it("offers no Logout to a visitor without a session", () => {
+  it("offers no Sign out to a visitor without a session", () => {
     render(<Navbar />);
-    expect(screen.queryByRole("button", { name: "Logout" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   });
 
   it("notices a session that starts after the page loaded", () => {
     vi.useFakeTimers();
     render(<Navbar />);
-    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
     setStatusCookie(true);
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("still links to the home page and the about page", () => {
     render(<Navbar />);
-    expect(screen.getAllByRole("link", { name: "About Us" })[0]).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "About us" })[0]).toHaveAttribute(
       "href",
       "/about-us"
     );
@@ -165,7 +165,7 @@ describe("Navbar inside the AuthProvider", () => {
   it("shows the username of the signed-in user", () => {
     render(withAuth(signedInValue(), <Navbar />));
     expect(screen.getByRole("button", { name: /ann/ })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
   it("prefers the user menu to the Dashboard link", () => {
@@ -180,7 +180,7 @@ describe("Navbar inside the AuthProvider", () => {
     render(withAuth(signedInValue({ logout }), <Navbar />));
     await userEvent.click(screen.getByRole("button", { name: /ann/ }));
     expect(screen.getByText("ann@example.com")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(logout).toHaveBeenCalledOnce();
     expect(screen.queryByText("ann@example.com")).not.toBeInTheDocument();
   });
@@ -202,7 +202,7 @@ describe("Navbar inside the AuthProvider", () => {
 
   it("offers Login when nobody is signed in", () => {
     render(withAuth(signedInValue({ userData: null, isAuthenticated: false }), <Navbar />));
-    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
   });
 });
 
@@ -253,7 +253,7 @@ describe("Dashboard button by role", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<Navbar />);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/session", expect.anything()));
-    expect(await screen.findByRole("button", { name: "Logout" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(dashboard()).not.toBeInTheDocument();
   });
 
@@ -291,7 +291,7 @@ describe("Dashboard button by role", () => {
     setStatusCookie(true);
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     render(<Navbar />);
-    expect(await screen.findByRole("button", { name: "Logout" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(dashboard()).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,8 @@
 import { APP_NAME } from "@nizar-repo/ui/src/brand";
 import Button, { buttonClasses } from "@nizar-repo/ui/src/components/Button";
+import EmptyState from "@nizar-repo/ui/src/components/EmptyState";
 import { Field, TextField } from "@nizar-repo/ui/src/components/forms/Field";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import { Metadata } from "next";
 import Link from "next/link";
@@ -62,7 +64,7 @@ const SearchForm = ({ search }: { search: DoctorSearch }) => (
 const Result = ({ doctor }: { doctor: PublicDoctor }) => (
   <li className="unified-card p-6">
     <h2 className="section-title">
-      <Link href={doctorHref(doctor.slug)} className="hover:text-primary-600 dark:hover:text-primary-400">
+      <Link href={doctorHref(doctor.slug)} className="hover:text-primary-600 dark:hover:text-primary-300">
         {doctorName(doctor)}
       </Link>
     </h2>
@@ -118,7 +120,7 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
   return (
     <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       <section className="pt-24 pb-20 px-6">
-        <div className="max-w-4xl mx-auto">
+        <div className="content-reading">
           <h1 className="page-title mb-4">
             Find a dentist
           </h1>
@@ -132,24 +134,25 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
 
           <div className="mt-10" aria-live="polite">
             {!result.ok ? (
-              <p role="alert" className="text-gray-700 dark:text-gray-300">
+              <p role="alert" className="inline-message">
                 The doctor search is not available right now. Please try again in a moment.
               </p>
             ) : result.page.totalCount === 0 ? (
-              <div className="text-center py-12">
-                <h2 className="section-title mb-2">
-                  No dentist found
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
+              <div className="unified-card">
+                <EmptyState
+                  icon={<Icons.Search size="lg" />}
+                  action={
+                    filtered ? (
+                      <Link href="/doctors" className={buttonClasses({ variant: "outline" })}>
+                        Show all dentists
+                      </Link>
+                    ) : undefined
+                  }
+                >
                   {filtered
-                    ? "No listed dentist matches this search. Try another city, a shorter name or another speciality."
+                    ? "No dentist matches this search. Try another city, a shorter name or another speciality."
                     : "No dentist is listed yet. Please come back later."}
-                </p>
-                {filtered && (
-                  <Link href="/doctors" className="inline-block mt-4 text-primary-600 dark:text-primary-400 font-medium">
-                    Show all dentists
-                  </Link>
-                )}
+                </EmptyState>
               </div>
             ) : (
               <>
@@ -167,7 +170,7 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
                 ) : (
                   <p className="text-gray-600 dark:text-gray-400">
                     This page is past the last result.{" "}
-                    <Link href={doctorSearchHref({ ...search, page: 1 })} className="text-primary-600 dark:text-primary-400 font-medium">
+                    <Link href={doctorSearchHref({ ...search, page: 1 })} className="text-primary-600 dark:text-primary-300 font-medium">
                       Go to the first page
                     </Link>
                   </p>

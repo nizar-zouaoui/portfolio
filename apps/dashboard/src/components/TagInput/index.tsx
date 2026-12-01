@@ -11,8 +11,11 @@ import {
 
 import {
   Button,
+  Chip,
   FieldError as FieldErrorText,
   FieldLabel,
+  IconButton,
+  Icons,
   TextField,
 } from "@nizar-repo/ui";
 
@@ -87,18 +90,17 @@ const TagInput = <TFieldValues extends FieldValues>({
                 {tags.map((tag) => (
                   <li
                     key={tag}
-                    className="inline-flex items-center gap-1 rounded-md bg-primary-100 dark:bg-primary-800 text-primary-800 dark:text-primary-100 px-2 py-1 text-sm"
+                    className="chip chip-small cursor-default hover:bg-white dark:hover:bg-neutral-800"
                   >
                     {tag}
                     {!disabled && (
-                      <button
-                        type="button"
-                        aria-label={`Remove ${tag}`}
+                      <IconButton
+                        label={`Remove ${tag}`}
                         onClick={() => remove(tag)}
-                        className="ml-1 rounded-sm px-1 hover:bg-primary-200 dark:hover:bg-primary-700"
+                        className="-my-1 -mr-2 p-0.5"
                       >
-                        ×
-                      </button>
+                        <Icons.Close size="xs" />
+                      </IconButton>
                     )}
                   </li>
                 ))}
@@ -146,14 +148,13 @@ const TagInput = <TFieldValues extends FieldValues>({
                 {remaining.length > 0 && !full && (
                   <div className="flex flex-wrap gap-2" aria-label={`Suggested ${label.toLowerCase()}`}>
                     {remaining.map((suggestion) => (
-                      <button
+                      <Chip
                         key={suggestion}
-                        type="button"
+                        className="chip-small"
                         onClick={() => add(suggestion)}
-                        className="rounded-full border border-neutral-300 dark:border-neutral-600 px-3 py-1 text-xs text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700"
                       >
                         + {suggestion}
-                      </button>
+                      </Chip>
                     ))}
                   </div>
                 )}

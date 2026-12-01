@@ -7,6 +7,8 @@
  * Date arithmetic on local dates uses UTC days (no zone involved).
  */
 
+import { formatDayMonth, formatLongDay } from "@nizar-repo/ui/src/format";
+
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -20,21 +22,6 @@ export const WEEKDAY_NAMES = [
   "Thursday",
   "Friday",
   "Saturday",
-] as const;
-
-export const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
 ] as const;
 
 /** Whether `value` is a real "YYYY-MM-DD" date. */
@@ -151,11 +138,8 @@ export const zonedInstant = (
   return wall - before;
 };
 
-/** "Tuesday 2 December" of a local date. */
-export const dayLabel = (date: string) => {
-  const [, month, day] = date.split("-").map(Number);
-  return `${WEEKDAY_NAMES[weekdayOf(date)]} ${day} ${MONTH_NAMES[month - 1]}`;
-};
+/** "Tuesday 2 December" of a local date (the shared long day wording). */
+export const dayLabel = (date: string) => formatLongDay(date);
 
 /** "Tue 2" of a local date (a week view's column heading). */
 export const shortDayLabel = (date: string) =>
@@ -203,15 +187,13 @@ export const stepDate = (view: CalendarView, date: string, direction: -1 | 1) =>
 /** The heading of a view: "Tuesday 2 December 2026", or "30 November to 6 December 2026". */
 export const viewHeading = (view: CalendarView, date: string) => {
   const year = (value: string) => value.slice(0, 4);
-  if (view === "day") return `${dayLabel(date)} ${year(date)}`;
+  if (view === "day") return formatLongDay(date, { year: true });
   const days = viewDays("week", date);
   const first = days[0];
   const last = days[6];
-  const short = (value: string) =>
-    `${Number(value.slice(8, 10))} ${MONTH_NAMES[Number(value.slice(5, 7)) - 1]}`;
   return year(first) === year(last)
-    ? `${short(first)} to ${short(last)} ${year(last)}`
-    : `${short(first)} ${year(first)} to ${short(last)} ${year(last)}`;
+    ? `${formatDayMonth(first)} to ${formatDayMonth(last, { year: true })}`
+    : `${formatDayMonth(first, { year: true })} to ${formatDayMonth(last, { year: true })}`;
 };
 
 export { DAY, MINUTE };

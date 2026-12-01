@@ -1,11 +1,11 @@
 import { FormProvider } from "react-hook-form";
-import { FaClinicMedical } from "react-icons/fa";
 
 import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import { PageMessage } from "pages/Availability/Notice";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
+import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_OWN_PRACTICE } from "helpers/clinicAccess";
@@ -17,7 +17,7 @@ const ADDRESS_FIELDS = [
   { name: "address.street", label: "Street", autoComplete: "street-address" },
   {
     name: "address.postalCode",
-    label: "Postal Code",
+    label: "Postal code",
     autoComplete: "postal-code",
   },
   { name: "address.city", label: "City", autoComplete: "address-level2" },
@@ -53,7 +53,7 @@ const MyPractice = () => {
     <div className="content-form">
       <SEOHelmet description="Your practice" title="Practice - Dashboard" />
       <PageHeader
-        icon={<FaClinicMedical />}
+        icon={<SectionIcon.practice />}
         title="Practice"
         description="Your practice's name, address and phone number."
       />
@@ -73,7 +73,7 @@ const MyPractice = () => {
             <Input
               control={formMethods.control}
               name="name"
-              label="Practice Name"
+              label="Practice name"
               autoComplete="organization"
               disabled={!canEdit}
               rules={{
@@ -105,7 +105,7 @@ const MyPractice = () => {
             <Input
               control={formMethods.control}
               name="phoneNumber"
-              label="Phone Number"
+              label="Phone number"
               type="tel"
               autoComplete="tel"
               disabled={!canEdit}
@@ -134,7 +134,7 @@ const MyPractice = () => {
                 ) : (
                   <>
                     <Icons.Save className="w-4 h-4" />
-                    Save Practice
+                    Save practice
                   </>
                 )}
               </Button>

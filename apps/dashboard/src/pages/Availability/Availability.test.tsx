@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { answerConfirms } from "testing/confirm";
 import { renderRoutes } from "testing/render";
 import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -449,10 +450,7 @@ describe("Working hours page: closed days", () => {
   it("removes a closed period after confirmation, and not without it", async () => {
     loadHours({ exceptions: closed });
     sdk.deleteAvailabilityException.mockResolvedValue("OK" as never);
-    const confirm = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    const confirm = answerConfirms(false, true);
     const user = userEvent.setup();
     openHours();
 
@@ -464,7 +462,7 @@ describe("Working hours page: closed days", () => {
     await user.click(remove);
 
     expect(confirm).toHaveBeenLastCalledWith(
-      "Delete the closed period 1 Feb 2027? This cannot be undone.",
+      "Remove the closed period 1 Feb 2027? This cannot be undone.",
     );
     await waitFor(() =>
       expect(sdk.deleteAvailabilityException).toHaveBeenCalledWith({

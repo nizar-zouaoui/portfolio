@@ -6,7 +6,7 @@ import { Metadata } from "next";
 import { returnPathFrom, signUpHref } from "helpers/returnPath";
 
 export const metadata: Metadata = {
-  title: `Sign In - ${APP_NAME}`,
+  title: `Sign in - ${APP_NAME}`,
   description: `Sign in to ${APP_NAME} to manage patients, acts and appointments.`,
 };
 
@@ -37,7 +37,7 @@ const LoginPage = async ({ searchParams }: Props) => {
             Don&apos;t have an account?{" "}
             <a
               href={signUpHref(next)}
-              className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors"
+              className="text-primary-600 hover:text-primary-500 dark:text-primary-300 dark:hover:text-primary-300 font-medium transition-colors"
             >
               Sign up here
             </a>

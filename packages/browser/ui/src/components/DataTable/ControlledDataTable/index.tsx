@@ -10,7 +10,9 @@ import TableBody from "../Components/TableBody";
 import TableFooter from "../Components/TableFooter";
 import TableHeader from "../Components/TableHeader";
 import { DataTableColumn } from "../DataTableColumnInterface";
+import EmptyState from "../../EmptyState";
 import SearchInput from "../../forms/SearchInput";
+import Icons from "../../Icons";
 
 interface IControlledDataTableProps<T> {
   data?: PaginatedResult<T>;
@@ -22,7 +24,12 @@ interface IControlledDataTableProps<T> {
   query: PaginationQuery;
   title?: string;
   description?: string;
+  /** The sentence of the empty table (a search with no match has its own). */
   emptyStateMessage?: string;
+  /** The empty table's icon (default: an empty tray). */
+  emptyIcon?: React.ReactNode;
+  /** The empty table's one action, for example "Add patient". */
+  emptyAction?: React.ReactNode;
   variant?: "default" | "bordered" | "striped";
 }
 
@@ -36,7 +43,9 @@ const ControlledDataTable = <T,>({
   query,
   title,
   description,
-  emptyStateMessage = "No data available",
+  emptyStateMessage = "Nothing here yet.",
+  emptyIcon,
+  emptyAction,
   variant = "default",
 }: IControlledDataTableProps<T>) => {
   const {
@@ -131,27 +140,14 @@ const ControlledDataTable = <T,>({
             </table>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-16 px-6">
-            <svg
-              className="w-16 h-16 text-neutral-300 dark:text-neutral-600 mb-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-              />
-            </svg>
-            <h3 className="subsection-title mb-2">
-              No data found
-            </h3>
-            <p className="text-sm text-neutral-500 dark:text-neutral-400 text-center max-w-sm">
-              {emptyStateMessage}
-            </p>
-          </div>
+          <EmptyState
+            icon={query.keyword ? <Icons.Search size="lg" /> : emptyIcon}
+            action={query.keyword ? undefined : emptyAction}
+          >
+            {query.keyword
+              ? `Nothing matches "${query.keyword}".`
+              : emptyStateMessage}
+          </EmptyState>
         )}
       </div>
 

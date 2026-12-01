@@ -1,8 +1,15 @@
-/**
- * Asks the user to confirm a delete before it is sent. `what` completes the
- * sentence "Delete ...?", for example `patient "Ann"`.
- */
-const confirmDelete = (what: string): boolean =>
-  window.confirm(`Delete ${what}? This cannot be undone.`);
+import type { ConfirmOptions } from "@nizar-repo/ui";
 
-export default confirmDelete;
+/**
+ * The question asked before a delete is sent, for the app's confirmation
+ * dialog. `title` is the short question ("Delete this appointment?"), `what`
+ * completes the sentence "Delete ...?", for example `patient "Ann"`.
+ */
+const deleteConfirmation = (title: string, what: string): ConfirmOptions => ({
+  title,
+  message: `Delete ${what}? This cannot be undone.`,
+  confirmLabel: "Delete",
+  destructive: true,
+});
+
+export default deleteConfirmation;

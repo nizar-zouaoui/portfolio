@@ -57,7 +57,7 @@ test("a doctor renames the practice on the Practice page and sees it after a rel
     await page.goto("/dashboard/");
     await page.getByRole("link", { name: "Practice", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard\/practice$/);
-    await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(originalName);
+    await expect(page.getByRole("textbox", { name: "Practice name" })).toHaveValue(originalName);
     // A doctor has no admin list.
     await expect(page.getByRole("link", { name: "All practices", exact: true })).toHaveCount(0);
     // The slug is labelled as the practice's web name, not as an address.
@@ -65,15 +65,15 @@ test("a doctor renames the practice on the Practice page and sees it after a rel
   });
 
   await test.step("rename and save", async () => {
-    await page.getByRole("textbox", { name: "Practice Name" }).fill(newName);
+    await page.getByRole("textbox", { name: "Practice name" }).fill(newName);
     await page.getByRole("textbox", { name: "City" }).fill("Tunis");
-    await page.getByRole("button", { name: "Save Practice" }).click();
+    await page.getByRole("button", { name: "Save practice" }).click();
     await expect(toast(page, "Practice saved")).toBeVisible();
   });
 
   await test.step("the new name is there after a reload", async () => {
     await page.reload();
-    await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(newName);
+    await expect(page.getByRole("textbox", { name: "Practice name" })).toHaveValue(newName);
     await expect(page.getByRole("heading", { name: newName })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "City" })).toHaveValue("Tunis");
   });

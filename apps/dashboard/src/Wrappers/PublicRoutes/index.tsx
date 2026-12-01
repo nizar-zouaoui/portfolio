@@ -1,8 +1,9 @@
 import { RouteObject } from "react-router";
 
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import AboutUs from "pages/AboutUs";
 import Home from "pages/Home";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 const routes: RouteObject[] = [
   {
@@ -22,16 +23,16 @@ export const homeLinks = [
     main: true,
     pageName: "Home",
     path: "/",
-    icon: <Icons.Home />,
+    icon: <SectionIcon.home />,
   },
 ] as const;
 
 export const aboutUsLinks = [
   {
     main: true,
-    pageName: "About Us",
+    pageName: "About us",
     path: "/about-us",
-    icon: <Icons.InformationCircle />,
+    icon: <SectionIcon.about />,
   },
 ] as const;
 export const publicLinks = [...homeLinks, ...aboutUsLinks] as const;

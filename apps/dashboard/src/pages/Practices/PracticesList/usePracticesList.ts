@@ -6,6 +6,7 @@ import {
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { useConfirm } from "@nizar-repo/ui";
 import {
   keepPreviousData,
   useMutation,
@@ -21,6 +22,7 @@ import useOwnSearchParams from "helpers/useOwnSearchParams";
 const usePracticesList = () => {
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
+  const confirm = useConfirm();
   const [searchParams, setSearchParams] = useOwnSearchParams();
   const [query, setQuery] = useState<PaginationQuery>(
     getInitalQueryParams(searchParams),
@@ -75,8 +77,14 @@ const usePracticesList = () => {
   /** Suspends an active practice once the user has confirmed; reactivates a suspended one. */
   const toggleStatus = (id: string, name: string, status: PRACTICE_STATUS) => {
     if (status === PRACTICE_STATUS.ACTIVE) {
-      if (window.confirm(`Suspend practice "${name}"?`))
-        mutate({ id, status: PRACTICE_STATUS.SUSPENDED });
+      void confirm({
+        title: "Suspend this practice?",
+        message: `Suspend practice "${name}"?`,
+        confirmLabel: "Suspend",
+        destructive: true,
+      }).then((yes) => {
+        if (yes) mutate({ id, status: PRACTICE_STATUS.SUSPENDED });
+      });
     } else {
       mutate({ id, status: PRACTICE_STATUS.ACTIVE });
     }

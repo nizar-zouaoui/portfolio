@@ -32,7 +32,7 @@ test("after 5 wrong passwords the next login is refused with Too many attempts, 
   const attempt = async (password: string) => {
     const response = page.waitForResponse(isLoginResponse);
     await fillLoginForm(page, account.email, password);
-    await page.getByRole("button", { name: "Sign In" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
     return response;
   };
 
@@ -51,7 +51,7 @@ test("after 5 wrong passwords the next login is refused with Too many attempts, 
     expect(message).toMatch(/^Too many attempts\. Try again in \d+ minutes?\.$/);
     await expect(toast(page, message)).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole("button", { name: "Sign In" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
   await test.step("the dashboard login shows it too", async () => {

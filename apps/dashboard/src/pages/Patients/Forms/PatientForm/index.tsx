@@ -2,6 +2,7 @@ import React from "react";
 import { FormProvider } from "react-hook-form";
 
 import { Button, IBasicForm, Input } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import { isValidNumber } from "libphonenumber-js";
 
@@ -34,27 +35,12 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 control={formMethods.control}
                 name="fullName"
                 defaultValue=""
-                label="Full Name"
+                label="Full name"
                 placeholder="Enter patient's full name"
                 autoComplete="name"
                 size="lg"
-                leftIcon={
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    />
-                  </svg>
-                }
                 rules={{
-                  required: "Full Name is required",
+                  required: "Full name is required",
                   minLength: {
                     value: 2,
                     message: "Name must be at least 2 characters",
@@ -68,28 +54,13 @@ const PatientForm: React.FC<IPatientFormProps> = ({
               <Input
                 control={formMethods.control}
                 name="birthDate"
-                label="Birth Date"
+                label="Birth date"
                 placeholder="Select birth date"
                 autoComplete="bday"
                 type="date"
                 size="lg"
-                leftIcon={
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                }
                 rules={{
-                  required: "Birth Date is required",
+                  required: "Birth date is required",
                   validate: (value) => {
                     if (!value) return true; // "required" reports an empty value
                     const birthDate = new Date(value as string);
@@ -109,28 +80,13 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 control={formMethods.control}
                 name="phoneNumber"
                 defaultValue=""
-                label="Phone Number"
+                label="Phone number"
                 placeholder="Enter phone number"
                 autoComplete="tel"
                 type="tel"
                 size="lg"
-                leftIcon={
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                    />
-                  </svg>
-                }
                 rules={{
-                  required: "Phone Number is required",
+                  required: "Phone number is required",
                   validate: (value) =>
                     isValidNumber(`+216-${value}`) ||
                     "Please enter a valid phone number",
@@ -143,26 +99,11 @@ const PatientForm: React.FC<IPatientFormProps> = ({
               <Input
                 control={formMethods.control}
                 name="email"
-                label="Email Address"
+                label="Email address"
                 placeholder="Enter email address"
                 autoComplete="email"
                 type="email"
                 size="lg"
-                leftIcon={
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                    />
-                  </svg>
-                }
                 rules={{
                   pattern: {
                     value:
@@ -184,7 +125,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
             onClick={() => formMethods.reset()}
             className="w-full sm:w-auto"
           >
-            Reset Form
+            Reset form
           </Button>
           <Button
             type="submit"
@@ -192,25 +133,9 @@ const PatientForm: React.FC<IPatientFormProps> = ({
             loading={loading}
             disabled={loading}
             className="w-full sm:w-auto min-w-32"
-            leftIcon={
-              !loading && (
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              )
-            }
+            leftIcon={!loading && <Icons.Save className="w-4 h-4" />}
           >
-            {loading ? "Saving..." : "Save Patient"}
+            {loading ? "Saving..." : "Save patient"}
           </Button>
         </div>
       </form>

@@ -52,8 +52,8 @@ export default async function DoctorPage({ params, searchParams }: Props): Promi
   return (
     <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       <section className="pt-24 pb-20 px-6">
-        <div className="max-w-3xl mx-auto space-y-8">
-          <Link href="/doctors" className="text-primary-600 dark:text-primary-400 font-medium">
+        <div className="content-reading space-y-8">
+          <Link href="/doctors" className="text-primary-600 dark:text-primary-300 font-medium">
             ← Back to the doctor search
           </Link>
 
@@ -98,7 +98,7 @@ export default async function DoctorPage({ params, searchParams }: Props): Promi
                 <Detail label="Phone">
                   <a
                     href={`tel:${practice.phoneNumber.replace(/[^0-9+]/g, "")}`}
-                    className="text-primary-600 dark:text-primary-400 font-medium"
+                    className="text-primary-600 dark:text-primary-300 font-medium"
                   >
                     {practice.phoneNumber}
                   </a>

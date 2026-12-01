@@ -1,6 +1,6 @@
-import { FaUsers } from "react-icons/fa";
-
 import { PageHeader } from "@nizar-repo/ui";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 import useEditPatient from "./useEditPatient";
 import PatientForm from "../Forms/PatientForm";
@@ -10,7 +10,7 @@ const EditPatient = () => {
   return (
     <div className="content-form">
       <PageHeader
-        icon={<FaUsers />}
+        icon={<SectionIcon.patients />}
         title="Edit patient"
         description="Change the patient's details."
       />

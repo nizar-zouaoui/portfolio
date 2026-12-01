@@ -133,8 +133,7 @@ describe("/doctors, the doctor search", () => {
 
     await openSearch({ city: "Nowhere" });
 
-    expect(screen.getByRole("heading", { name: "No dentist found" })).toBeInTheDocument();
-    expect(screen.getByText(/No listed dentist matches this search/)).toBeInTheDocument();
+    expect(screen.getByText(/^No dentist matches this search\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Show all dentists" })).toHaveAttribute("href", "/doctors");
     expect(screen.queryByRole("list", { name: "Dentists" })).not.toBeInTheDocument();
   });

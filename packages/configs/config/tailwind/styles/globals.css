@@ -266,6 +266,13 @@
 
 /* Colour scales: the theme above reads these channels. */
 :root {
+  /* The one text face of both apps: Inter from the font file in this
+     package (the @font-face below), no network font. `font-primary` and
+     the page body read it. */
+  --main-font:
+    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
   /* #region  /**=========== Enhanced Primary Color =========== */
   --tw-color-primary-50: 232 240 254;
   --tw-color-primary-100: 202 228 255;
@@ -427,7 +434,9 @@
     font-family: "Inter";
     font-style: normal;
     font-weight: 100 900;
-    font-display: optional;
+    /* swap, not optional: the face is always used once loaded, so both apps
+       show Inter even on a first, slow load. */
+    font-display: swap;
     src: url("../fonts/inter-var-latin.woff2") format("woff2");
     unicode-range:
       U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
@@ -494,6 +503,9 @@
 
   html[class*="dark"] {
     @apply bg-dark;
+    /* Native parts (date picker icon, select arrows, scrollbars) in their
+       dark form, so they stay visible on the dark fields. */
+    color-scheme: dark;
     scrollbar-color: #110404b3 transparent;
     scrollbar-width: auto;
   }
@@ -548,7 +560,7 @@
 
   /* A text link inside a page. */
   .text-link {
-    @apply rounded-xs font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-400
+    @apply rounded-xs font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-300
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
 
@@ -587,7 +599,7 @@
            text-neutral-900 placeholder-neutral-400 transition-colors duration-200
            focus:border-primary-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-1
            disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-500
-           dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-500
+           dark:border-neutral-500 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder-neutral-400
            dark:focus:border-primary-400 dark:focus:ring-primary-400 dark:focus:ring-offset-neutral-800
            dark:disabled:bg-neutral-800 dark:disabled:text-neutral-400;
   }
@@ -753,20 +765,127 @@
      an icon or text control. */
   .nav-brand {
     @apply text-xl font-bold rounded-md transition-colors
-           hover:text-primary-600 dark:hover:text-primary-400
+           hover:text-primary-600 dark:hover:text-primary-300
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
 
   .nav-link {
     @apply text-lg text-gray-700 dark:text-gray-200 rounded-md transition-colors
-           hover:text-primary-600 dark:hover:text-primary-400
+           hover:text-primary-600 dark:hover:text-primary-300
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
 
   .nav-control {
     @apply text-gray-800 dark:text-gray-100 rounded-lg transition-colors
-           hover:text-primary-600 dark:hover:text-primary-400
+           hover:text-primary-600 dark:hover:text-primary-300
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
+  }
+
+  /* Dialogs (shared Dialog and ConfirmDialog): an overlay and a card. */
+  .dialog-backdrop {
+    @apply fixed inset-0 z-80 flex items-center justify-center bg-black/50 p-4;
+  }
+
+  .dialog-panel {
+    @apply rounded-xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800 max-h-[90vh] w-full flex flex-col gap-4 overflow-y-auto p-6 text-neutral-900 shadow-xl dark:text-neutral-100;
+  }
+
+  /* Empty states (shared EmptyState): an icon in a soft circle, one
+     sentence, at most one action. */
+  .empty-state {
+    @apply flex flex-col items-center justify-center gap-3 px-6 py-12 text-center;
+  }
+
+  .empty-state-compact {
+    @apply py-6;
+  }
+
+  .empty-state-icon {
+    @apply inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-neutral-700 dark:text-primary-300;
+  }
+
+  .empty-state-text {
+    @apply max-w-md text-sm text-neutral-700 sm:text-base dark:text-neutral-200;
+  }
+
+  .empty-state-action {
+    @apply pt-1;
+  }
+
+  /* A short message in the flow of a page (a live region that is always
+     there, a page-level error, a result line): one size, one colour per
+     tone, each at least 4.5:1 on the card and page surfaces of both themes.
+     A message with a title, actions or an icon is a Notice instead. */
+  .inline-message {
+    @apply text-sm text-neutral-700 dark:text-neutral-200;
+  }
+
+  .inline-message-error {
+    @apply text-error-700 dark:text-error-300;
+  }
+
+  .inline-message-success {
+    @apply text-success-800 dark:text-success-300;
+  }
+
+  .inline-message-warning {
+    @apply text-warning-800 dark:text-warning-300;
+  }
+
+  /* A small rounded choice (shared Chip): free times, suggestions, tags. */
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-lg border border-primary-300 bg-white px-3 py-2 text-sm font-medium text-primary-700 transition-colors
+           hover:bg-primary-50
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1
+           dark:border-primary-600 dark:bg-neutral-800 dark:text-primary-200 dark:hover:bg-neutral-700 dark:focus-visible:ring-offset-neutral-800;
+  }
+
+  .chip-selected {
+    @apply border-primary-600 bg-primary-600 text-white hover:bg-primary-600
+           dark:border-primary-500 dark:bg-primary-600 dark:text-white dark:hover:bg-primary-600;
+  }
+
+  .chip-small {
+    @apply rounded-full px-3 py-1 text-xs;
+  }
+
+  /* Exclusive choices side by side (shared SegmentedControl). */
+  .segmented {
+    @apply inline-flex overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-600;
+  }
+
+  .segmented-option {
+    @apply bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-primary-50
+           focus:z-10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500
+           dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700;
+  }
+
+  .segmented-option[aria-pressed="true"] {
+    @apply bg-primary-600 text-white hover:bg-primary-600 dark:bg-primary-600 dark:hover:bg-primary-600;
+  }
+
+  .segmented-option + .segmented-option {
+    @apply border-l border-neutral-300 dark:border-neutral-600;
+  }
+
+  /* The calendar's closed time: hatched, visible in both themes (the open
+     working ranges are drawn plain on top). */
+  .calendar-hatched {
+    @apply bg-neutral-100 dark:bg-neutral-900;
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgb(128 128 128 / 0.14) 6px 8px);
+  }
+
+  .dark .calendar-hatched {
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgb(163 163 163 / 0.3) 6px 8px);
+  }
+
+  /* A button that shows only an icon (a dialog's Close, a tag's remove). */
+  .icon-button {
+    @apply inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-neutral-600 transition-colors
+           hover:bg-neutral-100 hover:text-neutral-900
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500
+           disabled:cursor-not-allowed disabled:opacity-50
+           dark:text-neutral-300 dark:hover:bg-neutral-700 dark:hover:text-white;
   }
 }
 

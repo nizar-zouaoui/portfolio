@@ -10,7 +10,7 @@ import {
 
 import { forgotPassword, waitText } from "helpers/passwordReset";
 
-const linkClass = "text-primary-600 dark:text-primary-400 font-medium";
+const linkClass = "text-link";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -79,7 +79,7 @@ const ForgotPassword = () => {
         new password.
       </p>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <Field id="forgot-password-email" label="Email Address" error={fieldError}>
+        <Field id="forgot-password-email" label="Email address" error={fieldError}>
           <TextField
             id="forgot-password-email"
             name="email"

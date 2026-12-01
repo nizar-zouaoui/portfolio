@@ -19,6 +19,7 @@ import {
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_MEDICAL_HISTORIES, WRITE_PATIENTS } from "helpers/clinicAccess";
@@ -54,7 +55,7 @@ const AppointmentsList = () => {
       />
 
       <PageHeader
-        icon={<Icons.Calendar />}
+        icon={<SectionIcon.appointments />}
         title="Appointments"
         description={`${patient.fullName} · ${countLabel(medicalHistory?.totalCount ?? 0, "appointment")}`}
         actions={
@@ -63,7 +64,7 @@ const AppointmentsList = () => {
             to={`/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments/add`}
             leftIcon={<Icons.Plus className="w-4 h-4" />}
           >
-            Add Appointment
+            New appointment
           </ButtonLink>
         }
       />
@@ -130,12 +131,12 @@ const AppointmentsList = () => {
       >
         columns={[
           {
-            title: "Appointment Date",
+            title: "Appointment date",
             className: "cell-nowrap",
             cell: (row) => (
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
-                  <Icons.Calendar className="w-5 h-5 text-secondary-600" />
+                <div className="w-10 h-10 bg-secondary-100 dark:bg-neutral-700 rounded-full flex items-center justify-center">
+                  <Icons.Calendar className="w-5 h-5 text-secondary-600 dark:text-secondary-300" />
                 </div>
                 <div>
                   <div className="font-semibold text-gray-900 dark:text-white">
@@ -150,7 +151,7 @@ const AppointmentsList = () => {
             ),
           },
           {
-            title: "Medical Acts",
+            title: "Medical acts",
             className: "cell-text",
             cell: (row) => (
               <div className="flex flex-col gap-2">
@@ -159,7 +160,7 @@ const AppointmentsList = () => {
                     key={`${act.id}-${index}`}
                     className="inline-flex items-center gap-2 px-3 py-2 bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 rounded-lg text-sm"
                   >
-                    <Icons.Heart className="w-3 h-3" />
+                    <Icons.ClipboardList className="w-3 h-3" />
                     {/* The name and price the act was put on the appointment with. */}
                     <span className="font-medium">
                       {act.name ?? "Act no longer available"}
@@ -188,7 +189,7 @@ const AppointmentsList = () => {
             ),
           },
           {
-            title: "Payment Status",
+            title: "Payment status",
             className: "cell-nowrap",
             cell: (row) => <PaymentStatusBadge status={row.paymentStatus} />,
           },
@@ -230,6 +231,8 @@ const AppointmentsList = () => {
           },
         ]}
         keyExtractor={(item) => item._id.toString()}
+        emptyIcon={<Icons.Calendar size="lg" />}
+        emptyStateMessage="No appointments for this patient yet."
         showSearch
         data={medicalHistory}
         isLoading={false}

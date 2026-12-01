@@ -21,10 +21,11 @@ const DESCRIPTION = "A composite filling of one tooth, shade matched.";
 test("creating an act checks the fields and adds it to the catalog", async ({ page, admin }) => {
   const name = `Filling ${uniqueWord()}`;
   await openActs(page);
-  await page.getByRole("link", { name: "Add New Act" }).click();
+  // An empty catalog offers "Add act" twice: in the page header and in the empty state.
+  await page.getByRole("link", { name: "Add act" }).first().click();
 
   await test.step("required fields", async () => {
-    await page.getByRole("button", { name: "Create Act" }).click();
+    await page.getByRole("button", { name: "Save act" }).click();
     await expect(page.getByText("Procedure name is required")).toBeVisible();
     await expect(page.getByText("Description is required")).toBeVisible();
     await expect(page.getByText("Price is required")).toBeVisible();
@@ -33,24 +34,24 @@ test("creating an act checks the fields and adds it to the catalog", async ({ pa
   });
 
   await test.step("description length and price", async () => {
-    await page.getByRole("textbox", { name: "Procedure Name" }).fill(name);
-    await page.getByRole("textbox", { name: "Procedure Description" }).fill("Too short");
-    await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("-5");
-    await page.getByRole("button", { name: "Create Act" }).click();
+    await page.getByRole("textbox", { name: "Procedure name" }).fill(name);
+    await page.getByRole("textbox", { name: "Procedure description" }).fill("Too short");
+    await page.getByRole("spinbutton", { name: "Procedure cost" }).fill("-5");
+    await page.getByRole("button", { name: "Save act" }).click();
     await expect(page.getByText("Description must be at least 20 characters")).toBeVisible();
     await expect(page.getByText("Price cannot be negative")).toBeVisible();
   });
 
   await test.step("a valid act is saved", async () => {
-    await page.getByRole("textbox", { name: "Procedure Description" }).fill(DESCRIPTION);
-    await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("120.50");
+    await page.getByRole("textbox", { name: "Procedure description" }).fill(DESCRIPTION);
+    await page.getByRole("spinbutton", { name: "Procedure cost" }).fill("120.50");
     await page.getByRole("spinbutton", { name: "Duration (minutes)" }).fill("47");
-    await page.getByRole("button", { name: "Create Act" }).click();
+    await page.getByRole("button", { name: "Save act" }).click();
     await expect(
       page.getByText("Duration must be a whole number of minutes from 5 to 480, in steps of 5")
     ).toBeVisible();
     await page.getByRole("spinbutton", { name: "Duration (minutes)" }).fill("45");
-    await page.getByRole("button", { name: "Create Act" }).click();
+    await page.getByRole("button", { name: "Save act" }).click();
     await expect(toast(page, "Successfully added the act")).toBeVisible();
     await expect(page).toHaveURL(/\/dashboard\/acts\?/);
   });
@@ -87,14 +88,14 @@ test("editing an act shows the stored values and saves the changes", async ({ pa
   await openActs(page);
   await searchList(page, word);
   await rowWith(page, act.name).getByRole("link", { name: "Edit" }).click();
-  await expect(page.getByRole("textbox", { name: "Procedure Name" })).toHaveValue(act.name);
-  await expect(page.getByRole("textbox", { name: "Procedure Description" })).toHaveValue(DESCRIPTION);
-  await expect(page.getByRole("spinbutton", { name: "Procedure Cost" })).toHaveValue("300");
+  await expect(page.getByRole("textbox", { name: "Procedure name" })).toHaveValue(act.name);
+  await expect(page.getByRole("textbox", { name: "Procedure description" })).toHaveValue(DESCRIPTION);
+  await expect(page.getByRole("spinbutton", { name: "Procedure cost" })).toHaveValue("300");
 
   const newDescription = "A ceramic crown, two visits, temporary crown included.";
-  await page.getByRole("textbox", { name: "Procedure Description" }).fill(newDescription);
-  await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("350");
-  await page.getByRole("button", { name: "Update Act" }).click();
+  await page.getByRole("textbox", { name: "Procedure description" }).fill(newDescription);
+  await page.getByRole("spinbutton", { name: "Procedure cost" }).fill("350");
+  await page.getByRole("button", { name: "Save act" }).click();
   await expect(toast(page, "Successfully updated the act")).toBeVisible();
 
   await openActs(page);
@@ -148,12 +149,12 @@ test("a duplicate act name shows the API's error in a toast", async ({ page, adm
   await admin.createAct({ name, description: DESCRIPTION, price: 200 });
 
   await page.goto("/dashboard/acts/add");
-  await page.getByRole("textbox", { name: "Procedure Name" }).fill(name);
-  await page.getByRole("textbox", { name: "Procedure Description" }).fill(DESCRIPTION);
-  await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("10");
+  await page.getByRole("textbox", { name: "Procedure name" }).fill(name);
+  await page.getByRole("textbox", { name: "Procedure description" }).fill(DESCRIPTION);
+  await page.getByRole("spinbutton", { name: "Procedure cost" }).fill("10");
   await page.getByRole("spinbutton", { name: "Duration (minutes)" }).fill("30");
   const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/acts"));
-  await page.getByRole("button", { name: "Create Act" }).click();
+  await page.getByRole("button", { name: "Save act" }).click();
   const body = (await (await response).json()) as { message: string; fields: { path: string; msg: string }[] };
   expect((await response).status()).toBe(400);
 

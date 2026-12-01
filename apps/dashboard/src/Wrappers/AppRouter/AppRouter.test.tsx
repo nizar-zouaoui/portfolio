@@ -101,7 +101,7 @@ describe("AppRouter", () => {
   it("sends a signed-out visitor of a clinic page to the login page", async () => {
     visit("/patients");
     renderWithoutRouter(<AppRouter />, { auth: signedOut });
-    expect(await screen.findByText("Welcome Back")).toBeInTheDocument();
+    expect(await screen.findByText("Welcome back")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/dashboard/login");
   });
 

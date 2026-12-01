@@ -3,9 +3,8 @@ import { Link } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_SOURCE } from "@nizar-repo/medical-histories-types/enums";
-import { AppointmentStatusBadge } from "@nizar-repo/ui";
+import { AppointmentStatusBadge, Dialog } from "@nizar-repo/ui";
 
-import CalendarDialog from "./CalendarDialog";
 import {
   actsOf,
   editAppointmentPath,
@@ -66,7 +65,7 @@ const AppointmentDetails = ({
   if (online) rows.push(["Patient's note", appointment.patientNote ?? "None"]);
 
   return (
-    <CalendarDialog title="Appointment" onClose={onClose}>
+    <Dialog title="Appointment" onClose={onClose}>
       <dl className="space-y-2">
         {rows.map(([term, value]) => (
           <div key={term} className="grid grid-cols-[7rem_1fr] gap-2">
@@ -103,7 +102,7 @@ const AppointmentDetails = ({
           The patient record could not be found.
         </p>
       )}
-    </CalendarDialog>
+    </Dialog>
   );
 };
 
