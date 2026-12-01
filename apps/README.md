@@ -30,7 +30,7 @@ This workspace holds everything clinic staff interact with: a public site with t
 
 ## Components
 
-- [APIs/README.md](APIs/README.md): Express microservices (`auth`, `patients`, `medical-histories`, `practices`)
+- [APIs/README.md](APIs/README.md): Express microservices (`auth`, `patients`, `medical-histories`, `practices`, `notifications`)
 - [client/README.md](client/README.md): Next.js public site, login and `/api/session`
 - [dashboard/README.md](dashboard/README.md): Vite React staff workspace served at `/dashboard`
 

@@ -1,0 +1,14 @@
+{
+  "extends": "@nizar-repo/typescript-config/server.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "build",
+    "paths": {
+      "*": ["./src/*"]
+    },
+    "sourceMap": false,
+    "types": ["node"]
+  },
+  "include": ["."],
+  "exclude": ["build", "node_modules", ".turbo", "coverage", "dist"]
+}

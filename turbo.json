@@ -51,7 +51,18 @@
         "RATE_LIMIT_REFRESH_WINDOW_MINUTES",
         "ACCESS_TOKEN_LIFETIME_SECONDS",
         "SESSION_LIFETIME_DAYS",
-        "SESSION_MAX_LIFETIME_DAYS"
+        "SESSION_MAX_LIFETIME_DAYS",
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_USER",
+        "SMTP_PASSWORD",
+        "SMTP_TLS",
+        "SMTP_FROM",
+        "EMAIL_POLL_INTERVAL_MS",
+        "EMAIL_MAX_ATTEMPTS",
+        "EMAIL_RETRY_BASE_DELAY_MS",
+        "EMAIL_RETRY_MAX_DELAY_MS",
+        "EMAIL_LEASE_MS"
       ],
       "cache": false,
       "persistent": true

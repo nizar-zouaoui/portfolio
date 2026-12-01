@@ -1,0 +1,135 @@
+# @nizar-repo/notifications
+
+## Title & Description
+
+Dental clinic API that sends emails. Other services queue an email by naming a template, the account it goes to and the template's data; this service stores it in an outbox, reads the account's address from the auth API at send time, builds the email from the template inside one shared layout, and sends it over SMTP with nodemailer, retrying when the SMTP server cannot take it.
+
+Only other services call it, with their service tokens. The Nginx gateway has no route to it, and the SMTP settings live in this service only.
+
+## Features & Capabilities
+
+### Key Features
+
+- Queue (`POST /emails`): only the auth, medical-histories and practices services' tokens; the data is checked against the template's own schema; the same idempotency key never makes a second email.
+- Outbox: one document per email, from queued to sent, failed or skipped; the data (which may hold a one-time link) is removed once the email ends; the record is deleted 30 days later.
+- Worker: in the same process; claims emails atomically, so two instances never send the same one; retries with a growing delay; never sends an email after its `notAfter`.
+- Recipient: the address is never taken from the caller. The worker asks the auth API (`GET /users/:id/contact`) right before sending; an account that no longer exists means the email is skipped.
+- Templates: a typed registry. Every data value is escaped in HTML (the `html` tag), subjects and names are one line (no CR, LF or other control character), no image or remote resource, no tracking. This step registers no template: the first real ones come with the features that send them.
+- SMTP: nodemailer with `disableFileAccess`, `disableUrlAccess` and one recipient per message; the local mail catcher (Mailpit) outside production; in production the service does not start without a complete, TLS-protected configuration.
+
+### The life of an email
+
+1. `POST /emails` stores it as `queued` (`attempts: 0`, `nextAttemptAt`: now) and kicks the worker.
+2. The worker claims it with one `findOneAndUpdate`: an email that is `queued` and due, or `sending` whose lease has run out (its worker died). The claim sets `sending`, `leaseOwner` (the worker's random id) and `leaseUntil` (now + `EMAIL_LEASE_MS`), and adds one to `attempts`. Every later write is conditional on still holding that claim.
+3. The attempt:
+   - `notAfter` has passed: `skipped` (`NOT_AFTER_PASSED`), checked before the lookup and again right before sending. Never sent late.
+   - The template is not registered: `failed` (`UNKNOWN_TEMPLATE`).
+   - The auth API's contact: unknown account `skipped` (`USER_NOT_FOUND`); an unusable address `failed` (`UNUSABLE_ADDRESS`); the auth API cannot answer: retried (`AUTH_API <status or code>`).
+   - The send: `sent` with `sentAt` and `messageId`; a permanent SMTP rejection (5xx except 503) `failed` at once; any other failure retried.
+4. A retry: back to `queued`, `nextAttemptAt` = now + `EMAIL_RETRY_BASE_DELAY_MS` × 2^(attempts − 1), at most `EMAIL_RETRY_MAX_DELAY_MS`. After `EMAIL_MAX_ATTEMPTS` attempts: `failed`.
+5. `sent`, `failed` and `skipped` set `completedAt` and unset `data`, `leaseOwner` and `leaseUntil`. A TTL index deletes the record 30 days after `completedAt`.
+
+`lastError` is a short code (`SMTP ESOCKET ECONNREFUSED`, `SMTP EENVELOPE 550`, `AUTH_API 503`, `USER_NOT_FOUND` ...), never an error message or a server's reply, which may repeat an address.
+
+The worker runs once when kicked and otherwise every `EMAIL_POLL_INTERVAL_MS`. On `SIGINT` or `SIGTERM` it finishes the email it is sending, then the listener and the SMTP transport close. An email left `sending` by a hard kill is claimed again once its lease runs out. The lease (2 minutes) is longer than one attempt can take (auth API 10 s, SMTP connection 10 s, greeting 10 s, idle socket 30 s).
+
+### Templates
+
+`src/templates/registry.ts`. A template is:
+
+- `name`: lower-case letters, digits and hyphens, starting with a letter.
+- `dataSchema`: the data's fields with express-validator rules, in the `checkSchema` format, without the `data.` prefix. A field not listed is refused (422 naming `data.<field>`). Values are text, numbers or booleans.
+- `texts`: per language (English only for now, A28), `subject(data, context)`, `text(data, context)` and `html(data, context)`. The HTML body is built with the `html` tagged template (`src/templates/safeText.ts`): every interpolated value is escaped, except HTML the tag built itself. `context.link(path, query)` builds an absolute link on the site's address (`BASE_URL`); a path must start with one `/`, so a link never leaves the site. `context.appName` is the product name (`@nizar-repo/shared-types/brand`).
+
+`renderEmail` (`src/templates/render.ts`) puts the body into the shared layout (`src/templates/layout.ts`: the product name, the body, a footer with the site's address; inline styles only). The subject goes through `headerText`: every run of control characters becomes a space, it is trimmed and cut to 200 characters. The recipient's name (the account's full name, else its username) goes through the same, cut to 100, and is passed to nodemailer as `{ name, address }`, never as a header string.
+
+`registerTemplate(template)` adds one and returns a function that removes it (tests). The next step registers the first real templates. The rule that an address must be confirmed (except for the emails that confirm it) belongs in the worker, between reading the contact and sending.
+
+## Endpoint (Base URL `/api/v1/notifications`)
+
+### `POST /emails`
+
+Requires a service token (`createServiceToken`) of `auth`, `medical-histories` or `practices` carrying `WRITE_ALL` on `EMAILS`. No role holds that privilege; `requireService` refuses every other token, GOD and other services included (403 `Only a service may call this route`). Without a valid token: 401.
+
+Body:
+
+| Field | Rule |
+| --- | --- |
+| `template` | a registered template's name (422 `Unknown template`) |
+| `to` | `{ userId }` and nothing else: a 24-hex account id. Never an address. |
+| `data` | an object checked against the template's `dataSchema`; only its fields are stored |
+| `idempotencyKey` | 1 to 200 letters, digits or `. _ : -`. Unique across all callers: prefix it with the caller and purpose, for example `auth:confirm:<userId>:<n>`. |
+| `notAfter` | optional ISO 8601 date and time; the email is skipped when it could not be sent by then |
+
+Answer (no data): `{ id, template, status, idempotencyKey, createdAt }`, **201** for a new email, **200** with the existing email when the key was used before (whatever the repeat asked for; nothing new is queued, the worker is not kicked). The unique index `one_email_per_idempotency_key` decides between simultaneous requests. Once the record has expired (30 days after the email ended) the key can be used again.
+
+Errors: JSON `{ message, timestamp, fields? }`; 422 names each field; 400 malformed JSON; 413 a body over 32 kB.
+
+## The client for other services
+
+`src/client` is exported as `@nizar-repo/notifications/client` (the only entry in this package's `exports`). A service adds `"@nizar-repo/notifications": "workspace:*"` and calls:
+
+```ts
+import { queueEmail } from "@nizar-repo/notifications/client";
+
+await queueEmail("auth", { template, to: { userId }, data, idempotencyKey });
+```
+
+It mints a 60-second service token for the calling service with only `WRITE_ALL` on `EMAILS`, right before the call, and gives up after 5 seconds. It resolves with the queued email (201 or 200) and rejects with a `QueueEmailError` (`status`, or none when the API could not be reached). Queueing again with the same idempotency key is always safe. Address: outside production `http://localhost:4008/api/v1/notifications` (never the gateway), in production `http://notifications:3000/api/v1/notifications`. The client uses relative imports only (`src/contract.ts`, `src/helpers/httpJson.ts`). No service calls it yet.
+
+## Call to the auth API
+
+`src/services/authApi.ts`: `GET /users/:id/contact` with a 60-second token `createServiceToken("notifications", [READ_ALL on USER_CONTACTS])`. The address is chosen as the practices API chooses it: outside production through the gateway on `https://localhost:3000/api/v1/auth` (its development certificate is not checked), in production `http://auth:3000/api/v1/auth`. Timeout 10 s. Only the route's own 404 (`User Not Found!`) means the account does not exist.
+
+## Environment Variables
+
+| Variable | Required | Purpose | Default |
+| --- | --- | --- | --- |
+| `DATABASE_URI` | yes | MongoDB connection URI | `.env.example`: `mongodb://127.0.0.1:27017/portfolio-notifications?authSource=admin` |
+| `DATABASE_USER`, `DATABASE_PASSWORD` | yes | MongoDB credentials (root `.env`) | |
+| `PORT` | optional | listen port | `4008` |
+| `JWT_SECRET_KEY` (and `JWT_ISSUER`, `JWT_AUDIENCE`) | yes | verifies service tokens and signs this API's own (root `.env`) | |
+| `BASE_URL` | yes in production | the site's address, the base of every link in an email (root `.env`) | `https://localhost:3000/` |
+| `SMTP_HOST` | yes in production | SMTP server | `127.0.0.1` |
+| `SMTP_PORT` | optional | SMTP port | `1025`; `465` with `SMTP_TLS=tls` |
+| `SMTP_USER`, `SMTP_PASSWORD` | yes in production | SMTP login, both or neither | none (the mail catcher takes none) |
+| `SMTP_TLS` | optional | `off` (STARTTLS ignored; refused in production), `starttls` (required, the send fails without it), `tls` (from the first byte). Certificates are always checked, TLS 1.2 at least. | `off`; `starttls` in production |
+| `SMTP_FROM` | yes in production | the From address, one line | `Dentini <no-reply@dentini.localhost>` |
+| `EMAIL_POLL_INTERVAL_MS` | optional | how often the worker looks for due emails | `15000` |
+| `EMAIL_MAX_ATTEMPTS` | optional | attempts before an email fails | `6` |
+| `EMAIL_RETRY_BASE_DELAY_MS` | optional | delay before the second attempt, doubled each time | `30000` |
+| `EMAIL_RETRY_MAX_DELAY_MS` | optional | longest delay between attempts | `1800000` |
+| `EMAIL_LEASE_MS` | optional | how long a claim holds an email | `120000` |
+
+With `NODE_ENV=production` the API does not start (it never connects or listens, exit code 1) unless `SMTP_HOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` and `BASE_URL` are set and `SMTP_TLS` is not `off`; the message names every missing setting and never a value. Blank variables count as unset. Connection, greeting and socket timeouts: 10 s, 10 s, 30 s.
+
+Outside production the defaults send to the local mail catcher of `dev-env/docker-compose.yml` (Mailpit: SMTP `127.0.0.1:1025`, web `http://127.0.0.1:8025`), so `pnpm start` needs nothing more than `make compose-dev` (or `docker compose -f dev-env/docker-compose.yml up -d`).
+
+## Available Scripts
+
+| Script | Command | What it does |
+| --- | --- | --- |
+| `start` | `tsx watch --env-file-if-exists=.env src/index.ts` | checks the configuration, connects, builds the outbox's indexes, starts the worker, then listens; hot reload |
+| `lint` | `eslint .` | lints with `@nizar-repo/eslint-config/node` |
+| `typecheck` | `tsc --noEmit` | type-checks without emitting |
+| `test` | `vitest run` | unit and integration tests (integration needs `pnpm test:db:up`: the test database and the test mail catcher) |
+
+## Tests
+
+The integration tests (`*.int.test.ts`) use the test database (127.0.0.1:27018) and send real mail to the test Mailpit (SMTP 127.0.0.1:1026), reading it back through its HTTP API (127.0.0.1:8026). Each test addresses its mail to a recipient of its own and deletes only that recipient's messages afterwards (`src/test/helpers.ts`), so tests never see or remove each other's mail. Unreachable SMTP is a closed local port. Templates are registered by the tests themselves. No test starts the worker's loop except the loop's own tests.
+
+## Start-up
+
+`src/start.ts`: `loadConfig` (refuses an incomplete production configuration), connect, `Emails.init()` (the unique idempotency key, the claim's index, the 30-day TTL), start the worker, listen. Any failure: logged, disconnected, exit code 1, never listening.
+
+## Infrastructure & Deployment
+
+- Port 4008, database `portfolio-notifications`; joins `pnpm start` through its `start` script.
+- No Nginx route (`src/gateway.test.ts` checks `nginx/`): reachable only by the other services.
+
+## Documentation Links
+
+- APIs workspace index: [../README.md](../README.md)
+- The contact route: [../auth/README.md](../auth/README.md)
+- Service tokens: [../../../packages/node/route-protection/README.md](../../../packages/node/route-protection/README.md)
+- Mail catcher: [../../../dev-env/README.md](../../../dev-env/README.md)
