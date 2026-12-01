@@ -778,6 +778,28 @@
     @apply rounded-xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800 max-h-[90vh] w-full flex flex-col gap-4 overflow-y-auto p-6 text-neutral-900 shadow-xl dark:text-neutral-100;
   }
 
+  /* Empty states (shared EmptyState): an icon in a soft circle, one
+     sentence, at most one action. */
+  .empty-state {
+    @apply flex flex-col items-center justify-center gap-3 px-6 py-12 text-center;
+  }
+
+  .empty-state-compact {
+    @apply py-6;
+  }
+
+  .empty-state-icon {
+    @apply inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-neutral-700 dark:text-primary-300;
+  }
+
+  .empty-state-text {
+    @apply max-w-md text-sm text-neutral-700 sm:text-base dark:text-neutral-200;
+  }
+
+  .empty-state-action {
+    @apply pt-1;
+  }
+
   /* A button that shows only an icon (a dialog's Close, a tag's remove). */
   .icon-button {
     @apply inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-neutral-600 transition-colors

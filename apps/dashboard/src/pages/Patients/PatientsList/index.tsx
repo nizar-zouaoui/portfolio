@@ -196,6 +196,21 @@ const PatientsList = () => {
           },
         ]}
         keyExtractor={(item) => item._id.toString()}
+        emptyIcon={<Icons.Users size="lg" />}
+        emptyStateMessage={
+          showArchived ? "No archived patients." : "No patients yet."
+        }
+        emptyAction={
+          showArchived ? undefined : (
+            <ButtonLink
+              as={Link}
+              to="/patients/add"
+              leftIcon={<Icons.Plus className="w-4 h-4" />}
+            >
+              Add patient
+            </ButtonLink>
+          )
+        }
         showSearch
         data={data}
         isLoading={isLoading}

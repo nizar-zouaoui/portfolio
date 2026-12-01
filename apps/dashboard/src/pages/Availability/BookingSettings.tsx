@@ -16,6 +16,7 @@ import {
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_AVAILABILITY } from "helpers/clinicAccess";
@@ -30,7 +31,6 @@ import {
   toSettingsBody,
   toSettingsFormValues,
 } from "./availabilityOptions";
-import { PageMessage } from "./Notice";
 import {
   useBookingSettingsQuery,
   useSaveBookingSettings,

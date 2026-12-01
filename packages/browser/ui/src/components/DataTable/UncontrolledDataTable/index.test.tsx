@@ -71,7 +71,7 @@ describe("UncontrolledDataTable", () => {
 
   it("shows the empty message when there are no rows", async () => {
     renderTable(vi.fn().mockResolvedValue(result([])));
-    expect(await screen.findByText("No results found.")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing here yet.")).toBeInTheDocument();
   });
 
   it("fetches the next page when Next is clicked", async () => {
@@ -140,7 +140,7 @@ describe("UncontrolledDataTable", () => {
 
   it("shows no search box by default", async () => {
     renderTable(vi.fn().mockResolvedValue(result([])));
-    await screen.findByText("No results found.");
+    await screen.findByText("Nothing here yet.");
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   });
 });

@@ -9,6 +9,7 @@ import {
   AppointmentStatusBadge,
   Button,
   countLabel,
+  EmptyState,
   Field,
   Notice,
   PageHeader,
@@ -16,6 +17,7 @@ import {
   TablePager,
   useConfirm,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 import {
   keepPreviousData,
   useMutation,
@@ -187,9 +189,11 @@ const OnlineBookings = () => {
       )}
       {isPending && <p>Loading...</p>}
       {data && data.items.length === 0 && (
-        <p className="text-gray-700 dark:text-gray-300">
-          No online bookings{status ? " with this status" : " yet"}.
-        </p>
+        <div className="table-card">
+          <EmptyState icon={<Icons.Calendar size="lg" />}>
+            No online bookings{status ? " with this status" : " yet"}.
+          </EmptyState>
+        </div>
       )}
 
       {data && data.items.length > 0 && (

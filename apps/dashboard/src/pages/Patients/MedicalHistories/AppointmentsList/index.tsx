@@ -230,6 +230,8 @@ const AppointmentsList = () => {
           },
         ]}
         keyExtractor={(item) => item._id.toString()}
+        emptyIcon={<Icons.Calendar size="lg" />}
+        emptyStateMessage="No appointments for this patient yet."
         showSearch
         data={medicalHistory}
         isLoading={false}

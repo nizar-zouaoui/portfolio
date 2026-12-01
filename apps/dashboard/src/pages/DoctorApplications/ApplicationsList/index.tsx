@@ -14,6 +14,7 @@ import {
   PageHeader,
   SelectField,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import SEOHelmet from "components/SEO";
 
@@ -142,7 +143,8 @@ const ApplicationsList = () => {
         isLoading={isLoading}
         query={query}
         setQuery={setQuery}
-        emptyStateMessage="No application found"
+        emptyIcon={<Icons.Document size="lg" />}
+        emptyStateMessage="No applications."
       />
     </div>
   );

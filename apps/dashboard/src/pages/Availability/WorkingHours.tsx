@@ -4,6 +4,7 @@ import { FaClock } from "react-icons/fa";
 import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
 import {
   Button,
+  EmptyState,
   Field,
   FieldError,
   formatBirthDate,
@@ -16,6 +17,7 @@ import {
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_AVAILABILITY } from "helpers/clinicAccess";
@@ -27,7 +29,6 @@ import {
   timeChoices,
   WEEKDAYS,
 } from "./availabilityOptions";
-import { PageMessage } from "./Notice";
 import {
   useBookingSettingsQuery,
   useClosedDays,
@@ -309,9 +310,9 @@ const WorkingHours = () => {
           {closed.isLoading ? (
             <Loader />
           ) : closed.exceptions.length === 0 ? (
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            <EmptyState compact icon={<Icons.Calendar size="lg" />}>
               No closed days.
-            </p>
+            </EmptyState>
           ) : (
             <ul aria-label="Closed days" className="space-y-2 mb-6">
               {closed.exceptions.map((entry) => {

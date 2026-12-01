@@ -1,6 +1,7 @@
 import React from "react";
 
 import { DataTableColumn } from "../../DataTableColumnInterface";
+import EmptyState from "../../../EmptyState";
 
 interface ITableBody<T> {
   isLoading: boolean;
@@ -42,11 +43,8 @@ const TableBody = <T,>({
         ))
       ) : (
         <tr>
-          <td
-            colSpan={columns.length}
-            className="py-8 text-center text-neutral-600 dark:text-neutral-300"
-          >
-            No results found.
+          <td colSpan={columns.length}>
+            <EmptyState compact>Nothing here yet.</EmptyState>
           </td>
         </tr>
       )}

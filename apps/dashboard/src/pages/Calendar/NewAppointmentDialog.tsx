@@ -1,7 +1,16 @@
 import { FormEvent, useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { Button, Dialog, Field, Notice, TextField } from "@nizar-repo/ui";
+import {
+  Button,
+  ButtonLink,
+  Dialog,
+  EmptyState,
+  Field,
+  Notice,
+  TextField,
+} from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 import { useQuery } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -12,7 +21,7 @@ import { dayLabel, localDateOf, timeOf } from "./calendarTime";
  * Starts a new appointment at `startsAt`: the dentist searches the practice's
  * patients by name and picks one, and lands in that patient's existing
  * "Schedule New Appointment" form with the start filled in (the form checks
- * everything as usual). With no patient found, "Add New Patient" leads to
+ * everything as usual). With no patient found, "Add patient" leads to
  * the existing form for a new patient.
  */
 const NewAppointmentDialog = ({
@@ -90,15 +99,22 @@ const NewAppointmentDialog = ({
         </Notice>
       )}
       {search.data && patients.length === 0 && (
-        <p>
-          No patient found.{" "}
-          <Link
-            to="/patients/add"
-            className="font-medium text-primary-600 dark:text-primary-400"
-          >
-            Add New Patient
-          </Link>
-        </p>
+        <EmptyState
+          compact
+          icon={<Icons.Search size="lg" />}
+          action={
+            <ButtonLink
+              as={Link}
+              to="/patients/add"
+              variant="outline"
+              size="sm"
+            >
+              Add patient
+            </ButtonLink>
+          }
+        >
+          No patient found.
+        </EmptyState>
       )}
       {patients.length > 0 && (
         <ul aria-label="Patients found" className="space-y-2">

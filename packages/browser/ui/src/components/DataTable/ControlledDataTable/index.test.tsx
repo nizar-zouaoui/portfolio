@@ -141,9 +141,40 @@ describe("ControlledDataTable rendering", () => {
 
   it("shows the empty state when there are no items", () => {
     setup({ data: page({ items: [] }) });
-    expect(screen.getByText("No data found")).toBeInTheDocument();
-    expect(screen.getByText("No data available")).toBeInTheDocument();
+    expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("shows the empty state's icon, sentence and action, and a no-match sentence for a search", () => {
+    const { rerender } = render(
+      <ControlledDataTable<Row>
+        isLoading={false}
+        columns={columns}
+        keyExtractor={(r) => r.id}
+        data={page({ items: [] })}
+        query={baseQuery}
+        setQuery={() => {}}
+        emptyStateMessage="No patients yet."
+        emptyAction={<a href="/patients/add">Add patient</a>}
+      />
+    );
+    expect(screen.getByText("No patients yet.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add patient" })).toBeInTheDocument();
+
+    rerender(
+      <ControlledDataTable<Row>
+        isLoading={false}
+        columns={columns}
+        keyExtractor={(r) => r.id}
+        data={page({ items: [] })}
+        query={{ ...baseQuery, keyword: "zz" }}
+        setQuery={() => {}}
+        emptyStateMessage="No patients yet."
+        emptyAction={<a href="/patients/add">Add patient</a>}
+      />
+    );
+    expect(screen.getByText('Nothing matches "zz".')).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Add patient" })).not.toBeInTheDocument();
   });
 
   it("shows the empty state when there is no data yet", () => {

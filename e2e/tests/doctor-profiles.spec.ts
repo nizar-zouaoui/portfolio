@@ -127,7 +127,7 @@ test("a listed doctor is found by a visitor and disappears when the practice is 
     await admin.setPracticeStatus(practiceId, "SUSPENDED");
 
     await visitor.goto(`/doctors?city=${city}`);
-    await expect(visitor.getByRole("heading", { name: "No dentist found" })).toBeVisible();
+    await expect(visitor.getByText(/^No dentist matches this search\./)).toBeVisible();
     await expect(visitor.getByRole("link", { name: `Dr. ${displayName}` })).toHaveCount(0);
 
     const response = await visitor.goto(`/doctors/${slug}`);

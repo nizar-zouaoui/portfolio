@@ -9,11 +9,13 @@ import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import {
   Button,
   Dialog,
+  EmptyState,
   Field,
   Notice,
   TextField,
   useConfirm,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -244,10 +246,10 @@ const LinkPatientPanel = ({
           <p role="alert">The possible matches could not be loaded.</p>
         )}
         {matches.data && matches.data.length === 0 && (
-          <p>
+          <EmptyState compact icon={<Icons.Users size="lg" />}>
             No patient of the practice has the same birth date and name, or the
             same phone.
-          </p>
+          </EmptyState>
         )}
         {matches.data && matches.data.length > 0 && (
           <ul className="space-y-2">
@@ -291,7 +293,9 @@ const LinkPatientPanel = ({
         </form>
         {search.isFetching && <p>Searching...</p>}
         {searched && search.data && searchResults.length === 0 && (
-          <p>No patient found.</p>
+          <EmptyState compact icon={<Icons.Search size="lg" />}>
+            No patient found.
+          </EmptyState>
         )}
         {searchResults.length > 0 && (
           <ul aria-label="Search results" className="space-y-2">

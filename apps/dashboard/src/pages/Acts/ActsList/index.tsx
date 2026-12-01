@@ -202,6 +202,19 @@ const ActsList = () => {
           },
         ]}
         keyExtractor={(item) => item._id.toString()}
+        emptyIcon={<Icons.Clipboard size="lg" />}
+        emptyStateMessage={showArchived ? "No archived acts." : "No acts yet."}
+        emptyAction={
+          showArchived ? undefined : (
+            <ButtonLink
+              as={Link}
+              to="/acts/add"
+              leftIcon={<Icons.Plus className="w-4 h-4" />}
+            >
+              Add act
+            </ButtonLink>
+          )
+        }
         showSearch
         data={data}
         isLoading={isLoading}

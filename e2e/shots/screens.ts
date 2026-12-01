@@ -140,7 +140,11 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot();
     }),
     asClient("find-a-dentist", "visitor", async (c) => {
-      await open(c.page, "/doctors?city=Nowhereville", "No dentist found");
+      await open(
+        c.page,
+        "/doctors?city=Nowhereville",
+        /No dentist matches this search/,
+      );
       await c.shot("empty");
       await open(c.page, "/doctors", /dentists? found/);
       await c.shot("results");
@@ -464,11 +468,11 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.page
         .getByRole("searchbox", { name: "Search input" })
         .fill("zzzz-nobody");
-      await visible(c.page, "No data found");
+      await visible(c.page, 'Nothing matches "zzzz-nobody".');
       await c.shot("search-no-match");
     }),
     asDashboard("patients", "newDoctor", async (c) => {
-      await open(c.page, `${DASH}/patients`, "No data found");
+      await open(c.page, `${DASH}/patients`, "No patients yet.");
       await c.shot("empty");
     }),
     asDashboard("patient-form", "doctor", async (c) => {
@@ -508,7 +512,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
         `${DASH}/patients/${D.patients.nour._id}/medical-histories`,
         "Appointments",
       );
-      await visible(c.page, "No data found");
+      await visible(c.page, "No appointments for this patient yet.");
       await c.shot("empty");
     }),
     asDashboard("patient-appointments", "doctor", async (c) => {
@@ -559,7 +563,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("archived-shown");
     }),
     asDashboard("acts", "newDoctor", async (c) => {
-      await open(c.page, `${DASH}/acts`, "No data found");
+      await open(c.page, `${DASH}/acts`, "No acts yet.");
       await c.shot("empty");
     }),
     asDashboard("act-form", "doctor", async (c) => {

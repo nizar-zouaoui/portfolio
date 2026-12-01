@@ -1,6 +1,8 @@
 import { APP_NAME } from "@nizar-repo/ui/src/brand";
 import Button, { buttonClasses } from "@nizar-repo/ui/src/components/Button";
+import EmptyState from "@nizar-repo/ui/src/components/EmptyState";
 import { Field, TextField } from "@nizar-repo/ui/src/components/forms/Field";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import { Metadata } from "next";
 import Link from "next/link";
@@ -136,20 +138,21 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
                 The doctor search is not available right now. Please try again in a moment.
               </p>
             ) : result.page.totalCount === 0 ? (
-              <div className="text-center py-12">
-                <h2 className="section-title mb-2">
-                  No dentist found
-                </h2>
-                <p className="text-gray-600 dark:text-gray-400">
+              <div className="unified-card">
+                <EmptyState
+                  icon={<Icons.Search size="lg" />}
+                  action={
+                    filtered ? (
+                      <Link href="/doctors" className={buttonClasses({ variant: "outline" })}>
+                        Show all dentists
+                      </Link>
+                    ) : undefined
+                  }
+                >
                   {filtered
-                    ? "No listed dentist matches this search. Try another city, a shorter name or another speciality."
+                    ? "No dentist matches this search. Try another city, a shorter name or another speciality."
                     : "No dentist is listed yet. Please come back later."}
-                </p>
-                {filtered && (
-                  <Link href="/doctors" className="inline-block mt-4 text-primary-600 dark:text-primary-400 font-medium">
-                    Show all dentists
-                  </Link>
-                )}
+                </EmptyState>
               </div>
             ) : (
               <>

@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import {
   AppointmentStatusBadge,
   Button,
+  ButtonLink,
+  EmptyState,
+  Icons,
   Notice,
   PaymentStatusBadge,
   useConfirm,
@@ -291,16 +294,17 @@ const MyAppointments = ({ now }: Props) => {
   if (!data) return <p>Loading your appointments...</p>;
   if (data.totalCount === 0)
     return (
-      <div className="unified-card p-6 space-y-4">
-        <p className="text-gray-900 dark:text-white">
-          You have no appointments yet.
-        </p>
-        <Link
-          href="/doctors"
-          className="text-primary-600 dark:text-primary-400 font-medium"
+      <div className="unified-card">
+        <EmptyState
+          icon={<Icons.Calendar size="lg" />}
+          action={
+            <ButtonLink as={Link} href="/doctors">
+              Find a dentist
+            </ButtonLink>
+          }
         >
-          Find a dentist
-        </Link>
+          You have no appointments yet.
+        </EmptyState>
       </div>
     );
 

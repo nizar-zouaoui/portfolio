@@ -680,6 +680,34 @@ export const ComputerDesktopIcon: React.FC<IconProps> = ({
   </svg>
 );
 
+/** An outline icon of the set (24 px grid, 2 px stroke) from its path data. */
+const outline = (...paths: string[]): React.FC<IconProps> => {
+  const OutlineIcon: React.FC<IconProps> = ({ className = "", size }) => (
+    <svg
+      className={`${getSizeClass(size)} ${className}`}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      {paths.map((d) => (
+        <path
+          key={d}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d={d}
+        />
+      ))}
+    </svg>
+  );
+  return OutlineIcon;
+};
+
+export const InboxIcon = outline(
+  "M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4",
+);
+
 // Export all icons as default collection
 export const Icons = {
   // User & Account
@@ -719,6 +747,7 @@ export const Icons = {
 
   // Loading & State
   LoadingSpinner: LoadingSpinner,
+  Inbox: InboxIcon,
 
   // Table & List
   Sort: SortIcon,

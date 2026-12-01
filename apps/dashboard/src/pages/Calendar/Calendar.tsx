@@ -1,16 +1,19 @@
 import { useMemo, useState } from "react";
 import { FaCalendarWeek } from "react-icons/fa";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import {
   Button,
+  ButtonLink,
+  EmptyState,
   Loader,
   Notice,
   PageHeader,
   SwitchField,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 import { useQuery } from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
 import {
@@ -332,11 +335,26 @@ const Calendar = () => {
         </p>
       )}
       {noHours && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          You have no working hours on{" "}
-          {view === "day" ? "this day" : "these days"}; set them under Working
-          hours.
-        </p>
+        <div className="unified-card">
+          <EmptyState
+            compact
+            icon={<Icons.Clock size="lg" />}
+            action={
+              <ButtonLink
+                as={Link}
+                to="/working-hours"
+                variant="outline"
+                size="sm"
+              >
+                Working hours
+              </ButtonLink>
+            }
+          >
+            You have no working hours on{" "}
+            {view === "day" ? "this day" : "these days"}. Set them under Working
+            hours.
+          </EmptyState>
+        </div>
       )}
       {canCreate && (
         <p className="text-sm text-gray-600 dark:text-gray-400">

@@ -13,8 +13,8 @@ import {
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
-import { PageMessage } from "pages/Availability/Notice";
 
+import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 import TagInput from "components/TagInput";
 

@@ -480,7 +480,7 @@ describe("Calendar: creating an appointment", () => {
     expect(searchOf(router)).toEqual({ startsAt: "2026-12-02T01:30:00.000Z" });
   });
 
-  it("offers Add New Patient when no patient is found", async () => {
+  it("offers Add patient when no patient is found", async () => {
     const user = userEvent.setup();
     open();
     await user.click(
@@ -497,7 +497,7 @@ describe("Calendar: creating an appointment", () => {
       await within(dialog).findByText(/No patient found/),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("link", { name: "Add New Patient" }),
+      within(dialog).getByRole("link", { name: "Add patient" }),
     ).toHaveAttribute("href", "/patients/add");
   });
 

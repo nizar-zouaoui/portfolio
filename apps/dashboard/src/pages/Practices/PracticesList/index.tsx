@@ -10,6 +10,7 @@ import {
   countLabel,
   PageHeader,
 } from "@nizar-repo/ui";
+import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
 import SEOHelmet from "components/SEO";
@@ -140,7 +141,8 @@ const PracticesList = () => {
         isLoading={isLoading}
         query={query}
         setQuery={setQuery}
-        emptyStateMessage="No practice found"
+        emptyIcon={<Icons.Folder size="lg" />}
+        emptyStateMessage="No practices."
       />
     </div>
   );

@@ -50,7 +50,7 @@ test("a patient's history starts empty and is reached from the patients list", a
   await expect(page).toHaveURL(new RegExp(`/patients/${patient._id}/medical-histories`));
   await expect(page.getByRole("heading", { name: "Appointments", exact: true })).toBeVisible();
   await expect(page.getByText(/· 0 appointments$/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No data found" })).toBeVisible();
+  await expect(page.getByText("No appointments for this patient yet.")).toBeVisible();
 });
 
 test("adding an appointment with two procedures computes the total cost", async ({ page, admin }) => {

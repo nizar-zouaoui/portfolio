@@ -89,7 +89,7 @@ test("search finds a name with an apostrophe and shows it as typed", async ({ pa
 
   await test.step("a keyword with an ampersand is literal text, not an error", async () => {
     await searchList(page, `O'Neil & ${word}`);
-    await expect(page.getByRole("heading", { name: "No data found" })).toBeVisible();
+    await expect(page.getByText(`Nothing matches "O'Neil & ${word}".`)).toBeVisible();
   });
 });
 
@@ -222,7 +222,7 @@ test("archiving a patient asks first, can be cancelled, and the patient can be r
   await accepted;
   await expect(toast(page, "The patient is archived")).toBeVisible();
   await expect(row).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "No data found" })).toBeVisible();
+  await expect(page.getByText(/^Nothing matches "/)).toBeVisible();
   const stored = await admin.get(`/patients/patients/${patient._id}`);
   expect(stored.status()).toBe(200);
   expect(await stored.json()).toMatchObject({ fullName: patient.fullName, archived: true });
