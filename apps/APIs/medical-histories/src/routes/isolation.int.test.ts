@@ -289,7 +289,7 @@ describe("medical histories", () => {
     it("never joins the data of another practice's act into an appointment", async () => {
       const history = await createMedicalHistory(PRACTICE_B);
       const ownAct = await createAct({ practiceId: PRACTICE_B, name: `Own ${unique()}`, price: 40 });
-      const foreignAct = await createAct({ name: `Secret ${unique()}`, price: 777, description: "A's own" });
+      const foreignAct = await createAct({ name: `Secret ${unique()}`, price: 777.25, description: "A's own" });
       // Written past the API (which refuses it): B's appointment naming A's act.
       await Appointments.collection.insertOne({
         practiceId: PRACTICE_B,
@@ -317,7 +317,8 @@ describe("medical histories", () => {
       const text = JSON.stringify(response.body);
       expect(text).not.toContain(foreignAct.name);
       expect(text).not.toContain("A's own");
-      expect(text).not.toContain("777");
+      // A price with decimals: "777" alone can occur inside a random id.
+      expect(text).not.toContain("777.25");
     });
   });
 

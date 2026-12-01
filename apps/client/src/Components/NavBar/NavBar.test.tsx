@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { AuthContext } from "Contexts/AuthContext";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SESSION_RENEWED_EVENT } from "helpers/sessionFetch";
+
 import Navbar from ".";
 
 type AuthValue = NonNullable<React.ContextType<typeof AuthContext>>;
@@ -48,13 +50,10 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
   });
 
-  it("offers Dashboard instead of Login to a signed-in visitor", () => {
+  it("offers Logout instead of Login to a signed-in visitor", () => {
     setStatusCookie(true);
     render(<Navbar />);
-    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
-      "href",
-      "/dashboard"
-    );
+    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
   });
 
@@ -73,7 +72,9 @@ describe("Navbar on a public page (no AuthProvider)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Logout" }));
 
-    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/session")).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.filter(([url, init]) => url === "/api/session" && init?.method === "DELETE")
+    ).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/session",
       expect.objectContaining({ method: "DELETE" })
@@ -96,7 +97,6 @@ describe("Navbar on a public page (no AuthProvider)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Logout" }));
 
-    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Logout" })).toBeEnabled();
     expect(screen.queryByRole("link", { name: "Login" })).not.toBeInTheDocument();
   });
@@ -114,7 +114,7 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
   });
 
   it("still links to the home page and the about page", () => {
@@ -200,6 +200,117 @@ describe("Navbar inside the AuthProvider", () => {
   it("offers Login when nobody is signed in", () => {
     render(withAuth(signedInValue({ userData: null, isAuthenticated: false }), <Navbar />));
     expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+  });
+});
+
+type Role = { name: string; accessResources: { resource: string; accessPrivilege: string }[] };
+
+const PATIENT: Role = { name: "USER", accessResources: [{ resource: "APPOINTMENTS", accessPrivilege: "READ" }] };
+const DOCTOR: Role = {
+  name: "DOCTOR",
+  accessResources: [
+    { resource: "PATIENTS", accessPrivilege: "READ_ALL" },
+    { resource: "APPOINTMENTS", accessPrivilege: "READ" },
+  ],
+};
+const ADMIN: Role = { name: "ADMIN", accessResources: [{ resource: "PATIENTS", accessPrivilege: "READ_ALL" }] };
+const GOD: Role = { name: "GOD", accessResources: [] };
+
+const claimsOf = (role: Role) => ({
+  userId: "u1",
+  email: "ann@example.com",
+  username: null,
+  role,
+  practiceId: null,
+  emailConfirmed: true,
+  accessTokenExpiresAt: "2099-01-01T00:00:00.000Z",
+  sessionExpiresAt: null,
+});
+
+/** The server's view of the session: GET /api/session answers these claims. */
+const serverSession = (role: Role | null, { expired = false } = {}) =>
+  vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/session" && init?.method === "PUT")
+      return new Response(
+        JSON.stringify({ sessionStatus: "SESSION_UPDATED", userData: null, claims: role && claimsOf(role) })
+      );
+    if (url === "/api/session")
+      return new Response(
+        JSON.stringify({ authenticated: true, claims: role && !expired ? claimsOf(role) : null })
+      );
+    return new Response(JSON.stringify({ applications: [], hasDashboardAccess: false }));
+  });
+
+describe("Dashboard button by role", () => {
+  const dashboard = () => screen.queryByRole("link", { name: "Dashboard" });
+
+  it("is hidden from an account that signed up as a patient", async () => {
+    setStatusCookie(true);
+    const fetchMock = serverSession(PATIENT);
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Navbar />);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/session", expect.anything()));
+    expect(await screen.findByRole("button", { name: "Logout" })).toBeInTheDocument();
+    expect(dashboard()).not.toBeInTheDocument();
+  });
+
+  it("is hidden from a dentist whose application is not approved yet (still a USER)", async () => {
+    setStatusCookie(true);
+    const fetchMock = serverSession({ name: "USER", accessResources: [] });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Navbar />);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/session", expect.anything()));
+    expect(dashboard()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a doctor", DOCTOR],
+    ["an admin", ADMIN],
+    ["the GOD role", GOD],
+  ])("is shown to %s", async (_label, role) => {
+    setStatusCookie(true);
+    vi.stubGlobal("fetch", serverSession(role));
+    render(<Navbar />);
+    expect(await screen.findByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "href",
+      "/dashboard"
+    );
+  });
+
+  it("asks for a renewal when the access token has expired, and follows the renewed role", async () => {
+    setStatusCookie(true);
+    vi.stubGlobal("fetch", serverSession(DOCTOR, { expired: true }));
+    render(<Navbar />);
+    expect(await screen.findByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+  });
+
+  it("is hidden when the server cannot be asked", async () => {
+    setStatusCookie(true);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    render(<Navbar />);
+    expect(await screen.findByRole("button", { name: "Logout" })).toBeInTheDocument();
+    expect(dashboard()).not.toBeInTheDocument();
+  });
+
+  it("appears when the session is renewed with a new role (an approved application)", async () => {
+    setStatusCookie(true);
+    vi.stubGlobal("fetch", serverSession(PATIENT));
+    render(<Navbar />);
+    await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+    expect(dashboard()).not.toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(SESSION_RENEWED_EVENT, { detail: { claims: claimsOf(DOCTOR) } })
+      );
+    });
+
+    expect(await screen.findByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+  });
+
+  it("is never offered to a signed-out visitor", () => {
+    render(<Navbar />);
+    expect(dashboard()).not.toBeInTheDocument();
   });
 });
 

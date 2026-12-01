@@ -7,6 +7,7 @@ import { newAccount } from "./support/data";
 import { expect, test } from "./support/fixtures";
 import {
   expectClinicDashboard,
+  expectNoDashboardEntry,
   logoutFromDashboard,
   signInThroughClient,
   signInThroughDashboard,
@@ -33,8 +34,8 @@ test.describe("sign-up and access", () => {
       // A new account is told to check its inbox (email step 2).
       await expect(page).toHaveURL("/confirm-email");
       await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
-      await page.goto("/");
-      await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+      // A patient has no dashboard access: the navbar offers no Dashboard.
+      await expectNoDashboardEntry(page, "/");
     });
 
     await test.step("the account exists in the database with the USER role", async () => {
@@ -268,7 +269,7 @@ test.describe("redirects", () => {
     await expect(page.getByRole("button", { name: "Sign In" })).toBeVisible();
   });
 
-  test("the client navbar shows Dashboard on public pages only when signed in", async ({
+  test("the client navbar shows Dashboard on public pages only to a signed-in doctor", async ({
     page,
     doctor,
     signIn,
@@ -283,5 +284,31 @@ test.describe("redirects", () => {
       await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
       await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
     }
+  });
+
+  test("a patient account sees no Dashboard button on the home page, the profile and the appointments page, and a doctor does", async ({
+    page,
+    doctor,
+    signIn,
+    newContext,
+  }) => {
+    await test.step("a patient, signed up in the client", async () => {
+      const patient = newAccount("nodash");
+      await signUpThroughClient(page, patient);
+      await expect(page).toHaveURL("/confirm-email");
+      for (const path of ["/", "/about-us", "/profile", "/appointments"])
+        await expectNoDashboardEntry(page, path);
+    });
+
+    await test.step("a doctor sees the Dashboard button, and the home page's link", async () => {
+      const other = await newContext();
+      await signIn(doctor.token, other.context);
+      await other.page.goto("/");
+      await expect(other.page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute(
+        "href",
+        "/dashboard"
+      );
+      await expect(other.page.getByRole("link", { name: "Go to the dashboard" })).toBeVisible();
+    });
   });
 });
