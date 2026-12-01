@@ -219,6 +219,10 @@ Each such write also sets `mail.dueAt` (now) and raises `mail.version`. An appoi
 
 **Deleting an online booking**: `DELETE /appointments/:id` refuses an online booking that is still BOOKED and has not begun (409 `LIVE_ONLINE_BOOKING_DELETE_MESSAGE`: cancel it first, so the patient is told). The condition is part of the delete's own filter. Practice-made appointments and online bookings that are cancelled, completed, no-show or already begun are deleted as before. No other path removes an appointment: `DELETE /medical-histories/:id` refuses a history with any appointment, archiving a patient or an act keeps every appointment, and the only other delete is `createBooking` removing its own just-inserted booking when the per-account limit is exceeded (the patient gets the 409 answer).
 
+## The account-linked email (email step 5)
+
+When a practice links an account to a patient record (`POST /appointments/:id/link`), the account gets one email (`account-linked`, `services/links/accountLinkedEmail.ts`): which practice linked it (the name read from the practices API with the history's own practice id, left out when it cannot be read), what it means, and where to remove it (the appointments page). No name, birth date or phone number of the record. It is started only by the call whose conditional write made the link (`modifiedCount` 1), so a repeat, a link of an already linked record or a race lost sends nothing; the key is `account-linked:<history id>:<account id>:<link time in ms>`, so one link is one key and a link made again after an unlink is a new one. The name lookup and the queueing run in the background, never awaited: a practices or notifications API that is down or slow never fails or delays the link (a failure is logged with the template, the history id and the status only).
+
 ## Free slots (`src/helpers/slots.ts`)
 
 A pure function (`computeFreeSlots`), no database or clock, unit-tested in `slots.test.ts`. It uses `Temporal` (Node 26, typed by TypeScript's `esnext` lib) for the time zone's offsets and their changes. Rules:

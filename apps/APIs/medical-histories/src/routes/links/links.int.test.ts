@@ -883,8 +883,10 @@ describe("a confirmed email address (email step 2)", () => {
     const response = await link(practice, booking, historyId);
 
     expect(response.status).toBe(200);
-    expect(httpStub.calls).toHaveLength(1);
-    const [call] = httpStub.calls;
+    // The practices API is asked too, in the background, for the practice's name (email step 5).
+    const authCalls = httpStub.calls.filter((entry) => entry.url.includes("/api/v1/auth/"));
+    expect(authCalls).toHaveLength(1);
+    const [call] = authCalls;
     expect(call.url).toBe(`https://localhost:3000/api/v1/auth/users/${account.userId}/email-confirmation`);
     const token = String(call.options.headers?.Authorization).replace(/^Bearer /, "");
     const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
