@@ -62,6 +62,14 @@ The worker runs once when kicked and otherwise every `EMAIL_POLL_INTERVAL_MS`. O
 | `email-change-requested` | `confirmed` (C57: a notice to an address nobody proved is theirs protects nobody, so it is skipped for an unconfirmed one) | `maskedNewEmail` (must contain `*`), `validHours` | auth: a change of address asked for |
 | `password-reset` | `any` (receiving it proves the mailbox; C57's second exception) | `token`, `validMinutes` (1 to 1440) | auth: forgot password |
 | `password-changed` | `confirmed` | none | auth: after a password reset (which confirms the address first) |
+| `booking-confirmed` | `confirmed` | `startsAt`, `timeZone` | medical-histories: an online booking was made (to the patient) |
+| `booking-received` | `confirmed` | `startsAt`, `timeZone`, `patientName` | medical-histories: an online booking was made (to the doctor) |
+| `booking-cancelled` | `confirmed` | `startsAt`, `timeZone`, `cancelledBy` (`patient` or `practice`) | medical-histories: an online booking was cancelled by either side (to the patient) |
+| `booking-cancelled-by-patient` | `confirmed` | `startsAt`, `timeZone`, `patientName` | medical-histories: the patient cancelled (to the doctor) |
+| `booking-moved` | `confirmed` | `startsAt` (the new one), `timeZone` | medical-histories: the practice moved an online booking (to the patient) |
+| `appointment-reminder` | `confirmed` | `startsAt`, `timeZone` | medical-histories: about 24 hours before a booked appointment (to the patient) |
+
+**Booking emails** (email step 4, `src/templates/production/appointmentFields.ts`). `startsAt` is an instant in UTC (`2026-12-02T09:30:00.000Z`, a real date, checked) and `timeZone` an IANA zone of the platform's list (`Intl.supportedValuesOf("timeZone")`, as the medical-histories API checks the practice's zone; `+01:00`, an unknown zone or markup are refused). The template formats the time, so the wording is in one place: `Wednesday 2 December 2026 at 10:30 (Africa/Tunis time, GMT+1)`, the local date and a 24-hour time in the practice's zone, the zone named and its offset at that instant (the hour a clock repeats when daylight saving ends is never ambiguous). The patient's emails link to `/appointments`, the doctor's to `/dashboard/online-bookings`; no token, no act, price, note, phone number or anything clinical. `patientName` is the name given at booking (1 to 200 characters, escaped in HTML). The doctor's and the practice's names are not in these emails: the medical-histories API does not hold them (see its README).
 
 The links are `/confirm-email#token=...` and, for the reset, `/reset-password#token=...` (`link` with the fragment option). Only `email-confirmation` and `password-reset` may reach an address that is not confirmed (a test holds the list). The reset email says the link works once, for how many minutes, and that the reader can ignore it and the password stays as it is; the `password-changed` notice says every device was signed out and points to `/forgot-password` (no token) if it was not the reader. The page they open confirms nothing by itself: the reader presses "Confirm this email address", and the emails say so. Each email says how long its link works and that the reader can ignore it if they did not ask for it; the confirmation email also says to confirm only if the reader created the account.
 
@@ -95,7 +103,7 @@ import { queueEmail } from "@nizar-repo/notifications-sdk";
 await queueEmail("auth", { template, to: { userId }, data, idempotencyKey });
 ```
 
-It mints a 60-second service token for the calling service with only `WRITE_ALL` on `EMAILS`, right before the call, and gives up after 5 seconds. It resolves with the queued email (201 or 200) and rejects with a `QueueEmailError` (`status`, or none when the API could not be reached). Queueing again with the same idempotency key is always safe. Address: outside production `http://localhost:4008/api/v1/notifications` (never the gateway), in production `http://notifications:3000/api/v1/notifications`. No service calls it yet; `src/sdk.int.test.ts` runs it against this API.
+It mints a 60-second service token for the calling service with only `WRITE_ALL` on `EMAILS`, right before the call, and gives up after 5 seconds. It resolves with the queued email (201 or 200) and rejects with a `QueueEmailError` (`status`, or none when the API could not be reached). Queueing again with the same idempotency key is always safe. Address: outside production `http://localhost:4008/api/v1/notifications` (never the gateway), in production `http://notifications:3000/api/v1/notifications`. The auth API (links and notices) and the medical-histories API (booking emails and reminders) call it; `src/sdk.int.test.ts` runs it against this API.
 
 ## Call to the auth API
 

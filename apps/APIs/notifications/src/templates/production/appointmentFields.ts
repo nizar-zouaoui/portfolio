@@ -1,0 +1,88 @@
+/**
+ * What the booking emails share (email step 4): the start of an appointment
+ * as an instant plus the practice's time zone in the data, formatted here and
+ * only here, and the pages the emails point to (no token in any of them).
+ */
+import type { ParamSchema } from "express-validator";
+
+import type { RenderContext } from "../registry";
+
+/** The patient's appointments page in the client (signed in). */
+export const PATIENT_APPOINTMENTS_PATH = "/appointments";
+/** The practice's online bookings in the dashboard (signed in). */
+export const PRACTICE_BOOKINGS_PATH = "/dashboard/online-bookings";
+
+/** An instant in UTC as the medical-histories API writes it: 2026-12-02T09:30:00.000Z. */
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
+
+export const startsAtField: ParamSchema = {
+  isString: { bail: true },
+  matches: { options: INSTANT, bail: true },
+  custom: {
+    // 2026-02-30 matches the pattern but is no real date.
+    options: (value: string) =>
+      !Number.isNaN(Date.parse(value)) &&
+      new Date(value).toISOString().slice(0, 19) === value.slice(0, 19),
+    errorMessage: "Not a real date and time",
+  },
+};
+
+let timeZones: Set<string> | undefined;
+/** Whether `name` is an IANA time zone of the platform's list (as the medical-histories API checks it). */
+export const isSupportedTimeZone = (name: unknown): name is string => {
+  timeZones ??= new Set(Intl.supportedValuesOf("timeZone"));
+  return typeof name === "string" && timeZones.has(name);
+};
+
+export const timeZoneField: ParamSchema = {
+  isString: { bail: true },
+  isLength: { options: { min: 1, max: 64 }, bail: true },
+  custom: { options: (value: string) => isSupportedTimeZone(value), errorMessage: "Unknown time zone" },
+};
+
+/** The patient's name as the practice knows it from the booking. */
+export const patientNameField: ParamSchema = {
+  isString: { bail: true },
+  trim: true,
+  isLength: { options: { min: 1, max: 200 } },
+};
+
+/** Who cancelled: the patient or the practice. */
+export const cancelledByField: ParamSchema = {
+  isIn: { options: [["patient", "practice"]] },
+};
+
+export type AppointmentTime = { startsAt: string; timeZone: string };
+
+/**
+ * "Wednesday 2 December 2026 at 10:30 (Africa/Tunis time, GMT+1)": the local
+ * date and time of the instant in the practice's time zone on a 24-hour
+ * clock, with the zone named and its offset at that instant (so the hour a
+ * clock repeats when daylight saving ends is never ambiguous). Built from the
+ * parts, so it never depends on a locale's punctuation.
+ */
+export const formatAppointmentTime = ({ startsAt, timeZone }: AppointmentTime) => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "shortOffset",
+    })
+      .formatToParts(new Date(startsAt))
+      .map((part) => [part.type, part.value])
+  );
+  return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year} at ${parts.hour}:${parts.minute} (${timeZone} time, ${parts.timeZoneName})`;
+};
+
+export const patientAppointmentsLink = ({ link }: RenderContext) => link(PATIENT_APPOINTMENTS_PATH);
+export const practiceBookingsLink = ({ link }: RenderContext) => link(PRACTICE_BOOKINGS_PATH);
+
+/** The button every booking email ends with. */
+export const BUTTON_STYLE =
+  "display:inline-block;background:#0b6e75;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;";
