@@ -102,8 +102,11 @@ describe("Public profile page", () => {
     expect(
       await screen.findByRole("heading", { name: "Amira Ben Salah" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Display name/)).toHaveValue(
-      "Amira Ben Salah",
+    // The form takes the saved values one render after the heading shows.
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Display name/)).toHaveValue(
+        "Amira Ben Salah",
+      ),
     );
     expect(screen.getByLabelText(/^Title/)).toHaveValue("Dr.");
     expect(screen.getByLabelText("Bio")).toHaveValue(

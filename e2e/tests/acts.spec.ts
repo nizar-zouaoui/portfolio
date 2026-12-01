@@ -21,7 +21,8 @@ const DESCRIPTION = "A composite filling of one tooth, shade matched.";
 test("creating an act checks the fields and adds it to the catalog", async ({ page, admin }) => {
   const name = `Filling ${uniqueWord()}`;
   await openActs(page);
-  await page.getByRole("link", { name: "Add act" }).click();
+  // An empty catalog offers "Add act" twice: in the page header and in the empty state.
+  await page.getByRole("link", { name: "Add act" }).first().click();
 
   await test.step("required fields", async () => {
     await page.getByRole("button", { name: "Save act" }).click();

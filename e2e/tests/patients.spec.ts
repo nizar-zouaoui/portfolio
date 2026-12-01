@@ -28,7 +28,8 @@ test("creating a patient checks the fields and adds it to the list", async ({ pa
   const phone = tunisianPhone();
 
   await openPatients(page);
-  await page.getByRole("link", { name: "Add patient" }).click();
+  // An empty list offers "Add patient" twice: in the page header and in the empty state.
+  await page.getByRole("link", { name: "Add patient" }).first().click();
   await expect(page.getByRole("heading", { name: "Add patient", exact: true })).toBeVisible();
 
   await test.step("required fields", async () => {
