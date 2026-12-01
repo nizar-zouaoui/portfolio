@@ -1,5 +1,6 @@
+import { allowedOrigins } from "@nizar-repo/auth-types/security/origins";
 import { errorHandler, notFoundHandler } from "@nizar-repo/custom-router";
-import { corsOptionsFromEnv } from "@nizar-repo/custom-router/cors";
+import { corsOptionsFor } from "@nizar-repo/custom-router/cors";
 import { trustProxyFromEnv } from "@nizar-repo/custom-router/trustProxy";
 import cors from "cors";
 import express from "express";
@@ -19,9 +20,10 @@ app.set("query parser", "extended");
 // client wrote into X-Forwarded-For itself (TRUSTED_PROXIES, see
 // custom-router/trustProxy.ts).
 app.set("trust proxy", trustProxyFromEnv());
-// Browsers may call the API only from the origins in CORS_ORIGINS (default:
-// the origin of BASE_URL); other origins get no CORS headers.
-app.use(cors(corsOptionsFromEnv()));
+// CORS headers only for the site's own origins (CORS_ORIGINS, default: the
+// origin of BASE_URL); other origins get none. The same list is the CSRF
+// origin check of route-protection.
+app.use(cors(corsOptionsFor(allowedOrigins(process.env))));
 app.use(express.json());
 // Express 5 leaves req.body undefined when nothing was parsed; Express 4 set {}.
 app.use((req, _res, next) => {

@@ -2,7 +2,7 @@
 import { signToken } from "testing/jwt";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import verifyJwt from "helpers/verify-jwt";
+import verifyJwt, { verifiedJwtPayload } from "helpers/verify-jwt";
 
 const SECRET = "test-secret";
 
@@ -32,9 +32,10 @@ describe("verifyJwt", () => {
     );
   });
 
-  it("accepts a token without exp", async () => {
+  it("rejects a correctly signed token without exp (every token this system issues expires)", async () => {
     const token = await signToken({ secret: SECRET, exp: null });
-    expect(await verifyJwt(token, SECRET)).toBe(true);
+    expect(await verifyJwt(token, SECRET)).toBe(false);
+    expect(await verifiedJwtPayload(token, SECRET, { allowExpired: true })).toBeNull();
   });
 
   it("rejects an expired token", async () => {

@@ -1,12 +1,20 @@
 /**
  * The dashboard's side of the session. The session is the Next client's
- * (both apps share one origin behind the gateway): its /api/session route
- * keeps the tokens in cookies, the refresh token in an httpOnly one that no
- * script, this one included, can read. The dashboard only ever reads the
- * readable API_TOKEN cookie (the access token, sent as a Bearer header) and
- * asks /api/session to renew, never the auth API itself.
+ * (both apps share one origin behind the gateway): its /api/session routes
+ * sign in at the auth API from the server and keep both tokens in httpOnly
+ * cookies that no script, this one included, can read. The dashboard sends
+ * credentials and receives what it may know (email, username, claims),
+ * never a token; state-changing calls carry the session's CSRF token from
+ * the readable CSRF_TOKEN cookie.
  */
-import type { NewSessionTokens } from "@nizar-repo/auth-types";
+import type { SessionClaims } from "@nizar-repo/auth-types/security/claims";
+import {
+  AUTH_STATUS_COOKIE,
+  CSRF_HEADER,
+  CSRF_TOKEN_COOKIE,
+} from "@nizar-repo/auth-types/security/cookies";
+
+import { SESSION_ROUTE_ERROR } from "helpers/generateApiMessage";
 
 export enum SESSION_STATUS {
   SESSION_UPDATED = "SESSION_UPDATED",
@@ -15,72 +23,86 @@ export enum SESSION_STATUS {
   SESSION_UNAVAILABLE = "SESSION_UNAVAILABLE",
 }
 
+export type UserDataAnswer = { email: string; username: string };
+
 export type UpdateSessionResult =
   | {
       sessionStatus: SESSION_STATUS.SESSION_UPDATED;
-      userData: {
-        email: string;
-        username: string;
-      };
+      userData: UserDataAnswer;
+      claims: SessionClaims | null;
     }
   | {
       sessionStatus: SESSION_STATUS.SESSION_DELETED | SESSION_STATUS.SESSION_UNAVAILABLE;
       userData: null;
+      claims?: null;
     };
 
-/** A readable cookie by name, or null. */
-export function getCookie(name: string) {
-  const nameEQ = name + "=";
-  const cookies = document.cookie.split(";");
+/** What a successful login answers. */
+export type LoginAnswer = { userData: UserDataAnswer; claims: SessionClaims | null };
 
-  for (let i = 0; i < cookies.length; i++) {
-    const c = cookies[i].trim();
-    if (c.indexOf(nameEQ) === 0) {
-      return c.substring(nameEQ.length);
-    }
+/** The session's CSRF token from its readable cookie, or null. */
+export const readCsrfToken = (): string | null => {
+  for (const pair of document.cookie.split(";")) {
+    const [name, ...rest] = pair.trim().split("=");
+    if (name === CSRF_TOKEN_COOKIE) return rest.join("=") || null;
   }
   return null;
-}
+};
 
-function deleteCookie(name: string) {
-  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure; SameSite=Lax`;
-}
-
-const JSON_HEADERS = { "Content-Type": "application/json" };
+/** Headers of a state-changing call to the session routes: JSON and the CSRF token. */
+export const csrfJsonHeaders = (): Record<string, string> => {
+  const csrf = readCsrfToken();
+  return { "Content-Type": "application/json", ...(csrf && { [CSRF_HEADER]: csrf }) };
+};
 
 /**
- * Hands the tokens of a login to /api/session, which sets the session
- * cookies. Resolves to whether the session exists now. The refresh token
- * is not kept anywhere on this side.
+ * A refused login, shaped like an API error so the toast shows its message
+ * (generateApiMessage reads `response.data`).
  */
-export const createSession = async (tokens: NewSessionTokens): Promise<boolean> => {
-  try {
-    const response = await fetch("/api/session", {
-      method: "POST",
-      headers: JSON_HEADERS,
-      body: JSON.stringify({
-        token: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        accessTokenExpiresAt: tokens.accessTokenExpiresAt,
-        refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
-      }),
-    });
-    return response.ok;
-  } catch (error) {
-    console.error("Failed to create session:", error);
-    return false;
+export class LoginError extends Error {
+  readonly response: { status: number; data: unknown };
+
+  constructor(status: number, data: unknown) {
+    const message = (data as { message?: unknown } | null)?.message;
+    super(typeof message === "string" && message ? message : "The login did not work");
+    this.name = SESSION_ROUTE_ERROR;
+    this.response = { status, data };
   }
+}
+
+/**
+ * Logs in through the Next server (POST /api/session with the email and the
+ * password as typed): it asks the auth API, sets the session cookies and
+ * answers the account's email, username and claims. Rejects with a
+ * LoginError carrying the server's status and message.
+ */
+export const login = async (credentials: { email: string; password: string }): Promise<LoginAnswer> => {
+  const response = await fetch("/api/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: credentials.email, password: credentials.password }),
+  });
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    body = undefined;
+  }
+  if (!response.ok) throw new LoginError(response.status, body);
+  const { userData, claims } = (body ?? {}) as Partial<LoginAnswer>;
+  if (!userData) throw new LoginError(502, { message: "The session could not be started. Please try again." });
+  return { userData, claims: claims ?? null };
 };
 
 /**
  * Asks /api/session to renew the session from its refresh cookie: the
- * account as it is now (a new role or practice) and a new API_TOKEN cookie.
+ * account as it is now (a new role or practice), its claims and new cookies.
  */
 export const updateSession = async (): Promise<UpdateSessionResult> => {
   try {
     const response = await fetch("/api/session", {
       method: "PUT",
-      headers: JSON_HEADERS,
+      headers: csrfJsonHeaders(),
     });
     const body = (await response.json()) as UpdateSessionResult | null;
     if (body && Object.values(SESSION_STATUS).includes(body.sessionStatus)) return body;
@@ -92,19 +114,18 @@ export const updateSession = async (): Promise<UpdateSessionResult> => {
 
 /**
  * Ends the session at the auth API (through /api/session, which holds the
- * refresh token) and clears the cookies; the readable ones are cleared here
- * too in case the route could not be reached.
+ * refresh token) and clears the cookies; the readable status hint is
+ * cleared here too in case the route could not be reached.
  */
 export const deleteSession = async () => {
   try {
     await fetch("/api/session", {
       method: "DELETE",
-      headers: JSON_HEADERS,
+      headers: csrfJsonHeaders(),
     });
   } catch (error) {
     console.error("Failed to delete session via API:", error);
   }
 
-  deleteCookie("API_TOKEN");
-  deleteCookie("AUTH_STATUS");
+  document.cookie = `${AUTH_STATUS_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure; SameSite=Lax`;
 };

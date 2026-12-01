@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { sessionToken } from "helpers/applications.server";
 import { callApi, NOT_SIGNED_IN_PROFILE as NOT_SIGNED_IN } from "helpers/patientApi.server";
 import { PROFILE_FIELDS, toProfile } from "helpers/profile";
+import { refuseCrossSite } from "helpers/requestProtection.server";
 
 /** The account's profile from the auth API, allow-listed. */
 const readProfile = async (token: string) => {
@@ -28,6 +29,8 @@ export async function GET(_: Request) {
  * route can never change the email, the username, the role or the practice.
  */
 export async function PATCH(req: Request) {
+  const refusal = await refuseCrossSite(req);
+  if (refusal) return refusal;
   const token = await sessionToken();
   if (!token) return NextResponse.json(NOT_SIGNED_IN, { status: 401 });
 

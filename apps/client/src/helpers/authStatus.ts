@@ -1,3 +1,5 @@
+import { AUTH_STATUS_COOKIE } from "@nizar-repo/auth-types/security/cookies";
+
 /**
  * Get authentication status from client-readable cookie (client-side only)
  * @returns boolean - true if status cookie indicates authenticated
@@ -8,7 +10,7 @@ export const getClientAuthStatus = (): boolean => {
   try {
     const cookies = document.cookie.split(";");
     const authStatus = cookies.find((cookie) =>
-      cookie.trim().startsWith("AUTH_STATUS=")
+      cookie.trim().startsWith(`${AUTH_STATUS_COOKIE}=`)
     );
 
     return authStatus?.includes("authenticated") || false;

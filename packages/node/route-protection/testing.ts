@@ -7,6 +7,8 @@
  *   useTestJwtSecret(); // in the test setup file
  */
 import { IRole } from "@nizar-repo/auth-types";
+import { ACCESS_TOKEN_COOKIE } from "@nizar-repo/auth-types/security/cookies";
+import { csrfTokenFor } from "@nizar-repo/auth-types/security/csrf";
 
 import { createSecureToken } from "./secureJWT";
 import { TokenPayloadType } from "./tokenPayloadType";
@@ -37,6 +39,11 @@ export const fakeObjectId = () =>
     .padStart(24, "0")
     .slice(-24);
 
+/**
+ * A user token's payload, with a fresh session id (`sid`) like every token
+ * the auth API issues. Pass `{ sid: undefined }` for a token from before the
+ * session model, which the APIs refuse.
+ */
 export const payloadForRole = (
   role: IRole,
   overrides: Partial<TokenPayloadType> = {}
@@ -44,6 +51,7 @@ export const payloadForRole = (
   userId: fakeObjectId(),
   email: `${role.name.toLowerCase()}-${counter}@example.test`,
   role,
+  sid: fakeObjectId(),
   ...overrides,
 });
 
@@ -83,6 +91,57 @@ export const tokenWithWrongSignature = (payload: TokenPayloadType) => {
 };
 
 export const bearer = (token: string) => `Bearer ${token}`;
+
+/**
+ * Every route an Express 5 app answers, as "METHOD path" (the path as the
+ * route was declared, without the router's mount path), sorted. For tests
+ * that keep an audited list of routes up to date.
+ */
+export const declaredRoutes = (app: unknown): string[] => {
+  type Layer = {
+    route?: { path: string; methods: Record<string, boolean> };
+    handle?: { stack?: Layer[] };
+  };
+  const routes: string[] = [];
+  const walk = (stack: Layer[] = []) => {
+    for (const layer of stack) {
+      if (layer.route) {
+        for (const [method, on] of Object.entries(layer.route.methods))
+          if (on) routes.push(`${method.toUpperCase()} ${layer.route.path}`);
+      } else if (layer.handle?.stack) walk(layer.handle.stack);
+    }
+  };
+  walk((app as { router?: { stack?: Layer[] } }).router?.stack);
+  return routes.sort();
+};
+
+/** The origin the API tests list in CORS_ORIGINS (each API's src/test/setup.ts). */
+export const TEST_SITE_ORIGIN = "https://clinic.example.test";
+
+/** The `sid` of a token (not verified), or undefined. */
+const sidOf = (token: string): string | undefined => {
+  const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as {
+    sid?: string;
+  };
+  return payload.sid;
+};
+
+/**
+ * Headers of a browser request authenticated by the session cookie alone,
+ * as the dashboard sends it: the cookie, the site's `Origin`, and (unless
+ * `csrf: false`) the session's `X-CSRF-Token`.
+ */
+export const cookieRequestHeaders = async (
+  token: string,
+  { origin = TEST_SITE_ORIGIN, csrf = true }: { origin?: string | null; csrf?: boolean } = {}
+): Promise<Record<string, string>> => {
+  const headers: Record<string, string> = { Cookie: `${ACCESS_TOKEN_COOKIE}=${token}` };
+  if (origin !== null) headers.Origin = origin;
+  const sid = sidOf(token);
+  if (csrf && sid)
+    headers["X-CSRF-Token"] = await csrfTokenFor(process.env.JWT_SECRET_KEY ?? "", sid);
+  return headers;
+};
 
 /**
  * Authorization headers every protected route must answer with 401, as

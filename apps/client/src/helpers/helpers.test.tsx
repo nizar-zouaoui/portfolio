@@ -54,7 +54,7 @@ describe("isAuthenticated", () => {
 
   const withSession = (value?: string) =>
     vi.mocked(cookies).mockResolvedValue(
-      new FakeCookieStore(value ? { AUTH_SESSION: value } : {}) as never
+      new FakeCookieStore(value ? { "__Host-AUTH_SESSION": value } : {}) as never
     );
 
   it("is true for a valid session token", async () => {
@@ -125,7 +125,7 @@ describe("the secret variable", () => {
       await freshModule();
     const env = { NEXT_PUBLIC_JWT_SECRET_KEY: SECRET };
     freshCookies.mockResolvedValue(
-      new FakeCookieStore({ AUTH_SESSION: await signToken({ secret: SECRET }) }) as never
+      new FakeCookieStore({ "__Host-AUTH_SESSION": await signToken({ secret: SECRET }) }) as never
     );
     vi.stubEnv("JWT_SECRET_KEY", undefined);
     vi.stubEnv("NEXT_PUBLIC_JWT_SECRET_KEY", SECRET);

@@ -1,8 +1,9 @@
 import { act, render, renderHook, screen } from "@testing-library/react";
 import {
-  createSession,
   deleteSession,
+  login,
   signOutEverywhere,
+  signUp,
   updateSession,
 } from "Contexts/AuthContext/sessionHandlers";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -23,8 +24,8 @@ vi.mock("@nizar-repo/server-sdk", () => ({
 const setCookie = (value: string | null) => {
   document.cookie =
     value === null
-      ? "AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/"
-      : `AUTH_STATUS=${value}; path=/`;
+      ? "__Host-AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure"
+      : `__Host-AUTH_STATUS=${value}; path=/; Secure`;
 };
 
 afterEach(() => {
@@ -116,6 +117,16 @@ describe("generateApiMessage", () => {
     expect(generateApiMessage(new FakeApiError())).toBe("Something went wrong");
   });
 
+  it("shows the message of a refused login or sign-up of this app's own routes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 429, json: async () => ({ message: "Too many attempts" }) }))
+    );
+    const error = await login({ email: "a@b.co", password: "x" }).catch((caught: unknown) => caught);
+    render(<>{generateApiMessage(error)}</>);
+    expect(screen.getByText("Too many attempts")).toBeInTheDocument();
+  });
+
   it("shows the message and the invalid fields of the API", () => {
     render(
       <>
@@ -138,42 +149,62 @@ describe("generateApiMessage", () => {
 describe("session handlers", () => {
   const fetchMock = vi.fn();
 
-  it("createSession posts the tokens and their expiry times as JSON", async () => {
+  const CSRF = "c".repeat(43);
+  const csrfOf = (call: unknown[]) => new Headers((call[1] as RequestInit).headers).get("X-CSRF-Token");
+  afterEach(() => {
+    document.cookie = "__Host-CSRF_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure";
+  });
+
+  it("login posts the credentials only, to this app's server, and answers what the server answered", async () => {
     vi.stubGlobal("fetch", fetchMock);
-    fetchMock.mockResolvedValue({ ok: true });
-    await createSession({
-      accessToken: "a.b.c",
-      accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
-      refreshToken: "r.t",
-      refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
-      email: "a@b.co",
-      username: "ann",
-    });
+    const answer = { success: true, userData: { email: "a@b.co", username: "ann" }, claims: null };
+    fetchMock.mockResolvedValue({ ok: true, json: async () => answer });
+    await expect(login({ email: "a@b.co", password: "typed" })).resolves.toEqual(answer);
     expect(fetchMock).toHaveBeenCalledWith("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        token: "a.b.c",
-        refreshToken: "r.t",
-        accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
-        refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
-      }),
+      body: JSON.stringify({ email: "a@b.co", password: "typed" }),
     });
   });
 
-  it("updateSession puts and returns the answer", async () => {
+  it("signUp posts email, username and password to /api/session/sign-up", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) });
+    await signUp({ email: "a@b.co", username: "ann", password: "typed" });
+    expect(fetchMock.mock.calls.at(-1)![0]).toBe("/api/session/sign-up");
+    expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body)).toEqual({
+      email: "a@b.co",
+      username: "ann",
+      password: "typed",
+    });
+  });
+
+  it("a refused login rejects with the status and message, never with a token", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue({ ok: false, status: 401, json: async () => ({ message: "Invalid email or password" }) });
+    await expect(login({ email: "a@b.co", password: "x" })).rejects.toMatchObject({
+      message: "Invalid email or password",
+      response: { status: 401 },
+    });
+  });
+
+  it("updateSession puts with the CSRF token from the readable cookie and returns the answer", async () => {
+    document.cookie = `__Host-CSRF_TOKEN=${CSRF}; path=/; Secure`;
     vi.stubGlobal("fetch", fetchMock);
     const answer = { sessionStatus: "SESSION_DELETED", userData: null };
     fetchMock.mockResolvedValue({ json: async () => answer });
     await expect(updateSession()).resolves.toEqual(answer);
     expect(fetchMock.mock.calls.at(-1)![1].method).toBe("PUT");
+    expect(csrfOf(fetchMock.mock.calls.at(-1)!)).toBe(CSRF);
   });
 
-  it("deleteSession sends DELETE", async () => {
+  it("deleteSession sends DELETE with the CSRF token", async () => {
+    document.cookie = `__Host-CSRF_TOKEN=${CSRF}; path=/; Secure`;
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValue({ ok: true });
     await deleteSession();
     expect(fetchMock.mock.calls.at(-1)![1].method).toBe("DELETE");
+    expect(csrfOf(fetchMock.mock.calls.at(-1)!)).toBe(CSRF);
   });
 
   it("signOutEverywhere posts to /api/session/everywhere and says whether it was done", async () => {
@@ -182,6 +213,7 @@ describe("session handlers", () => {
     await expect(signOutEverywhere()).resolves.toBe(true);
     expect(fetchMock.mock.calls.at(-1)![0]).toBe("/api/session/everywhere");
     expect(fetchMock.mock.calls.at(-1)![1].method).toBe("POST");
+    expect(new Headers(fetchMock.mock.calls.at(-1)![1].headers).has("Authorization")).toBe(false);
     fetchMock.mockResolvedValue({ ok: false });
     await expect(signOutEverywhere()).resolves.toBe(false);
     fetchMock.mockRejectedValue(new Error("offline"));

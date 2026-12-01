@@ -3,21 +3,33 @@ import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { NextFunction, Request, Response } from "express";
 import createError from "http-errors";
 
-import { createSecureToken, validateTokenSecure } from "./secureJWT";
+import { authenticateRequest } from "./requestToken";
+import { createSecureToken, SERVICE_ROLE_NAME } from "./secureJWT";
 import { IAccessResource, IRole, TokenPayloadType } from "./tokenPayloadType";
+
+export {
+  authenticateRequest,
+  CSRF_REFUSED_MESSAGE,
+  requestToken,
+} from "./requestToken";
+export { SERVICE_ROLE_NAME };
 
 type AnyRequest = Request<any, any, any, any>;
 type AnyResponse = Response<any>;
 
 /**
- * Requires a valid bearer token and nothing else; the decoded payload is put
- * on `res.locals.token`. Use it for self-service routes (my profile, refresh
- * my token) that every signed-in account may call.
+ * Requires a valid access token and nothing else; the decoded payload is
+ * put on `res.locals.token`. Use it for self-service routes (my profile,
+ * sign out everywhere) that every signed-in account may call.
+ *
+ * The token comes from `Authorization: Bearer` or, without that header, from
+ * the httpOnly AUTH_SESSION cookie; a cookie-authenticated request that may
+ * change state must pass the CSRF check (see requestToken.ts).
  */
 export const authenticate =
-  () => (req: AnyRequest, res: AnyResponse, next: NextFunction) => {
+  () => async (req: AnyRequest, res: AnyResponse, next: NextFunction) => {
     try {
-      res.locals.token = validateTokenSecure(req.get("Authorization"));
+      res.locals.token = await authenticateRequest(req);
       return next();
     } catch (error) {
       return next(error);
@@ -25,14 +37,15 @@ export const authenticate =
   };
 
 /**
- * Requires a valid bearer token whose role grants `accessPrivilege` on
- * `resource`: 401 without a valid token, 403 without the privilege.
+ * Requires a valid access token (as `authenticate`) whose role grants
+ * `accessPrivilege` on `resource`: 401 without a valid token, 403 when the
+ * CSRF check fails or without the privilege.
  */
 export const protectRoute =
   (accessPrivilege: ACCESS_PRIVILEGE, resource: RESOURCE) =>
-  (req: AnyRequest, res: AnyResponse, next: NextFunction) => {
+  async (req: AnyRequest, res: AnyResponse, next: NextFunction) => {
     try {
-      const decodedToken = validateTokenSecure(req.get("Authorization"));
+      const decodedToken = await authenticateRequest(req);
 
       res.locals.token = decodedToken;
 
@@ -66,9 +79,6 @@ export const hasAccess = (role: IRole, required: IAccessResource): boolean => {
 
 /** Lifetime of a service token: long enough for one call, no more. */
 export const SERVICE_TOKEN_EXPIRES_IN = "60s";
-
-/** Role name carried by service tokens; no account has it. */
-export const SERVICE_ROLE_NAME = "SERVICE";
 
 /**
  * Mints a short-lived token for one API calling another (same shared-secret

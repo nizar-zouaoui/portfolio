@@ -3,50 +3,30 @@ import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 /** The role name that may do everything. */
 export const GOD_ROLE_NAME = "GOD";
 
-export type TokenRole = {
+export type ClaimsRole = {
   name?: string;
   accessResources?: { resource?: string; accessPrivilege?: string }[];
 };
 
-export type TokenPayload = {
+/**
+ * What the dashboard knows about the signed-in account: the claims the Next
+ * server answers from its session routes (it reads the httpOnly access
+ * token; this page never holds or decodes a token). For display and
+ * navigation only: the APIs check the token on every request.
+ */
+export type AccessClaims = {
   userId?: string;
   email?: string;
-  role?: TokenRole;
-  /** The account's practice (absent when it has none). */
-  practiceId?: string;
-  exp?: number;
-};
-
-/**
- * Reads the payload of a JWT. The signature is NOT checked: the APIs check it
- * on every request, the browser only needs to know which screens to offer.
- * Returns null for anything that is not a three-part token with a JSON
- * object payload.
- */
-export const decodeTokenPayload = (
-  token: string | null | undefined
-): TokenPayload | null => {
-  if (!token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 3 || !parts[1]) return null;
-
-  try {
-    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return payload && typeof payload === "object" && !Array.isArray(payload)
-      ? (payload as TokenPayload)
-      : null;
-  } catch {
-    return null;
-  }
+  role?: ClaimsRole;
+  /** The account's practice (null or absent when it has none). */
+  practiceId?: string | null;
 };
 
 /**
  * Whether the account may enter the clinic pages (patients, acts,
  * appointments): its role is GOD, or it may read all patients.
  */
-export const hasClinicAccess = (payload: TokenPayload | null): boolean => {
+export const hasClinicAccess = (payload: AccessClaims | null | undefined): boolean => {
   const role = payload?.role;
   if (!role) return false;
   if (role.name === GOD_ROLE_NAME) return true;
@@ -61,9 +41,6 @@ export const hasClinicAccess = (payload: TokenPayload | null): boolean => {
   );
 };
 
-export const tokenHasClinicAccess = (token: string | null | undefined) =>
-  hasClinicAccess(decodeTokenPayload(token));
-
 /** A privilege on a resource, as the APIs check it. */
 export type Access = { privilege: ACCESS_PRIVILEGE; resource: RESOURCE };
 
@@ -74,7 +51,7 @@ export type Access = { privilege: ACCESS_PRIVILEGE; resource: RESOURCE };
  * for GOD only. It only decides which screens to offer; the APIs decide.
  */
 export const hasPrivilege = (
-  payload: TokenPayload | null,
+  payload: AccessClaims | null | undefined,
   { privilege, resource }: Access
 ): boolean => {
   const role = payload?.role;

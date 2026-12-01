@@ -57,6 +57,7 @@ This service is the access layer of the application. It decides who can sign in,
 | `JWT_SECRET_KEY`    | yes             | required signing secret for token generation/verification | secure string, >= 32 chars                                  |
 | `ACCESS_TOKEN_LIFETIME_SECONDS` | optional | access token lifetime in seconds, 10 to 3600 (route-protection); `JWT_EXPIRES_IN` is no longer read | `900` |
 | `SESSION_LIFETIME_DAYS` | optional | how long a session lasts after its last use, 1 to 365 days | `30` |
+| `SESSION_MAX_LIFETIME_DAYS` | optional | the longest a session lives from its login, however often it is used, 1 to 365 days (default `90`) | `90` |
 | `JWT_ISSUER`        | optional        | issuer claim                                              | `medical-app`                                               |
 | `JWT_AUDIENCE`      | optional        | audience claim                                            | `medical-app-users`                                         |
 | `USER_EMAIL`        | yes for seeding | root seeded auth email                                    | `email@example.com`                                         |
@@ -72,7 +73,7 @@ This service is the access layer of the application. It decides who can sign in,
 | `CORS_ORIGINS`      | optional        | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |
 | `TRUSTED_PROXIES`   | optional        | addresses trusted to set `X-Forwarded-For` (the gateway); default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |
 
-The `RATE_LIMIT_*` variables and `SESSION_LIFETIME_DAYS` are listed in this API's `.env.example`, `ACCESS_TOKEN_LIFETIME_SECONDS` in the root one; `CORS_ORIGINS` and `TRUSTED_PROXIES` in the root `.env.example`, since all four APIs read them.
+The `RATE_LIMIT_*` variables, `SESSION_LIFETIME_DAYS` and `SESSION_MAX_LIFETIME_DAYS` are listed in this API's `.env.example`, `ACCESS_TOKEN_LIFETIME_SECONDS` in the root one; `CORS_ORIGINS` and `TRUSTED_PROXIES` in the root `.env.example`, since all four APIs read them.
 
 ## Available Scripts
 
@@ -146,7 +147,7 @@ A login (or sign-up) creates a session (`services/sessions`, collection `session
 {
   "accessToken": "<JWT, 15 minutes>",
   "accessTokenExpiresAt": "2026-12-01T10:15:00.000Z",
-  "refreshToken": "<session id>.<256 random bits, base64url>",
+  "refreshToken": "<session id>.<generation>.<256 random bits, base64url>.<MAC>",
   "refreshTokenExpiresAt": "2026-12-31T10:00:00.000Z",
   "email": "ann@example.com",
   "username": "ann"
@@ -154,8 +155,9 @@ A login (or sign-up) creates a session (`services/sessions`, collection `session
 ```
 
 - The access token is signed as before (HS256, issuer and audience) and lives `ACCESS_TOKEN_LIFETIME_SECONDS` (900 by default). Its payload adds `sid`, the session's id. The APIs never look sessions up: an access token stays valid until it expires, also after its session was revoked (at most 15 minutes by default).
-- The refresh token is `<session id>.<secret>`: the 24-hex session id only selects the session; the secret is 32 random bytes from `node:crypto`. The database stores only the SHA-256 of the whole token, never the token, and compares hashes with `timingSafeEqual`.
-- A session lasts `SESSION_LIFETIME_DAYS` (30) after its last use: every successful renewal moves its end (`expiresAt`).
+- The refresh token is `<session id>.<generation>.<secret>.<MAC>` (`helpers/refreshToken.ts`, P29 round 2): the 24-hex session id selects the session; the generation counts its rotations (0 at login); the secret is 32 random bytes from `node:crypto`; the MAC is `base64url(HMAC-SHA256(key, "<session id>.<generation>.<secret>"))` with `key = HMAC-SHA256(JWT_SECRET_KEY, "dentini/refresh-token/v1")`, a key derived for this one purpose. The MAC proves the server issued the token for that session and generation, so an old token is recognised without storing it, and a forged one is refused before anything is read. The database stores only the SHA-256 of the current and the previous token (and the current generation), compared with `timingSafeEqual`; the MAC is compared in constant time too.
+- A session lasts `SESSION_LIFETIME_DAYS` (30) after its last use: every successful renewal moves its end (`expiresAt`), but never past `createdAt` + `SESSION_MAX_LIFETIME_DAYS` (90): after that the renewal answers the usual 401 and the account signs in again.
+- Sessions created before generations existed (and tokens in the old `<session id>.<secret>` format) cannot be renewed: everyone signs in again once.
 
 ### The session document
 
@@ -166,7 +168,8 @@ A login (or sign-up) creates a session (`services/sessions`, collection `session
 | `refreshTokenHash` | SHA-256 (hex) of the current refresh token |
 | `refreshTokenIssuedAt` | when the current refresh token was issued (login or its rotation) |
 | `previousRefreshTokenHash` | SHA-256 of the token the last rotation replaced |
-| `createdAt`, `lastUsedAt`, `expiresAt` | login time, last renewal, end of the session (sliding) |
+| `refreshGeneration` | the generation of the current refresh token (the previous one is this minus 1) |
+| `createdAt`, `lastUsedAt`, `expiresAt` | login time, last renewal, end of the session (sliding, capped at `createdAt` + `SESSION_MAX_LIFETIME_DAYS`) |
 | `revokedAt`, `revokedReason` | when and why it was ended early: `logout`, `logout-all`, `reuse`, `user-deleted` |
 | `userAgent` | the browser's User-Agent at login, cut to 200 characters, for the owner's information |
 
@@ -176,26 +179,29 @@ No IP address is stored. Indexes: `{ userId: 1 }` (sign out everywhere, deleting
 
 Body `{ refreshToken }`, no access token needed. Answer 200 with the shape above, with the role and practice read from the database now; `refreshToken` is left out when the token was not rotated (keep the one you have). Any token that renews nothing (missing, malformed, unknown, expired, revoked, reused, or its user deleted) answers the same `401 { "message": "Session expired. Please sign in again." }`. Rate limited per client address (failed refreshes; see below), before the token is looked at.
 
-The algorithm:
+The checks, in order:
 
-1. Parse the token (`<24 hex>.<43 base64url>`); anything else is the 401.
-2. Load the session by its id; none: 401.
-3. Hash the token and compare it, in constant time, with the current and the previous hash (both comparisons always run). Neither matches: 401.
-4. Revoked or past `expiresAt`: 401.
-5. The previous token, more than 30 seconds after the rotation that replaced it: it was copied. The session is revoked (`reuse`, a warning is logged naming the session, never a token) and the answer is 401.
-6. The user no longer exists: the session is revoked (`user-deleted`), 401.
-7. The previous token within 30 seconds of its rotation, or the current token within 30 seconds of its issue: a new access token for the session as it is now, without rotating; `lastUsedAt` and `expiresAt` move.
-8. Otherwise the current token is rotated in one conditional update that matches only while it is still the current one: the new token's hash becomes current, the presented one previous, with the time; `lastUsedAt` and `expiresAt` move. If the update matched nothing (a parallel request rotated first), the session is read again and step 3 runs again, where the token is now the previous one within 30 seconds (step 7).
+1. Shape (`<24 hex>.<generation>.<43 base64url>.<43 base64url>`) and MAC, in constant time. A token that fails is the 401 and nothing is read or changed, however often it is sent: nobody can end someone's session by guessing.
+2. Load the session; none, no `refreshGeneration` (created before this format), revoked, past `expiresAt` or past `createdAt` + `SESSION_MAX_LIFETIME_DAYS`: 401.
+3. The token's generation against the session's (both hash comparisons always run, in constant time):
+   - newer than the session's: 401, nothing changes (this server never issued it);
+   - the current one: its hash must be the stored current hash, else 401;
+   - the previous one: its hash must be the stored previous hash, else 401; more than 30 seconds after the rotation that replaced it: **reuse**;
+   - older than the previous one: **reuse**.
+   Reuse revokes the session (`reuse`; a warning names the session and the generations, never a token) and answers 401. That also ends whoever holds the newer tokens: the thief, or the victim.
+4. The user no longer exists: the session is revoked (`user-deleted`), 401.
+5. The previous token within 30 seconds of its rotation, or the current token within 30 seconds of its issue: a new access token for the session as it is now, without rotating; `lastUsedAt` and `expiresAt` move.
+6. Otherwise the current token is rotated in one conditional update that matches only while it is still the current one and the generation unchanged: the new token (generation + 1) becomes current, the presented one previous, with the time; `lastUsedAt` and `expiresAt` move. If the update matched nothing (a parallel request rotated first), the session is read again and step 3 runs again, where the token is now the previous one within 30 seconds (step 5).
 
 ### Parallel renewals
 
 Two tabs, or several requests of one page load, often renew with the same refresh token at the same moment. The conditional update lets exactly one of them rotate; every other one gets a new access token without a refresh token, so it does not undo the rotation. In a browser all tabs share one cookie jar: the response that rotated sets the new refresh cookie, the others leave it alone, so every tab ends up with the rotated token. Because a token is not rotated again within 30 seconds of its own issue (step 7), a session rotates at most once per 30 seconds, and a slow request always carries the current or the previous token, never one two rotations old.
 
-A copied token is still caught: its first use after the 30 seconds that follow a rotation, by whichever side is late, revokes the session, which ends the copy's session too. A token two rotations old is simply unknown (401 without revocation).
+A copied token is caught at any age: its first use after the 30 seconds that follow a rotation, by whichever side is late, revokes the session, and so does any genuine token two or more generations old (a thief who rotated twice leaves the victim two generations behind: the victim's next renewal revokes the session, and the thief's next renewal fails).
 
 ### Logout and sign out everywhere
 
-- `POST /auth/logout`, body `{ refreshToken }`, no access token needed (it works after the access token expired): revokes the session of that token (current or previous). Always `204`, also for an unknown or malformed token, and again for the same token (idempotent). A guess changes nothing: the secret must match.
+- `POST /auth/logout`, body `{ refreshToken }`, no access token needed (it works after the access token expired): revokes the session of that token, whatever its generation: a stale token's holder can still end a session a thief rotated away from them. Always `204`, also for an unknown, malformed or forged token, and again for the same token (idempotent). A guess changes nothing: the MAC must verify.
 - `POST /auth/logout-all`, a valid access token: revokes every session of the account (`logout-all`). `204`.
 - Deleting a user (`DELETE /users/:id`) revokes its sessions (`user-deleted`).
 - A revoked session's refresh token is useless at once; the access tokens issued for it stay valid until they expire (15 minutes by default), since the APIs check tokens by signature only.
@@ -240,6 +246,16 @@ The Next client renews sessions from its server, so all its renewals reach this 
 The limits count by `req.ip`. The API sits behind the Nginx gateway, which sends `X-Forwarded-For: $proxy_add_x_forwarded_for`: what the client sent, followed by the address Nginx saw. Express is set (`trust proxy`, from `@nizar-repo/custom-router/trustProxy`) to trust exactly one hop, and only when the connection comes from an address in `TRUSTED_PROXIES` (default `loopback,172.16.0.0/12`: Docker Desktop delivers the gateway's connections from loopback, Docker on Linux from its bridge networks). Then `req.ip` is the last `X-Forwarded-For` entry, the one the gateway wrote, and anything the client put before it is ignored. A connection from any other address is its own client address and its header is ignored.
 
 In development the API also listens on port 4001 on every interface. A process on the same machine that calls it directly connects from loopback and can set `X-Forwarded-For` to any address; a caller on another machine cannot.
+
+Since P29 the browsers' logins, sign-ups and renewals reach this API through the Next server, which calls it **directly** (`AUTH_API_URL`: `http://localhost:4001/api` in development and the e2e stack, `http://auth:3000/api` in production), never through the gateway again, with `X-Forwarded-For: <browser address>`, a single entry: the last entry of the `X-Forwarded-For` the gateway sent to Next (`apps/client/src/helpers/clientAddress.ts`). The chain:
+
+| | browser -> gateway | gateway -> Next | Next -> auth API | the auth API counts |
+| --- | --- | --- | --- | --- |
+| development (`pnpm start`) | `https://localhost:3000` | `X-Forwarded-For: <browser's own>, <address Nginx saw>` | from loopback (`TRUSTED_PROXIES` default) | the address Nginx saw |
+| e2e stack | `https://localhost:3000` or `:3443` | same | from loopback, `AUTH_API_URL=http://localhost:4001/api` | the address Nginx saw |
+| production | the public gateway | same | from the client container on the internal network (172.16.0.0/12 by default; set `TRUSTED_PROXIES` to that network) | the browser's address |
+
+A browser that writes its own `X-Forwarded-For` changes only the entries before the one Nginx adds: the Next server drops them, and so does this API for calls through the gateway (tests: `routes/auth/clientAddress.int.test.ts`, the client's `csrfAndAddress.test.ts` and `session-management.test.ts`). Two browsers therefore no longer share one allowance. On Docker Desktop every browser of the developer's own machine still reaches Nginx from one Docker address, so they share one there (F59). Without a usable address the Next server sends none and this API counts the Next server's own address: stricter, never looser.
 
 ## Account emails
 

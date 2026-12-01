@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import Api from "sdks";
 import { paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
-import { makeToken } from "testing/token";
+import { type Claims, makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { applicationsRoutes } from ".";
@@ -24,12 +24,12 @@ const access = (...entries: [string, string][]) =>
   entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege }));
 
 const tokens = {
-  god: makeToken({
+  god: makeClaims({
     userId: "u1",
     email: "god@example.com",
     role: { name: "GOD", accessResources: access(["*", "*"]) },
   }),
-  reader: makeToken({
+  reader: makeClaims({
     userId: "u2",
     email: "reader@example.com",
     role: {
@@ -37,7 +37,7 @@ const tokens = {
       accessResources: access(["PATIENTS", "READ_ALL"], ["DOCTOR_APPLICATIONS", "READ_ALL"]),
     },
   }),
-  doctor: makeToken({
+  doctor: makeClaims({
     userId: "u3",
     email: "doctor@example.com",
     role: {
@@ -78,16 +78,16 @@ const httpError = (status: number, message: string): Promise<unknown> => {
   return api.api.get("http://gateway.test/api").catch((error: unknown) => error);
 };
 
-const openList = (token: string, route = "/applications") =>
+const openList = (token: Claims, route = "/applications") =>
   renderRoutes([{ path: "/applications", children: applicationsRoutes }], {
     route,
-    auth: { token },
+    auth: { claims: token },
   });
 
-const openDetail = (token: string) =>
+const openDetail = (token: Claims) =>
   renderRoutes([{ path: "/applications", children: applicationsRoutes }], {
     route: `/applications/${APPLICATION_ID}`,
-    auth: { token },
+    auth: { claims: token },
   });
 
 /** The approval succeeds, and every later read shows the approved application. */

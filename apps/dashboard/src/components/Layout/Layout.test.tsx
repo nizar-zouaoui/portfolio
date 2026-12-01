@@ -4,7 +4,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
 import { renderWithProviders } from "testing/render";
-import { makeToken } from "testing/token";
+import { makeClaims } from "testing/token";
 import { describe, expect, it, vi } from "vitest";
 
 import Layout from ".";
@@ -65,7 +65,7 @@ describe("Layout", () => {
 
 describe("Layout practice links", () => {
   const tokenWith = (name: string, entries: [string, string][]) =>
-    makeToken({
+    makeClaims({
       userId: "u",
       email: "a@b.co",
       role: {
@@ -83,7 +83,7 @@ describe("Layout practice links", () => {
     );
 
   it("shows Practice, Public profile and All practices to GOD", () => {
-    renderLayout({ token: tokenWith("GOD", [["*", "*"]]) });
+    renderLayout({ claims: tokenWith("GOD", [["*", "*"]]) });
     expect(practiceLinks()).toEqual(["Practice", "Public profile", "All practices"]);
     expect(screen.getByRole("link", { name: "Practice" })).toHaveAttribute(
       "href",
@@ -100,13 +100,13 @@ describe("Layout practice links", () => {
   });
 
   it("labels the administrators' list All practices, never Practices next to Practice", () => {
-    renderLayout({ token: tokenWith("GOD", [["*", "*"]]) });
+    renderLayout({ claims: tokenWith("GOD", [["*", "*"]]) });
     expect(screen.queryByRole("link", { name: "Practices" })).not.toBeInTheDocument();
   });
 
   it("shows Practice and Public profile to a doctor (READ on PRACTICES, no READ_ALL)", () => {
     renderLayout({
-      token: tokenWith("DOCTOR", [
+      claims: tokenWith("DOCTOR", [
         ["PATIENTS", "READ_ALL"],
         ["PRACTICES", "READ"],
         ["PRACTICES", "WRITE"],
@@ -117,7 +117,7 @@ describe("Layout practice links", () => {
 
   it("shows only All practices to a role with READ_ALL but not READ on PRACTICES", () => {
     renderLayout({
-      token: tokenWith("AUDITOR", [
+      claims: tokenWith("AUDITOR", [
         ["PATIENTS", "READ_ALL"],
         ["PRACTICES", "READ_ALL"],
       ]),
@@ -126,14 +126,14 @@ describe("Layout practice links", () => {
   });
 
   it("shows neither to a role without PRACTICES access, but keeps the clinic links", () => {
-    renderLayout({ token: tokenWith("DOCTOR", [["PATIENTS", "READ_ALL"]]) });
+    renderLayout({ claims: tokenWith("DOCTOR", [["PATIENTS", "READ_ALL"]]) });
     expect(practiceLinks()).toEqual([]);
     expect(screen.getByRole("link", { name: "Patients" })).toBeInTheDocument();
   });
 
   it("ignores a PRACTICES wildcard on a role that is not GOD", () => {
     renderLayout({
-      token: tokenWith("DOCTOR", [
+      claims: tokenWith("DOCTOR", [
         ["PATIENTS", "READ_ALL"],
         ["PRACTICES", "*"],
       ]),
@@ -145,13 +145,13 @@ describe("Layout practice links", () => {
     screen.queryByRole("link", { name: "Applications" });
 
   it("shows Applications to GOD", () => {
-    renderLayout({ token: tokenWith("GOD", [["*", "*"]]) });
+    renderLayout({ claims: tokenWith("GOD", [["*", "*"]]) });
     expect(applicationsLink()).toHaveAttribute("href", "/applications");
   });
 
   it("shows Applications to a role with READ_ALL on DOCTOR_APPLICATIONS", () => {
     renderLayout({
-      token: tokenWith("REVIEWER", [
+      claims: tokenWith("REVIEWER", [
         ["PATIENTS", "READ_ALL"],
         ["DOCTOR_APPLICATIONS", "READ_ALL"],
       ]),
@@ -161,7 +161,7 @@ describe("Layout practice links", () => {
 
   it("hides Applications from a doctor", () => {
     renderLayout({
-      token: tokenWith("DOCTOR", [
+      claims: tokenWith("DOCTOR", [
         ["PATIENTS", "READ_ALL"],
         ["PRACTICES", "READ"],
       ]),
@@ -215,7 +215,7 @@ describe("UserIcon", () => {
 
 describe("Layout working hours links", () => {
   const tokenWith = (entries: [string, string][]) =>
-    makeToken({
+    makeClaims({
       userId: "u",
       email: "a@b.co",
       role: {
@@ -230,7 +230,7 @@ describe("Layout working hours links", () => {
     ["Working hours", "Booking settings"].filter((name) => screen.queryByRole("link", { name }));
 
   it("shows Working hours and Booking settings with READ on AVAILABILITY", () => {
-    renderLayout({ token: tokenWith([["PATIENTS", "READ_ALL"], ["AVAILABILITY", "READ"]]) });
+    renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"], ["AVAILABILITY", "READ"]]) });
     expect(availabilityLinks()).toEqual(["Working hours", "Booking settings"]);
     expect(screen.getByRole("link", { name: "Working hours" })).toHaveAttribute("href", "/working-hours");
     expect(screen.getByRole("link", { name: "Booking settings" })).toHaveAttribute(
@@ -240,14 +240,14 @@ describe("Layout working hours links", () => {
   });
 
   it("shows neither without it (a doctor whose token predates the role migration)", () => {
-    renderLayout({ token: tokenWith([["PATIENTS", "READ_ALL"]]) });
+    renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"]]) });
     expect(availabilityLinks()).toEqual([]);
   });
 });
 
 describe("Layout online bookings link", () => {
   const tokenWith = (entries: [string, string][]) =>
-    makeToken({
+    makeClaims({
       userId: "u",
       email: "a@b.co",
       role: {
@@ -257,12 +257,12 @@ describe("Layout online bookings link", () => {
     });
 
   it("shows Online bookings with READ on APPOINTMENTS", () => {
-    renderLayout({ token: tokenWith([["PATIENTS", "READ_ALL"], ["APPOINTMENTS", "READ"]]) });
+    renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"], ["APPOINTMENTS", "READ"]]) });
     expect(screen.getByRole("link", { name: "Online bookings" })).toHaveAttribute("href", "/online-bookings");
   });
 
   it("hides it without that privilege", () => {
-    renderLayout({ token: tokenWith([["PATIENTS", "READ_ALL"]]) });
+    renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"]]) });
     expect(screen.queryByRole("link", { name: "Online bookings" })).not.toBeInTheDocument();
   });
 });

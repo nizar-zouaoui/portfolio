@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  createSession,
+  csrfJsonHeaders,
   deleteSession,
-  getCookie,
+  login,
+  LoginError,
+  readCsrfToken,
   SESSION_STATUS,
   updateSession,
 } from "./session-management";
@@ -13,20 +15,18 @@ const fetchMock = vi.fn();
 const jsonResponse = (body: unknown, ok = true, status = ok ? 200 : 500) =>
   ({ ok, status, json: async () => body }) as Response;
 
+const readable = (name: string) =>
+  document.cookie
+    .split(";")
+    .map((pair) => pair.trim())
+    .find((pair) => pair.startsWith(`${name}=`)) ?? null;
+
 const clearCookies = () => {
-  for (const name of ["API_TOKEN", "AUTH_STATUS", "AUTH_SESSION"]) {
+  for (const name of ["__Host-CSRF_TOKEN", "__Host-AUTH_STATUS", "OLD_CSRF_TOKEN"])
     document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure`;
-  }
 };
 
-const TOKENS = {
-  accessToken: "a.b.c",
-  accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
-  refreshToken: "0123456789abcdef01234567.refresh-secret",
-  refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
-  email: "a@b.co",
-  username: "ann",
-};
+const CSRF = "x".repeat(43);
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
@@ -38,71 +38,73 @@ afterEach(() => {
   fetchMock.mockReset();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  clearCookies();
 });
 
-describe("getCookie", () => {
-  it("reads a cookie by name", () => {
-    document.cookie = "API_TOKEN=abc; path=/; Secure";
-    expect(getCookie("API_TOKEN")).toBe("abc");
+describe("the CSRF token", () => {
+  it("is read from the readable __Host-CSRF_TOKEN cookie", () => {
+    document.cookie = `__Host-CSRF_TOKEN=${CSRF}; path=/; Secure`;
+    expect(readCsrfToken()).toBe(CSRF);
+    expect(csrfJsonHeaders()).toEqual({ "Content-Type": "application/json", "X-CSRF-Token": CSRF });
   });
 
-  it("returns null when the cookie does not exist", () => {
-    expect(getCookie("API_TOKEN")).toBeNull();
-  });
-
-  it("does not mistake a cookie whose name ends the same way", () => {
-    document.cookie = "OLD_API_TOKEN=zzz; path=/; Secure";
-    expect(getCookie("API_TOKEN")).toBeNull();
-    document.cookie =
-      "OLD_API_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure";
+  it("is absent without the cookie, and a cookie whose name ends the same way is not it", () => {
+    document.cookie = "OLD_CSRF_TOKEN=zzz; path=/; Secure";
+    expect(readCsrfToken()).toBeNull();
+    expect(csrfJsonHeaders()).toEqual({ "Content-Type": "application/json" });
   });
 });
 
-describe("createSession", () => {
-  it("posts the tokens and their expiry times to the session route", async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ success: true }));
-    await expect(createSession(TOKENS)).resolves.toBe(true);
+describe("login", () => {
+  const ANSWER = {
+    success: true,
+    userData: { email: "a@b.co", username: "ann" },
+    claims: { userId: "u1", email: "a@b.co", role: { name: "DOCTOR", accessResources: [] } },
+  };
+
+  it("posts the email and the password as typed to the Next server's /api/session", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(ANSWER));
+    await expect(login({ email: "a@b.co", password: "typed" })).resolves.toEqual({
+      userData: ANSWER.userData,
+      claims: ANSWER.claims,
+    });
     expect(fetchMock).toHaveBeenCalledWith("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        token: TOKENS.accessToken,
-        refreshToken: TOKENS.refreshToken,
-        accessTokenExpiresAt: TOKENS.accessTokenExpiresAt,
-        refreshTokenExpiresAt: TOKENS.refreshTokenExpiresAt,
-      }),
+      body: JSON.stringify({ email: "a@b.co", password: "typed" }),
     });
   });
 
-  it.each([
-    ["the route is not reachable", () => fetchMock.mockRejectedValue(new Error("offline"))],
-    ["the route answers an error", () => fetchMock.mockResolvedValue(jsonResponse({}, false))],
-  ])("answers false and sets no cookie itself when %s", async (_case, arrange) => {
-    arrange();
-    await expect(createSession(TOKENS)).resolves.toBe(false);
-    // No readable fallback cookie: a status without a session would lie.
-    expect(getCookie("AUTH_STATUS")).toBeNull();
+  it("rejects with the status and message of a refusal", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: "Invalid email or password" }, false, 401));
+    const error = await login({ email: "a@b.co", password: "x" }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(LoginError);
+    expect(error).toMatchObject({ message: "Invalid email or password", response: { status: 401 } });
   });
 
-  it("never writes the refresh token into a readable cookie or storage", async () => {
+  it("rejects when the answer has no account, and never keeps anything readable", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ success: true }));
-    await createSession(TOKENS);
-    expect(document.cookie).not.toContain(TOKENS.refreshToken);
-    expect(JSON.stringify({ ...window.localStorage })).not.toContain(TOKENS.refreshToken);
-    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain(TOKENS.refreshToken);
+    await expect(login({ email: "a@b.co", password: "x" })).rejects.toBeInstanceOf(LoginError);
+    expect(readable("__Host-AUTH_STATUS")).toBeNull();
+    expect(JSON.stringify({ ...window.localStorage })).toBe("{}");
+    expect(JSON.stringify({ ...window.sessionStorage })).toBe("{}");
   });
 });
 
 describe("updateSession", () => {
-  it("returns the answer of the session route (PUT), which renews with the refresh cookie", async () => {
+  it("renews through the session route (PUT) with the CSRF token and returns its answer", async () => {
+    document.cookie = `__Host-CSRF_TOKEN=${CSRF}; path=/; Secure`;
     const answer = {
       sessionStatus: SESSION_STATUS.SESSION_UPDATED,
       userData: { email: "a@b.co", username: "ann" },
+      claims: null,
     };
     fetchMock.mockResolvedValue(jsonResponse(answer));
     await expect(updateSession()).resolves.toEqual(answer);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/session");
     expect(fetchMock.mock.calls[0][1].method).toBe("PUT");
+    expect(fetchMock.mock.calls[0][1].headers["X-CSRF-Token"]).toBe(CSRF);
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty("Authorization");
   });
 
   it("returns that the session is over", async () => {
@@ -131,21 +133,21 @@ describe("updateSession", () => {
 });
 
 describe("deleteSession", () => {
-  it("calls the session route (which ends the session at the auth API) and clears the readable cookies", async () => {
-    document.cookie = "API_TOKEN=abc; path=/; Secure";
-    document.cookie = "AUTH_STATUS=authenticated; path=/; Secure";
+  it("calls the session route (DELETE, with the CSRF token) and clears the readable status", async () => {
+    document.cookie = `__Host-CSRF_TOKEN=${CSRF}; path=/; Secure`;
+    document.cookie = "__Host-AUTH_STATUS=authenticated; path=/; Secure";
     fetchMock.mockResolvedValue(jsonResponse({ success: true }));
     await deleteSession();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/session");
     expect(fetchMock.mock.calls[0][1].method).toBe("DELETE");
-    expect(getCookie("API_TOKEN")).toBeNull();
-    expect(getCookie("AUTH_STATUS")).toBeNull();
+    expect(fetchMock.mock.calls[0][1].headers["X-CSRF-Token"]).toBe(CSRF);
+    expect(readable("__Host-AUTH_STATUS")).toBeNull();
   });
 
-  it("still clears the cookies when the route is not reachable", async () => {
-    document.cookie = "API_TOKEN=abc; path=/; Secure";
+  it("still clears the status when the route is not reachable", async () => {
+    document.cookie = "__Host-AUTH_STATUS=authenticated; path=/; Secure";
     fetchMock.mockRejectedValue(new Error("offline"));
     await deleteSession();
-    expect(getCookie("API_TOKEN")).toBeNull();
+    expect(readable("__Host-AUTH_STATUS")).toBeNull();
   });
 });

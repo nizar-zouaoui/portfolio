@@ -1,9 +1,21 @@
-/** Builds an unsigned JWT-shaped string with the given payload (tests only). */
-export const makeToken = (payload: unknown) => {
-  const encode = (value: unknown) =>
-    Buffer.from(JSON.stringify(value)).toString("base64url");
-  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode(payload)}.signature`;
-};
+import type { SessionClaims } from "@nizar-repo/auth-types/security/claims";
+
+/**
+ * The claims the Next server's session routes answer for an account (tests
+ * only). The dashboard never holds or decodes a token: it gets these.
+ */
+export const makeClaims = (payload: Record<string, unknown>): SessionClaims => ({
+  userId: "u0",
+  email: "someone@example.com",
+  username: null,
+  role: { name: "USER", accessResources: [] },
+  practiceId: null,
+  accessTokenExpiresAt: "2999-01-01T00:00:00.000Z",
+  sessionExpiresAt: null,
+  ...(payload as Partial<SessionClaims>),
+});
+
+export type Claims = SessionClaims;
 
 export const GOD_PAYLOAD = {
   userId: "u1",

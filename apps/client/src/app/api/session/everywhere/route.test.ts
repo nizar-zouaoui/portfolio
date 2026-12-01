@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "./route";
 
@@ -7,7 +7,15 @@ const result = vi.hoisted(() => ({ value: "done" as "done" | "signed-out" | "fai
 vi.mock("helpers/session-management", () => ({
   signOutEverywhere: vi.fn(async () => result.value),
 }));
+// The CSRF check itself is tested in helpers/requestProtection.test.ts.
+const refusal = vi.hoisted(() => ({ value: null as Response | null }));
+vi.mock("helpers/requestProtection.server", () => ({
+  refuseCrossSite: vi.fn(async () => refusal.value),
+}));
 
+beforeEach(() => {
+  refusal.value = null;
+});
 afterEach(() => {
   result.value = "done";
 });
@@ -32,5 +40,14 @@ describe("POST /api/session/everywhere", () => {
     const response = await post();
     expect(response.status).toBe(502);
     expect((await response.json()).message).toMatch(/try again/);
+  });
+
+  it("answers the CSRF refusal and ends nothing", async () => {
+    refusal.value = new Response(null, { status: 403 });
+    const { signOutEverywhere } = await import("helpers/session-management");
+    vi.mocked(signOutEverywhere).mockClear();
+
+    expect((await post()).status).toBe(403);
+    expect(signOutEverywhere).not.toHaveBeenCalled();
   });
 });

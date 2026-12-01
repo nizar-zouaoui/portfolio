@@ -12,7 +12,7 @@ Express router wrapper that wraps route handlers in async-safe try/catch handlin
 - `validateRequest`: ends a chain of express-validator checks with a 422 whose `fields` name each failing field; a submitted `password` value is never echoed.
 - `errors.ts`: `handleDuplicateFieldsError(error, { hiddenFields? })` maps a MongoDB duplicate key error (code 11000) to a 400 naming the duplicated fields, except `hiddenFields` (the clinical APIs hide `practiceId`, the caller's own practice, which the request did not write) (bulk writes get a generic message); `getDuplicateFieldsError` and `duplicateField` build the same shape.
 - `pick(source, keys)`: copies only the allowed keys, used by every create and update so a body cannot write fields its route does not allow.
-- `cors.ts` (`@nizar-repo/custom-router/cors`): `corsOptionsFromEnv()` builds the options for `cors()` from `CORS_ORIGINS`, see below.
+- `cors.ts` (`@nizar-repo/custom-router/cors`): `corsOptionsFor(origins)` builds the options for `cors()` from the site's origins (`allowedOrigins` of `@nizar-repo/auth-types/security/origins`, the same list as the CSRF check), see below.
 - `trustProxy.ts` (`@nizar-repo/custom-router/trustProxy`): `trustProxyFromEnv()` is the value for `app.set("trust proxy", ...)`, see below; `unmapIPv4` turns `::ffff:1.2.3.4` into `1.2.3.4`.
 
 ## CORS and client address
@@ -21,10 +21,10 @@ All four APIs call both in `src/app.ts`:
 
 ```ts
 app.set("trust proxy", trustProxyFromEnv());
-app.use(cors(corsOptionsFromEnv()));
+app.use(cors(corsOptionsFor(allowedOrigins(process.env))));
 ```
 
-- `CORS_ORIGINS`: comma-separated origins, normalised (`HTTPS://Host:443/` is `https://host`). Unset or empty: the origin of `BASE_URL`, else `https://localhost:3000`. `*` and anything that is not an http(s) origin make the API fail at start-up. An allowed origin gets `Access-Control-Allow-Origin: <origin>` and `Access-Control-Allow-Credentials: true`, and its preflight is answered (204). Any other origin gets no CORS header at all and its request is handled as usual (not an error; its preflight reaches the app, which answers it without CORS headers). A request without `Origin` is unchanged.
+- `CORS_ORIGINS`: comma-separated origins, normalised (`HTTPS://Host:443/` is `https://host`). Unset or empty: the origin of `BASE_URL`, else `https://localhost:3000`. `*` and anything that is not an http(s) origin make the API fail at start-up. The pages and the APIs share one origin behind the gateway, so the list holds only the site's own origins: no other origin ever gets `Access-Control-Allow-Credentials`, and a cookie-authenticated change from another origin is refused by route-protection's CSRF check. An allowed origin gets `Access-Control-Allow-Origin: <origin>` and `Access-Control-Allow-Credentials: true`, and its preflight is answered (204). Any other origin gets no CORS header at all and its request is handled as usual (not an error; its preflight reaches the app, which answers it without CORS headers). A request without `Origin` is unchanged.
 - `TRUSTED_PROXIES`: comma-separated `loopback`, IP addresses, CIDR ranges, or `none`; default `loopback,172.16.0.0/12`. Express trusts one hop only, and only when the connection comes from a listed address: `req.ip` is then the last `X-Forwarded-For` entry (the one Nginx's `$proxy_add_x_forwarded_for` appended), and earlier entries are ignored. From any other address the header is ignored. Docker Desktop delivers the gateway's connections from loopback (measured on Windows: `::ffff:127.0.0.1`), Docker on Linux from its bridge networks (172.16.0.0/12 by default).
 
 ## Tech Stack

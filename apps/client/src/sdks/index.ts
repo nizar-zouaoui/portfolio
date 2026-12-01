@@ -1,5 +1,8 @@
+// Server code only: browser code calls this app's own routes, never an API
+// with a token (it holds none).
 import { AuthSDK } from "@nizar-repo/auth-sdk";
 import ApiSDK from "@nizar-repo/server-sdk";
+import "server-only";
 
 /**
  * A new SDK set, with the bearer token when given. Server code that acts for
@@ -11,7 +14,3 @@ export const createApi = (accessToken?: string) => {
   const authSDK = new AuthSDK(mainApi);
   return { mainApi, authSDK };
 };
-
-// For the browser, where one user is signed in at a time.
-const Api = createApi();
-export default Api;

@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
 
-import Api, { createApi } from ".";
+import { createApi } from ".";
+
+vi.mock("server-only", () => ({}));
 
 const bearer = (api: ReturnType<typeof createApi>) =>
   api.mainApi.api.defaults.headers.common.Authorization;
 
-describe("createApi", () => {
+describe("createApi (server code only)", () => {
   it("builds an SDK without a bearer token by default", () => {
     expect(bearer(createApi())).toBeUndefined();
   });
@@ -20,10 +23,5 @@ describe("createApi", () => {
     expect(first.mainApi).not.toBe(second.mainApi);
     expect(bearer(first)).toBe("Bearer one");
     expect(bearer(second)).toBe("Bearer two");
-  });
-
-  it("does not touch the default SDK of the browser", () => {
-    createApi("server-token");
-    expect(bearer(Api)).toBeUndefined();
   });
 });

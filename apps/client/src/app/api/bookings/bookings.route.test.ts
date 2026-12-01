@@ -12,7 +12,10 @@ import { GET, POST } from "./route";
 import { GET as getProfile, PATCH as patchProfile } from "../profile/route";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+// The CSRF check is tested in helpers/requestProtection.test.ts, which also
+// calls every state-changing handler of every route file from another origin.
+vi.mock("helpers/requestProtection.server", () => ({ refuseCrossSite: vi.fn(async () => null) }));
+vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn(async () => new Headers()) }));
 
 type Answer = { status: number; data: unknown } | { fail: { status: number; data: unknown } } | "down";
 
@@ -69,7 +72,7 @@ const COMPLETE = {
 
 const signedIn = async () => {
   const token = await signToken({ secret: SECRET, payload: { userId: "u1" } });
-  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ AUTH_SESSION: token }) as never);
+  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }) as never);
   return token;
 };
 const signedOut = () => vi.mocked(cookies).mockResolvedValue(new FakeCookieStore() as never);

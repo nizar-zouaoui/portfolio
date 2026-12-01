@@ -73,24 +73,19 @@ const watch = (context: BrowserContext, problems: string[]) => {
 };
 
 /**
- * Logs the account in and makes that session in a browser context, as the
- * apps do after a login: the tokens go to /api/session, which keeps the
- * refresh token in its httpOnly cookie.
+ * Logs the account in to a browser context as the apps' login forms do: the
+ * credentials go to the Next server's /api/session (with the site's Origin,
+ * as a browser sends it), which signs in at the auth API and sets the
+ * session cookies (the tokens in httpOnly ones) in the context. A new login
+ * of its own: a browser never shares a refresh token with an API session.
  */
 export const createSession = async (context: BrowserContext, who: Credentials | Session) => {
   const { email, password } = who instanceof Session ? who.credentials : who;
-  const api = await Api.create();
-  const tokens = await api.loginTokens(email, password);
-  await api.dispose();
   const response = await context.request.post(`${gatewayOrigin()}/api/session`, {
-    data: {
-      token: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      accessTokenExpiresAt: tokens.accessTokenExpiresAt,
-      refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
-    },
+    headers: { Origin: gatewayOrigin() },
+    data: { email, password },
   });
-  expect(response.status()).toBe(200);
+  expect(response.status(), await response.text()).toBe(200);
 };
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({

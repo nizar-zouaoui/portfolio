@@ -42,7 +42,9 @@ No local scripts defined in this directory.
 - `conf.d/default.conf` active routing:
   - `listen 80` -> redirect to `https://$host:3000$request_uri`
   - `listen 443 ssl`
-  - `/api/v1/auth` -> `http://host.docker.internal:4001`
+  - Every upstream is an `upstream` block (`auth_api`, `patients_api`, `medical_histories_api`, `practices_api`, `next_client`, `dashboard_vite`) with **connection reuse**: `keepalive 32` idle connections per worker, `keepalive_timeout 4s` (below the 5-second keep-alive timeout of Node's servers, so Nginx never reuses a connection the app is closing), `keepalive_requests 1000`; HTTP/1.1 and an empty `Connection` header to the upstreams (`map $http_upgrade $connection_upgrade`), `Connection: upgrade` only for WebSocket handshakes (Next's `/_next/hmr`, Vite's socket under `/dashboard`). Before, every request opened a new upstream connection: about 160 per dashboard page load in development, and the e2e suite left 12,000 to 16,000 sockets in TIME_WAIT and ran out of ports (F108).
+  - Request headers pass unchanged (`Cookie`, `Origin`, `Sec-Fetch-*`, `X-CSRF-Token`); Nginx sets `X-Forwarded-For: $proxy_add_x_forwarded_for`, `X-Forwarded-Proto: https` and `Host: $http_host` for every location (no location sets headers of its own, so none loses them; before P29 the `/` location set only `X-Forwarded-Proto` and so sent the Next app no `X-Forwarded-For`). `large_client_header_buffers 4 16k`: a request header line may be 16 KB (the session cookies are about 3.2 KB for a DOCTOR, plus 2.7 KB while an old `API_TOKEN` cookie is still sent).
+  - `/api/v1/auth` -> `http://host.docker.internal:4001`, except the routes that answer tokens or take a refresh token in their body: `~* ^/api/v1/auth/auth/(classic/login|classic/sign-up|refresh|logout)/?$` answers `404 {"message":"Route not found"}` (P29 round 2). No browser calls them any more (the Next server calls the auth API directly, `AUTH_API_URL`), so a page of this origin, an injected script included, cannot obtain tokens through the gateway. Matching is case-insensitive (Express routes are) on the decoded, slash-merged path. `/auth/logout-all` stays reachable.
   - `/api/v1/patients` -> `http://host.docker.internal:4005`
   - `/api/v1/medical-histories` -> `http://host.docker.internal:4006`
   - `/api/v1/practices` -> `http://host.docker.internal:4007` (added with the practices API: rebuild the development gateway image, `dev-env-web-1`, after pulling it, or `/api/v1/practices` is answered by the Next app instead)
@@ -51,8 +53,10 @@ No local scripts defined in this directory.
   - `/dashboard` -> `https://host.docker.internal:3002`
   - `/_next/webpack-hmr` -> `http://host.docker.internal:3001/_next/webpack-hmr`
   - `/` -> `http://host.docker.internal:3001`
-  - `proxy_buffer_size 16k` (and `proxy_buffers`, `proxy_busy_buffers_size`): room for the session cookies in upstream response headers. A DOCTOR's JWT is about 2.7 KB and `/api/session` sets it in two cookies; with the default 4 KB buffer Nginx answered 502 (`upstream sent too big header`) and a DOCTOR could not sign in. After pulling this change, rebuild the development gateway image (`dev-env-web-1`) so it uses the new config; until then a DOCTOR cannot sign in through it.
+  - `proxy_buffer_size 16k` (and `proxy_buffers`, `proxy_busy_buffers_size`): room for the session cookies in upstream response headers. A DOCTOR's JWT is about 2.7 KB and `/api/session` sets it with the other session cookies; with the default 4 KB buffer Nginx answered 502 (`upstream sent too big header`) and a DOCTOR could not sign in. After pulling this change, rebuild the development gateway image (`dev-env-web-1`) so it uses the new config; until then a DOCTOR cannot sign in through it.
 - TLS assets live under `cert/` (`localhost3000.crt`, `localhost3000.key`). They are generated per machine, ignored by git and **not part of the gateway image**: the compose files mount the folder at `/etc/nginx/cert` read-only (`../nginx/cert:/etc/nginx/cert:ro`), and the root `.dockerignore` keeps `nginx/cert` out of the build context. See [Development TLS certificate](#development-tls-certificate).
+- After pulling P29, rebuild the development gateway image (`cd dev-env && docker compose build web && docker compose up -d --no-deps web`): without the keep-alive upstreams it still works, but the `/` location sends the Next app no `X-Forwarded-For`, so every browser's login counts under one address.
+- Checked with `nginx -t` in a throwaway container of the gateway image (`--network none`, `--add-host host.docker.internal:127.0.0.1`, this folder mounted read-only).
 - The end-to-end tests build their own gateway from this folder (`dental-clinic-test-gateway`, see [../e2e/README.md](../e2e/README.md)).
 
 ## Rate limit on the public doctor routes
@@ -93,6 +97,14 @@ location /api/v1/medical-histories/public {
 - **Only these paths:** the longest prefix wins, so the rest of `/api/v1/medical-histories` (clinical routes, with a token) is not limited by it.
 - **Who counts as one address:** as for the doctor search above.
 - **After pulling this change:** rebuild the development gateway image (`cd dev-env && docker compose build web && docker compose up -d --no-deps web`). Until then the old config serves these paths through the general `/api/v1/medical-histories` location, unlimited; everything still works.
+
+## Production: HTTPS only, with HSTS
+
+The session cookies are named `__Host-…` (Secure, `Path=/`, no `Domain`), so neither a plain-HTTP response nor a sibling subdomain can plant one. Production must also:
+- serve the application over HTTPS only: the port-80 server may only redirect to HTTPS (as here), never proxy to the apps;
+- send `Strict-Transport-Security: max-age=31536000; includeSubDomains` (and consider preloading) on every HTTPS response, so a browser never makes a plain-HTTP request to the site after its first visit.
+
+The development gateway deliberately sends **no** HSTS header: browsers apply HSTS for `localhost` to every port, which would break other local projects served over plain HTTP.
 
 ## Development TLS certificate
 

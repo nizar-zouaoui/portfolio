@@ -68,10 +68,9 @@ export const createApiMock = () => ({
     getPublicDoctorsById: vi.fn(),
   },
   mainApi: { setBearerToken: vi.fn() },
-  updateApiToken: vi.fn(),
 });
 
 export const sdkModule = () => {
   const Api = createApiMock();
-  return { default: Api, updateApiToken: Api.updateApiToken };
+  return { default: Api };
 };

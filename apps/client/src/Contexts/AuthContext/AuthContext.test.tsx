@@ -8,23 +8,23 @@ import Toasts from "@nizar-repo/toast/Toasts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { saveDraft, sendApplication } from "helpers/applicationClient";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
 import { AuthProvider, useAuth } from ".";
-import { createSession, deleteSession, updateSession } from "./sessionHandlers";
+import { deleteSession, login, signUp, updateSession } from "./sessionHandlers";
 
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("sdks", () => ({
-  default: {
-    authSDK: { classicSignIn: vi.fn(), classicSignUp: vi.fn() },
-  },
-}));
+// The page never calls the auth API itself, nor holds a token: login and
+// sign-up go to this app's server (sessionHandlers), which answers what the
+// page may know.
+vi.mock("sdks", () => {
+  throw new Error("browser code must not use the SDKs");
+});
 // An API error as the SDK reports it (isApiError is what generateApiMessage checks).
 const { FakeApiError } = vi.hoisted(() => ({
   FakeApiError: class FakeApiError extends Error {
@@ -59,10 +59,18 @@ const APPLICATION = {
 };
 
 vi.mock("./sessionHandlers", () => ({
-  createSession: vi.fn(),
+  login: vi.fn(),
+  signUp: vi.fn(),
   deleteSession: vi.fn(),
   updateSession: vi.fn(),
 }));
+
+/** What the server's sign-in routes answer: no token, only what the page may know. */
+const answer = (email: string, username: string) => ({
+  success: true as const,
+  userData: { email, username },
+  claims: null,
+});
 
 const signedIn = {
   sessionStatus: SESSION_STATUS.SESSION_UPDATED as const,
@@ -141,13 +149,12 @@ const setup = () => {
 const email = () => screen.getByTestId("email").textContent;
 
 beforeEach(() => {
-  vi.mocked(createSession).mockResolvedValue(undefined as never);
   vi.mocked(deleteSession).mockResolvedValue(undefined as never);
 });
 
 afterEach(() => {
   vi.clearAllMocks();
-  document.cookie = "AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
+  document.cookie = "__Host-AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure";
 });
 
 describe("AuthProvider", () => {
@@ -178,8 +185,8 @@ describe("AuthProvider", () => {
     expect(email()).toBe("none");
   });
 
-  it("reads the signed-in state from the readable AUTH_STATUS cookie", async () => {
-    document.cookie = "AUTH_STATUS=authenticated; path=/";
+  it("reads the signed-in state from the readable __Host-AUTH_STATUS cookie", async () => {
+    document.cookie = "__Host-AUTH_STATUS=authenticated; path=/; Secure";
     vi.mocked(updateSession).mockResolvedValue(signedIn);
     setup();
     await waitFor(() => expect(screen.getByTestId("authenticated")).toHaveTextContent("true"));
@@ -191,25 +198,18 @@ describe("AuthProvider login", () => {
 
   it("sends the password as typed (over TLS), never a digest of it", async () => {
     const digest = vi.spyOn(crypto.subtle, "digest");
-    vi.mocked(Api.authSDK.classicSignIn).mockRejectedValue(new Error("x"));
+    vi.mocked(login).mockRejectedValue(new Error("x"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "login" }));
-    await waitFor(() => expect(Api.authSDK.classicSignIn).toHaveBeenCalled());
-    const { body } = vi.mocked(Api.authSDK.classicSignIn).mock.calls[0][0];
+    await waitFor(() => expect(login).toHaveBeenCalled());
+    const body = vi.mocked(login).mock.calls[0][0];
     expect(body).toEqual({ email: "ann@example.com", password: "Secret1!" });
     expect(digest).not.toHaveBeenCalled();
     digest.mockRestore();
   });
 
   it("creates the session and goes to the home page on success", async () => {
-    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue({
-      accessToken: "a.b.c",
-      accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
-      refreshToken: "0123456789abcdef01234567.refresh",
-      refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
-      email: "ann@example.com",
-      username: "ann",
-    });
+    vi.mocked(login).mockResolvedValue(answer("ann@example.com", "ann"));
     // once the cookies are set the server finds the session
     vi.mocked(updateSession)
       .mockResolvedValueOnce(signedOut)
@@ -217,21 +217,14 @@ describe("AuthProvider login", () => {
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "login" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
-    // The tokens go to /api/session, which keeps the refresh token in an
-    // httpOnly cookie.
-    expect(createSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        accessToken: "a.b.c",
-        refreshToken: "0123456789abcdef01234567.refresh",
-      })
-    );
+    // The credentials go to this app's server, which keeps the tokens in
+    // httpOnly cookies; the page gets the account's email and username.
+    expect(login).toHaveBeenCalledWith({ email: "ann@example.com", password: "Secret1!" });
     await waitFor(() => expect(email()).toBe("ann@example.com"));
-    // Nothing a script can read keeps the refresh token.
-    const refresh = "0123456789abcdef01234567.refresh";
-    expect(document.cookie).not.toContain(refresh);
-    expect(JSON.stringify({ ...window.localStorage })).not.toContain(refresh);
-    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain(refresh);
-    expect(document.body.innerHTML).not.toContain(refresh);
+    // Nothing a script can read holds a token.
+    expect(document.cookie).not.toMatch(/__Host-AUTH_SESSION|__Host-AUTH_REFRESH|API_TOKEN/);
+    expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/eyJ/);
+    expect(JSON.stringify({ ...window.sessionStorage })).not.toMatch(/eyJ/);
   });
 
   it.each([
@@ -241,14 +234,7 @@ describe("AuthProvider login", () => {
     [String.raw`/\evil.example`, "/"],
   ])("after login follows the return path %s only when it is a path of this site", async (next, expected) => {
     window.history.replaceState(null, "", `/login?${new URLSearchParams({ next }).toString()}`);
-    vi.mocked(Api.authSDK.classicSignIn).mockResolvedValue({
-      accessToken: "a.b.c",
-      accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
-      refreshToken: "0123456789abcdef01234567.refresh",
-      refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
-      email: "ann@example.com",
-      username: "ann",
-    });
+    vi.mocked(login).mockResolvedValue(answer("ann@example.com", "ann"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "login" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(expected));
@@ -256,21 +242,19 @@ describe("AuthProvider login", () => {
   });
 
   it("shows the rate limit message of a refused login (429)", async () => {
-    vi.mocked(Api.authSDK.classicSignIn).mockRejectedValue(tooManyAttempts());
+    vi.mocked(login).mockRejectedValue(tooManyAttempts());
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "login" }));
     expect(await screen.findByText(TOO_MANY)).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
-    expect(createSession).not.toHaveBeenCalled();
   });
 
   it("shows an error toast and stays on the page when the login fails", async () => {
-    vi.mocked(Api.authSDK.classicSignIn).mockRejectedValue(new Error("bad"));
+    vi.mocked(login).mockRejectedValue(new Error("bad"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "login" }));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
-    expect(createSession).not.toHaveBeenCalled();
   });
 });
 
@@ -278,24 +262,17 @@ describe("AuthProvider sign-up", () => {
   beforeEach(() => vi.mocked(updateSession).mockResolvedValue(signedOut));
 
   it("sends the username, the email and the password as typed only", async () => {
-    vi.mocked(Api.authSDK.classicSignUp).mockRejectedValue(new Error("x"));
+    vi.mocked(signUp).mockRejectedValue(new Error("x"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up" }));
-    await waitFor(() => expect(Api.authSDK.classicSignUp).toHaveBeenCalled());
-    const { body } = vi.mocked(Api.authSDK.classicSignUp).mock.calls[0][0];
+    await waitFor(() => expect(signUp).toHaveBeenCalled());
+    const body = vi.mocked(signUp).mock.calls[0][0];
     expect(body).toEqual({ username: "ann", email: "ann@example.com", password: "Secret1!" });
   });
 
   it("after a patient's sign-up follows a same-site return path", async () => {
     window.history.replaceState(null, "", "/sign-up?next=%2Fbook%3Fdoctor%3Damira");
-    vi.mocked(Api.authSDK.classicSignUp).mockResolvedValue({
-      accessToken: "a.b.c",
-      accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
-      refreshToken: "0123456789abcdef01234567.refresh",
-      refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
-      email: "ann@example.com",
-      username: "ann",
-    });
+    vi.mocked(signUp).mockResolvedValue(answer("ann@example.com", "ann"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/book?doctor=amira"));
@@ -303,24 +280,15 @@ describe("AuthProvider sign-up", () => {
   });
 
   it("creates the session and goes to the home page on success", async () => {
-    vi.mocked(Api.authSDK.classicSignUp).mockResolvedValue({
-      accessToken: "a.b.c",
-      accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
-      refreshToken: "0123456789abcdef01234567.refresh",
-      refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
-      email: "ann@example.com",
-      username: "ann",
-    });
+    vi.mocked(signUp).mockResolvedValue(answer("ann@example.com", "ann"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
-    expect(createSession).toHaveBeenCalledWith(
-      expect.objectContaining({ accessToken: "a.b.c", refreshToken: "0123456789abcdef01234567.refresh" })
-    );
+    expect(signUp).toHaveBeenCalledWith({ username: "ann", email: "ann@example.com", password: "Secret1!" });
   });
 
   it("shows the rate limit message of a refused sign-up (429)", async () => {
-    vi.mocked(Api.authSDK.classicSignUp).mockRejectedValue(tooManyAttempts());
+    vi.mocked(signUp).mockRejectedValue(tooManyAttempts());
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up" }));
     expect(await screen.findByText(TOO_MANY)).toBeInTheDocument();
@@ -328,7 +296,7 @@ describe("AuthProvider sign-up", () => {
   });
 
   it("shows an error toast when the account cannot be created", async () => {
-    vi.mocked(Api.authSDK.classicSignUp).mockRejectedValue(new Error("taken"));
+    vi.mocked(signUp).mockRejectedValue(new Error("taken"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up" }));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
@@ -339,22 +307,15 @@ describe("AuthProvider sign-up", () => {
 describe("AuthProvider sign-up as a dentist", () => {
   beforeEach(() => {
     vi.mocked(updateSession).mockResolvedValue(signedOut);
-    vi.mocked(Api.authSDK.classicSignUp).mockResolvedValue({
-      accessToken: "a.b.c",
-      accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
-      refreshToken: "0123456789abcdef01234567.refresh",
-      refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
-      email: "dan@example.com",
-      username: "dan",
-    });
+    vi.mocked(signUp).mockResolvedValue(answer("dan@example.com", "dan"));
   });
 
   it("creates the same account: the sign-up call never gets the application", async () => {
     vi.mocked(sendApplication).mockResolvedValue({ ok: true, application: {} as never });
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
-    await waitFor(() => expect(Api.authSDK.classicSignUp).toHaveBeenCalled());
-    const { body } = vi.mocked(Api.authSDK.classicSignUp).mock.calls[0][0];
+    await waitFor(() => expect(signUp).toHaveBeenCalled());
+    const body = vi.mocked(signUp).mock.calls[0][0];
     expect(Object.keys(body).sort()).toEqual(["email", "password", "username"]);
   });
 
@@ -364,7 +325,7 @@ describe("AuthProvider sign-up as a dentist", () => {
     await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/application"));
     expect(sendApplication).toHaveBeenCalledWith(APPLICATION);
-    expect(vi.mocked(createSession).mock.invocationCallOrder[0]).toBeLessThan(
+    expect(vi.mocked(signUp).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(sendApplication).mock.invocationCallOrder[0]
     );
     expect(saveDraft).not.toHaveBeenCalled();
@@ -391,7 +352,7 @@ describe("AuthProvider sign-up as a dentist", () => {
   });
 
   it("sends no application when the account could not be created", async () => {
-    vi.mocked(Api.authSDK.classicSignUp).mockRejectedValue(new Error("taken"));
+    vi.mocked(signUp).mockRejectedValue(new Error("taken"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();

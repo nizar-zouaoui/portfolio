@@ -21,7 +21,7 @@ import {
 import { FIRST_PRACTICE_ID } from "../src/config";
 
 const apiToken = async (context: import("@playwright/test").BrowserContext) =>
-  (await context.cookies()).find((cookie) => cookie.name === "API_TOKEN")?.value;
+  (await context.cookies()).find((cookie) => cookie.name === "__Host-AUTH_SESSION")?.value;
 
 /** Opens an application on the administrator's Applications page. */
 const openApplication = async (

@@ -7,7 +7,7 @@ import { APIRequestContext, APIResponse, expect, request } from "@playwright/tes
 import { createHash } from "node:crypto";
 
 import { Account } from "./data";
-import { apiUrl } from "../../src/config";
+import { apiBaseFor } from "../../src/config";
 
 /**
  * What a browser tab loaded before batch 3a sent as the password: the
@@ -55,7 +55,7 @@ export class Session {
     this.renewing ??= (async () => {
       const context = await request.newContext({ ignoreHTTPSErrors: true });
       try {
-        const response = await context.post(`${apiUrl()}/auth/auth/refresh`, {
+        const response = await context.post(`${apiBaseFor("/auth/auth/refresh")}/auth/auth/refresh`, {
           data: { refreshToken: this.tokens.refreshToken },
         });
         expect(response.status(), `POST /auth/refresh answered ${response.status()}`).toBe(200);
@@ -187,7 +187,7 @@ export class Api {
     options: { params?: Record<string, string | number>; data?: unknown } = {}
   ): Promise<APIResponse> {
     const call = () =>
-      this.context[method](`${apiUrl()}${path}`, { ...options, headers: this.headers() });
+      this.context[method](`${apiBaseFor(path)}${path}`, { ...options, headers: this.headers() });
     const response = await call();
     if (response.status() !== 401 || !(this.token instanceof Session)) return response;
     // The access token expired (it lives 60 seconds in the test stack).

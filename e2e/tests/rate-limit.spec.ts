@@ -11,7 +11,7 @@
 import { Api } from "./support/api";
 import { newAccount } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { fillLoginForm, toast } from "./support/ui";
+import { fillLoginForm, isLoginResponse, toast } from "./support/ui";
 import { LOGIN_LIMIT_PER_EMAIL } from "../src/config";
 
 const LOGIN_PATH = "/api/v1/auth/auth/classic/login";
@@ -23,13 +23,14 @@ test("after 5 wrong passwords the next login is refused with Too many attempts, 
   // The browser logs every refused login (401, then 429).
   consoleErrors.allow(/status of 401/);
   consoleErrors.allow(/status of 429/);
+  consoleErrors.allow(/status of 404/);
   const account = newAccount("ratelimit");
   const api = await Api.create();
   await api.signUp(account);
   await api.dispose();
 
   const attempt = async (password: string) => {
-    const response = page.waitForResponse((r) => r.url().endsWith("/auth/classic/login"));
+    const response = page.waitForResponse(isLoginResponse);
     await fillLoginForm(page, account.email, password);
     await page.getByRole("button", { name: "Sign In" }).click();
     return response;
@@ -61,28 +62,35 @@ test("after 5 wrong passwords the next login is refused with Too many attempts, 
     await expect(page).toHaveURL(/\/dashboard\/login$/);
   });
 
-  await test.step("the API refuses the right password while the limit lasts", async () => {
+  await test.step("the right password is refused while the limit lasts, and the page cannot reach the auth API itself", async () => {
     // From the page itself, so the request comes from the same address as
     // the attempts above, whatever address the gateway sees for the host.
-    const answer = await page.evaluate(
+    const answers = await page.evaluate(
       async ({ path, email, password }) => {
-        const response = await fetch(path, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-        return {
-          status: response.status,
-          retryAfter: response.headers.get("retry-after"),
-          body: (await response.json()) as { message?: string; accessToken?: string },
+        const send = async (url: string) => {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+          return {
+            status: response.status,
+            retryAfter: response.headers.get("retry-after"),
+            body: await response.text(),
+          };
         };
+        return { direct: await send(path), throughNext: await send("/api/session") };
       },
       { path: LOGIN_PATH, email: account.email, password: account.password }
     );
-    expect(answer.status).toBe(429);
-    expect(Number(answer.retryAfter)).toBeGreaterThan(0);
-    expect(Number(answer.retryAfter)).toBeLessThanOrEqual(15 * 60);
-    expect(answer.body.message).toMatch(/^Too many attempts/);
-    expect(answer.body.accessToken).toBeUndefined();
+    // The gateway closes the auth API's login to pages (P29 round 2).
+    expect(answers.direct.status).toBe(404);
+    expect(answers.direct.body).not.toMatch(/eyJ|accessToken|refreshToken/);
+    // The Next server's login is limited for this address too.
+    expect(answers.throughNext.status).toBe(429);
+    expect(Number(answers.throughNext.retryAfter)).toBeGreaterThan(0);
+    expect(Number(answers.throughNext.retryAfter)).toBeLessThanOrEqual(15 * 60);
+    expect(JSON.parse(answers.throughNext.body).message).toMatch(/^Too many attempts/);
+    expect(answers.throughNext.body).not.toMatch(/eyJ/);
   });
 });

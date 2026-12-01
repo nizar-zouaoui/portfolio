@@ -114,7 +114,12 @@ export const isTokenPayload = (payload: unknown): payload is TokenPayloadType =>
   if (!payload || typeof payload !== "object") return false;
   const { userId, email, role, practiceId, sid } =
     payload as Partial<TokenPayloadType>;
+  const { exp } = payload as { exp?: unknown };
   return (
+    // Every token this system issues expires: a token without a numeric
+    // exp is refused, whoever signed it.
+    typeof exp === "number" &&
+    Number.isFinite(exp) &&
     typeof userId === "string" &&
     userId.length > 0 &&
     typeof email === "string" &&
@@ -131,14 +136,28 @@ export const isTokenPayload = (payload: unknown): payload is TokenPayloadType =>
   );
 };
 
+/** Role name carried by service tokens; no account has it. */
+export const SERVICE_ROLE_NAME = "SERVICE";
+
 /**
- * Securely validates and decodes JWT token
+ * Whether a payload is a service token's (role SERVICE, subject
+ * `service:<name>`). Only those may come without a session id.
  */
-export const validateTokenSecure = (
-  authHeader: string | undefined
-): TokenPayloadType => {
+export const isServicePayload = (payload: TokenPayloadType): boolean =>
+  payload.role.name === SERVICE_ROLE_NAME && payload.userId.startsWith("service:");
+
+/** A JWT's shape: three non-empty base64url parts. */
+export const JWT_SHAPE = /^[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+$/;
+
+/**
+ * Verifies an access token (signature, algorithm, issuer, audience, expiry,
+ * claims) and answers its payload; 401 otherwise. A user token must carry
+ * the session id (`sid`) that every login, sign-up and renewal puts in it:
+ * a token issued before the session model has none and is refused with the
+ * same 401 as any other invalid payload. Service tokens have no session.
+ */
+export const verifyAccessToken = (token: string): TokenPayloadType => {
   const config = validateJWTConfig();
-  const token = validateAuthHeader(authHeader);
 
   let decoded: unknown;
   try {
@@ -159,9 +178,20 @@ export const validateTokenSecure = (
   if (!isTokenPayload(decoded)) {
     throw createError(401, "Invalid token payload");
   }
+  if (decoded.sid === undefined && !isServicePayload(decoded)) {
+    throw createError(401, "Invalid token payload");
+  }
 
   return decoded;
 };
+
+/**
+ * Validates an `Authorization: Bearer <token>` header and the token in it
+ * (see verifyAccessToken).
+ */
+export const validateTokenSecure = (
+  authHeader: string | undefined
+): TokenPayloadType => verifyAccessToken(validateAuthHeader(authHeader));
 
 export interface CreateTokenOptions {
   /**

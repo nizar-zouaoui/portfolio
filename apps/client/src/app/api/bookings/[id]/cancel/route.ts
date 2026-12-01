@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { sessionToken } from "helpers/applications.server";
 import { isObjectId, toPatientAppointment } from "helpers/booking";
 import { callApi, NOT_SIGNED_IN_BOOKINGS as NOT_SIGNED_IN } from "helpers/patientApi.server";
+import { refuseCrossSite } from "helpers/requestProtection.server";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -11,7 +12,9 @@ type Context = { params: Promise<{ id: string }> };
  * it may (its own, still booked, before the practice's deadline); its answer
  * is passed on. The token is read from the httpOnly session cookie.
  */
-export async function POST(_: Request, { params }: Context) {
+export async function POST(req: Request, { params }: Context) {
+  const refusal = await refuseCrossSite(req);
+  if (refusal) return refusal;
   const token = await sessionToken();
   if (!token) return NextResponse.json(NOT_SIGNED_IN, { status: 401 });
 

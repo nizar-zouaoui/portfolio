@@ -1,7 +1,7 @@
 import { AxiosError } from "axios";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import ApiSDK, { isApiError } from "./index";
+import ApiSDK, { CSRF_HEADER_NAME, isApiError, readCsrfCookie } from "./index";
 import ServerSDK from "./sdk";
 
 class DummySDK extends ServerSDK {
@@ -98,5 +98,69 @@ describe("isApiError", () => {
   it("rejects values that are not errors", () => {
     expect(isApiError(undefined)).toBe(false);
     expect(isApiError({ isAxiosError: true })).toBe(false);
+  });
+});
+
+describe("in a browser", () => {
+  /** Sends one request through the SDK and answers the headers it went out with. */
+  const sentHeaders = async (api: ApiSDK, method: string) => {
+    let headers: Record<string, unknown> = {};
+    await api.api.request({
+      method,
+      url: "/api/v1/patients/patients",
+      adapter: async (config) => {
+        headers = { ...config.headers.toJSON() };
+        return { data: {}, status: 200, statusText: "OK", headers: {}, config };
+      },
+    });
+    return headers;
+  };
+
+  const inBrowser = (cookie: string) => {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("document", { cookie });
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("never sends an Authorization header, whatever is set", async () => {
+    inBrowser("");
+    const api = new ApiSDK(undefined, "a.b.c");
+    api.setBearerToken("d.e.f");
+    api.api.defaults.headers.common.Authorization = "Bearer smuggled";
+
+    for (const method of ["get", "post", "delete"])
+      expect(await sentHeaders(api, method)).not.toHaveProperty("Authorization");
+  });
+
+  it.each(["post", "put", "patch", "delete"])(
+    "adds the CSRF token from the readable cookie to %s, read at send time",
+    async (method) => {
+      inBrowser("__Host-AUTH_STATUS=authenticated; __Host-CSRF_TOKEN=first");
+      const api = new ApiSDK();
+      expect((await sentHeaders(api, method))[CSRF_HEADER_NAME]).toBe("first");
+      // After a renewal or a new login the cookie may hold another value.
+      vi.stubGlobal("document", { cookie: "__Host-CSRF_TOKEN=second" });
+      expect((await sentHeaders(api, method))[CSRF_HEADER_NAME]).toBe("second");
+    }
+  );
+
+  it.each(["get", "head", "options"])("adds no CSRF token to %s", async (method) => {
+    inBrowser("__Host-CSRF_TOKEN=x");
+    expect(await sentHeaders(new ApiSDK(), method)).not.toHaveProperty(CSRF_HEADER_NAME);
+  });
+
+  it("sends no CSRF header without the cookie", async () => {
+    inBrowser("__Host-AUTH_STATUS=authenticated");
+    expect(await sentHeaders(new ApiSDK(), "post")).not.toHaveProperty(CSRF_HEADER_NAME);
+  });
+
+  it("on a server keeps the Bearer token and adds no CSRF header", async () => {
+    const headers = await sentHeaders(new ApiSDK(undefined, "a.b.c"), "post");
+    expect(headers.Authorization).toBe("Bearer a.b.c");
+    expect(headers).not.toHaveProperty(CSRF_HEADER_NAME);
+    expect(readCsrfCookie()).toBeNull();
   });
 });

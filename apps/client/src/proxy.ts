@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { redirectAuth } from "./helpers/authRedirection";
+import { redirectAuth, siteOrigin } from "./helpers/authRedirection";
 import { resolveProxySession } from "./helpers/session-management";
 import {
   applyCookies,
   clearSessionCookies,
   CookieWrite,
+  LEGACY_COOKIES,
 } from "./helpers/session-management/cookies";
 export const publicPaths = ["/", "/about-us", "/doctors"];
 /** Public sections: every path under these is public too (/doctors/<slug>). */
@@ -32,8 +33,21 @@ export const selfCheckedApiPrefixes = ["/api/bookings/", "/api/session/"];
 const forwardWithCookies = (req: NextRequest, writes: CookieWrite[]) => {
   // RequestCookies.set rewrites the request's Cookie header (Next's own
   // pattern for passing changed cookies on to the page).
-  for (const { name, value } of writes) req.cookies.set(name, value);
+  for (const { name, value, options } of writes)
+    if (options.expires.getTime() > Date.now()) req.cookies.set(name, value);
+    else req.cookies.delete(name);
   return NextResponse.next({ request: { headers: new Headers(req.headers) } });
+};
+
+/**
+ * Deletes the readable token cookie of earlier versions (LEGACY_COOKIES)
+ * on any answer to a browser that still sends it, so no script can read a
+ * token left over from before this version.
+ */
+const withoutLegacyCookies = (req: NextRequest, response: NextResponse) => {
+  for (const name of LEGACY_COOKIES)
+    if (req.cookies.has(name)) response.cookies.delete(name);
+  return response;
 };
 
 // Next 16 renamed the middleware file convention to proxy (src/proxy.ts,
@@ -45,7 +59,7 @@ export async function proxy(req: NextRequest) {
     selfCheckedApiPaths.includes(req.nextUrl.pathname) ||
     selfCheckedApiPrefixes.some((prefix) => req.nextUrl.pathname.startsWith(prefix))
   ) {
-    return NextResponse.next();
+    return withoutLegacyCookies(req, NextResponse.next());
   }
 
   const { pathname } = req.nextUrl;
@@ -54,16 +68,17 @@ export async function proxy(req: NextRequest) {
     publicPrefixes.some((prefix) => pathname.startsWith(prefix));
 
   if (isPublicPath) {
-    return NextResponse.next();
+    return withoutLegacyCookies(req, NextResponse.next());
   }
 
   const isAuthPath = authPaths.includes(req.nextUrl.pathname);
 
   try {
     // An expired access token is renewed here from the refresh cookie, so
-    // a page keeps working for as long as the session lasts.
-    const session = await resolveProxySession(req.cookies);
-    let response = redirectAuth(req.url, session.authenticated, isAuthPath);
+    // a page keeps working for as long as the session lasts. The renewal
+    // counts against the browser's own address (X-Forwarded-For).
+    const session = await resolveProxySession(req.cookies, req.headers);
+    let response = redirectAuth(req.url, session.authenticated, isAuthPath, req.headers.get("host"));
     if (session.writes) {
       if (response.headers.get("x-middleware-next"))
         response = forwardWithCookies(req, session.writes);
@@ -71,9 +86,9 @@ export async function proxy(req: NextRequest) {
     } else if (session.clear) {
       clearSessionCookies(response.cookies);
     }
-    return response;
+    return withoutLegacyCookies(req, response);
   } catch (error) {
-    return NextResponse.redirect(new URL("/login", req.url));
+    return withoutLegacyCookies(req, NextResponse.redirect(new URL("/login", siteOrigin(req.url, req.headers.get("host")))));
   }
 }
 

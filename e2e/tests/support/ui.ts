@@ -130,3 +130,11 @@ export const answerNextConfirm = (page: Page, accept: boolean) =>
 
 export const toast = (page: Page, text: string | RegExp): Locator =>
   page.getByRole("alert").or(page.getByRole("status")).filter({ hasText: text });
+
+/**
+ * The answer to a login form: both apps post the credentials to the Next
+ * server's POST /api/session, which signs in at the auth API and answers its
+ * status and message (never a token).
+ */
+export const isLoginResponse = (response: { url(): string; request(): { method(): string } }) =>
+  response.request().method() === "POST" && new URL(response.url()).pathname === "/api/session";

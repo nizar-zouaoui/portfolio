@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
 import { renderRoutes } from "testing/render";
-import { makeToken } from "testing/token";
+import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { availabilityLinks, bookingSettingsRoutes, workingHoursRoutes } from ".";
@@ -29,7 +29,7 @@ const PRACTICE_ID = "000000000000000000000001";
 const access = (...entries: [string, string][]) =>
   entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege }));
 const tokens = {
-  doctor: makeToken({
+  doctor: makeClaims({
     userId: "u2",
     practiceId: PRACTICE_ID,
     role: {
@@ -37,17 +37,17 @@ const tokens = {
       accessResources: access(["PATIENTS", "READ_ALL"], ["AVAILABILITY", "READ"], ["AVAILABILITY", "WRITE"]),
     },
   }),
-  reader: makeToken({
+  reader: makeClaims({
     userId: "u4",
     practiceId: PRACTICE_ID,
     role: { name: "READER", accessResources: access(["PATIENTS", "READ_ALL"], ["AVAILABILITY", "READ"]) },
   }),
-  noAvailability: makeToken({
+  noAvailability: makeClaims({
     userId: "u5",
     practiceId: PRACTICE_ID,
     role: { name: "DOCTOR", accessResources: access(["PATIENTS", "READ_ALL"]) },
   }),
-  withoutPractice: makeToken({
+  withoutPractice: makeClaims({
     userId: "u6",
     role: { name: "DOCTOR", accessResources: access(["AVAILABILITY", "READ"], ["AVAILABILITY", "WRITE"]) },
   }),
@@ -73,12 +73,12 @@ const axiosError = (status: number, data: unknown) =>
 const openHours = (token = tokens.doctor) =>
   renderRoutes([{ path: "/working-hours", children: workingHoursRoutes }], {
     route: "/working-hours",
-    auth: { token },
+    auth: { claims: token },
   });
 const openSettings = (token = tokens.doctor) =>
   renderRoutes([{ path: "/booking-settings", children: bookingSettingsRoutes }], {
     route: "/booking-settings",
-    auth: { token },
+    auth: { claims: token },
   });
 
 const loadHours = ({

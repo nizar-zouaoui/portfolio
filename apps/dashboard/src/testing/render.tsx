@@ -18,7 +18,7 @@ import { PageHeaderProvider } from "contexts/PageHeaderContext";
 export const makeAuth = (
   overrides: Partial<AuthContextType> = {}
 ): AuthContextType => ({
-  token: "token",
+  claims: null,
   isAuthenticated: true,
   hasClinicAccess: true,
   logout: () => {},

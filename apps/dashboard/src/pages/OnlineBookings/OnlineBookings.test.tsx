@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
 import { renderRoutes } from "testing/render";
-import { makeToken } from "testing/token";
+import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { onlineBookingsLinks, onlineBookingsRoutes } from ".";
@@ -16,7 +16,7 @@ const PRACTICE_ID = "000000000000000000000001";
 const access = (...entries: [string, string][]) =>
   entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege }));
 const tokens = {
-  doctor: makeToken({
+  doctor: makeClaims({
     userId: "u2",
     practiceId: PRACTICE_ID,
     role: {
@@ -29,12 +29,12 @@ const tokens = {
       ),
     },
   }),
-  reader: makeToken({
+  reader: makeClaims({
     userId: "u4",
     practiceId: PRACTICE_ID,
     role: { name: "READER", accessResources: access(["PATIENTS", "READ_ALL"], ["APPOINTMENTS", "READ"]) },
   }),
-  none: makeToken({
+  none: makeClaims({
     userId: "u5",
     practiceId: PRACTICE_ID,
     role: { name: "OTHER", accessResources: access(["PATIENTS", "READ_ALL"]) },
@@ -85,7 +85,7 @@ const settings = {
 const open = (token = tokens.doctor) =>
   renderRoutes([{ path: "/online-bookings", children: onlineBookingsRoutes }], {
     route: "/online-bookings",
-    auth: { token },
+    auth: { claims: token },
   });
 
 afterEach(() => {

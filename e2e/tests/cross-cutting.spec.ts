@@ -6,7 +6,7 @@
 import { Page } from "@playwright/test";
 
 import { expect, test } from "./support/fixtures";
-import { fillLoginForm, passwordField, toast } from "./support/ui";
+import { fillLoginForm, isLoginResponse, passwordField, toast } from "./support/ui";
 
 const themeToggle = (page: Page) => page.getByRole("button", { name: "Toggle color theme" });
 
@@ -113,7 +113,7 @@ test("a refused login shows the server's message in a toast and keeps the form u
 }) => {
   consoleErrors.allow(/status of 401/);
   await page.goto("/login");
-  const response = page.waitForResponse((r) => r.url().endsWith("/auth/classic/login"));
+  const response = page.waitForResponse(isLoginResponse);
   await fillLoginForm(page, doctor.email, "Wrong-Password-1!");
   await page.getByRole("button", { name: "Sign In" }).click();
   const { message } = (await (await response).json()) as { message: string };

@@ -1,52 +1,19 @@
 import {
   DOCTOR_PAYLOAD,
   GOD_PAYLOAD,
-  makeToken,
+  makeClaims,
   USER_PAYLOAD,
 } from "testing/token";
 import { describe, expect, it } from "vitest";
 
 import {
-  decodeTokenPayload,
   hasClinicAccess,
   hasPrivilege,
   READ_ALL_PRACTICES,
   READ_OWN_PRACTICE,
-  tokenHasClinicAccess,
   WRITE_ALL_PRACTICES,
   WRITE_OWN_PRACTICE,
 } from "helpers/clinicAccess";
-
-describe("decodeTokenPayload", () => {
-  it("reads the payload of a token", () => {
-    expect(decodeTokenPayload(makeToken(DOCTOR_PAYLOAD))).toEqual(
-      DOCTOR_PAYLOAD
-    );
-  });
-
-  it("reads a payload with non-ASCII characters", () => {
-    const payload = { email: "zoé@example.com", userId: "é" };
-    expect(decodeTokenPayload(makeToken(payload))).toEqual(payload);
-  });
-
-  it.each([null, undefined, "", "abc", "a.b", "a.b.c.d", "a..c"])(
-    "returns null for the malformed token %j",
-    (token) => {
-      expect(decodeTokenPayload(token)).toBeNull();
-    }
-  );
-
-  it("returns null when the payload is not valid base64 JSON", () => {
-    expect(decodeTokenPayload("a.!!!.c")).toBeNull();
-    expect(decodeTokenPayload(`a.${btoa("not json")}.c`)).toBeNull();
-  });
-
-  it("returns null when the payload is not an object", () => {
-    expect(decodeTokenPayload(makeToken([1, 2]))).toBeNull();
-    expect(decodeTokenPayload(makeToken("text"))).toBeNull();
-    expect(decodeTokenPayload(makeToken(null))).toBeNull();
-  });
-});
 
 describe("hasClinicAccess", () => {
   it("is true for the GOD role", () => {
@@ -96,15 +63,6 @@ describe("hasClinicAccess", () => {
   });
 });
 
-describe("tokenHasClinicAccess", () => {
-  it("combines decoding and the check", () => {
-    expect(tokenHasClinicAccess(makeToken(DOCTOR_PAYLOAD))).toBe(true);
-    expect(tokenHasClinicAccess(makeToken(USER_PAYLOAD))).toBe(false);
-    expect(tokenHasClinicAccess(null)).toBe(false);
-    expect(tokenHasClinicAccess("garbage")).toBe(false);
-  });
-});
-
 describe("hasPrivilege", () => {
   const doctor = {
     practiceId: "000000000000000000000001",
@@ -146,9 +104,9 @@ describe("hasPrivilege", () => {
     expect(hasPrivilege({}, READ_OWN_PRACTICE)).toBe(false);
   });
 
-  it("reads the practiceId of a token", () => {
-    expect(decodeTokenPayload(makeToken(doctor))?.practiceId).toBe(
-      "000000000000000000000001"
-    );
+  it("works on the claims the Next server answers", () => {
+    const claims = makeClaims(doctor);
+    expect(hasPrivilege(claims, READ_OWN_PRACTICE)).toBe(true);
+    expect(claims.practiceId).toBe("000000000000000000000001");
   });
 });

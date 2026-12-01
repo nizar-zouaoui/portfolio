@@ -95,6 +95,9 @@ export const tokenFor = async (userId: string) => {
     email: user.email,
     role: user.role,
     ...(user.practiceId && { practiceId: user.practiceId }),
+    // Login puts the session's id in every token; the APIs refuse a user
+    // token without one.
+    sid: new mongoose.Types.ObjectId().toString(),
   });
 };
 

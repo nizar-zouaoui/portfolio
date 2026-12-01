@@ -15,6 +15,7 @@ import {
   ApiName,
   apiUrl,
   databaseName,
+  directAuthApiUrl,
   FIRST_PRACTICE_ID,
   gatewayOrigin,
   TEST_ADMIN,
@@ -46,7 +47,7 @@ type LoginTokens = { accessToken: string; refreshToken: string };
 
 /** The seeded administrator's login (the password as typed). */
 export const adminLogin = async (): Promise<LoginTokens> => {
-  const res = await httpRequest(`${apiUrl()}/auth/auth/classic/login`, {
+  const res = await httpRequest(`${directAuthApiUrl()}/auth/auth/classic/login`, {
     method: "POST",
     body: { email: TEST_ADMIN.email, password: TEST_ADMIN.password },
   });
@@ -78,7 +79,7 @@ export const runIsolationGuard = async (runId: string): Promise<void> => {
   const marker = `e2e-guard-${runId}`;
 
   // Auth API: a sign-up lands in the run's auth database.
-  const signUp = await httpRequest(`${apiUrl()}/auth/auth/classic/sign-up`, {
+  const signUp = await httpRequest(`${directAuthApiUrl()}/auth/auth/classic/sign-up`, {
     method: "POST",
     body: {
       email: `${marker}@example.test`,
@@ -164,16 +165,21 @@ export const runIsolationGuard = async (runId: string): Promise<void> => {
     }
   });
 
-  // Next app: a session made from a token signed with the test secret is
-  // accepted, so visiting /login redirects to the home page.
+  // Next app: it signs the administrator in at the auth API (the login
+  // route takes credentials, never tokens) and accepts the token it got,
+  // signed with the test secret, so visiting /login redirects home.
   const session = await httpRequest(`${gatewayOrigin()}/api/session`, {
     method: "POST",
-    body: { token: admin.accessToken, refreshToken: admin.refreshToken },
+    headers: { origin: gatewayOrigin() },
+    body: { email: TEST_ADMIN.email, password: TEST_ADMIN.password },
   });
-  const cookies = ([] as string[])
+  if (session.status !== 200)
+    fail(`the client app's login answered HTTP ${session.status}: ${session.body}`);
+  const setCookies = ([] as string[])
     .concat(session.headers["set-cookie"] ?? [])
-    .map((cookie) => cookie.split(";")[0])
-    .join("; ");
+    .map((cookie) => cookie.split(";")[0]);
+  const cookies = setCookies.join("; ");
+  const csrf = setCookies.find((cookie) => cookie.startsWith("__Host-CSRF_TOKEN="))?.slice("__Host-CSRF_TOKEN=".length);
   const login = await httpRequest(`${gatewayOrigin()}/login`, { headers: { cookie: cookies } });
   if (login.status < 300 || login.status >= 400 || new URL(String(login.headers.location), gatewayOrigin()).pathname !== "/")
     fail(
@@ -181,8 +187,12 @@ export const runIsolationGuard = async (runId: string): Promise<void> => {
         `HTTP ${login.status}); its JWT_SECRET_KEY is not the test value`
     );
 
-  // This guard session is not used again: end it.
-  await httpRequest(`${apiUrl()}/auth/auth/logout`, {
+  // These guard sessions are not used again: end them.
+  await httpRequest(`${gatewayOrigin()}/api/session`, {
+    method: "DELETE",
+    headers: { cookie: cookies, origin: gatewayOrigin(), "x-csrf-token": csrf ?? "" },
+  });
+  await httpRequest(`${directAuthApiUrl()}/auth/auth/logout`, {
     method: "POST",
     body: { refreshToken: admin.refreshToken },
   });

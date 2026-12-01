@@ -86,7 +86,7 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
    - domain SDKs (`auth-sdk`, `patients-sdk`, `medical-histories-sdk`, `practices-sdk`) wrap the route calls
 4. Auth and session model:
    - the Next.js app exposes `/api/session` to create, read, update and delete session cookies
-   - the shared cookies (`AUTH_SESSION`, `API_TOKEN`, `AUTH_STATUS`, and the httpOnly `AUTH_REFRESH` that holds the session's refresh token) are used by both frontends under the same domain; access tokens live 15 minutes and are renewed from the refresh token (see `apps/client/README.md` and `apps/APIs/auth/README.md`)
+   - the shared cookies (the httpOnly `__Host-AUTH_SESSION` and `__Host-AUTH_REFRESH` with the access and refresh tokens, the readable `__Host-CSRF_TOKEN` and `__Host-AUTH_STATUS`) are used by both frontends under the same domain; no token is readable by page JavaScript: the Next server signs in and renews, and the APIs read the access token from its cookie, with a CSRF check (Origin and the session's `X-CSRF-Token`) on every cookie-authenticated change; access tokens live 15 minutes and are renewed from the refresh token (see `apps/client/README.md`, `packages/node/route-protection/README.md` and `apps/APIs/auth/README.md`)
 5. Backend authorization:
    - protected API routes call `protectRoute(...)` from `@nizar-repo/route-protection`
    - the JWT secret, issuer, audience and expiry are read from env

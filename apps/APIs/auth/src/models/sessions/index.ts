@@ -34,9 +34,19 @@ export interface ISession {
   refreshTokenIssuedAt: Date;
   /** SHA-256 (hex) of the refresh token the last rotation replaced. */
   previousRefreshTokenHash?: string;
+  /**
+   * The generation of the current refresh token (0 at login, +1 at every
+   * rotation; the previous token is this minus 1). Every refresh token
+   * carries its generation under a MAC (helpers/refreshToken). Sessions
+   * created before it existed have none and cannot be renewed.
+   */
+  refreshGeneration?: number;
   createdAt: Date;
   lastUsedAt: Date;
-  /** The session ends at this time unless it is used again (sliding). */
+  /**
+   * The session ends at this time unless it is used again (sliding), and
+   * never later than createdAt + SESSION_MAX_LIFETIME_DAYS.
+   */
   expiresAt: Date;
   revokedAt?: Date;
   revokedReason?: RevokeReason;
@@ -50,6 +60,7 @@ const sessionSchema = new Schema<ISession>(
     refreshTokenHash: { type: String, required: true },
     refreshTokenIssuedAt: { type: Date, required: true },
     previousRefreshTokenHash: { type: String, required: false },
+    refreshGeneration: { type: Number, required: false, min: 0 },
     createdAt: { type: Date, required: true },
     lastUsedAt: { type: Date, required: true },
     expiresAt: { type: Date, required: true },

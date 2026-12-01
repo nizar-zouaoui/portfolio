@@ -139,12 +139,13 @@ describe("a login creates a session", () => {
       userId: account.user._id.toString(),
       refreshTokenHash: sha256(refreshToken),
       refreshTokenIssuedAt: expect.any(Date),
+      refreshGeneration: 0,
       createdAt: expect.any(Date),
       lastUsedAt: expect.any(Date),
       expiresAt: expect.any(Date),
       userAgent: agent.slice(0, 200),
     });
-    expect(JSON.stringify(session)).not.toContain(refreshToken.split(".")[1]);
+    expect(JSON.stringify(session)).not.toContain(refreshToken.split(".")[2]);
     expect(session!.expiresAt.getTime() - session!.createdAt.getTime()).toBe(30 * DAY);
     expect(session!.createdAt.getTime()).toBeGreaterThanOrEqual(before - 1000);
   });
@@ -232,7 +233,7 @@ describe("POST /auth/refresh", () => {
     expect(response.body).toEqual({
       accessToken: expect.any(String),
       accessTokenExpiresAt: expect.any(String),
-      refreshToken: expect.stringMatching(new RegExp(`^${sessionId}\\.[A-Za-z0-9_-]{43}$`)),
+      refreshToken: expect.stringMatching(new RegExp(`^${sessionId}\\.1\\.[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}$`)),
       refreshTokenExpiresAt: expect.any(String),
       email: expect.any(String),
       username: expect.any(String),
@@ -343,8 +344,8 @@ describe("POST /auth/refresh", () => {
 
   it("refuses an unknown session id and a wrong secret for a known one", async () => {
     const { sessionId, refreshToken } = await loggedIn();
-    const otherSecret = `${sessionId}.${"A".repeat(43)}`;
-    const unknownSession = `${"0".repeat(24)}.${refreshToken.split(".")[1]}`;
+    const otherSecret = `${sessionId}.0.${"A".repeat(43)}.${refreshToken.split(".")[3]}`;
+    const unknownSession = `${"0".repeat(24)}.${refreshToken.split(".").slice(1).join(".")}`;
 
     expectRefused(await refreshWith(otherSecret));
     expectRefused(await refreshWith(unknownSession));
@@ -542,7 +543,7 @@ describe("reuse of a rotated-out token", () => {
     expect(output).toContain("revoked");
     for (const secret of [refreshToken, next, sha256(refreshToken), sha256(next)])
       expect(output).not.toContain(secret);
-    expect(output).not.toContain(refreshToken.split(".")[1]);
+    expect(output).not.toContain(refreshToken.split(".")[2]);
   });
 });
 
@@ -696,7 +697,7 @@ describe("nothing sensitive in logs or error bodies", () => {
       expect(output).not.toContain(token);
       expect(bodies).not.toContain(token);
     }
-    expect(output).not.toContain(revoked.refreshToken.split(".")[1]);
+    expect(output).not.toContain(revoked.refreshToken.split(".")[2]);
     expect(output).not.toContain(sha256(revoked.refreshToken));
   });
 

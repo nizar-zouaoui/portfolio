@@ -15,6 +15,7 @@ import {
   NOT_SIGNED_IN_BOOKINGS as NOT_SIGNED_IN,
 } from "helpers/patientApi.server";
 import { isProfileComplete, toProfile } from "helpers/profile";
+import { refuseCrossSite } from "helpers/requestProtection.server";
 
 /**
  * The signed-in account's appointments (?page=), allow-listed. The token is
@@ -41,6 +42,8 @@ export async function GET(req: Request) {
  * API's answer (201, 404, 409, 422) is passed on.
  */
 export async function POST(req: Request) {
+  const refusal = await refuseCrossSite(req);
+  if (refusal) return refusal;
   const token = await sessionToken();
   if (!token) return NextResponse.json(NOT_SIGNED_IN, { status: 401 });
 

@@ -7,6 +7,8 @@ Core HTTP transport (`ApiSDK`) shared by the domain SDKs: Axios setup, bearer to
 ## Capabilities & Exports
 
 - `index.ts`: default export `ApiSDK`, plus `isApiError` and the `ServerError` type.
+  - On a server (the Next server, the APIs' service calls) `setBearerToken` / the constructor's token set `Authorization: Bearer`.
+  - In a browser it never sends an `Authorization` header (the browser sends the httpOnly `AUTH_SESSION` cookie itself; page JavaScript holds no token): `setBearerToken` only removes it, and a request interceptor deletes it. To every POST, PUT, PATCH and DELETE it adds `X-CSRF-Token` with the readable `CSRF_TOKEN` cookie, read at send time (so a retry after a renewal sends the current one). `CSRF_COOKIE_NAME`, `CSRF_HEADER_NAME`, `readCsrfCookie`, `isBrowser`.
 - `sdk.ts`: abstract `ServerSDK` base class the domain SDKs extend (imported as `@nizar-repo/server-sdk/sdk`).
 - `StatusCodes.ts`: HTTP status code enum.
 

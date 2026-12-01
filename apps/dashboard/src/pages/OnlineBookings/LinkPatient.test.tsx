@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
 import { renderRoutes } from "testing/render";
-import { makeToken } from "testing/token";
+import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { onlineBookingsRoutes } from ".";
@@ -28,7 +28,7 @@ const patients = vi.mocked(Api.patientsSDK);
 const PRACTICE_ID = "000000000000000000000001";
 const access = (...entries: [string, string][]) =>
   entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege }));
-const linker = makeToken({
+const linker = makeClaims({
   userId: "u2",
   practiceId: PRACTICE_ID,
   role: {
@@ -42,7 +42,7 @@ const linker = makeToken({
     ),
   },
 });
-const reader = makeToken({
+const reader = makeClaims({
   userId: "u3",
   practiceId: PRACTICE_ID,
   role: { name: "READER", accessResources: access(["PATIENTS", "READ_ALL"], ["APPOINTMENTS", "READ"]) },
@@ -104,7 +104,7 @@ const open = (token = linker) =>
       { path: "/online-bookings", children: onlineBookingsRoutes },
       { path: "/patients/:id/medical-histories", element: <h1>Patient appointments</h1> },
     ],
-    { route: "/online-bookings", auth: { token } }
+    { route: "/online-bookings", auth: { claims: token } }
   );
 
 const openPanel = async (user: ReturnType<typeof userEvent.setup>) => {
