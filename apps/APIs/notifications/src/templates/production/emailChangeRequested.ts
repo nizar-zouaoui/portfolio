@@ -13,9 +13,9 @@ export type EmailChangeRequestedData = { maskedNewEmail: string; validHours: num
 
 export const emailChangeRequested: EmailTemplate<EmailChangeRequestedData> = {
   name: "email-change-requested",
-  recipient: "any",
-  recipientReason:
-    "A security notice to the address the account signs in with now, so its owner learns of a change they may not have asked for, whether or not that address was ever confirmed.",
+  // Only to a confirmed address (C57): an address nobody proved is theirs
+  // protects nobody, so the notice is skipped for it.
+  recipient: "confirmed",
   dataSchema: {
     maskedNewEmail: {
       isString: { bail: true },
@@ -32,14 +32,14 @@ export const emailChangeRequested: EmailTemplate<EmailChangeRequestedData> = {
         [
           `Someone signed in to your ${context.appName} account asked to change its email address to ${maskedNewEmail}.`,
           "",
-          `The change only happens if the link we sent to that address is opened within ${hoursText(validHours)}. Until then, the account keeps this address.`,
+          `The change only happens if the link we sent to that address is opened and confirmed within ${hoursText(validHours)}. Until then, the account keeps this address.`,
           "",
           "If it was you, there is nothing to do and you can ignore this email.",
           "If it was not you, sign in, cancel the pending change in your profile and sign out everywhere.",
           context.link("/profile"),
         ].join("\n"),
       html: ({ maskedNewEmail, validHours }, context) => html`<p style="margin:0 0 16px;">Someone signed in to your ${context.appName} account asked to change its email address to <strong>${maskedNewEmail}</strong>.</p>
-<p style="margin:0 0 16px;">The change only happens if the link we sent to that address is opened within ${hoursText(validHours)}. Until then, the account keeps this address.</p>
+<p style="margin:0 0 16px;">The change only happens if the link we sent to that address is opened and confirmed within ${hoursText(validHours)}. Until then, the account keeps this address.</p>
 <p style="margin:0 0 16px;">If it was you, there is nothing to do and you can ignore this email.</p>
 <p style="margin:0;">If it was not you, <a href="${context.link("/profile")}" style="color:#0b6e75;">sign in</a>, cancel the pending change in your profile and sign out everywhere.</p>`,
     },

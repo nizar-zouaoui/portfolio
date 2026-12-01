@@ -21,7 +21,7 @@ export const emailChangeConfirmation: EmailTemplate<EmailChangeConfirmationData>
         [
           `You asked to use this address for your ${context.appName} account.`,
           "",
-          "Please confirm it by opening this link:",
+          "Please confirm it: open this link, then press \"Confirm this email address\" on the page.",
           confirmLink(token, context),
           "",
           `Until then, you keep signing in with your current address. The link works once, for ${hoursText(validHours)}.`,
@@ -29,6 +29,7 @@ export const emailChangeConfirmation: EmailTemplate<EmailChangeConfirmationData>
           "If you did not ask for this, you can ignore this email: the account does not change without the link.",
         ].join("\n"),
       html: ({ token, validHours }, context) => html`<p style="margin:0 0 16px;">You asked to use this address for your ${context.appName} account.</p>
+<p style="margin:0 0 16px;">Please confirm it: open this link, then press "Confirm this email address" on the page.</p>
 <p style="margin:0 0 16px;"><a href="${confirmLink(token, context)}" style="display:inline-block;background:#0b6e75;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;">Confirm my new address</a></p>
 <p style="margin:0 0 16px;font-size:14px;color:#52606d;">Or copy this link into your browser: ${confirmLink(token, context)}</p>
 <p style="margin:0 0 16px;">Until then, you keep signing in with your current address. The link works once, for ${hoursText(validHours)}.</p>

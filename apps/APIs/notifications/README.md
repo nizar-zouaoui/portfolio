@@ -59,9 +59,9 @@ The worker runs once when kicked and otherwise every `EMAIL_POLL_INTERVAL_MS`. O
 | --- | --- | --- | --- |
 | `email-confirmation` | `any` (its purpose is to confirm that address) | `token` (43 base64url characters), `validHours` (1 to 168) | auth: sign-up, send again, an administrator's change of address |
 | `email-change-confirmation` | `pending` | `token`, `validHours` | auth: a change of address asked for, send again |
-| `email-change-requested` | `any` (a security notice to the address the account signs in with now) | `maskedNewEmail` (must contain `*`), `validHours` | auth: a change of address asked for |
+| `email-change-requested` | `confirmed` (C57: a notice to an address nobody proved is theirs protects nobody, so it is skipped for an unconfirmed one) | `maskedNewEmail` (must contain `*`), `validHours` | auth: a change of address asked for |
 
-The links are `/confirm-email#token=...` (`link` with the fragment option). Each email says how long its link works and that the reader can ignore it if they did not ask for it.
+The links are `/confirm-email#token=...` (`link` with the fragment option). The page they open confirms nothing by itself: the reader presses "Confirm this email address", and the emails say so. Each email says how long its link works and that the reader can ignore it if they did not ask for it; the confirmation email also says to confirm only if the reader created the account.
 
 ## Endpoint (Base URL `/api/v1/notifications`)
 

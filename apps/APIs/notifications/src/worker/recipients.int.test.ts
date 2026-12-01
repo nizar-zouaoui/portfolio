@@ -177,6 +177,8 @@ describe("email-confirmation", () => {
     expect(message.Text).not.toContain("?token=");
     expect(message.Text).toContain("for 24 hours");
     expect(message.Text).toContain("you can ignore this email");
+    expect(message.Text).toContain("Confirm only if you created the account yourself.");
+    expect(message.Text).toContain("press \"Confirm this email address\"");
     expect(await reload(id)).not.toHaveProperty("data");
     expect(await wholeDatabase()).not.toContain(token);
   });
@@ -217,11 +219,27 @@ describe("email-change-confirmation", () => {
 });
 
 describe("email-change-requested", () => {
-  it("tells the current address, even unconfirmed, with the new one masked and no link token", async () => {
+  it("is skipped for an unconfirmed current address (C57): nothing is sent to either address", async () => {
     const book = contactBook();
     const email = recipients.next();
     const pending = recipients.next();
     const userId = book.add({ email, username: "amira", emailConfirmed: false, pendingEmail: pending });
+
+    const id = await queueAndSend(book, userId, "email-change-requested", {
+      maskedNewEmail: "rc***@e***.test",
+      validHours: 24,
+    });
+
+    expect(await reload(id)).toMatchObject({ status: "skipped", lastError: SKIP_CODES.ADDRESS_NOT_CONFIRMED });
+    expect(await messagesTo(email)).toHaveLength(0);
+    expect(await messagesTo(pending)).toHaveLength(0);
+  });
+
+  it("tells a confirmed current address, with the new one masked and no link token", async () => {
+    const book = contactBook();
+    const email = recipients.next();
+    const pending = recipients.next();
+    const userId = book.add({ email, username: "amira", emailConfirmed: true, pendingEmail: pending });
 
     await queueAndSend(book, userId, "email-change-requested", {
       maskedNewEmail: "rc***@e***.test",
@@ -235,7 +253,7 @@ describe("email-change-requested", () => {
     expect(message.Text).not.toContain(pending);
     expect(message.HTML).not.toContain(pending);
     expect(message.Text).not.toContain("#token=");
-    expect(message.Text).toContain("within 24 hours");
+    expect(message.Text).toContain("confirmed within 24 hours");
     expect(await messagesTo(pending)).toHaveLength(0);
   });
 
