@@ -27,12 +27,13 @@ const UserIcon: React.FC = () => {
     // nor a dentist whose application is not approved yet).
     <div className="flex items-center gap-2">
       {showDashboard && (
-        <ButtonLink as={Link} href="/dashboard">
+        <ButtonLink as={Link} href="/dashboard" size="sm">
           Dashboard
         </ButtonLink>
       )}
       <Button
         variant="outline"
+        size="sm"
         disabled={loggingOut}
         onClick={() => {
           void handleLogout();
@@ -42,7 +43,7 @@ const UserIcon: React.FC = () => {
       </Button>
     </div>
   ) : (
-    <ButtonLink as={Link} href="/login">
+    <ButtonLink as={Link} href="/login" size="sm">
       Sign in
     </ButtonLink>
   );

@@ -40,7 +40,7 @@ export const AccountControls: React.FC = () => {
       onLogout={logout}
     />
   ) : (
-    <ButtonLink as={Link} to="/login">
+    <ButtonLink as={Link} to="/login" size="sm">
       Sign in
     </ButtonLink>
   );

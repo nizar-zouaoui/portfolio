@@ -49,8 +49,16 @@ export type Ctx = {
   /** The signed-in account of this screen (undefined for a visitor). */
   me?: Persona;
   ephemerals: Ephemerals;
-  /** Saves one picture of the page as it is. `toast: true` takes it at once, of the viewport only. */
-  shot: (state?: string, options?: { toast?: boolean }) => Promise<void>;
+  /**
+   * Saves one picture of the page as it is. `toast: true` takes it at once,
+   * of the viewport only; `viewport: true` waits as usual and takes the
+   * viewport only (an open drawer). An open modal dialog is always the
+   * viewport.
+   */
+  shot: (
+    state?: string,
+    options?: { toast?: boolean; viewport?: boolean },
+  ) => Promise<void>;
 };
 
 export type Screen = {
@@ -440,6 +448,17 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await openUserMenu(c.page, c.me!);
       await c.shot("user-menu-open");
     }),
+    // The clinic menu: a drawer opened by the menu button on a phone; on a
+    // desktop the sidebar is always there (the same picture as the page).
+    asDashboard("drawer", "doctor", async (c) => {
+      await open(c.page, `${DASH}/patients`, "Salma Dridi");
+      const menu = c.page.getByRole("button", { name: "Open the menu" });
+      if (await menu.isVisible()) {
+        await menu.click();
+        await expect(c.page.locator("#dashboard-sidebar")).toBeVisible();
+      }
+      await c.shot("open", { viewport: true });
+    }),
     asDashboard("home", "admin", async (c) => {
       await open(c.page, `${DASH}/`, "This workspace is for clinic staff");
       await c.page.waitForTimeout(500);
@@ -461,6 +480,21 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await open(c.page, `${DASH}/patients`, "Patients");
       await visible(c.page, "Salma Dridi");
       await c.shot("list");
+      // A destructive confirmation: the red action names what it does.
+      await c.page
+        .getByRole("row")
+        .filter({ hasText: "Salma Dridi" })
+        .getByRole("button", { name: "Archive" })
+        .click();
+      await expect(
+        c.page.getByRole("alertdialog", { name: "Archive this patient?" }),
+      ).toBeVisible();
+      await c.shot("archive-question");
+      await c.page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Cancel" })
+        .click();
+      await expect(c.page.getByRole("alertdialog")).toHaveCount(0);
       await c.page.getByRole("switch", { name: "Show archived" }).check();
       await visible(c.page, "Hatem Cherif");
       await c.shot("archived-shown");
@@ -775,6 +809,17 @@ export const buildScreens = (seed: Seed): Screen[] => {
         seed.pending.practiceName,
       );
       await c.shot("pending");
+      // A plain (not destructive) confirmation: the action in the primary colour.
+      await c.page.getByRole("button", { name: "Approve" }).click();
+      await expect(
+        c.page.getByRole("alertdialog", { name: "Approve this application?" }),
+      ).toBeVisible();
+      await c.shot("approve-question");
+      await c.page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Cancel" })
+        .click();
+      await expect(c.page.getByRole("alertdialog")).toHaveCount(0);
       await open(
         c.page,
         `${DASH}/applications/${seed.rejected.applicationId}`,
