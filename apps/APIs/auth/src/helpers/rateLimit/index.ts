@@ -6,6 +6,8 @@
  * | Limit                     | Counts                              | Default        |
  * | ------------------------- | ----------------------------------- | -------------- |
  * | login per email + address | failed logins for that email        | 5 in 15 min    |
+ * |                           | (cleared from every address by a    |                |
+ * |                           | password reset of that email)       |                |
  * | login per address         | failed logins for any email         | 30 in 15 min   |
  * | sign-up per address       | sign-up attempts (valid requests)   | 10 in 60 min   |
  * | refresh per address       | refresh requests that renew nothing | 60 in 15 min   |
@@ -46,7 +48,12 @@
  * reaches the password check (no scrypt work). Afterwards the outcome
  * settles the counts: a failed login (401) keeps them; a successful login
  * deletes its email + address counter and gives back its address count;
- * any other outcome (a 500, for example) gives both back. Sign-up attempts
+ * any other outcome (a 500, for example) gives both back. A successful
+ * password reset deletes every email + address counter of the account's
+ * email (`clearFailedLoginsOf`; they carry a `group`, the SHA-256 of the
+ * email alone), so the owner can sign in at once with the new password; the
+ * per-address counters stay, so a reset never helps someone who guesses
+ * passwords for many accounts from one place. Sign-up attempts
  * are kept whatever their outcome, because each one costs a hash. Refresh
  * attempts settle like logins without the email: a refresh that renewed a
  * session gives its count back, so only failed ones (unknown, expired or
@@ -210,7 +217,8 @@ const DUPLICATE_KEY = 11000;
 export const increment = async (
   key: string,
   windowMs: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  group?: string
 ): Promise<Count> => {
   const live = { $gt: ["$expiresAt", now] };
   const update = [
@@ -220,6 +228,8 @@ export const increment = async (
         expiresAt: {
           $cond: [live, "$expiresAt", new Date(now.getTime() + windowMs)],
         },
+        // Counters that can be cleared together (see clearFailedLoginsOf).
+        ...(group !== undefined && { group }),
       },
     },
   ];
@@ -284,12 +294,12 @@ export type Refusal = { allowed: false; retryAfterSeconds: number };
  * the time until that window ends.
  */
 const take = async (
-  entries: { limit: Limit; key: string }[],
+  entries: { limit: Limit; key: string; group?: string }[],
   now: Date
 ): Promise<{ allowed: true; counts: Count[] } | Refusal> => {
   const counts: Count[] = [];
-  for (const { limit, key } of entries) {
-    const count = await increment(key, limit.windowMs, now);
+  for (const { limit, key, group } of entries) {
+    const count = await increment(key, limit.windowMs, now, group);
     counts.push(count);
     if (count.count > limit.max) {
       await Promise.all(counts.map(giveBack));
@@ -300,6 +310,25 @@ const take = async (
     }
   }
   return { allowed: true, counts };
+};
+
+/**
+ * The group of every email + address login counter of `email`, whatever the
+ * network address: SHA-256 of a fixed name and the lower-cased email (no
+ * raw email is stored).
+ */
+export const failedLoginsGroup = (email: string) =>
+  counterKey({ name: "login:email" }, normaliseEmail(email));
+
+/**
+ * Deletes every failed-login count of `email` (its email + address counters,
+ * from any network address), after the account's password was reset: the
+ * owner signs in with the new password at once. The per-address counters
+ * are left as they are. Counters written before the group existed are not
+ * found; they end with their window (15 minutes by default).
+ */
+export const clearFailedLoginsOf = async (email: string) => {
+  await RateLimit.collection.deleteMany({ group: failedLoginsGroup(email) });
 };
 
 export type LoginOutcome = "succeeded" | "failed" | "cancelled";
@@ -323,7 +352,7 @@ export const beginLoginAttempt = async (
   const emailKey = counterKey(limits.perEmail, normaliseEmail(email), address);
   const result = await take(
     [
-      { limit: limits.perEmail, key: emailKey },
+      { limit: limits.perEmail, key: emailKey, group: failedLoginsGroup(email) },
       { limit: limits.perAddress, key: counterKey(limits.perAddress, address) },
     ],
     now

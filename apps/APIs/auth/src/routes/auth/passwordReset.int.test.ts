@@ -40,7 +40,13 @@ import {
 } from "test/helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { counterKey, currentCount, passwordForgotLimits } from "helpers/rateLimit";
+import {
+  counterKey,
+  currentCount,
+  failedLoginsGroup,
+  loginLimits,
+  passwordForgotLimits,
+} from "helpers/rateLimit";
 
 useTestDatabase();
 
@@ -66,8 +72,13 @@ const forgot = (email: unknown, address = uniqueAddress()) =>
 const reset = (token: unknown, password: unknown, address = uniqueAddress()) =>
   request(app).post(RESET).set("X-Forwarded-For", address).send({ token, password });
 
-const login = (email: string, password: string) =>
-  request(app).post(LOGIN).set("X-Forwarded-For", uniqueAddress()).send({ email, password });
+const login = (email: string, password: string, address = uniqueAddress()) =>
+  request(app).post(LOGIN).set("X-Forwarded-For", address).send({ email, password });
+
+/** Five wrong passwords for `email` from `address`: the per-email login limit (5) is reached. */
+const lockOut = async (email: string, address: string) => {
+  for (let i = 0; i < 5; i += 1) expect((await login(email, `wrong-${i}`, address)).status).toBe(401);
+};
 
 /** A new password that follows the rules (never a real one). */
 const newPassword = () => `New-${unique()}-pw1!`;
@@ -504,5 +515,50 @@ describe("POST /auth/password/reset", () => {
 
     const printed = [...output.mock.calls, ...errors.mock.calls].map(([chunk]) => String(chunk)).join("");
     for (const secret of [token, password, "Sh1!", account.email]) expect(printed).not.toContain(secret);
+  });
+
+  describe("failed logins", () => {
+    it("lets an account locked by wrong passwords sign in at once with the new one, from every address it was locked on", async () => {
+      const account = await createAccount();
+      const home = uniqueAddress();
+      const phone = uniqueAddress();
+      await lockOut(account.email, home);
+      await lockOut(account.email, phone);
+      expect((await login(account.email, account.password, home)).status).toBe(429);
+      const token = await resetToken(account.user._id.toString(), account.email);
+      const password = newPassword();
+
+      expect((await reset(token, password)).status).toBe(200);
+
+      expect((await login(account.email, password, home)).status).toBe(200);
+      expect((await login(account.email, password, phone)).status).toBe(200);
+    });
+
+    it("leaves the per-address login counts as they are", async () => {
+      const account = await createAccount();
+      const address = uniqueAddress();
+      await lockOut(account.email, address);
+      const perAddress = counterKey(loginLimits().perAddress, address);
+      expect(await currentCount(perAddress)).toBe(5);
+
+      await reset(await resetToken(account.user._id.toString(), account.email), newPassword());
+
+      expect(await currentCount(perAddress)).toBe(5);
+      expect(await currentCount(counterKey(loginLimits().perEmail, account.email, address))).toBe(0);
+    });
+
+    it("clears only the reset account's counts: another account stays locked", async () => {
+      const a = await createAccount();
+      const b = await createAccount();
+      const address = uniqueAddress();
+      await lockOut(a.email, address);
+      await lockOut(b.email, address);
+      expect(failedLoginsGroup(a.email)).not.toBe(failedLoginsGroup(b.email));
+
+      await reset(await resetToken(a.user._id.toString(), a.email), newPassword());
+
+      expect((await login(b.email, b.password, address)).status).toBe(429);
+      expect(await currentCount(counterKey(loginLimits().perEmail, b.email, address))).toBe(5);
+    });
   });
 });

@@ -31,6 +31,9 @@
  *    current scheme (helpers/password); an account without one (created by
  *    an administrator, never signed in) gets its classic auth now: the
  *    mailbox is the proof;
+ * 4b. the failed-login counts of the account's email are cleared (helpers/
+ *    rateLimit `clearFailedLoginsOf`), so the owner signs in at once; the
+ *    per-network-address counts stay;
  * 5. every session of the account ends (its refresh tokens stop working at
  *    once; an access token already issued keeps working until it expires,
  *    15 minutes at most by default);
@@ -59,6 +62,7 @@ import { revokeUserSessions } from "services/sessions/revoke";
 import { normaliseEmail } from "helpers/email";
 import logger from "helpers/logger";
 import { hashPassword } from "helpers/password";
+import { clearFailedLoginsOf } from "helpers/rateLimit";
 
 /** The template names of the notifications API this service queues. */
 export const PASSWORD_TEMPLATES = {
@@ -190,6 +194,10 @@ export const resetPassword = async (
     { $set: { password: passwordHash } }
   );
   if (auths === 0) await createClassicAuth(userId, record.email, passwordHash);
+  // The failed logins of this email no longer hold the owner back: the
+  // per-email counters go (from every network address), the per-address
+  // ones stay.
+  await clearFailedLoginsOf(record.email);
 
   // 5. Every session ends.
   await revokeUserSessions(userId, "password-reset", now);
