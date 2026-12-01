@@ -294,6 +294,9 @@ importers:
       '@nizar-repo/medical-histories-types':
         specifier: workspace:*
         version: link:../../../packages/node/api-types/medical-histories-types
+      '@nizar-repo/notifications-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/SDK/notifications-sdk
       '@nizar-repo/route-protection':
         specifier: workspace:*
         version: link:../../../packages/node/route-protection

@@ -1,4 +1,6 @@
 import app from "app";
+import { createBookingEmailsJob } from "jobs/bookingEmails";
+import { setActiveBookingEmailsJob } from "jobs/bookingEmails/active";
 import { connect } from "mongoose";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -37,6 +39,18 @@ vi.mock("helpers/migrateActSnapshots", () => ({
   migrateActSnapshots: vi.fn(),
 }));
 vi.mock("app", () => ({ default: { listen: vi.fn() } }));
+const job = vi.hoisted(() => ({
+  id: "test",
+  start: vi.fn(),
+  stop: vi.fn(async () => undefined),
+  kick: vi.fn(),
+  runOnce: vi.fn(),
+}));
+vi.mock("jobs/bookingEmails", () => ({ createBookingEmailsJob: vi.fn(() => job) }));
+vi.mock("jobs/bookingEmails/active", () => ({
+  setActiveBookingEmailsJob: vi.fn(),
+  kickBookingEmails: vi.fn(),
+}));
 
 const order: string[] = [];
 vi.mocked(connect).mockImplementation((async () => {
@@ -53,6 +67,11 @@ afterEach(() => {
   vi.mocked(migrateActArchive).mockReset();
   vi.mocked(migrateActSnapshots).mockReset();
   vi.mocked(app.listen).mockReset();
+  vi.mocked(createBookingEmailsJob).mockClear();
+  vi.mocked(setActiveBookingEmailsJob).mockClear();
+  job.start.mockReset();
+  job.stop.mockClear();
+  delete process.env.REMINDER_HOURS_BEFORE;
 });
 
 describe("start", () => {
@@ -88,6 +107,9 @@ describe("start", () => {
     vi.mocked(app.listen).mockImplementation((() => {
       order.push("listen");
     }) as never);
+    job.start.mockImplementation(() => {
+      order.push("booking emails job");
+    });
 
     await start();
 
@@ -100,8 +122,39 @@ describe("start", () => {
       "link index",
       "act archive",
       "act snapshots",
+      "booking emails job",
       "listen",
     ]);
+    expect(setActiveBookingEmailsJob).toHaveBeenCalledWith(job);
+  });
+
+  it("gives the job the settings and the medical-histories service's queue", async () => {
+    process.env.REMINDER_HOURS_BEFORE = "24";
+    await start();
+    expect(createBookingEmailsJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        config: expect.objectContaining({ reminderHoursBefore: 24, pollIntervalMs: 60_000 }),
+        queue: expect.any(Function),
+      })
+    );
+  });
+
+  it("stops the job, then the listener, when asked", async () => {
+    const close = vi.fn((done: () => void) => done());
+    vi.mocked(app.listen).mockReturnValue({ close } as never);
+    const running = await start();
+
+    await running.stop();
+
+    expect(setActiveBookingEmailsJob).toHaveBeenLastCalledWith(undefined);
+    expect(job.stop).toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
+  });
+
+  it("never starts the job when a migration fails", async () => {
+    vi.mocked(migrateActSnapshots).mockRejectedValue(new Error("act snapshot migration failed"));
+    await expect(start()).rejects.toThrow();
+    expect(job.start).not.toHaveBeenCalled();
   });
 
   it("never listens when the appointment migration fails", async () => {

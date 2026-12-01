@@ -59,6 +59,10 @@ This service records treatment activity over time. It links clinical procedures,
 | `CORS_ORIGINS`      | optional                   | browser origins allowed by CORS (comma-separated); default: the origin of `BASE_URL`, else `https://localhost:3000` | `https://localhost:3000` |
 | `TRUSTED_PROXIES`   | optional                   | addresses trusted to set `X-Forwarded-For` (the gateway); default `loopback,172.16.0.0/12` | `loopback,172.16.0.0/12` |
 | `JWT_AUDIENCE`      | optional                   | audience claim                                                | `medical-app-users`                                                      |
+| `REMINDER_HOURS_BEFORE` | optional | hours before the start the reminder goes out (1 to 168) | `24` |
+| `BOOKING_EMAILS_POLL_INTERVAL_MS` | optional | the booking emails job runs at least this often | `60000` |
+| `BOOKING_EMAILS_RETRY_BASE_DELAY_MS`, `BOOKING_EMAILS_RETRY_MAX_DELAY_MS` | optional | delay after a failed queueing (doubled each time) and its maximum | `60000`, `3600000` |
+| `BOOKING_EMAILS_LEASE_MS` | optional | how long one instance holds an appointment | `120000` |
 
 ## Available Scripts
 
@@ -186,6 +190,34 @@ Only a member of the practice links an online account to one of the practice's m
 - `GET /appointments/online` items gain `linked` (the booking's history is linked to the account that booked) and `medicalHistoryId` when set. `GET /medical-histories/:id` gains `link: { linkedAt, accountEmail, linkedByEmail } | null` (never the account id; never in a patient-facing answer) and lists the linked online bookings with the record's other appointments.
 - A new online booking of an account linked to a history of the doctor's practice goes into that history at once (looked up after the insert, so a link made meanwhile is never missed; the link is read again after the write and the booking taken out if it is gone).
 - `GET /bookings/mine` lists the caller's own online bookings and, for every history linked to the caller, that history's practice-entered appointments (`source: PRACTICE`, matched on the history's own practice), through the same allow-list, with one more key, `linkedRecord` (true for those). They are never cancellable by the patient (`canCancel: false`, `cancelUntil: null`), and their act names and prices are the ones stored on the appointment (build step 6b).
+
+## Booking emails and the reminder (email step 4)
+
+Emails go out through the notifications API (`queueEmail("medical-histories", ...)`, `@nizar-repo/notifications-sdk`); a mail server or a notifications API that is down never fails or slows a booking, a cancellation or a move.
+
+**Marks, in the event's own write** (`services/bookingNotices`). Every event writes the notices it makes owed on the appointment in the same insert or update as the event itself, under `mail` (never answered: the path is `select: false` and left out of the history pipeline):
+
+| Event | Write | Owed (`mail.owed`) |
+| --- | --- | --- |
+| Online booking (`POST /bookings`) | the insert | `booked-patient`, `booked-doctor` (due 30 s later, so a booking removed again by the per-account limit is never mailed; the hold is lifted as soon as the booking is final) |
+| The patient cancels (`POST /bookings/:id/cancel`) | the conditional update to CANCELLED | `cancelled-patient`, `cancelled-doctor` |
+| The practice cancels an online booking (`PATCH /appointments/:id`, status CANCELLED from BOOKED) | the same update | `cancelled-patient` |
+| The practice moves a booked online booking to another start (`PATCH /appointments/:id`) | the same update | `moved-patient` |
+
+Each such write also sets `mail.dueAt` (now) and raises `mail.version`. An appointment created or moved inside the reminder window gets `mail.reminderFor` = its start in the same write: the patient was just told (the confirmation, the move email, or in person), so no reminder for that start. Practice-made appointments owe no notice. Nothing in a request waits for an email: after the write the job is kicked without being awaited.
+
+**The job** (`jobs/bookingEmails`, started by `src/start.ts` after the migrations, stopped on SIGINT/SIGTERM; tests start it only themselves). A system job across practices, but each email is built from its own appointment only: its own patient account (`patientUserId`), its own doctor (`doctorId`, the doctor's account id), or the account linked to its own medical history looked up with its own `practiceId`; the time zone is its practice's booking setting.
+
+- Claim: one atomic `findOneAndUpdate` takes an appointment whose `mail.leaseUntil` is absent or past and sets `mail.leaseOwner`/`mail.leaseUntil`, so two instances never work on the same appointment; every later write is conditional on the lease.
+- Owed notices: each is queued with a deterministic idempotency key: `booked-patient:<id>`, `booked-doctor:<id>`, `cancelled-patient:<id>:<cancelledAt>`, `cancelled-doctor:<id>:<cancelledAt>`, `moved-patient:<id>:<new start>`; `notAfter` is the appointment's start for every one of them (an email about something that has begun helps nobody). A notice that no longer applies is dropped without an email: the start has passed, a booking notice of an appointment cancelled meanwhile, a cancellation of one booked again, a doctor's notice of a cancellation by the practice. The done ones are removed only when no event wrote meanwhile (`mail.version`); otherwise they are queued again under the same keys on the next pass (the notifications API answers the existing email). A failed queueing leaves the rest owed and moves `mail.dueAt` by `BOOKING_EMAILS_RETRY_BASE_DELAY_MS` x 2^(attempts - 1), at most `BOOKING_EMAILS_RETRY_MAX_DELAY_MS`, until it works or the start has passed.
+- Reminder: a BOOKED appointment whose start is within `REMINDER_HOURS_BEFORE` hours (and not past) and whose `mail.reminderFor` is not its start: one reminder (`reminder:<id>:<start>`, `notAfter` the start) to the booking account of an online booking, or to the account linked to the medical history of a practice-made one (A30); without such an account it is marked handled with no email. The mark is conditional on the start and the status being unchanged, so a move is reminded for its new start. Cancelled, completed and no-show appointments get none.
+- Runs at once when kicked and every `BOOKING_EMAILS_POLL_INTERVAL_MS` otherwise. Settings (`src/config.ts`, read first at start-up; a bad value stops the start): `REMINDER_HOURS_BEFORE` (24, 1 to 168), `BOOKING_EMAILS_POLL_INTERVAL_MS` (60000), `BOOKING_EMAILS_RETRY_BASE_DELAY_MS` (60000), `BOOKING_EMAILS_RETRY_MAX_DELAY_MS` (3600000), `BOOKING_EMAILS_LEASE_MS` (120000).
+
+**Existing data**: no migration. Appointments stored before this step carry no owed notice, so nothing is mailed about them; a BOOKED one whose start is within the window gets its reminder (one that has begun never does).
+
+**Names**: the emails carry the date and time in the practice's time zone, and the patient's name (from the booking) in the doctor's emails. The doctor's display name and the practice's name live in the practices API, which this API never calls; its only answer that has them is public and cannot prove the practice is the appointment's, and the booking request comes from the browser (not trusted for names). So they are left out rather than guessed.
+
+**Not covered**: an online booking that the practice deletes (`DELETE /appointments/:id`) instead of cancelling sends no email (its marks go with it).
 
 ## Free slots (`src/helpers/slots.ts`)
 

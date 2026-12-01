@@ -1,5 +1,6 @@
 import { pick } from "@nizar-repo/custom-router/pick";
 import {
+  APPOINTMENT_NOTICE,
   AppointmentCreateBody,
   AppointmentRouteTypes,
   AppointmentUpdateBody,
@@ -17,6 +18,12 @@ import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
 import { isValidObjectId } from "mongoose";
 import { getBookingSettings } from "services/availability";
+import {
+  eventMailUpdate,
+  isInsideReminderWindow,
+  newAppointmentMail,
+  noticesWritten,
+} from "services/bookingNotices";
 import { isDuplicateKeyError } from "services/bookings";
 import { ENDS_AT_AFTER_STARTS_AT } from "validators/appointments";
 
@@ -181,12 +188,17 @@ export const getAppointmentDataById = async (
  * `doctorId` (the caller's account id; never from the body). `endsAt`
  * defaults to `startsAt` + 30 minutes; `status` to BOOKED for a start in the
  * future, COMPLETED otherwise.
+ *
+ * Email step 4: such an appointment makes no notice owed; it gets the
+ * reminder when its history is linked to an account (A30), except when it is
+ * made inside the reminder window (the patient was just told in person).
  */
 export const addAppointmentData = async (
   practiceId: string,
   medicalHistoryId: string,
   data: AppointmentCreateBody,
-  { doctorId }: { doctorId: string }
+  { doctorId }: { doctorId: string },
+  now: Date = new Date()
 ) => {
   if (!(await MedicalHistories.exists({ _id: medicalHistoryId, practiceId })))
     throw createHttpError(404, "MedicalHistory not found");
@@ -198,7 +210,7 @@ export const addAppointmentData = async (
     new Date(startsAt.getTime() + DEFAULT_APPOINTMENT_MINUTES * MINUTE);
   const status =
     writable.status ??
-    (startsAt.getTime() > Date.now()
+    (startsAt.getTime() > now.getTime()
       ? APPOINTMENT_STATUS.BOOKED
       : APPOINTMENT_STATUS.COMPLETED);
 
@@ -211,6 +223,7 @@ export const addAppointmentData = async (
     practiceId,
     doctorId,
     source: APPOINTMENT_SOURCE.PRACTICE,
+    mail: newAppointmentMail([], { startsAt, now }),
   });
 
   return "OK";
@@ -244,7 +257,7 @@ export const updateAppointmentData = async (
   const update: Writable & Record<string, unknown> = toWritable(data);
   const stored = await Appointments.findOne(
     { _id: id, practiceId },
-    { startsAt: 1, endsAt: 1, status: 1, source: 1, acts: 1 }
+    { startsAt: 1, endsAt: 1, status: 1, source: 1, acts: 1, patientUserId: 1 }
   ).lean();
   if (!stored) throw createHttpError(404, "Appointment not found");
   const online = stored.source === APPOINTMENT_SOURCE.ONLINE;
@@ -295,11 +308,43 @@ export const updateAppointmentData = async (
     unset.cancelledAt = "";
   }
 
+  // Email step 4, in this same update: an online booking cancelled by the
+  // practice owes the patient an email; one moved to another start while
+  // booked owes the patient the new time. Any appointment moved (or created)
+  // inside the reminder window has its reminder for that start handled: the
+  // patient was just told.
+  const finalStatus = update.status ?? stored.status;
+  const finalStart = update.startsAt ?? new Date(stored.startsAt);
+  const moved =
+    update.startsAt !== undefined &&
+    update.startsAt.getTime() !== new Date(stored.startsAt).getTime();
+  const owed: APPOINTMENT_NOTICE[] = [];
+  if (online && stored.patientUserId) {
+    if (
+      update.status === APPOINTMENT_STATUS.CANCELLED &&
+      stored.status === APPOINTMENT_STATUS.BOOKED
+    )
+      owed.push(APPOINTMENT_NOTICE.CANCELLED_PATIENT);
+    else if (moved && finalStatus === APPOINTMENT_STATUS.BOOKED)
+      owed.push(APPOINTMENT_NOTICE.MOVED_PATIENT);
+  }
+  const mailUpdate = eventMailUpdate(owed, {
+    now,
+    reminderFor:
+      moved && finalStatus === APPOINTMENT_STATUS.BOOKED && isInsideReminderWindow(finalStart, now)
+        ? finalStart
+        : undefined,
+  });
+
   let appointmentData;
   try {
     appointmentData = await Appointments.findOneAndUpdate(
       { _id: id, practiceId },
-      { $set: update, ...(Object.keys(unset).length > 0 && { $unset: unset }) },
+      {
+        ...mailUpdate,
+        $set: { ...update, ...mailUpdate.$set },
+        ...(Object.keys(unset).length > 0 && { $unset: unset }),
+      },
       { runValidators: true }
     );
   } catch (error) {
@@ -309,6 +354,7 @@ export const updateAppointmentData = async (
   if (!appointmentData) {
     throw createHttpError(404, "Appointment not found");
   }
+  if (owed.length > 0) noticesWritten();
 };
 
 export const deleteAppointmentData = async (
