@@ -3,7 +3,15 @@ import { Controller, useForm } from "react-hook-form";
 import { FaCalendarCheck } from "react-icons/fa";
 
 import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
-import { Button, Loader, PageHeader } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  Loader,
+  PageHeader,
+  SelectField,
+  SwitchField,
+  TextField,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
@@ -23,12 +31,6 @@ import {
 } from "./availabilityOptions";
 import { Notice } from "./Notice";
 import { useBookingSettingsQuery, useSaveBookingSettings } from "./useAvailability";
-
-const fieldClass =
-  "block w-full rounded-lg px-3 py-2 text-sm border border-neutral-300 bg-white text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 disabled:opacity-60";
-const labelClass = "block mb-1 text-sm font-medium text-neutral-700 dark:text-neutral-300";
-const helpClass = "text-xs text-neutral-500 dark:text-neutral-400";
-const errorClass = "text-sm text-error-600 dark:text-error-400";
 
 const wholeNumber = (min: number, max: number, what: string) => (value: string) =>
   (/^\d+$/.test(value.trim()) && Number(value) >= min && Number(value) <= max) ||
@@ -61,12 +63,7 @@ const BookingSettings = () => {
   if (isPending || !settings) return <Loader />;
 
   const errors = formState.errors;
-  const fieldError = (name: keyof BookingSettingsFormValues) =>
-    errors[name]?.message ? (
-      <p id={`${name}-error`} role="alert" className={errorClass}>
-        {errors[name]?.message}
-      </p>
-    ) : null;
+  const fieldError = (name: keyof BookingSettingsFormValues) => errors[name]?.message;
 
   return (
     <div className="content-form">
@@ -89,15 +86,17 @@ const BookingSettings = () => {
         )}
 
         <div className="space-y-6">
-          <div>
-            <label htmlFor="timezone" className={labelClass}>
-              Time zone
-            </label>
-            <select
+          <Field
+            id="timezone"
+            label="Time zone"
+            help="Working hours and free times are in this time zone."
+            error={fieldError("timezone")}
+          >
+            <SelectField
               id="timezone"
-              className={fieldClass}
               disabled={!canEdit}
-              aria-invalid={!!errors.timezone}
+              invalid={!!errors.timezone}
+              aria-describedby={errors.timezone ? "timezone-error" : "timezone-help"}
               {...register("timezone", { required: "Choose a time zone" })}
             >
               {timeZoneGroups(settings.timezone).map(({ region, zones }) => (
@@ -109,10 +108,8 @@ const BookingSettings = () => {
                   ))}
                 </optgroup>
               ))}
-            </select>
-            <p className={helpClass}>Working hours and free times are in this time zone.</p>
-            {fieldError("timezone")}
-          </div>
+            </SelectField>
+          </Field>
 
           {(
             [
@@ -139,53 +136,38 @@ const BookingSettings = () => {
               ],
             ] as const
           ).map(([name, label, min, max, help]) => (
-            <div key={name}>
-              <label htmlFor={name} className={labelClass}>
-                {label}
-              </label>
-              <input
+            <Field key={name} id={name} label={label} help={help} error={fieldError(name)}>
+              <TextField
                 id={name}
                 type="number"
                 inputMode="numeric"
                 min={min}
                 max={max}
                 step={1}
-                className={fieldClass}
                 disabled={!canEdit}
-                aria-invalid={!!errors[name]}
+                invalid={!!errors[name]}
+                aria-describedby={errors[name] ? `${name}-error` : `${name}-help`}
                 {...register(name, { validate: wholeNumber(min, max, label.replace(/ \(.*\)$/, "")) })}
               />
-              <p className={helpClass}>{help}</p>
-              {fieldError(name)}
-            </div>
+            </Field>
           ))}
 
-          <div className="space-y-1">
-            <Controller
-              name="onlineBookingEnabled"
-              control={control}
-              render={({ field }) => (
-                <label className="flex items-center gap-3 text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={!!field.value}
-                    onChange={(event) => field.onChange(event.target.checked)}
-                    onBlur={field.onBlur}
-                    disabled={!canEdit}
-                    aria-checked={!!field.value}
-                    aria-describedby="online-booking-help"
-                    className="h-5 w-9 accent-primary-600"
-                  />
-                  Online booking
-                </label>
-              )}
-            />
-            <p id="online-booking-help" className={helpClass}>
-              {ONLINE_BOOKING_EXPLANATION} {ONLINE_BOOKING_WHERE}
-            </p>
-            {fieldError("onlineBookingEnabled")}
-          </div>
+          <Controller
+            name="onlineBookingEnabled"
+            control={control}
+            render={({ field }) => (
+              <SwitchField
+                id="online-booking"
+                label="Online booking"
+                help={`${ONLINE_BOOKING_EXPLANATION} ${ONLINE_BOOKING_WHERE}`}
+                error={fieldError("onlineBookingEnabled")}
+                checked={!!field.value}
+                onChange={(event) => field.onChange(event.target.checked)}
+                onBlur={field.onBlur}
+                disabled={!canEdit}
+              />
+            )}
+          />
         </div>
 
         {canEdit && (

@@ -1,7 +1,11 @@
 "use client";
 import { FormEvent, useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  TextField,
+} from "@nizar-repo/ui";
 import ResendLink from "Components/EmailConfirmation/ResendLink";
 
 import { cancelEmailChange, requestEmailChange } from "helpers/emailConfirmation";
@@ -12,9 +16,6 @@ type Props = {
   /** Reloads the profile after a change (a new pending address, a cancel). */
   onChanged: () => Promise<void> | void;
 };
-
-const inputClass =
-  "w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-zinc-800 px-4 py-2 text-gray-900 dark:text-white";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -123,49 +124,28 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
           We send a link to the new address. The change takes effect once you open it; until then you
           keep signing in with your current address, and we let it know about the request.
         </p>
-        <div className="space-y-1">
-          <label htmlFor="new-email" className="block text-sm font-medium text-gray-800 dark:text-gray-200">
-            New email address
-          </label>
-          <input
+        <Field id="new-email" label="New email address" error={errors.email}>
+          <TextField
             id="new-email"
             type="email"
             autoComplete="email"
-            className={inputClass}
             value={email}
-            aria-invalid={errors.email ? true : undefined}
+            invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "new-email-error" : undefined}
             onChange={(event) => setEmail(event.target.value)}
           />
-          {errors.email && (
-            <p id="new-email-error" className="text-sm text-error-600 dark:text-error-400">
-              {errors.email}
-            </p>
-          )}
-        </div>
-        <div className="space-y-1">
-          <label
-            htmlFor="current-password"
-            className="block text-sm font-medium text-gray-800 dark:text-gray-200"
-          >
-            Current password
-          </label>
-          <input
+        </Field>
+        <Field id="current-password" label="Current password" error={errors.currentPassword}>
+          <TextField
             id="current-password"
             type="password"
             autoComplete="current-password"
-            className={inputClass}
             value={currentPassword}
-            aria-invalid={errors.currentPassword ? true : undefined}
+            invalid={Boolean(errors.currentPassword)}
             aria-describedby={errors.currentPassword ? "current-password-error" : undefined}
             onChange={(event) => setCurrentPassword(event.target.value)}
           />
-          {errors.currentPassword && (
-            <p id="current-password-error" className="text-sm text-error-600 dark:text-error-400">
-              {errors.currentPassword}
-            </p>
-          )}
-        </div>
+        </Field>
         {formError && (
           <p role="alert" className="text-sm text-error-600 dark:text-error-400">
             {formError}
@@ -174,9 +154,11 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
         <p role="status" className="text-sm text-success-700 dark:text-success-300">
           {status ?? ""}
         </p>
-        <Button type="submit" variant={busy ? "outline" : "primary"} disabled={busy}>
-          {busy ? "Sending..." : "Change email address"}
-        </Button>
+        <div className="unified-form-actions">
+          <Button type="submit" variant={busy ? "outline" : "primary"} disabled={busy}>
+            {busy ? "Sending..." : "Change email address"}
+          </Button>
+        </div>
       </form>
     </section>
   );

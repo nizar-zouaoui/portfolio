@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import {
   PatientSnapshot,
@@ -6,7 +6,11 @@ import {
 } from "@nizar-repo/medical-histories-types";
 import { PatientMatch, PatientRouteTypes } from "@nizar-repo/patients-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  TextField,
+} from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -86,6 +90,7 @@ const LinkPatientPanel = ({
   const snapshot = booking.patientSnapshot;
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
+  const searchId = useId();
   const [keyword, setKeyword] = useState("");
   const [searched, setSearched] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -226,22 +231,22 @@ const LinkPatientPanel = ({
 
       <section aria-label="Search the patients" className="space-y-2">
         <form
+          noValidate
           className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             setSearched(keyword.trim());
           }}
         >
-          <label className="flex flex-col text-sm">
-            Search the patients
-            <input
+          <Field id={`${searchId}-search`} label="Search the patients" className="grow">
+            <TextField
+              id={`${searchId}-search`}
               type="search"
               value={keyword}
               maxLength={100}
               onChange={(event) => setKeyword(event.target.value)}
-              className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-zinc-800 px-3 py-2"
             />
-          </label>
+          </Field>
           <Button type="submit" variant="outline" size="sm">
             Search
           </Button>

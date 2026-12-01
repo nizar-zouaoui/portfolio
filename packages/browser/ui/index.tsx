@@ -8,11 +8,14 @@ export {
 export { default as ButtonLink } from "./src/components/Button/ButtonLink";
 export { default as ControlledDataTable } from "./src/components/DataTable/ControlledDataTable";
 export { default as UncontrolledDataTable } from "./src/components/DataTable/UncontrolledDataTable";
+export { default as Checkbox } from "./src/components/forms/Checkbox";
+export * from "./src/components/forms/Field";
 export type { default as IBasicForm } from "./src/components/forms/IBasicForm";
 export { default as Input } from "./src/components/forms/Input";
 export { default as MultiSelect } from "./src/components/forms/MultiSelect";
 export { default as RadioInput } from "./src/components/forms/RadioInput";
 export { default as Select } from "./src/components/forms/Select";
+export { default as Textarea } from "./src/components/forms/Textarea";
 export { default as Loader } from "./src/components/Loader";
 export { default as NavBar, NavMenuButton } from "./src/components/NavBar";
 export { default as PageHeader } from "./src/components/PageHeader";

@@ -9,7 +9,12 @@ import {
   useFormContext,
 } from "react-hook-form";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  FieldError as FieldErrorText,
+  FieldLabel,
+  TextField,
+} from "@nizar-repo/ui";
 
 import { addTag } from "./addTag";
 
@@ -74,13 +79,8 @@ const TagInput = <TFieldValues extends FieldValues>({
         );
 
         return (
-          <div className="space-y-2">
-            <label
-              htmlFor={inputId}
-              className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-            >
-              {label}
-            </label>
+          <div className="field">
+            <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
 
             {tags.length > 0 && (
               <ul aria-label={`Chosen ${label.toLowerCase()}`} className="flex flex-wrap gap-2">
@@ -108,7 +108,7 @@ const TagInput = <TFieldValues extends FieldValues>({
             {!disabled && (
               <>
                 <div className="flex gap-2">
-                  <input
+                  <TextField
                     id={inputId}
                     list={listId}
                     value={draft}
@@ -127,8 +127,7 @@ const TagInput = <TFieldValues extends FieldValues>({
                     aria-describedby={[helpText ? helpId : null, error ? errorId : null]
                       .filter(Boolean)
                       .join(" ") || undefined}
-                    aria-invalid={!!error}
-                    className="block w-full rounded-lg px-3 py-2 text-sm border border-neutral-300 bg-white text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 focus:outline-hidden focus:ring-2 focus:ring-primary-500"
+                    invalid={!!error}
                   />
                   <datalist id={listId}>
                     {remaining.map((suggestion) => (
@@ -162,14 +161,12 @@ const TagInput = <TFieldValues extends FieldValues>({
             )}
 
             {helpText && !error && (
-              <p id={helpId} className="text-xs text-neutral-500 dark:text-neutral-400">
+              <p id={helpId} className="field-help">
                 {helpText}
               </p>
             )}
             {error && (
-              <p id={errorId} role="alert" className="text-sm text-error-600 dark:text-error-400">
-                {error.message as string}
-              </p>
+              <FieldErrorText id={`${id}`}>{error.message as string}</FieldErrorText>
             )}
           </div>
         );

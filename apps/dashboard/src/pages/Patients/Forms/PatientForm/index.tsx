@@ -23,6 +23,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
     <FormProvider {...formMethods}>
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="unified-form-container"
       >
         {/* Form Fields Grid */}

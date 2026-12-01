@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import { Button, describedBy, Field, TextField } from "@nizar-repo/ui";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -34,9 +34,6 @@ const INPUTS: Record<ProfileField, { type: string; autoComplete: string; help?: 
     help: "The practice calls this number about your appointments.",
   },
 };
-
-const inputClass =
-  "w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-zinc-800 px-4 py-2 text-gray-900 dark:text-white";
 
 /**
  * The signed-in account's profile: email and username as they are, and the
@@ -149,29 +146,25 @@ const Profile = () => {
           const id = `profile-${field}`;
           const { type, autoComplete, help } = INPUTS[field];
           return (
-            <div key={field} className="space-y-1">
-              <label htmlFor={id} className="block text-sm font-medium text-gray-800 dark:text-gray-200">
-                {PROFILE_LABELS[field]}
-              </label>
-              <input
+            <Field
+              key={field}
+              id={id}
+              label={PROFILE_LABELS[field]}
+              help={help}
+              error={errors[field]}
+            >
+              <TextField
                 id={id}
                 name={field}
                 type={type}
                 autoComplete={autoComplete}
-                className={inputClass}
                 value={values[field]}
                 max={field === "birthDate" ? todayUtc() : undefined}
-                aria-invalid={errors[field] ? true : undefined}
-                aria-describedby={errors[field] ? `${id}-error` : undefined}
+                invalid={Boolean(errors[field])}
+                aria-describedby={describedBy(id, { help, error: errors[field] })}
                 onChange={(event) => setValues({ ...values, [field]: event.target.value })}
               />
-              {help && <p className="text-xs text-gray-500 dark:text-gray-400">{help}</p>}
-              {errors[field] && (
-                <p id={`${id}-error`} className="text-sm text-error-600 dark:text-error-400">
-                  {errors[field]}
-                </p>
-              )}
-            </div>
+            </Field>
           );
         })}
         {formError && (
@@ -184,9 +177,11 @@ const Profile = () => {
             Profile saved.
           </p>
         )}
-        <Button type="submit" variant={saving ? "outline" : "primary"} disabled={saving}>
-          {saving ? "Saving..." : required ? "Save and continue" : "Save profile"}
-        </Button>
+        <div className="unified-form-actions">
+          <Button type="submit" variant={saving ? "outline" : "primary"} disabled={saving}>
+            {saving ? "Saving..." : required ? "Save and continue" : "Save profile"}
+          </Button>
+        </div>
       </form>
 
       <EmailSettings profile={profile} onChanged={reloadProfile} />

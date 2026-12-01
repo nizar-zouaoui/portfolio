@@ -2,7 +2,15 @@ import { Controller, FormProvider } from "react-hook-form";
 import { FaUserMd } from "react-icons/fa";
 
 import { DOCTOR_PROFILE_LIMITS } from "@nizar-repo/practices-types";
-import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  Input,
+  Loader,
+  PageHeader,
+  SwitchField,
+  TextareaField,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 import { Notice } from "pages/Availability/Notice";
@@ -144,13 +152,12 @@ const PublicProfile = () => {
               helpText="The languages you speak with patients."
             />
 
-            <div className="space-y-1">
-              <label
-                htmlFor="bio-input"
-                className="block mb-2 text-sm font-medium text-neutral-700 dark:text-neutral-300"
-              >
-                Bio
-              </label>
+            <Field
+              id="bio-input"
+              label="Bio"
+              help={`Plain text, at most ${BIO_MAX} characters. Line breaks are kept.`}
+              error={bioError}
+            >
               <Controller
                 name="bio"
                 control={control}
@@ -161,60 +168,34 @@ const PublicProfile = () => {
                   },
                 }}
                 render={({ field }) => (
-                  <textarea
+                  <TextareaField
                     id="bio-input"
                     {...field}
                     rows={6}
                     disabled={!canEdit}
-                    aria-invalid={!!bioError}
-                    aria-describedby={bioError ? "bio-error" : "bio-help"}
-                    className="block w-full rounded-lg px-3 py-2 text-sm border border-neutral-300 bg-white text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 focus:outline-hidden focus:ring-2 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    invalid={!!bioError}
+                    aria-describedby={bioError ? "bio-input-error" : "bio-input-help"}
                   />
                 )}
               />
-              {bioError ? (
-                <p id="bio-error" role="alert" className="text-sm text-error-600 dark:text-error-400">
-                  {bioError}
-                </p>
-              ) : (
-                <p id="bio-help" className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Plain text, at most {BIO_MAX} characters. Line breaks are kept.
-                </p>
-              )}
-            </div>
+            </Field>
 
-            <div className="space-y-1">
-              <Controller
-                name="isListed"
-                control={control}
-                render={({ field }) => (
-                  <label className="flex items-center gap-3 text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={field.value}
-                      onChange={(event) => field.onChange(event.target.checked)}
-                      onBlur={field.onBlur}
-                      disabled={!canEdit}
-                      aria-checked={field.value}
-                      aria-describedby={listedError ? "listed-error" : "listed-help"}
-                      aria-invalid={!!listedError}
-                      className="h-5 w-9 accent-primary-600"
-                    />
-                    Listed in the doctor search
-                  </label>
-                )}
-              />
-              {listedError ? (
-                <p id="listed-error" role="alert" className="text-sm text-error-600 dark:text-error-400">
-                  {listedError}
-                </p>
-              ) : (
-                <p id="listed-help" className="text-xs text-neutral-500 dark:text-neutral-400">
-                  {LISTING_EXPLANATION}
-                </p>
+            <Controller
+              name="isListed"
+              control={control}
+              render={({ field }) => (
+                <SwitchField
+                  id="listed"
+                  label="Listed in the doctor search"
+                  help={LISTING_EXPLANATION}
+                  error={listedError}
+                  checked={field.value}
+                  onChange={(event) => field.onChange(event.target.checked)}
+                  onBlur={field.onBlur}
+                  disabled={!canEdit}
+                />
               )}
-            </div>
+            />
           </div>
 
           {canEdit && (

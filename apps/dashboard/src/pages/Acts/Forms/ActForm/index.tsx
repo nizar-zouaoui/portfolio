@@ -6,7 +6,7 @@ import {
   ActRouteTypes,
   TIME_STEP_MINUTES,
 } from "@nizar-repo/medical-histories-types";
-import { Button, IBasicForm, Input } from "@nizar-repo/ui";
+import { Button, IBasicForm, Input, SwitchField, Textarea } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import {
@@ -81,16 +81,12 @@ const ActForm: React.FC<IActFormProps> = ({
 
           {/* Description Field */}
           <div>
-            <Input
+            <Textarea
               control={formMethods.control}
               name="description"
               label="Procedure Description"
               defaultValue=""
-              displayName="Description"
               placeholder="Detailed description of the procedure, its purpose, and what it involves..."
-              autoComplete="off"
-              type="textarea"
-              size="lg"
               rules={{
                 required: "Description is required",
                 minLength: {
@@ -167,32 +163,21 @@ const ActForm: React.FC<IActFormProps> = ({
           </div>
 
           {/* Bookable Online Switch */}
-          <div className="space-y-1">
-            <Controller
-              name="bookableOnline"
-              control={formMethods.control}
-              defaultValue={false}
-              render={({ field }) => (
-                <label className="flex items-center gap-3 text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={!!field.value}
-                    onChange={(event) => field.onChange(event.target.checked)}
-                    onBlur={field.onBlur}
-                    aria-checked={!!field.value}
-                    aria-describedby="bookable-online-help"
-                    className="h-5 w-9 accent-primary-600"
-                  />
-                  Bookable online
-                </label>
-              )}
-            />
-            <p id="bookable-online-help" className="text-xs text-neutral-500 dark:text-neutral-400">
-              Patients can choose this procedure when they book online, once your practice switches
-              online booking on.
-            </p>
-          </div>
+          <Controller
+            name="bookableOnline"
+            control={formMethods.control}
+            defaultValue={false}
+            render={({ field }) => (
+              <SwitchField
+                id="bookable-online"
+                label="Bookable online"
+                help="Patients can choose this procedure when they book online, once your practice switches online booking on."
+                checked={!!field.value}
+                onChange={(event) => field.onChange(event.target.checked)}
+                onBlur={field.onBlur}
+              />
+            )}
+          />
         </div>
 
         {/* Form Actions */}

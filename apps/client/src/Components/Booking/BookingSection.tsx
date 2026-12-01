@@ -129,11 +129,12 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
       </h2>
 
       <fieldset className="space-y-2">
-        <legend className="font-medium text-gray-900 dark:text-white mb-2">Reason for the visit</legend>
+        <legend className="field-label mb-2">Reason for the visit</legend>
         {acts.map((entry) => (
-          <label key={entry.id} className="flex items-center gap-3 text-gray-800 dark:text-gray-200">
+          <label key={entry.id} className="field-check flex text-base">
             <input
               type="radio"
+              className="field-checkbox"
               name="booking-reason"
               value={entry.id}
               checked={actId === entry.id}

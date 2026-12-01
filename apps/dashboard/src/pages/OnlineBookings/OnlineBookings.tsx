@@ -5,7 +5,13 @@ import { Link } from "react-router";
 import { PracticeOnlineAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { Button, countLabel, PageHeader } from "@nizar-repo/ui";
+import {
+  Button,
+  countLabel,
+  Field,
+  PageHeader,
+  SelectField,
+} from "@nizar-repo/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
 import Api from "sdks";
@@ -129,23 +135,22 @@ const OnlineBookings = () => {
         description={`${countLabel(data?.totalCount ?? 0, "booking")}${timezone ? ` · times in ${timezone}` : ""}`}
       />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <label className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
-          Status
-          <select
+        <Field id="online-bookings-status" label="Status" className="w-48">
+          <SelectField
+            id="online-bookings-status"
             value={status}
             onChange={(event) => {
               setStatus(event.target.value as "" | APPOINTMENT_STATUS);
               setPage(1);
             }}
-            className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-zinc-800 px-3 py-2"
           >
             {STATUS_FILTERS.map((filter) => (
               <option key={filter.value} value={filter.value}>
                 {filter.label}
               </option>
             ))}
-          </select>
-        </label>
+          </SelectField>
+        </Field>
       </div>
 
       {isError && (

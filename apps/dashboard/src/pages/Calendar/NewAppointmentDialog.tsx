@@ -1,7 +1,11 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  TextField,
+} from "@nizar-repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -26,6 +30,7 @@ const NewAppointmentDialog = ({
   onClose: () => void;
 }) => {
   const navigate = useNavigate();
+  const searchId = useId();
   const [keyword, setKeyword] = useState("");
   const [searched, setSearched] = useState("");
 
@@ -55,18 +60,17 @@ const NewAppointmentDialog = ({
         Starts on <strong>{when}</strong> ({timeZone}). Choose the patient; the appointment form
         opens with this start, and you can still change it there.
       </p>
-      <form onSubmit={onSearch} className="flex items-end gap-2" role="search">
-        <label className="flex flex-1 flex-col text-sm font-medium">
-          Search the practice&apos;s patients by name
-          <input
+      <form onSubmit={onSearch} noValidate className="flex items-end gap-2" role="search">
+        <Field id={searchId} label="Search the practice's patients by name" className="flex-1">
+          <TextField
+            id={searchId}
             type="search"
             data-autofocus
             value={keyword}
             maxLength={100}
             onChange={(event) => setKeyword(event.target.value)}
-            className="mt-1 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-zinc-800 px-3 py-2 font-normal"
           />
-        </label>
+        </Field>
         <Button type="submit" variant="outline" size="md">
           Search
         </Button>

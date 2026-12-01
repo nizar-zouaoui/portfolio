@@ -10,6 +10,14 @@ import {
   useFormContext,
 } from "react-hook-form";
 
+import {
+  controlClasses,
+  describedBy,
+  FieldError as FieldErrorText,
+  FieldHelp,
+  FieldLabel,
+} from "../Field";
+
 interface IInput<TFieldValues extends FieldValues> {
   name: Path<TFieldValues>;
   label?: string;
@@ -77,73 +85,20 @@ const Input = <TFieldValues extends FieldValues>({
   const required = rules?.required;
   const error: FieldError | undefined = get(errors, name);
   const hasError = !!error;
+  // `size` and `variant` are kept for callers; every field has one height and look.
+  void size;
+  void variant;
 
-  // Enhanced size styles
-  const sizeStyles = {
-    sm: "px-3 py-1.5 text-sm",
-    md: "px-3 py-2 text-sm",
-    lg: "px-4 py-3 text-base",
-  };
+  const iconColour = hasError
+    ? "text-error-500 dark:text-error-400"
+    : isFocused
+      ? "text-primary-500 dark:text-primary-400"
+      : "text-neutral-400 dark:text-neutral-500";
 
-  // Enhanced variant styles
-  const variantStyles = {
-    default:
-      "border border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-800",
-    filled: "border-0 bg-neutral-100 dark:bg-neutral-700",
-    outlined:
-      "border-2 border-neutral-300 bg-transparent dark:border-neutral-600",
-  };
-
-  // Enhanced state styles
-  const getStateStyles = () => {
-    if (hasError) {
-      return (
-        "border-error-500 bg-error-50 text-error-900 placeholder-error-400 " +
-        "focus:border-error-500 focus:ring-error-500 " +
-        "dark:border-error-400 dark:bg-error-900 dark:text-error-100 dark:placeholder-error-300 " +
-        "dark:focus:border-error-400 dark:focus:ring-error-400"
-      );
-    }
-
-    if (disabled) {
-      return (
-        "border-neutral-200 bg-neutral-50 text-neutral-400 cursor-not-allowed " +
-        "dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-500"
-      );
-    }
-
-    return (
-      "text-neutral-900 placeholder-neutral-400 " +
-      "focus:border-primary-500 focus:ring-primary-500 " +
-      "dark:text-neutral-100 dark:placeholder-neutral-400 " +
-      "dark:focus:border-primary-400 dark:focus:ring-primary-400"
-    );
-  };
-
-  const baseInputStyles =
-    "block w-full rounded-lg transition-all duration-200 " +
-    "focus:outline-hidden focus:ring-2 focus:ring-offset-1 " +
-    "disabled:cursor-not-allowed";
-
-  const inputStyles = `
-    ${baseInputStyles}
-    ${sizeStyles[size]}
-    ${variantStyles[variant]}
-    ${getStateStyles()}
-    ${leftIcon ? "pl-10" : ""}
-    ${rightIcon || type === "password" ? "pr-10" : ""}
-  `.trim();
-
-  // Enhanced label styles
-  const labelStyles = `
-    block mb-2 text-sm font-medium transition-colors duration-200
-    ${
-      hasError
-        ? "text-error-600 dark:text-error-400"
-        : "text-neutral-700 dark:text-neutral-300"
-    }
-    ${isFocused && !hasError ? "text-primary-600 dark:text-primary-400" : ""}
-  `.trim();
+  const inputStyles = controlClasses(
+    hasError,
+    `${leftIcon ? "pl-10" : ""} ${rightIcon || type === "password" ? "pr-10" : ""}`
+  );
 
   // Eye icons for password visibility
   const EyeIcon = () => (
@@ -185,29 +140,17 @@ const Input = <TFieldValues extends FieldValues>({
   );
 
   return (
-    <div className="space-y-1">
+    <div className="field">
       {label && (
-        <label htmlFor={inputId} className={labelStyles}>
+        <FieldLabel htmlFor={inputId} required={!!required}>
           {label}
-          {required && (
-            <span
-              aria-hidden="true"
-              className="text-error-500 dark:text-error-400 ml-1"
-            >
-              *
-            </span>
-          )}
-        </label>
+        </FieldLabel>
       )}
 
-      <div className="relative flex items-center group">
+      <div className="relative flex items-center">
         {leftIcon && (
           <span
-            className={`absolute inset-y-0 left-0 pl-3 flex items-center transition-colors duration-200 ${
-              hasError
-                ? "text-error-400 dark:text-error-300"
-                : "text-neutral-400 dark:text-neutral-500"
-            } ${isFocused && !hasError ? "text-primary-500 dark:text-primary-400" : ""}`}
+            className={`pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 transition-colors duration-200 ${iconColour}`}
           >
             {leftIcon}
           </span>
@@ -246,14 +189,10 @@ const Input = <TFieldValues extends FieldValues>({
                 field.onBlur();
               }}
               disabled={disabled}
-              aria-describedby={
-                [
-                  hasError ? `${inputId}-error` : null,
-                  helpText ? `${inputId}-help` : null,
-                ]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
+              aria-describedby={describedBy(inputId, {
+                help: helpText,
+                error: hasError,
+              })}
               aria-invalid={hasError}
               aria-required={required ? true : undefined}
             />
@@ -264,11 +203,7 @@ const Input = <TFieldValues extends FieldValues>({
           <button
             type="button"
             onClick={toggleViewPassword}
-            className={`absolute inset-y-0 right-0 pr-3 flex items-center transition-colors duration-200 ${
-              hasError
-                ? "text-error-400 hover:text-error-500 dark:text-error-300 dark:hover:text-error-200"
-                : "text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
-            } ${isFocused && !hasError ? "text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300" : ""}`}
+            className={`absolute inset-y-0 right-0 flex items-center rounded-r-lg pr-3 transition-colors duration-200 hover:text-neutral-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-neutral-200 ${iconColour}`}
             aria-label={viewPassword ? "Hide password" : "Show password"}
             aria-pressed={viewPassword}
           >
@@ -276,48 +211,16 @@ const Input = <TFieldValues extends FieldValues>({
           </button>
         ) : rightIcon ? (
           <span
-            className={`absolute inset-y-0 right-0 pr-3 flex items-center transition-colors duration-200 ${
-              hasError
-                ? "text-error-400 dark:text-error-300"
-                : "text-neutral-400 dark:text-neutral-500"
-            } ${isFocused && !hasError ? "text-primary-500 dark:text-primary-400" : ""}`}
+            className={`pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 transition-colors duration-200 ${iconColour}`}
           >
             {rightIcon}
           </span>
         ) : null}
       </div>
 
-      {/* Help text */}
-      {helpText && !hasError && (
-        <p
-          id={`${inputId}-help`}
-          className="text-xs text-neutral-500 dark:text-neutral-400"
-        >
-          {helpText}
-        </p>
-      )}
-
-      {/* Error message */}
+      {helpText && !hasError && <FieldHelp id={inputId}>{helpText}</FieldHelp>}
       {hasError && (
-        <p
-          id={`${inputId}-error`}
-          className="text-sm text-error-600 dark:text-error-400 flex items-center gap-1"
-          role="alert"
-          aria-live="polite"
-        >
-          <svg
-            className="w-4 h-4 shrink-0"
-            fill="currentColor"
-            viewBox="0 0 20 20"
-          >
-            <path
-              fillRule="evenodd"
-              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-              clipRule="evenodd"
-            />
-          </svg>
-          {error?.message as string}
-        </p>
+        <FieldErrorText id={inputId}>{error?.message as string}</FieldErrorText>
       )}
     </div>
   );

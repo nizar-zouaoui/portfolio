@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
-import { Button, Loader, PageHeader } from "@nizar-repo/ui";
+import { Button, Loader, PageHeader, SwitchField } from "@nizar-repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import useAccess from "contexts/AuthContext/useAccess";
 import {
@@ -260,17 +260,11 @@ const Calendar = () => {
             Closed
           </li>
         </ul>
-        <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
-          <input
-            type="checkbox"
-            role="switch"
-            aria-checked={showCancelled}
-            checked={showCancelled}
-            onChange={(event) => setShowCancelled(event.target.checked)}
-            className="h-4 w-4 accent-primary-600"
-          />
-          Show cancelled
-        </label>
+        <SwitchField
+          label="Show cancelled"
+          checked={showCancelled}
+          onChange={(event) => setShowCancelled(event.target.checked)}
+        />
       </div>
 
       {!canReadHours && (

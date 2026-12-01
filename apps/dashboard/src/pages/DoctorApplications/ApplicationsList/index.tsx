@@ -9,7 +9,9 @@ import {
   Button,
   ControlledDataTable,
   countLabel,
+  Field,
   PageHeader,
+  SelectField,
 } from "@nizar-repo/ui";
 
 import SEOHelmet from "components/SEO";
@@ -47,10 +49,9 @@ const ApplicationsList = () => {
         description={countLabel(data?.totalCount ?? 0, "application")}
       />
       <div className="mb-6 flex flex-wrap items-end gap-4">
-        <label className="flex flex-col text-sm font-medium text-gray-700 dark:text-gray-300">
-          Status
-          <select
-            className="mt-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800 dark:text-white"
+        <Field id="applications-status" label="Status" className="w-48">
+          <SelectField
+            id="applications-status"
             value={status}
             onChange={(event) => setStatus(event.target.value as StatusFilter)}
           >
@@ -59,8 +60,8 @@ const ApplicationsList = () => {
                 {label}
               </option>
             ))}
-          </select>
-        </label>
+          </SelectField>
+        </Field>
       </div>
 
       <div className="unified-card overflow-hidden">

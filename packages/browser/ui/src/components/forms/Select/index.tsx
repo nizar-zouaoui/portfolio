@@ -9,6 +9,14 @@ import {
   useFormContext,
 } from "react-hook-form";
 
+import {
+  controlClasses,
+  describedBy,
+  FieldError as FieldErrorText,
+  FieldHelp,
+  FieldLabel,
+} from "../Field";
+
 export type ISelectOption = { value: string; label: string };
 
 interface ISelect<TFieldValues extends FieldValues> {
@@ -24,6 +32,7 @@ interface ISelect<TFieldValues extends FieldValues> {
   control: Control<TFieldValues>;
   defaultValue?: TFieldValues[Path<TFieldValues>];
   size?: "sm" | "md" | "lg";
+  helpText?: string;
 }
 
 const Select = <TFieldValues extends FieldValues>({
@@ -35,6 +44,7 @@ const Select = <TFieldValues extends FieldValues>({
   rules,
   defaultValue,
   size = "md",
+  helpText,
 }: ISelect<TFieldValues>) => {
   const {
     formState: { errors },
@@ -45,97 +55,57 @@ const Select = <TFieldValues extends FieldValues>({
   const error: FieldError | undefined = get(errors, name);
   const hasError = !!error;
 
-  // Enhanced size styles to match Input component
-  const sizeStyles = {
-    sm: "px-3 py-1.5 text-sm h-8",
-    md: "px-3 py-2 text-sm h-10",
-    lg: "px-4 py-3 text-base h-12",
-  };
-
-  // Enhanced label styles to match unified theme
-  const labelStyles = `
-    block mb-2 text-sm font-medium transition-colors duration-200
-    ${
-      hasError
-        ? "text-error-600 dark:text-error-400"
-        : "text-neutral-700 dark:text-neutral-300"
-    }
-  `.trim();
-
-  // Enhanced select styles to match unified theme
-  const selectStyles = `
-    block w-full rounded-lg transition-all duration-200 border
-    focus:outline-hidden focus:ring-2 focus:ring-offset-1
-    ${sizeStyles[size]}
-    ${
-      hasError
-        ? "border-error-500 bg-error-50 text-error-900 focus:border-error-500 focus:ring-error-500 dark:border-error-400 dark:bg-error-900 dark:text-error-100 dark:focus:border-error-400 dark:focus:ring-error-400"
-        : "border-neutral-300 bg-white text-neutral-900 focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 dark:focus:border-primary-400 dark:focus:ring-primary-400"
-    }
-  `.trim();
+  // `size` is kept for callers; every field has one height and look.
+  void size;
 
   return (
-    <>
+    <div className="field">
       {label && (
-        <label htmlFor={selectId} className={labelStyles}>
+        <FieldLabel htmlFor={selectId} required={!!required}>
           {label}
-          {required ? (
-            <span
-              aria-hidden="true"
-              className="text-error-600 dark:text-error-400"
-            >
-              {" "}
-              *
-            </span>
-          ) : null}
-        </label>
+        </FieldLabel>
       )}
-      <div className="relative flex items-center">
-        <Controller
-          name={name}
-          control={control}
-          defaultValue={defaultValue}
-          rules={rules}
-          render={({ field }) => (
-            <select
-              id={selectId}
-              className={selectStyles}
-              {...field}
-              // always controlled: no uncontrolled-to-controlled warning
-              value={field.value ?? ""}
-              aria-describedby={hasError ? `${selectId}-error` : undefined}
-              aria-invalid={hasError}
-              aria-required={required ? true : undefined}
-            >
-              {placeholder && (
-                <option value="" disabled>
-                  {placeholder}
-                </option>
-              )}
-              {options.map((option, idx) => (
-                <option
-                  key={`${option.value}-${idx}`}
-                  value={option.value}
-                  label={option.label}
-                >
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          )}
-        />
-      </div>
+      <Controller
+        name={name}
+        control={control}
+        defaultValue={defaultValue}
+        rules={rules}
+        render={({ field }) => (
+          <select
+            id={selectId}
+            className={controlClasses(hasError, "field-select")}
+            {...field}
+            // always controlled: no uncontrolled-to-controlled warning
+            value={field.value ?? ""}
+            aria-describedby={describedBy(selectId, {
+              help: helpText,
+              error: hasError,
+            })}
+            aria-invalid={hasError}
+            aria-required={required ? true : undefined}
+          >
+            {placeholder && (
+              <option value="" disabled>
+                {placeholder}
+              </option>
+            )}
+            {options.map((option, idx) => (
+              <option
+                key={`${option.value}-${idx}`}
+                value={option.value}
+                label={option.label}
+              >
+                {option.label}
+              </option>
+            ))}
+          </select>
+        )}
+      />
+      {helpText && !hasError && <FieldHelp id={selectId}>{helpText}</FieldHelp>}
       {hasError && (
-        <span
-          id={`${selectId}-error`}
-          className="text-error-600 dark:text-error-400 text-sm mt-1 block"
-          role="alert"
-          aria-live="polite"
-        >
-          {error?.message as string}
-        </span>
+        <FieldErrorText id={selectId}>{error?.message as string}</FieldErrorText>
       )}
-    </>
+    </div>
   );
 };
 

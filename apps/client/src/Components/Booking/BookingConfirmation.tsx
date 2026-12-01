@@ -1,7 +1,11 @@
 "use client";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
-import { Button } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  TextareaField,
+} from "@nizar-repo/ui";
 import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
 
 import Link from "next/link";
@@ -190,27 +194,25 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
     );
 
   return (
-    <form onSubmit={onSubmit} aria-labelledby="confirm-heading" className="unified-card p-8 space-y-6">
+    <form onSubmit={onSubmit} noValidate aria-labelledby="confirm-heading" className="unified-card p-8 space-y-6">
       <h2 id="confirm-heading" className="section-title">
         Confirm your booking
       </h2>
       {details(at)}
-      <div className="space-y-1">
-        <label htmlFor="booking-note" className="block text-sm font-medium text-gray-800 dark:text-gray-200">
-          Note for the practice (optional)
-        </label>
-        <textarea
+      <Field
+        id="booking-note"
+        label="Note for the practice (optional)"
+        help={`${note.length} / ${PATIENT_NOTE_MAX} characters. Only the practice reads it.`}
+      >
+        <TextareaField
           id="booking-note"
           rows={3}
           maxLength={PATIENT_NOTE_MAX}
           value={note}
+          aria-describedby="booking-note-help"
           onChange={(event) => setNote(event.target.value)}
-          className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-zinc-800 px-4 py-2 text-gray-900 dark:text-white"
         />
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {note.length} / {PATIENT_NOTE_MAX} characters. Only the practice reads it.
-        </p>
-      </div>
+      </Field>
 
       {needsConfirmation && <ConfirmEmailPrompt action="book" />}
 

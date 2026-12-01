@@ -55,7 +55,7 @@ const MyPractice = () => {
         description="Your practice's name, address and phone number."
       />
       <FormProvider {...formMethods}>
-        <form onSubmit={onSubmit} className="unified-form-container">
+        <form onSubmit={onSubmit} noValidate className="unified-form-container">
           <div className="unified-form-header">
             <div className="min-w-0 grow">
               <h2 className="section-title wrap-anywhere">{practice.name}</h2>

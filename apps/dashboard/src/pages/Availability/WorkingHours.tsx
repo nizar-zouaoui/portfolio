@@ -2,7 +2,15 @@ import { FormEvent, useState } from "react";
 import { FaClock } from "react-icons/fa";
 
 import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
-import { Button, Loader, PageHeader } from "@nizar-repo/ui";
+import {
+  Button,
+  Field,
+  FieldError,
+  Loader,
+  PageHeader,
+  SelectField,
+  TextField,
+} from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
@@ -20,13 +28,6 @@ import {
 } from "./availabilityOptions";
 import { Notice } from "./Notice";
 import { useBookingSettingsQuery, useClosedDays, useWeek } from "./useAvailability";
-
-const selectClass =
-  "rounded-lg px-2 py-1.5 text-sm border border-neutral-300 bg-white text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100 disabled:opacity-60";
-const inputClass =
-  "block w-full rounded-lg px-3 py-2 text-sm border border-neutral-300 bg-white text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100";
-const labelClass = "block mb-1 text-sm font-medium text-neutral-700 dark:text-neutral-300";
-const errorClass = "text-sm text-error-600 dark:text-error-400";
 
 const EXCEPTION_FIELDS = ["fromDate", "toDate", "reason"] as const;
 type ExceptionField = (typeof EXCEPTION_FIELDS)[number];
@@ -160,12 +161,13 @@ const WorkingHours = () => {
                 return (
                   <div key={index} className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <select
+                      <SelectField
                         aria-label={`${label} start`}
-                        className={selectClass}
+                        className="w-28"
                         value={range.startTime}
                         disabled={!canEdit}
-                        aria-invalid={!!error}
+                        invalid={!!error}
+                        aria-describedby={error ? `range-${weekday}-${index}-error` : undefined}
                         onChange={(event) => changeRange(weekday, index, "startTime", event.target.value)}
                       >
                         {timeChoices(range.startTime).map((time) => (
@@ -173,14 +175,15 @@ const WorkingHours = () => {
                             {time}
                           </option>
                         ))}
-                      </select>
+                      </SelectField>
                       <span aria-hidden="true">to</span>
-                      <select
+                      <SelectField
                         aria-label={`${label} end`}
-                        className={selectClass}
+                        className="w-28"
                         value={range.endTime}
                         disabled={!canEdit}
-                        aria-invalid={!!error}
+                        invalid={!!error}
+                        aria-describedby={error ? `range-${weekday}-${index}-error` : undefined}
                         onChange={(event) => changeRange(weekday, index, "endTime", event.target.value)}
                       >
                         {timeChoices(range.endTime).map((time) => (
@@ -188,7 +191,7 @@ const WorkingHours = () => {
                             {time}
                           </option>
                         ))}
-                      </select>
+                      </SelectField>
                       {canEdit && (
                         <Button
                           type="button"
@@ -201,11 +204,7 @@ const WorkingHours = () => {
                         </Button>
                       )}
                     </div>
-                    {error && (
-                      <p role="alert" className={errorClass}>
-                        {error}
-                      </p>
-                    )}
+                    {error && <FieldError id={`range-${weekday}-${index}`}>{error}</FieldError>}
                   </div>
                 );
               })}
@@ -297,45 +296,39 @@ const WorkingHours = () => {
                 ["toDate", "Last day", "date"],
               ] as const
             ).map(([field, label, type]) => (
-              <div key={field}>
-                <label htmlFor={`exception-${field}`} className={labelClass}>
-                  {label}
-                </label>
-                <input
+              <Field
+                key={field}
+                id={`exception-${field}`}
+                label={label}
+                error={exceptionErrors[field]}
+              >
+                <TextField
                   id={`exception-${field}`}
                   type={type}
-                  className={inputClass}
                   value={exception[field]}
-                  aria-invalid={!!exceptionErrors[field]}
+                  invalid={!!exceptionErrors[field]}
+                  aria-describedby={exceptionErrors[field] ? `exception-${field}-error` : undefined}
                   onChange={(event) => setException({ ...exception, [field]: event.target.value })}
                 />
-                {exceptionErrors[field] && (
-                  <p role="alert" className={errorClass}>
-                    {exceptionErrors[field]}
-                  </p>
-                )}
-              </div>
+              </Field>
             ))}
-            <div className="sm:col-span-2">
-              <label htmlFor="exception-reason" className={labelClass}>
-                Reason (optional)
-              </label>
-              <input
+            <Field
+              className="sm:col-span-2"
+              id="exception-reason"
+              label="Reason (optional)"
+              error={exceptionErrors.reason}
+            >
+              <TextField
                 id="exception-reason"
                 type="text"
                 maxLength={BOOKING_LIMITS.EXCEPTION_REASON_MAX}
-                className={inputClass}
                 value={exception.reason}
-                aria-invalid={!!exceptionErrors.reason}
+                invalid={!!exceptionErrors.reason}
+                aria-describedby={exceptionErrors.reason ? "exception-reason-error" : undefined}
                 onChange={(event) => setException({ ...exception, reason: event.target.value })}
               />
-              {exceptionErrors.reason && (
-                <p role="alert" className={errorClass}>
-                  {exceptionErrors.reason}
-                </p>
-              )}
-            </div>
-            <div className="sm:col-span-2">
+            </Field>
+            <div className="unified-form-actions sm:col-span-2">
               <Button type="submit" variant="primary" disabled={closed.add.isPending}>
                 Add closed period
               </Button>
