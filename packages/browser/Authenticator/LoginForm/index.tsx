@@ -5,12 +5,23 @@ import { Button, IBasicForm, Input } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import useLoginForm from "./useLoginForm";
+import { FORGOT_PASSWORD_HREF } from "../passwordRules";
 import { ClassicLoginBodyType } from "../types";
 import { EMAIL_PATTERN } from "../validation";
 
-interface ILoginForm extends IBasicForm<ClassicLoginBodyType> {}
+interface ILoginForm extends IBasicForm<ClassicLoginBodyType> {
+  /**
+   * Where "Forgot your password?" leads: the Next client's page by default,
+   * a plain link so it works from the dashboard too (same site, another app).
+   */
+  forgotPasswordHref?: string;
+}
 
-const LoginForm: React.FC<ILoginForm> = ({ onSubmit, loading }) => {
+const LoginForm: React.FC<ILoginForm> = ({
+  onSubmit,
+  loading,
+  forgotPasswordHref = FORGOT_PASSWORD_HREF,
+}) => {
   const { formMethods, handleSubmit } = useLoginForm({ onSubmit });
   const submitError = formMethods.formState.errors.root?.submit?.message;
   const busy = loading || formMethods.formState.isSubmitting;
@@ -81,6 +92,14 @@ const LoginForm: React.FC<ILoginForm> = ({ onSubmit, loading }) => {
             size="lg"
             rules={{ required: "Password is required" }}
           />
+          <p className="text-right text-sm">
+            <a
+              href={forgotPasswordHref}
+              className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors"
+            >
+              Forgot your password?
+            </a>
+          </p>
         </div>
 
         {/* Form Actions */}

@@ -12,16 +12,14 @@ module.exports = {
     "@nizar-repo/auth-types",
     "@nizar-repo/shared-types",
   ],
-  // The email confirmation page is opened from a link whose fragment holds
-  // a one-time token: nothing of its address may leave in a Referer header
-  // (browsers never send the fragment, and the page removes it at once; this
-  // also covers the path and anything else).
+  // The email confirmation and password reset pages are opened from a link
+  // whose fragment holds a one-time token: nothing of their address may
+  // leave in a Referer header (browsers never send the fragment, and the
+  // pages remove it at once; this also covers the path and anything else).
   async headers() {
-    return [
-      {
-        source: "/confirm-email",
-        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-      },
-    ];
+    return ["/confirm-email", "/reset-password"].map((source) => ({
+      source,
+      headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+    }));
   },
 };

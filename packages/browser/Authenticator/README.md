@@ -2,11 +2,13 @@
 
 ## Title & Description
 
-React login and sign-up form components (`LoginForm`, `SignUpForm`) for the clinic frontends.
+React login, sign-up and new-password form components (`LoginForm`, `SignUpForm`, `NewPasswordForm`) for the clinic frontends.
 
 ## Capabilities & Exports
 
-- Exports `LoginForm` and `SignUpForm` (React Hook Form state and validation inside each form).
+- Exports `LoginForm`, `SignUpForm` and `NewPasswordForm` (React Hook Form state and validation inside each form).
+- `LoginForm` links to the forgot-password page ("Forgot your password?", `/forgot-password` by default, `forgotPasswordHref` to change it) with a plain link, so it works from the dashboard too.
+- `passwordRules.ts`: the rules and messages of a new password (`NEW_PASSWORD_RULES`, `repeatPasswordRules`), used by `SignUpForm` and by `NewPasswordForm` (the password reset page), so both ask for the same thing.
 - Re-exports the payload types from `types.ts` (`ClassicLoginBodyType`, `ClassicSignUpBodyType`), derived from `@nizar-repo/auth-types`.
 
 ## Tech Stack

@@ -34,9 +34,20 @@ describe("LoginForm", () => {
     expect(screen.getByLabelText(/^Password/)).toHaveAttribute("type", "password");
   });
 
-  it("has no forgot-password button, since the feature does not exist", () => {
+  it("links to the forgot-password page (a plain link, so it works from the dashboard too)", () => {
     render(<LoginForm loading={false} onSubmit={vi.fn()} />);
-    expect(screen.queryByText(/forgot your password/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Forgot your password?" })).toHaveAttribute(
+      "href",
+      "/forgot-password"
+    );
+  });
+
+  it("takes another forgot-password address when given one", () => {
+    render(<LoginForm loading={false} onSubmit={vi.fn()} forgotPasswordHref="/elsewhere" />);
+    expect(screen.getByRole("link", { name: "Forgot your password?" })).toHaveAttribute(
+      "href",
+      "/elsewhere"
+    );
   });
 
   it("asks for an email address and a password when both are empty", async () => {

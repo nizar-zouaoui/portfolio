@@ -10,9 +10,17 @@ import {
 } from "./helpers/session-management/cookies";
 /**
  * Pages anyone may open. /confirm-email too: a confirmation link may be
- * opened signed out, or in another browser.
+ * opened signed out, or in another browser. /forgot-password and
+ * /reset-password: whoever forgot their password cannot sign in.
  */
-export const publicPaths = ["/", "/about-us", "/doctors", "/confirm-email"];
+export const publicPaths = [
+  "/",
+  "/about-us",
+  "/doctors",
+  "/confirm-email",
+  "/forgot-password",
+  "/reset-password",
+];
 /** Public sections: every path under these is public too (/doctors/<slug>). */
 export const publicPrefixes = ["/doctors/"];
 export const authPaths = ["/login", "/sign-up"];
@@ -35,6 +43,8 @@ export const selfCheckedApiPrefixes = [
   // /api/profile/email answer 401 without one.
   "/api/email/",
   "/api/profile/",
+  // /api/password/forgot and /api/password/reset need no session.
+  "/api/password/",
 ];
 
 /**
