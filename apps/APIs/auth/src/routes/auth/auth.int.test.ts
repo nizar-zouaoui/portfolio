@@ -66,7 +66,7 @@ describe("POST /auth/classic/login", () => {
     expect(response.body).toEqual({
       accessToken: expect.any(String),
       accessTokenExpiresAt: expect.any(String),
-      refreshToken: expect.stringMatching(/^[0-9a-f]{24}\.[A-Za-z0-9_-]{43}$/),
+      refreshToken: expect.stringMatching(/^[0-9a-f]{24}\.0\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/),
       refreshTokenExpiresAt: expect.any(String),
       email: account.email,
       username: account.user.username,

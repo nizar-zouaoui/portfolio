@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
 import { renderRoutes } from "testing/render";
-import { makeToken } from "testing/token";
+import { type Claims, makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { addTag } from "components/TagInput/addTag";
@@ -22,7 +22,7 @@ const access = (...entries: [string, string][]) =>
   entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege }));
 
 const tokens = {
-  doctor: makeToken({
+  doctor: makeClaims({
     userId: "u2",
     email: "doctor@example.com",
     practiceId: PRACTICE_ID,
@@ -35,7 +35,7 @@ const tokens = {
       ),
     },
   }),
-  reader: makeToken({
+  reader: makeClaims({
     userId: "u4",
     email: "reader@example.com",
     practiceId: PRACTICE_ID,
@@ -44,13 +44,13 @@ const tokens = {
       accessResources: access(["PATIENTS", "READ_ALL"], ["PRACTICES", "READ"]),
     },
   }),
-  noPracticeAccess: makeToken({
+  noPracticeAccess: makeClaims({
     userId: "u5",
     email: "old-doctor@example.com",
     practiceId: PRACTICE_ID,
     role: { name: "DOCTOR", accessResources: access(["PATIENTS", "READ_ALL"]) },
   }),
-  withoutPractice: makeToken({
+  withoutPractice: makeClaims({
     userId: "u6",
     email: "new-doctor@example.com",
     role: {
@@ -82,10 +82,10 @@ const axiosError = (status: number, data: unknown) =>
     response: { status, data },
   });
 
-const open = (token: string) =>
+const open = (token: Claims) =>
   renderRoutes([{ path: "/public-profile", children: publicProfileRoutes }], {
     route: "/public-profile",
-    auth: { token },
+    auth: { claims: token },
   });
 
 afterEach(() => {

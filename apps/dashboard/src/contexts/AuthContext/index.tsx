@@ -8,26 +8,34 @@ import {
 } from "react";
 
 import { AuthMethods } from "@nizar-repo/auth-types";
+import type { SessionClaims } from "@nizar-repo/auth-types/security/claims";
 import { ClassicLoginBodyType, UserData } from "@nizar-repo/authenticator";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { APP_NAME, Loader } from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Api, { updateApiToken } from "sdks";
-import { setSessionLostListener } from "sdks/sessionRenewal";
+import {
+  rememberClaims,
+  setClaimsListener,
+  setSessionLostListener,
+} from "sdks/sessionRenewal";
 
-import { tokenHasClinicAccess } from "helpers/clinicAccess";
+import { hasClinicAccess as claimsHaveClinicAccess } from "helpers/clinicAccess";
 import generateApiMessage from "helpers/generateApiMessage";
 
 import {
-  createSession,
   deleteSession,
-  getCookie,
+  login as loginThroughServer,
   SESSION_STATUS,
   updateSession,
 } from "./session-management";
 
 export interface AuthContextType {
-  token: string | null;
+  /**
+   * What the page may know about the account (user id, email, role and
+   * access, practice, expiry), from the Next server's session routes. Never
+   * a token: the page holds none. For display only; the APIs decide.
+   */
+  claims: SessionClaims | null;
   isAuthenticated: boolean;
   /**
    * Whether the signed-in account may use the clinic pages (role GOD, or
@@ -54,10 +62,15 @@ type LoginProps = {
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [token, setToken] = useState<string | null>(null);
+  const [claims, setClaimsState] = useState<SessionClaims | null>(null);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [hasClinicAccess, setHasClinicAccess] = useState<boolean>(false);
+  const hasClinicAccess = claimsHaveClinicAccess(claims);
+  /** The claims for the screens, and their access token expiry for the SDKs' renewals. */
+  const setClaims = useCallback((next: SessionClaims | null) => {
+    rememberClaims(next);
+    setClaimsState(next);
+  }, []);
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
 
@@ -82,11 +95,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (!refreshSessionSuccess || refreshSessionUpdatedAt === 0) return;
     const res = refreshSessionData;
     if (res?.sessionStatus === SESSION_STATUS.SESSION_UPDATED) {
-      updateApiToken(); // Update the API SDK with the refreshed token
-      // The readable API_TOKEN cookie holds the same JWT as the httpOnly one.
-      const refreshedToken = getCookie("API_TOKEN");
-      setToken(refreshedToken);
-      setHasClinicAccess(tokenHasClinicAccess(refreshedToken));
+      setClaims(res.claims ?? null);
       setUserData(res.userData);
       setIsAuthenticated(true);
       toast({
@@ -95,10 +104,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         timer: 2000,
       });
     } else {
-      setToken(null);
+      setClaims(null);
       setUserData(null);
       setIsAuthenticated(false);
-      setHasClinicAccess(false);
       toast({
         type: "warning",
         message: "Please sign in to continue",
@@ -112,38 +120,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // A 401 that a renewal could not fix (sdks): the session is over.
   useEffect(() => {
     setSessionLostListener(() => {
-      setToken(null);
+      setClaims(null);
       setUserData(null);
       setIsAuthenticated(false);
-      setHasClinicAccess(false);
       toast({
         type: "warning",
         message: "Your session has ended. Please sign in again.",
         timer: 3000,
       });
     });
-    return () => setSessionLostListener(() => {});
-  }, [toast]);
+    // A renewal made before or after an API call brings the account as it
+    // is now (a new role or practice): the screens follow it.
+    setClaimsListener((renewed) => {
+      if (renewed) setClaims(renewed);
+    });
+    return () => {
+      setSessionLostListener(() => {});
+      setClaimsListener(() => {});
+    };
+  }, [toast, setClaims]);
 
   const { mutate: classicLoginMutation, isPending: classicLoginLoading } =
     useMutation({
-      // The password goes as typed, over TLS: the auth API hashes it.
-      mutationFn: async ({ data }: LoginProps) => {
-        const tokens = await Api.authSDK.classicSignIn({ body: data });
-        // /api/session keeps the tokens in cookies (the refresh token in an
-        // httpOnly one); without it there is no session to renew.
-        if (!(await createSession(tokens)))
-          throw new Error("The session could not be started. Please try again.");
-        return tokens;
-      },
+      // The password goes as typed, over TLS, to the Next server's
+      // /api/session, which asks the auth API and keeps the tokens in
+      // httpOnly cookies: this page never sees a token.
+      mutationFn: ({ data }: LoginProps) =>
+        loginThroughServer({ email: data.email, password: data.password }),
       onSuccess: async (res) => {
-        updateApiToken(); // Update the API SDK with the new token
-        setToken(res.accessToken);
-        setHasClinicAccess(tokenHasClinicAccess(res.accessToken));
-        setUserData({
-          email: res.email,
-          username: res.username,
-        });
+        setClaims(res.claims);
+        setUserData(res.userData);
         setIsAuthenticated(true);
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
       },
@@ -158,10 +164,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = useCallback(async () => {
     await deleteSession();
-    setToken(null);
+    setClaims(null);
     setUserData(null);
     setIsAuthenticated(false);
-    setHasClinicAccess(false);
     queryClient.removeQueries({ queryKey: ["refreshSession"] });
   }, [queryClient]);
 
@@ -178,7 +183,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const value = useMemo(
     () => ({
-      token,
+      claims,
       isAuthenticated,
       hasClinicAccess,
       logout,
@@ -188,7 +193,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       userData,
     }),
     [
-      token,
+      claims,
       isAuthenticated,
       hasClinicAccess,
       logout,

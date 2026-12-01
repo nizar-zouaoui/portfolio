@@ -5,6 +5,7 @@ import {
   sessionToken,
   tokenHasDashboardAccess,
 } from "helpers/applications.server";
+import { refuseCrossSite } from "helpers/requestProtection.server";
 
 const NOT_SIGNED_IN = { message: "Sign in to see or send your application" };
 
@@ -52,6 +53,8 @@ export async function GET(_: Request) {
 
 /** Sends an application for the signed-in account; the API's answer is passed on. */
 export async function POST(req: Request) {
+  const refusal = await refuseCrossSite(req);
+  if (refusal) return refusal;
   const token = await sessionToken();
   if (!token) return NextResponse.json(NOT_SIGNED_IN, { status: 401 });
 

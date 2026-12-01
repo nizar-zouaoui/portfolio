@@ -22,8 +22,8 @@ const signedInValue = (over: Partial<AuthValue> = {}): AuthValue => ({
 
 const setStatusCookie = (signedIn: boolean) => {
   document.cookie = signedIn
-    ? "AUTH_STATUS=authenticated; path=/"
-    : "AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
+    ? "__Host-AUTH_STATUS=authenticated; path=/; Secure"
+    : "__Host-AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure";
 };
 
 const withAuth = (value: AuthValue, children: ReactNode) => (

@@ -79,28 +79,36 @@ back.
 ## Authentication and session
 
 - The session is the Next client's (same origin behind the gateway): its
-  `/api/session` route keeps the tokens in cookies, the refresh token in the
-  httpOnly `AUTH_REFRESH` cookie that no script, this app included, can read
-  (see `apps/client/README.md`). The dashboard reads only the `API_TOKEN`
-  cookie (the access token, 15 minutes by default) and sends it as a Bearer
-  header.
+  `/api/session` routes keep both tokens in httpOnly cookies that no script,
+  this app included, can read (see `apps/client/README.md`). The dashboard
+  holds no token and sends no `Authorization` header: the browser sends the
+  `AUTH_SESSION` cookie to the APIs by itself, and the SDKs add the session's
+  CSRF token (readable `CSRF_TOKEN` cookie) as `X-CSRF-Token` to every
+  POST, PUT, PATCH and DELETE (`@nizar-repo/server-sdk`).
+- What the screens know about the account (role and access, practice,
+  access token expiry) are the **claims** the session routes answer
+  (`AuthContext` `claims`, `useAccess`, `RequireAccess`, the practice
+  notice). They decide which screens to offer; the APIs decide what is
+  allowed.
 - On startup the app calls `PUT /api/session`, which renews the session from
   the refresh cookie (a new role or practice shows here); the Loader is shown
   until that query finishes. `SESSION_DELETED` or `SESSION_UNAVAILABLE`: the
   login page.
-- Login (`classicSignIn`, the password as typed, over TLS) is followed by
-  `POST /api/session` with the tokens; if that fails, the login fails with an
-  error (no readable fallback cookie). Logout calls `DELETE /api/session`,
-  which ends the session at the auth API too.
+- Login posts the email and the password as typed (over TLS) to the Next
+  server's `POST /api/session`, which signs in at the auth API and answers
+  the account and its claims, never a token. Logout calls
+  `DELETE /api/session` (with the CSRF token), which ends the session at the
+  auth API too.
 - Renewal (`src/sdks`): before each API call, an access token that expired or
-  has less than 10 seconds left is renewed through `PUT /api/session` (one
+  has less than 10 seconds left (its expiry comes with the claims) is renewed
+  through `PUT /api/session` (one
   renewal shared by every call waiting at the same time), so a dashboard left
   open keeps working. A call that still gets a 401 renews once and is retried
   once; if that does not help, the AuthProvider shows the login page ("Your
   session has ended"). A refused login's 401 is left alone. The dashboard
   never calls the auth API to renew: only `/api/session`, which holds the
   refresh cookie.
-- `updateApiToken()` passes the current token to the SDK clients.
+- A renewal's claims replace the screens' claims (a role granted meanwhile shows at once); the retried call reads the CSRF token again.
 
 ## Environment variables
 

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import Api from "sdks";
 import { paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
-import { makeToken } from "testing/token";
+import { type Claims, makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { myPracticeRoutes, practicesRoutes } from ".";
@@ -22,7 +22,7 @@ const access = (...entries: [string, string][]) =>
   entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege }));
 
 const tokens = {
-  doctor: makeToken({
+  doctor: makeClaims({
     userId: "u2",
     email: "doctor@example.com",
     practiceId: PRACTICE_ID,
@@ -35,7 +35,7 @@ const tokens = {
       ),
     },
   }),
-  reader: makeToken({
+  reader: makeClaims({
     userId: "u4",
     email: "reader@example.com",
     practiceId: PRACTICE_ID,
@@ -44,18 +44,18 @@ const tokens = {
       accessResources: access(["PATIENTS", "READ_ALL"], ["PRACTICES", "READ"]),
     },
   }),
-  noPractices: makeToken({
+  noPractices: makeClaims({
     userId: "u5",
     email: "old-doctor@example.com",
     role: { name: "DOCTOR", accessResources: access(["PATIENTS", "READ_ALL"]) },
   }),
-  god: makeToken({
+  god: makeClaims({
     userId: "u1",
     email: "god@example.com",
     practiceId: PRACTICE_ID,
     role: { name: "GOD", accessResources: access(["*", "*"]) },
   }),
-  listOnly: makeToken({
+  listOnly: makeClaims({
     userId: "u6",
     email: "auditor@example.com",
     role: {
@@ -83,16 +83,16 @@ const notFound = () =>
     response: { status: 404, data: { message: "Practice not found" } },
   });
 
-const openMine = (token: string) =>
+const openMine = (token: Claims) =>
   renderRoutes([{ path: "/practice", children: myPracticeRoutes }], {
     route: "/practice",
-    auth: { token },
+    auth: { claims: token },
   });
 
-const openList = (token: string) =>
+const openList = (token: Claims) =>
   renderRoutes([{ path: "/practices", children: practicesRoutes }], {
     route: "/practices",
-    auth: { token },
+    auth: { claims: token },
   });
 
 afterEach(() => {

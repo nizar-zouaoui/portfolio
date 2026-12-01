@@ -8,8 +8,11 @@
  * to the login page with the current page as the return path.
  *
  * Nothing here reads or stores a token: the session lives in httpOnly
- * cookies the browser sends by itself.
+ * cookies the browser sends by itself. State-changing calls carry the
+ * session's CSRF token (helpers/csrf), read again for every call, so a retry
+ * after a renewal sends the current one.
  */
+import { withCsrf } from "./csrf";
 import { loginHref } from "./returnPath";
 
 export const SESSION_ROUTE = "/api/session";
@@ -18,10 +21,13 @@ let renewing: Promise<boolean> | null = null;
 
 /** Renews the session once for every caller waiting at the same time. */
 export const renewSessionOnce = (): Promise<boolean> => {
-  renewing ??= fetch(SESSION_ROUTE, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-  })
+  renewing ??= fetch(
+    SESSION_ROUTE,
+    withCsrf({
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+    })
+  )
     .then(async (response) => {
       if (!response.ok) return false;
       const body = (await response.json()) as { sessionStatus?: unknown } | null;
@@ -54,13 +60,13 @@ export const fetchWithSession = async (
   input: string,
   init?: RequestInit
 ): Promise<Response> => {
-  const first = await fetch(input, init);
+  const first = await fetch(input, withCsrf(init));
   if (first.status !== 401) return first;
   if (!(await renewSessionOnce())) {
     sendToLogin();
     return first;
   }
-  const second = await fetch(input, init);
+  const second = await fetch(input, withCsrf(init));
   if (second.status === 401) sendToLogin();
   return second;
 };

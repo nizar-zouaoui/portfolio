@@ -3,30 +3,51 @@
  * behind the gateway). Pure helpers: the proxy applies them to a
  * NextResponse, the route handlers to the `next/headers` cookie store.
  *
- * | Cookie         | Holds                | JavaScript | Expires                           |
- * | -------------- | -------------------- | ---------- | --------------------------------- |
- * | `AUTH_SESSION` | the access token     | no         | with the access token (15 min)    |
- * | `API_TOKEN`    | the access token     | yes        | with the access token (15 min)    |
- * | `AUTH_STATUS`  | "authenticated"      | yes        | with the session (30 days, slides)|
- * | `AUTH_REFRESH` | the refresh token    | no         | with the session (30 days, slides)|
+ * | Cookie                | Holds                    | JavaScript | Expires                            |
+ * | --------------------- | ------------------------ | ---------- | ---------------------------------- |
+ * | `__Host-AUTH_SESSION` | the access token         | no         | with the access token (15 min)     |
+ * | `__Host-AUTH_REFRESH` | the refresh token        | no         | with the session (30 days, slides) |
+ * | `__Host-CSRF_TOKEN`   | the session's CSRF token | yes        | with the session (30 days, slides) |
+ * | `__Host-AUTH_STATUS`  | "authenticated"          | yes        | with the session (30 days, slides) |
  *
- * All are Secure, SameSite=Lax, Path=/. The refresh token is only ever in
- * `AUTH_REFRESH`, which no script can read; `API_TOKEN` stays readable
- * until the next package moves the access token to httpOnly only.
+ * The `__Host-` prefix: browsers accept them only Secure, with Path=/ and
+ * no Domain, from this host over HTTPS, so nobody else can plant one.
+ * All are Secure, SameSite=Lax, Path=/. No token is readable by a script:
+ * the APIs take the access token from the httpOnly AUTH_SESSION cookie
+ * themselves. The CSRF token is readable on purpose (pages copy it into the
+ * X-CSRF-Token header); it is not a credential. The cookies of earlier
+ * versions (unprefixed names, API_TOKEN) are only ever deleted.
  */
 import type { SessionTokens } from "@nizar-repo/auth-types";
+import {
+  ACCESS_TOKEN_COOKIE,
+  AUTH_STATUS_COOKIE,
+  CSRF_TOKEN_COOKIE,
+  LEGACY_SESSION_COOKIES,
+  REFRESH_TOKEN_COOKIE,
+} from "@nizar-repo/auth-types/security/cookies";
+import "server-only";
 
-export const ACCESS_COOKIE = "AUTH_SESSION";
-export const API_TOKEN_COOKIE = "API_TOKEN";
-export const STATUS_COOKIE = "AUTH_STATUS";
-export const REFRESH_COOKIE = "AUTH_REFRESH";
+export const ACCESS_COOKIE = ACCESS_TOKEN_COOKIE;
+export const STATUS_COOKIE = AUTH_STATUS_COOKIE;
+export const REFRESH_COOKIE = REFRESH_TOKEN_COOKIE;
+export const CSRF_COOKIE = CSRF_TOKEN_COOKIE;
 
-/** Every session cookie, in the order they are cleared. */
+/**
+ * Cookies earlier versions set and this one only deletes: the unprefixed
+ * session cookies and the readable copy of the access token. Browsers that
+ * still hold them lose them at their next request to this app (the proxy)
+ * and whenever the session cookies change.
+ */
+export const LEGACY_COOKIES = LEGACY_SESSION_COOKIES;
+
+/** Every session cookie, in the order they are cleared (legacy ones included). */
 export const SESSION_COOKIES = [
   ACCESS_COOKIE,
-  API_TOKEN_COOKIE,
+  CSRF_COOKIE,
   STATUS_COOKIE,
   REFRESH_COOKIE,
+  ...LEGACY_COOKIES,
 ] as const;
 
 /**
@@ -45,10 +66,17 @@ export type CookieOptions = {
 
 export type CookieWrite = { name: string; value: string; options: CookieOptions };
 
+/**
+ * A deletion: an empty, expired cookie with the same attributes. Browsers
+ * refuse any Set-Cookie for a `__Host-` name without `Secure` and
+ * `Path=/`, the deletion included, so the attributes are always sent.
+ */
+export type DeletedCookie = { name: string; path: "/"; secure: true; sameSite: "lax" };
+
 /** Something cookies can be set on and deleted from (a store or a response). */
 export interface CookieJar {
   set(name: string, value: string, options: CookieOptions): unknown;
-  delete(name: string): unknown;
+  delete(cookie: DeletedCookie): unknown;
 }
 
 const options = (httpOnly: boolean, expires: Date): CookieOptions => ({
@@ -64,18 +92,24 @@ const date = (iso: string | undefined, fallback: Date) => {
   return value && !Number.isNaN(value.getTime()) ? value : fallback;
 };
 
-/** The `exp` of a JWT (not verified) as a time, or null. */
-export const tokenExpiry = (token: string | undefined): Date | null => {
+/** The payload of a JWT (not verified), or null. */
+export const tokenPayload = (token: string | undefined): Record<string, unknown> | null => {
   try {
     const payload = token?.split(".")[1];
     if (!payload) return null;
-    const { exp } = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8")
-    ) as { exp?: unknown };
-    return typeof exp === "number" ? new Date(exp * 1000) : null;
+    const value: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
+};
+
+/** The `exp` of a JWT (not verified) as a time, or null. */
+export const tokenExpiry = (token: string | undefined): Date | null => {
+  const exp = tokenPayload(token)?.exp;
+  return typeof exp === "number" ? new Date(exp * 1000) : null;
 };
 
 /** Whether a token expiring at `expiry` should be renewed before use now. */
@@ -83,16 +117,18 @@ export const needsRenewal = (expiry: Date | null, now: number = Date.now()) =>
   !expiry || expiry.getTime() - now <= RENEW_MARGIN_SECONDS * 1000;
 
 /**
- * The cookies to write for tokens from login, sign-up or refresh. The
- * refresh cookie is written only when the tokens carry a refresh token: a
- * renewal that did not rotate leaves it alone (a parallel renewal may have
- * set the rotated one).
+ * The cookies to write for tokens from login, sign-up or refresh, with the
+ * session's CSRF token. The refresh cookie is written only when the tokens
+ * carry a refresh token: a renewal that did not rotate leaves it alone (a
+ * parallel renewal may have set the rotated one). The legacy readable token
+ * cookie is deleted (an expired write) every time.
  */
 export const sessionCookieWrites = (
   tokens: Pick<
     SessionTokens,
     "accessToken" | "accessTokenExpiresAt" | "refreshToken" | "refreshTokenExpiresAt"
-  >
+  >,
+  csrfToken: string
 ): CookieWrite[] => {
   const accessExpires = date(
     tokens.accessTokenExpiresAt,
@@ -101,7 +137,7 @@ export const sessionCookieWrites = (
   const sessionExpires = date(tokens.refreshTokenExpiresAt, accessExpires);
   const writes: CookieWrite[] = [
     { name: ACCESS_COOKIE, value: tokens.accessToken, options: options(true, accessExpires) },
-    { name: API_TOKEN_COOKIE, value: tokens.accessToken, options: options(false, accessExpires) },
+    { name: CSRF_COOKIE, value: csrfToken, options: options(false, sessionExpires) },
     { name: STATUS_COOKIE, value: "authenticated", options: options(false, sessionExpires) },
   ];
   if (tokens.refreshToken)
@@ -110,6 +146,8 @@ export const sessionCookieWrites = (
       value: tokens.refreshToken,
       options: options(true, sessionExpires),
     });
+  for (const name of LEGACY_COOKIES)
+    writes.push({ name, value: "", options: options(false, new Date(0)) });
   return writes;
 };
 
@@ -119,5 +157,5 @@ export const applyCookies = (jar: CookieJar, writes: CookieWrite[]) => {
 };
 
 export const clearSessionCookies = (jar: CookieJar) => {
-  for (const name of SESSION_COOKIES) jar.delete(name);
+  for (const name of SESSION_COOKIES) jar.delete({ name, path: "/", secure: true, sameSite: "lax" });
 };

@@ -2,6 +2,7 @@
 // from a Client Component fails the build (Next resolves "server-only" to a
 // module that throws in browser bundles). The variable has no NEXT_PUBLIC_
 // prefix, so Next never inlines its value into browser code either.
+import { ACCESS_TOKEN_COOKIE } from "@nizar-repo/auth-types/security/cookies";
 import "server-only";
 
 import { cookies } from "next/headers";
@@ -47,7 +48,7 @@ export const isAuthenticated = async (): Promise<boolean> => {
       return false;
     }
 
-    const authSession = (await cookies()).get("AUTH_SESSION");
+    const authSession = (await cookies()).get(ACCESS_TOKEN_COOKIE);
     const token = authSession?.value;
 
     if (!token) {

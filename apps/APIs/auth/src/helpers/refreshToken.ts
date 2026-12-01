@@ -1,24 +1,75 @@
 /**
- * Refresh tokens: `<session id>.<secret>`, where the session id (24 hex
- * characters) only selects the session document and the secret is 256
- * random bits in base64url (43 characters). The whole token is URL-safe.
+ * Refresh tokens (P29 round 2):
  *
- * The database keeps only the SHA-256 of the whole token. A presented token
- * is found by its session id and its hash is compared with the stored ones
- * in constant time, so the lookup never compares secret material in the
- * database (the selector/validator construction).
+ *   <session id>.<generation>.<secret>.<mac>
+ *
+ * - session id: 24 hex characters, selects the session document;
+ * - generation: the session's rotation counter when the token was issued
+ *   (0 at login, +1 at every rotation), a decimal without leading zeros;
+ * - secret: 256 random bits, base64url (43 characters);
+ * - mac: base64url(HMAC-SHA256(key, "<session id>.<generation>.<secret>")),
+ *   43 characters, with key = HMAC-SHA256(JWT_SECRET_KEY,
+ *   "dentini/refresh-token/v1"): a key derived from the JWT secret for this
+ *   one purpose, never the JWT secret itself.
+ *
+ * The MAC proves that this server issued the token for that session and
+ * generation, without storing every token: any genuine token, however old,
+ * can be recognised (reuse detection, logout with a stale token), and a
+ * forged one is refused before anything is read or changed.
+ *
+ * The database keeps only the SHA-256 of the current and of the previous
+ * token, compared in constant time; the MAC is compared in constant time too.
  */
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { validateJWTConfig } from "@nizar-repo/route-protection/secureJWT";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const REFRESH_SECRET_BYTES = 32;
+export const REFRESH_KEY_LABEL = "dentini/refresh-token/v1";
+/** Generations are counted up to here (a rotation every 30 s for 30 years is far less). */
+export const MAX_GENERATION = 999_999_999;
 
-const REFRESH_TOKEN_SHAPE = /^([0-9a-f]{24})\.([A-Za-z0-9_-]{43})$/;
+export const REFRESH_TOKEN_SHAPE =
+  /^([0-9a-f]{24})\.(0|[1-9][0-9]{0,8})\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/;
 
-/** A new refresh token for the session `sessionId`. */
-export const newRefreshToken = (sessionId: string) =>
-  `${sessionId}.${randomBytes(REFRESH_SECRET_BYTES).toString("base64url")}`;
+const refreshKey = () =>
+  createHmac("sha256", validateJWTConfig().secret).update(REFRESH_KEY_LABEL).digest();
 
-/** The session id of a well-formed refresh token, or null for anything else. */
+const macOf = (sessionId: string, generation: number, secret: string) =>
+  createHmac("sha256", refreshKey()).update(`${sessionId}.${generation}.${secret}`).digest();
+
+/** A new refresh token for generation `generation` of the session `sessionId`. */
+export const newRefreshToken = (sessionId: string, generation: number) => {
+  if (!Number.isSafeInteger(generation) || generation < 0 || generation > MAX_GENERATION)
+    throw new Error("Invalid refresh token generation");
+  const secret = randomBytes(REFRESH_SECRET_BYTES).toString("base64url");
+  return `${sessionId}.${generation}.${secret}.${macOf(sessionId, generation, secret).toString("base64url")}`;
+};
+
+export type GenuineRefreshToken = { sessionId: string; generation: number };
+
+/**
+ * The session id and generation of a refresh token this server issued, or
+ * null for anything else: not a string, not the shape, or a MAC that does
+ * not verify (compared in constant time). Reads and changes nothing.
+ */
+export const genuineRefreshToken = (token: unknown): GenuineRefreshToken | null => {
+  if (typeof token !== "string") return null;
+  const match = REFRESH_TOKEN_SHAPE.exec(token);
+  if (!match) return null;
+  const [, sessionId, generationText, secret, mac] = match;
+  const generation = Number(generationText);
+  const presented = Buffer.from(mac, "base64url");
+  const expected = macOf(sessionId, generation, secret);
+  // 43 base64url characters always decode to 32 bytes; a spelling that does
+  // not encode back the same is not the one this server issued.
+  if (presented.length !== expected.length || presented.toString("base64url") !== mac) {
+    timingSafeEqual(expected, expected);
+    return null;
+  }
+  return timingSafeEqual(presented, expected) ? { sessionId, generation } : null;
+};
+
+/** The session id of a well-formed refresh token (not verified), or null. */
 export const refreshTokenSessionId = (token: unknown): string | null => {
   if (typeof token !== "string") return null;
   const match = REFRESH_TOKEN_SHAPE.exec(token);

@@ -23,6 +23,34 @@ type TBaseUrl =
       force: false;
     };
 
+/**
+ * In a browser the SDK never sends a token: the pages and the APIs share one
+ * origin behind the gateway, so the browser sends the httpOnly AUTH_SESSION
+ * cookie by itself, and page JavaScript holds no token at all. What it adds
+ * instead, to every request that may change state, is the session's CSRF
+ * token from the readable CSRF_TOKEN cookie (the APIs refuse a
+ * cookie-authenticated POST, PUT, PATCH or DELETE without it). The names
+ * equal those of @nizar-repo/auth-types/security/cookies (this package
+ * depends on axios only; the dashboard's tests check that they agree).
+ */
+export const CSRF_COOKIE_NAME = "__Host-CSRF_TOKEN";
+export const CSRF_HEADER_NAME = "X-CSRF-Token";
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+/** Whether this code runs in a browser page (checked at call time). */
+export const isBrowser = () =>
+  typeof window !== "undefined" && typeof document !== "undefined";
+
+/** The readable CSRF cookie of the page, or null (always null outside a browser). */
+export const readCsrfCookie = (): string | null => {
+  if (!isBrowser()) return null;
+  for (const pair of document.cookie.split(";")) {
+    const [name, ...rest] = pair.trim().split("=");
+    if (name === CSRF_COOKIE_NAME) return rest.join("=") || null;
+  }
+  return null;
+};
+
 export default class ApiSDK {
   public api: AxiosInstance;
 
@@ -38,15 +66,27 @@ export default class ApiSDK {
           rejectUnauthorized: process.env.NODE_ENV === "production",
         }),
     });
+    // Browser requests: no Authorization header, ever; the CSRF token on
+    // every state-changing request, read from the cookie at send time (so a
+    // retry after a renewal or a new login sends the current one).
+    this.api.interceptors.request.use((config) => {
+      if (!isBrowser()) return config;
+      config.headers.delete("Authorization");
+      const method = (config.method ?? "get").toUpperCase();
+      const csrf = SAFE_METHODS.includes(method) ? null : readCsrfCookie();
+      if (csrf) config.headers.set(CSRF_HEADER_NAME, csrf);
+      return config;
+    });
     if (accessToken) this.setBearerToken(accessToken);
   }
 
   /**
    * Sets (or, with null, removes) the bearer token on the axios instance that
-   * every domain SDK built from this ApiSDK shares.
+   * every domain SDK built from this ApiSDK shares. Server code only: in a
+   * browser it only ever removes it (the session cookie authenticates).
    */
   public setBearerToken = (token: string | null) => {
-    if (token)
+    if (token && !isBrowser())
       this.api.defaults.headers.common.Authorization = `Bearer ${token}`;
     else delete this.api.defaults.headers.common.Authorization;
 

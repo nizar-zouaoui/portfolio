@@ -31,7 +31,10 @@ export class FakeCookieStore {
     this.sets.push({ name, value, options });
   }
 
-  delete(name: string) {
+  delete(cookie: string | { name: string; secure?: boolean; path?: string }) {
+    const name = typeof cookie === "string" ? cookie : cookie.name;
+    if (typeof cookie !== "string" && name.startsWith("__Host-") && (!cookie.secure || cookie.path !== "/"))
+      throw new Error(`a __Host- cookie can only be deleted with Secure and Path=/: ${name}`);
     this.values.delete(name);
     this.deleted.push(name);
   }

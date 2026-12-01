@@ -10,7 +10,7 @@ import {
   plusMinutes,
 } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
-import { makeToken } from "testing/token";
+import { type Claims, makeClaims } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -371,7 +371,7 @@ describe("EditAppointment", () => {
 });
 
 describe("AppointmentsList account link", () => {
-  const withWrite = makeToken({
+  const withWrite = makeClaims({
     userId: "u2",
     practiceId: "000000000000000000000001",
     role: {
@@ -382,15 +382,15 @@ describe("AppointmentsList account link", () => {
       ],
     },
   });
-  const readOnly = makeToken({
+  const readOnly = makeClaims({
     userId: "u3",
     practiceId: "000000000000000000000001",
     role: { name: "READER", accessResources: [{ resource: "PATIENTS", accessPrivilege: "READ_ALL" }] },
   });
-  const openAs = (token: string) =>
+  const openAs = (token: Claims) =>
     renderRoutes([{ path: "/patients", children: patientRoutes }], {
       route: LIST,
-      auth: { token },
+      auth: { claims: token },
     });
   const linked = () =>
     medical.getMedicalHistoryDataById.mockResolvedValue({
@@ -485,7 +485,7 @@ describe("stored act names and prices (build step 6b)", () => {
 
 describe("an archived patient's appointments page", () => {
   const archivedPatient = { ...patient, archived: true };
-  const withWrite = makeToken({
+  const withWrite = makeClaims({
     userId: "u2",
     practiceId: "000000000000000000000001",
     role: {
@@ -497,10 +497,10 @@ describe("an archived patient's appointments page", () => {
       ],
     },
   });
-  const openAs = (token: string) =>
+  const openAs = (token: Claims) =>
     renderRoutes([{ path: "/patients", children: patientRoutes }], {
       route: LIST,
-      auth: { token },
+      auth: { claims: token },
     });
 
   beforeEach(() => {
@@ -559,7 +559,7 @@ describe("an archived patient's appointments page", () => {
 
   it("offers no Restore to an account that may not change patients", async () => {
     openAs(
-      makeToken({
+      makeClaims({
         userId: "u3",
         practiceId: "000000000000000000000001",
         role: { name: "READER", accessResources: [{ resource: "PATIENTS", accessPrivilege: "READ_ALL" }] },

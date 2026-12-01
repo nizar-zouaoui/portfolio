@@ -1,3 +1,5 @@
+import type { SessionClaims } from "@nizar-repo/auth-types/security/claims";
+
 export enum SESSION_STATUS {
   SESSION_UPDATED = "SESSION_UPDATED",
   SESSION_DELETED = "SESSION_DELETED",
@@ -15,11 +17,14 @@ export type UpdateSessionReturnType =
         email: string;
         username: string;
       };
+      /** What the page may know about the account (never a token). */
+      claims?: SessionClaims | null;
     }
   | {
       sessionStatus:
         | SESSION_STATUS.SESSION_DELETED
         | SESSION_STATUS.SESSION_UNAVAILABLE;
       userData: null;
+      claims?: null;
     }
   | null;

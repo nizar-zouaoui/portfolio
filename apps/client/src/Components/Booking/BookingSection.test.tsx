@@ -59,8 +59,8 @@ const serveSlots = (slots: string[] | { status: number }) => {
 
 const setSession = (signedIn: boolean) => {
   document.cookie = signedIn
-    ? "AUTH_STATUS=authenticated; path=/"
-    : "AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
+    ? "__Host-AUTH_STATUS=authenticated; path=/; Secure"
+    : "__Host-AUTH_STATUS=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure";
 };
 
 const SLOTS = ["2026-12-02T08:00:00.000Z", "2026-12-02T08:30:00.000Z", "2026-12-04T13:00:00.000Z"];

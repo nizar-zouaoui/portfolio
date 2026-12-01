@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import Api from "sdks";
 import { renderWithoutRouter } from "testing/render";
-import { DOCTOR_PAYLOAD, makeToken } from "testing/token";
+import { DOCTOR_PAYLOAD, makeClaims } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AppRouter from ".";
@@ -29,13 +29,13 @@ const waiting = { isAuthenticated: true, hasClinicAccess: false };
 const doctor = {
   isAuthenticated: true,
   hasClinicAccess: true,
-  token: makeToken({ ...DOCTOR_PAYLOAD, practiceId: PRACTICE_ID }),
+  claims: makeClaims({ ...DOCTOR_PAYLOAD, practiceId: PRACTICE_ID }),
 };
 /** A doctor whose account is in no practice (the APIs answer 403 No practice). */
 const doctorWithoutPractice = {
   isAuthenticated: true,
   hasClinicAccess: true,
-  token: makeToken(DOCTOR_PAYLOAD),
+  claims: makeClaims(DOCTOR_PAYLOAD),
 };
 
 beforeEach(() => {

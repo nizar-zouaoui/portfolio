@@ -11,7 +11,10 @@ import { UNREACHABLE_MESSAGE } from "helpers/applications.server";
 import { GET, POST } from "./route";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+// The CSRF check is tested in helpers/requestProtection.test.ts, which also
+// calls every state-changing handler of every route file from another origin.
+vi.mock("helpers/requestProtection.server", () => ({ refuseCrossSite: vi.fn(async () => null) }));
+vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn(async () => new Headers()) }));
 
 /** The SDK the route builds per call: records the token and the request. */
 const { calls, answer } = vi.hoisted(() => ({
@@ -36,7 +39,7 @@ const SECRET = "client-test-secret-0123456789abcdef";
 
 const signedIn = async (payload: Record<string, unknown> = { userId: "u1", role: { name: "USER", accessResources: [] } }) => {
   const token = await signToken({ secret: SECRET, payload });
-  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ AUTH_SESSION: token }) as never);
+  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }) as never);
   return token;
 };
 
@@ -95,7 +98,7 @@ describe("GET /api/application", () => {
 
   it("answers 401 for a token with a bad signature", async () => {
     const token = await signToken({ secret: "another-secret-0123456789abcdef0123" });
-    vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ AUTH_SESSION: token }) as never);
+    vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }) as never);
 
     expect((await get()).status).toBe(401);
     expect(calls).toHaveLength(0);

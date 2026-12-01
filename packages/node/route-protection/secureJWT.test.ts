@@ -263,6 +263,7 @@ describe("isTokenPayload", () => {
   it("accepts the payload shape the APIs issue", () => {
     expect(
       isTokenPayload({
+        exp: 2_000_000_000,
         userId: "u",
         email: "a@b.co",
         role: { name: "USER", accessResources: [] },
@@ -280,6 +281,7 @@ describe("isTokenPayload", () => {
   it("accepts a payload with a practiceId", () => {
     expect(
       isTokenPayload({
+        exp: 2_000_000_000,
         userId: "u",
         email: "a@b.co",
         role: { name: "DOCTOR", accessResources: [] },
@@ -293,6 +295,7 @@ describe("isTokenPayload", () => {
     (practiceId) => {
       expect(
         isTokenPayload({
+        exp: 2_000_000_000,
           userId: "u",
           email: "a@b.co",
           role: { name: "DOCTOR", accessResources: [] },
@@ -312,11 +315,11 @@ describe("sid in tokens", () => {
   });
 
   it("is optional (service tokens and older tokens have none)", () => {
-    expect(isTokenPayload({ ...payload })).toBe(true);
+    expect(isTokenPayload({ exp: 2_000_000_000, ...payload })).toBe(true);
   });
 
   it.each([42, "", null, { id: "x" }])("rejects a payload whose sid is %j", (sid) => {
-    expect(isTokenPayload({ ...payload, sid })).toBe(false);
+    expect(isTokenPayload({ exp: 2_000_000_000, ...payload, sid })).toBe(false);
   });
 });
 
@@ -333,5 +336,28 @@ describe("practiceId in tokens", () => {
   it("is absent from a token issued without one", () => {
     const decoded = validateTokenSecure(bearer(createSecureToken(payload)));
     expect(decoded).not.toHaveProperty("practiceId");
+  });
+});
+
+describe("exp is required (P29 round 2)", () => {
+  it.each([
+    ["missing", {}],
+    ["a string", { exp: "2000000000" }],
+    ["null", { exp: null }],
+    ["not finite", { exp: Number.POSITIVE_INFINITY }],
+  ])("refuses a payload whose exp is %s", (_case, extra) => {
+    expect(isTokenPayload({ ...payload, ...extra })).toBe(false);
+  });
+
+  it("refuses a correctly signed token that has no exp (401)", () => {
+    useTestJwtSecret();
+    const token = sign({ ...payload, sid: "0123456789abcdef01234567" }, process.env.JWT_SECRET_KEY!, {
+      issuer: "medical-app",
+      audience: "medical-app-users",
+      algorithm: "HS256",
+    });
+    expect(() => validateTokenSecure(bearer(token))).toThrow(
+      expect.objectContaining({ status: 401, message: "Invalid token payload" })
+    );
   });
 });

@@ -23,7 +23,7 @@ import { createHash, randomBytes, scryptSync } from "node:crypto";
 import { Api } from "./support/api";
 import { newAccount, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { expectClinicDashboard, rowWith, searchList, signInThroughClient } from "./support/ui";
+import { expectClinicDashboard, isLoginResponse, rowWith, searchList, signInThroughClient } from "./support/ui";
 import { ACCESS_TOKEN_LIFETIME_SECONDS, apiUrl, FIRST_PRACTICE_ID } from "../src/config";
 import { runCollection, withTestServer } from "../src/db";
 
@@ -65,16 +65,16 @@ test("a signed-in doctor keeps working after the access token expired, and two t
   await signIn(account);
   await page.goto("/dashboard/acts");
   await expectClinicDashboard(page);
-  const firstAccess = (await cookie(context, "AUTH_SESSION"))!.value;
-  const firstRefresh = (await cookie(context, "AUTH_REFRESH"))!.value;
+  const firstAccess = (await cookie(context, "__Host-AUTH_SESSION"))!.value;
+  const firstRefresh = (await cookie(context, "__Host-AUTH_REFRESH"))!.value;
 
   await test.step("the refresh token is in an httpOnly, Secure, SameSite=Lax cookie no script can read", async () => {
-    expect(await cookie(context, "AUTH_REFRESH")).toMatchObject({
+    expect(await cookie(context, "__Host-AUTH_REFRESH")).toMatchObject({
       httpOnly: true,
       secure: true,
       sameSite: "Lax",
     });
-    expect(await page.evaluate(() => document.cookie)).not.toContain("AUTH_REFRESH");
+    expect(await page.evaluate(() => document.cookie)).not.toContain("__Host-AUTH_REFRESH");
     expect(await page.evaluate(() => document.cookie)).not.toContain(firstRefresh);
     expect(await page.content()).not.toContain(firstRefresh);
   });
@@ -86,8 +86,8 @@ test("a signed-in doctor keeps working after the access token expired, and two t
     await Promise.all([page.goto("/profile"), second.goto("/profile")]);
     await expectProfile(page, account.email);
     await expectProfile(second, account.email);
-    expect((await cookie(context, "AUTH_SESSION"))!.value).not.toBe(firstAccess);
-    expect((await cookie(context, "AUTH_REFRESH"))!.value).not.toBe(firstRefresh);
+    expect((await cookie(context, "__Host-AUTH_SESSION"))!.value).not.toBe(firstAccess);
+    expect((await cookie(context, "__Host-AUTH_REFRESH"))!.value).not.toBe(firstRefresh);
   });
 
   await test.step("the dashboard keeps working in the second tab", async () => {
@@ -129,7 +129,7 @@ test("Sign out everywhere in one browser signs the other browser out within the 
   await signIn(account, second.context);
   await first.page.goto("/profile");
   await expectProfile(first.page, account.email);
-  const firstRefresh = (await cookie(first.context, "AUTH_REFRESH"))!.value;
+  const firstRefresh = (await cookie(first.context, "__Host-AUTH_REFRESH"))!.value;
 
   await test.step("the second browser signs out everywhere from its profile page", async () => {
     await second.page.goto("/profile");
@@ -137,7 +137,7 @@ test("Sign out everywhere in one browser signs the other browser out within the 
     await second.page.getByRole("button", { name: "Sign out everywhere" }).click();
     await expect(second.page).toHaveURL(/\/$/);
     await expect(second.page.getByRole("link", { name: "Login" })).toBeVisible();
-    expect(await cookie(second.context, "AUTH_REFRESH")).toBeUndefined();
+    expect(await cookie(second.context, "__Host-AUTH_REFRESH")).toBeUndefined();
   });
   const signedOutAt = Date.now();
 
@@ -151,7 +151,7 @@ test("Sign out everywhere in one browser signs the other browser out within the 
     await first.page.goto("/profile");
     await expect(first.page).toHaveURL(/\/login\?next=%2Fprofile$/);
     await expect(first.page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
-    expect(await cookie(first.context, "AUTH_REFRESH")).toBeUndefined();
+    expect(await cookie(first.context, "__Host-AUTH_REFRESH")).toBeUndefined();
   });
   await anonymous.dispose();
 });
@@ -190,7 +190,7 @@ test("an account stored in the previous scheme logs in with its typed password a
   );
   expect(await stored()).toBe(previous);
 
-  const login = page.waitForResponse((r) => r.url().endsWith("/auth/classic/login"));
+  const login = page.waitForResponse(isLoginResponse);
   await signInThroughClient(page, account.email, account.password);
   const response = await login;
   expect(response.status()).toBe(200);

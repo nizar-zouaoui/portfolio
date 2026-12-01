@@ -12,15 +12,25 @@ vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 const authApi = vi.hoisted(() => ({
   answer: "renew" as "renew" | 401 | 500,
   asked: [] as string[],
+  forwardedFor: [] as (string | undefined)[],
 }));
+/** The renewed access token the fake auth API answers (with a session id). */
+const RENEWED = vi.hoisted(() => {
+  const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return `${part({ alg: "HS256" })}.${part({ userId: "u1", sid: "0123456789abcdef01234567", exp: 2_000_000_000 })}.sig`;
+});
 vi.mock("@nizar-repo/auth-sdk", () => ({
   AuthSDK: class {
+    constructor(
+      private api: { api: { defaults: { headers: { common: Record<string, string> } } } }
+    ) {}
     async refresh({ body }: { body: { refreshToken: string } }) {
       authApi.asked.push(body.refreshToken);
+      authApi.forwardedFor.push(this.api.api.defaults.headers.common["X-Forwarded-For"]);
       if (authApi.answer !== "renew")
         throw Object.assign(new Error("refused"), { response: { status: authApi.answer } });
       return {
-        accessToken: "renewed.access.token",
+        accessToken: RENEWED,
         accessTokenExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
         refreshToken: "rotated-refresh-token",
         refreshTokenExpiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
@@ -42,11 +52,12 @@ const request = (path: string) =>
       cookie: Object.entries(jar)
         .map(([name, value]) => `${name}=${value}`)
         .join("; "),
+      "x-forwarded-for": "6.6.6.6, 198.51.100.30",
     },
   });
 
 const signedInAs = async (secret = SECRET, exp?: number) => {
-  jar = { AUTH_SESSION: await signToken({ secret, exp }) };
+  jar = { "__Host-AUTH_SESSION": await signToken({ secret, exp }) };
 };
 
 const signedOut = () => {
@@ -64,6 +75,7 @@ beforeEach(() => {
   process.env.JWT_SECRET_KEY = SECRET;
   authApi.answer = "renew";
   authApi.asked = [];
+  authApi.forwardedFor = [];
   jar = {};
 });
 
@@ -197,7 +209,7 @@ describe("proxy with a session that is not valid", () => {
   });
 
   it("treats a malformed cookie as signed out", async () => {
-    jar = { AUTH_SESSION: "garbage" };
+    jar = { "__Host-AUTH_SESSION": "garbage" };
     expect(outcome(await proxy(request("/dashboard")))).toBe("/login");
   });
 
@@ -210,19 +222,24 @@ describe("proxy with a session that is not valid", () => {
 
   it("treats a refresh token the auth API refuses as signed out, and clears the cookies", async () => {
     authApi.answer = 401;
-    jar = { AUTH_REFRESH: "revoked", AUTH_STATUS: "authenticated" };
+    jar = { "__Host-AUTH_REFRESH": "revoked", "__Host-AUTH_STATUS": "authenticated" };
 
     const response = await proxy(request("/profile"));
 
     expect(outcome(response)).toBe("/login");
     const cleared = setCookies(response);
-    for (const name of ["AUTH_SESSION", "API_TOKEN", "AUTH_STATUS", "AUTH_REFRESH"])
+    for (const name of ["__Host-AUTH_SESSION", "__Host-CSRF_TOKEN", "API_TOKEN", "__Host-AUTH_STATUS", "__Host-AUTH_REFRESH"])
       expect(cleared[name]).toMatch(/Expires=Thu, 01 Jan 1970|Max-Age=0/i);
+    // A browser drops a __Host- deletion without Secure and Path=/.
+    for (const name of ["__Host-AUTH_SESSION", "__Host-CSRF_TOKEN", "__Host-AUTH_STATUS", "__Host-AUTH_REFRESH"]) {
+      expect(cleared[name]).toMatch(/;\s*Secure/i);
+      expect(cleared[name]).toMatch(/;\s*Path=\/(;|$)/i);
+    }
   });
 
   it("keeps the cookies when the auth API cannot be asked", async () => {
     authApi.answer = 500;
-    jar = { AUTH_REFRESH: "refresh-1" };
+    jar = { "__Host-AUTH_REFRESH": "refresh-1" };
 
     const response = await proxy(request("/profile"));
 
@@ -238,68 +255,181 @@ describe("proxy renewing an expired access token", () => {
   it.each(["/profile", "/appointments", "/application"])(
     "lets %s through with the renewed session instead of sending to login",
     async (path) => {
-      jar = { AUTH_SESSION: await expiredAccess(), AUTH_REFRESH: "refresh-1" };
+      jar = { "__Host-AUTH_SESSION": await expiredAccess(), "__Host-AUTH_REFRESH": "refresh-1" };
 
       const response = await proxy(request(path));
 
       expect(outcome(response)).toBe("next");
       expect(authApi.asked).toEqual(["refresh-1"]);
       const written = setCookies(response);
-      expect(written.AUTH_SESSION).toMatch(/^AUTH_SESSION=renewed\.access\.token;/);
-      expect(written.AUTH_REFRESH).toMatch(/^AUTH_REFRESH=rotated-refresh-token;/);
-      expect(written.AUTH_REFRESH).toMatch(/HttpOnly/i);
-      expect(written.AUTH_REFRESH).toMatch(/Secure/i);
-      expect(written.AUTH_REFRESH).toMatch(/SameSite=lax/i);
-      expect(written.API_TOKEN).not.toMatch(/HttpOnly/i);
+      expect(written["__Host-AUTH_SESSION"]).toMatch(new RegExp(`^__Host-AUTH_SESSION=${RENEWED.replace(/\./g, "\\.")};`));
+      expect(written["__Host-AUTH_SESSION"]).toMatch(/HttpOnly/i);
+      expect(written["__Host-AUTH_REFRESH"]).toMatch(/^__Host-AUTH_REFRESH=rotated-refresh-token;/);
+      expect(written["__Host-AUTH_REFRESH"]).toMatch(/HttpOnly/i);
+      expect(written["__Host-AUTH_REFRESH"]).toMatch(/Secure/i);
+      expect(written["__Host-AUTH_REFRESH"]).toMatch(/SameSite=lax/i);
+      expect(written["__Host-CSRF_TOKEN"]).toMatch(/^__Host-CSRF_TOKEN=[A-Za-z0-9_-]{43};/);
+      expect(written["__Host-CSRF_TOKEN"]).not.toMatch(/HttpOnly/i);
+      expect(written.API_TOKEN).toMatch(/^API_TOKEN=;.*(Expires=Thu, 01 Jan 1970|Max-Age=0)/i);
+      // Counted against the address the gateway saw, not the browser's own entry.
+      expect(authApi.forwardedFor).toEqual(["198.51.100.30"]);
     }
   );
 
   it("renews when only the refresh cookie is left (the access cookie expired with its token)", async () => {
-    jar = { AUTH_REFRESH: "refresh-1", AUTH_STATUS: "authenticated" };
+    jar = { "__Host-AUTH_REFRESH": "refresh-1", "__Host-AUTH_STATUS": "authenticated" };
 
     expect(outcome(await proxy(request("/profile")))).toBe("next");
   });
 
   it("passes the renewed cookies on to the page's own request", async () => {
-    jar = { AUTH_SESSION: await expiredAccess(), AUTH_REFRESH: "refresh-1", THEME: "dark" };
+    jar = { "__Host-AUTH_SESSION": await expiredAccess(), "__Host-AUTH_REFRESH": "refresh-1", THEME: "dark" };
 
     const response = await proxy(request("/profile"));
 
     const forwarded = response.headers.get("x-middleware-request-cookie") ?? "";
-    expect(forwarded).toContain("AUTH_SESSION=renewed.access.token");
-    expect(forwarded).toContain("AUTH_REFRESH=rotated-refresh-token");
+    expect(forwarded).toContain(`__Host-AUTH_SESSION=${RENEWED}`);
+    expect(forwarded).not.toContain("API_TOKEN");
+    expect(forwarded).toContain("__Host-AUTH_REFRESH=rotated-refresh-token");
     expect(forwarded).toContain("THEME=dark");
   });
 
   it("renews on the login page too, and sends the signed-in visitor on", async () => {
-    jar = { AUTH_REFRESH: "refresh-1" };
+    jar = { "__Host-AUTH_REFRESH": "refresh-1" };
 
     const response = await proxy(request("/login?next=%2Fprofile"));
 
     expect(outcome(response)).toBe("/profile");
-    expect(setCookies(response).AUTH_SESSION).toMatch(/^AUTH_SESSION=renewed/);
+    expect(setCookies(response)["__Host-AUTH_SESSION"]).toContain(`__Host-AUTH_SESSION=${RENEWED};`);
   });
 
   it("does not ask the auth API while the access token has time left", async () => {
     await signedInAs();
-    jar.AUTH_REFRESH = "refresh-1";
+    jar["__Host-AUTH_REFRESH"] = "refresh-1";
 
     expect(outcome(await proxy(request("/profile")))).toBe("next");
     expect(authApi.asked).toEqual([]);
   });
 
   it("does not renew on public pages", async () => {
-    jar = { AUTH_REFRESH: "refresh-1" };
+    jar = { "__Host-AUTH_REFRESH": "refresh-1" };
 
     expect(outcome(await proxy(request("/doctors")))).toBe("next");
     expect(authApi.asked).toEqual([]);
   });
 
+  it("deletes the readable token cookie of earlier versions on any page or route", async () => {
+    for (const path of ["/", "/doctors", "/profile", "/api/session", "/login"]) {
+      jar = { API_TOKEN: "an.old.token" };
+      expect(setCookies(await proxy(request(path))).API_TOKEN, path).toMatch(
+        /^API_TOKEN=;.*(Expires=Thu, 01 Jan 1970|Max-Age=0)/i
+      );
+    }
+    jar = {};
+    expect(setCookies(await proxy(request("/doctors"))).API_TOKEN).toBeUndefined();
+  });
+
   it("leaves the session routes to renew by themselves", async () => {
-    jar = { AUTH_REFRESH: "refresh-1" };
+    jar = { "__Host-AUTH_REFRESH": "refresh-1" };
 
     for (const path of ["/api/session", "/api/session/everywhere", "/api/profile"])
       expect(outcome(await proxy(request(path)))).toBe("next");
     expect(authApi.asked).toEqual([]);
+  });
+});
+
+describe("redirect targets (P29 round 2)", () => {
+  const forged = (path: string) =>
+    new NextRequest(`https://evil.example${path}`, {
+      headers: { host: "evil.example", cookie: "" },
+    });
+  afterEach(() => {
+    delete process.env.CORS_ORIGINS;
+    delete process.env.BASE_URL;
+  });
+
+  it("are built on the configured site origin, never on a forged Host", async () => {
+    process.env.CORS_ORIGINS = "https://localhost:3000,https://localhost:3443";
+    jar = {};
+
+    const toLogin = await proxy(forged("/profile"));
+
+    expect(new URL(toLogin.headers.get("location")!).origin).toBe("https://localhost:3000");
+    expect(toLogin.headers.get("location")).not.toContain("evil.example");
+  });
+
+  it("follow BASE_URL when CORS_ORIGINS is not set", async () => {
+    process.env.BASE_URL = "https://clinic.example.test/";
+    expect(new URL((await proxy(forged("/appointments"))).headers.get("location")!).origin).toBe(
+      "https://clinic.example.test"
+    );
+  });
+
+  it("keep a request origin that is one of the site's origins (the e2e gateway's port)", async () => {
+    process.env.CORS_ORIGINS = "https://localhost:3000,https://localhost:3443";
+    const request = new NextRequest("https://localhost:3443/profile");
+    expect(new URL((await proxy(request)).headers.get("location")!).origin).toBe("https://localhost:3443");
+  });
+
+  it("send a signed-in visitor on from the login page on the site origin too", async () => {
+    process.env.CORS_ORIGINS = "https://localhost:3000";
+    await signedInAs();
+    const request = new NextRequest("https://evil.example/login?next=%2Fprofile", {
+      headers: { cookie: Object.entries(jar).map(([n, v]) => `${n}=${v}`).join("; ") },
+    });
+    expect((await proxy(request)).headers.get("location")).toBe("https://localhost:3000/profile");
+  });
+});
+
+describe("cookies of earlier versions (P29 round 2)", () => {
+  it("deletes the unprefixed session cookies and API_TOKEN on any request that sends them", async () => {
+    jar = { AUTH_SESSION: "a", AUTH_REFRESH: "b", CSRF_TOKEN: "c", AUTH_STATUS: "authenticated", API_TOKEN: "d" };
+    const written = setCookies(await proxy(request("/doctors")));
+    for (const name of ["AUTH_SESSION", "AUTH_REFRESH", "CSRF_TOKEN", "AUTH_STATUS", "API_TOKEN"])
+      expect(written[name], name).toMatch(/(Expires=Thu, 01 Jan 1970|Max-Age=0)/i);
+  });
+
+  it("does not take an unprefixed access cookie as a session", async () => {
+    jar = { AUTH_SESSION: await signToken({ secret: SECRET }) };
+    expect(outcome(await proxy(request("/profile")))).toBe("/login");
+  });
+});
+
+describe("redirect targets behind the gateway (P29 round 2)", () => {
+  afterEach(() => {
+    delete process.env.CORS_ORIGINS;
+  });
+
+  it("match the site origin by host and port, whatever scheme the Next server sees", async () => {
+    process.env.CORS_ORIGINS = "https://localhost:3000,https://localhost:3443";
+    jar = {};
+    const response = await proxy(new NextRequest("http://localhost:3443/profile"));
+    expect(new URL(response.headers.get("location")!).origin).toBe("https://localhost:3443");
+  });
+});
+
+describe("redirect targets as Next builds the request (P29 round 2)", () => {
+  afterEach(() => {
+    delete process.env.CORS_ORIGINS;
+  });
+
+  // Behind the gateway Next's request URL names the Next server itself; the
+  // browser's host comes in the Host header.
+  it("use the Host header when it is one of the site's origins", async () => {
+    process.env.CORS_ORIGINS = "https://localhost:3000,https://localhost:3443";
+    jar = {};
+    const response = await proxy(
+      new NextRequest("http://localhost:3001/profile", { headers: { host: "localhost:3443" } })
+    );
+    expect(response.headers.get("location")).toBe("https://localhost:3443/login?next=%2Fprofile");
+  });
+
+  it("never use a forged Host header", async () => {
+    process.env.CORS_ORIGINS = "https://localhost:3000,https://localhost:3443";
+    jar = {};
+    for (const host of ["evil.example", "localhost:3443.evil.example", "LOCALHOST:9999"]) {
+      const response = await proxy(new NextRequest("http://localhost:3001/profile", { headers: { host } }));
+      expect(new URL(response.headers.get("location")!).origin, host).toBe("https://localhost:3000");
+    }
   });
 });

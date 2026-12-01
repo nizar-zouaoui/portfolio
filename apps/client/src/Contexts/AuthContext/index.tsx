@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 
-import { AuthMethods, NewSessionTokens } from "@nizar-repo/auth-types";
+import { AuthMethods } from "@nizar-repo/auth-types";
 import {
   ClassicLoginBodyType,
   ClassicSignUpBodyType,
@@ -33,8 +33,13 @@ import generateApiMessage from "helpers/generateApiMessage";
 import { returnPathFromLocation } from "helpers/returnPath";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
-import { createSession, deleteSession, updateSession } from "./sessionHandlers";
-import Api from "../../sdks";
+import {
+  deleteSession,
+  login as loginThroughServer,
+  SignInAnswer,
+  signUp as signUpThroughServer,
+  updateSession,
+} from "./sessionHandlers";
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -43,7 +48,7 @@ interface AuthContextType {
   classicLoginLoading: boolean;
   userData: UserData | null;
   classicSignUp: UseMutateFunction<
-    NewSessionTokens,
+    SignInAnswer,
     unknown,
     SignUpVariables,
     unknown
@@ -133,15 +138,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const { mutate: classicLoginMutation, isPending: classicLoginLoading } =
     useMutation({
-      // The password goes as typed, over TLS: the auth API hashes it.
+      // The password goes as typed, over TLS, to this app's server, which
+      // asks the auth API and keeps the tokens in httpOnly cookies: the page
+      // never sees a token.
       mutationFn: (data: ClassicLoginBodyType) =>
-        Api.authSDK.classicSignIn({ body: data }),
+        loginThroughServer({ email: data.email, password: data.password }),
       onSuccess: async (res) => {
-        await createSession(res);
-        setUserData({
-          email: res.email,
-          username: res.username,
-        });
+        setUserData(res.userData);
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
         // Back to where the visitor was sent from (?next=, same-site only).
         router.push(returnPathFromLocation() ?? "/");
@@ -168,19 +171,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { mutate: classicSignUpMutation, isPending: classicSignUpLoading } =
     useMutation({
       mutationFn: (data: SignUpVariables) =>
-        Api.authSDK.classicSignUp({
-          body: {
-            username: data.username,
-            email: data.email,
-            password: data.password,
-          },
+        signUpThroughServer({
+          username: data.username,
+          email: data.email,
+          password: data.password,
         }),
       onSuccess: async (res, variables) => {
-        await createSession(res);
-        setUserData({
-          email: res.email,
-          username: res.username,
-        });
+        setUserData(res.userData);
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
         if (!variables.application) {
           router.push(returnPathFromLocation() ?? "/");

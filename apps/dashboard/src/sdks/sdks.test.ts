@@ -1,18 +1,72 @@
+import {
+  CSRF_HEADER,
+  CSRF_TOKEN_COOKIE,
+} from "@nizar-repo/auth-types/security/cookies";
+import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "@nizar-repo/server-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import Api, { updateApiToken } from ".";
-import { setSessionLostListener } from "./sessionRenewal";
+import Api from ".";
+import { accessTokenExpiresAt, rememberClaims, setSessionLostListener } from "./sessionRenewal";
 
-const bearer = () => Api.mainApi.api.defaults.headers.common.Authorization;
+type Config = { url?: string; method?: string; headers?: { get?: (name: string) => unknown } };
+const header = (config: Config, name: string) => config.headers?.get?.(name) as string | undefined;
 
-const clear = () => {
-  document.cookie =
-    "API_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure";
-  Api.mainApi.setBearerToken(null);
+/** The API, as the browser reaches it with its cookie: 401 while `expired()` says so. */
+const serveApi = (expired: () => boolean = () => false) => {
+  const seen: { method?: string; authorization?: string; csrf?: string }[] = [];
+  Api.mainApi.api.defaults.adapter = vi.fn(async (config: Config) => {
+    seen.push({
+      method: config.method,
+      authorization: header(config, "Authorization"),
+      csrf: header(config, CSRF_HEADER),
+    });
+    if (expired())
+      throw Object.assign(new Error("Unauthorized"), {
+        config,
+        response: { status: 401, data: { message: "Authorization header is required" } },
+      });
+    return { data: { ok: true }, status: 200, statusText: "OK", headers: {}, config };
+  }) as never;
+  return seen;
 };
 
-beforeEach(clear);
-afterEach(clear);
+const claims = (accessTokenExpiresAt: string) => ({
+  userId: "u1",
+  email: "doctor@example.com",
+  username: "doctor",
+  role: { name: "DOCTOR", accessResources: [] },
+  practiceId: null,
+  accessTokenExpiresAt,
+  sessionExpiresAt: null,
+});
+
+/** PUT /api/session: renews (or not); the cookie jar gets a new CSRF value when `csrf` is given. */
+const renewal = (answer: { ok: boolean; body: unknown }, csrf?: string) => {
+  const fetchMock = vi.fn(async () => {
+    if (csrf) document.cookie = `__Host-CSRF_TOKEN=${csrf}; path=/; Secure`;
+    return { ok: answer.ok, json: async () => answer.body } as Response;
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+};
+
+const renewed = (expiresAt = new Date(Date.now() + 15 * 60_000).toISOString()) => ({
+  ok: true,
+  body: { sessionStatus: "SESSION_UPDATED", userData: { email: "a@b.co", username: "ann" }, claims: claims(expiresAt) },
+});
+
+let lost: ReturnType<typeof vi.fn<() => void>>;
+beforeEach(() => {
+  lost = vi.fn<() => void>();
+  setSessionLostListener(lost);
+  rememberClaims(null);
+  document.cookie = "__Host-CSRF_TOKEN=first-csrf; path=/; Secure";
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setSessionLostListener(() => {});
+  document.cookie = "__Host-CSRF_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure";
+});
 
 describe("dashboard SDKs", () => {
   it("exposes the auth, patients, medical histories and practices SDKs on one api", () => {
@@ -22,185 +76,126 @@ describe("dashboard SDKs", () => {
     expect(Api.practicesSDK).toBeDefined();
   });
 
-  it("sends the practices SDK's requests with the shared bearer token", () => {
-    document.cookie = "API_TOKEN=abc.def.ghi; path=/; Secure";
-    updateApiToken();
-    // Every domain SDK shares mainApi's axios instance and its headers.
-    expect(
-      (Api.practicesSDK as unknown as { api: typeof Api.mainApi.api }).api.defaults
-        .headers.common.Authorization
-    ).toBe("Bearer abc.def.ghi");
+  it("send no Authorization header: the browser's httpOnly cookie authenticates", async () => {
+    const seen = serveApi();
+    Api.mainApi.setBearerToken("a.b.c");
+
+    await Api.mainApi.api.get("/api/v1/patients/patients");
+    await Api.mainApi.api.post("/api/v1/patients/patients", {});
+
+    expect(seen.map((call) => call.authorization)).toEqual([undefined, undefined]);
+    expect(Api.mainApi.api.defaults.headers.common.Authorization).toBeUndefined();
   });
 
-  it("sends no bearer token while the API_TOKEN cookie is missing", () => {
-    updateApiToken();
-    expect(bearer()).toBeUndefined();
+  it("add the session's CSRF token to state-changing calls only", async () => {
+    const seen = serveApi();
+
+    for (const method of ["get", "post", "put", "patch", "delete"] as const)
+      await Api.mainApi.api.request({ method, url: "/api/v1/medical-histories/acts" });
+
+    expect(seen.map((call) => [call.method, call.csrf])).toEqual([
+      ["get", undefined],
+      ["post", "first-csrf"],
+      ["put", "first-csrf"],
+      ["patch", "first-csrf"],
+      ["delete", "first-csrf"],
+    ]);
   });
 
-  it("uses the API_TOKEN cookie as bearer token", () => {
-    document.cookie = "API_TOKEN=abc.def.ghi; path=/; Secure";
-    updateApiToken();
-    expect(bearer()).toBe("Bearer abc.def.ghi");
+  it("use the same cookie and header names as the APIs and the Next server", () => {
+    expect(CSRF_COOKIE_NAME).toBe(CSRF_TOKEN_COOKIE);
+    expect(CSRF_HEADER_NAME).toBe(CSRF_HEADER);
   });
 });
 
 describe("a 401 from an API (the access token expired)", () => {
-  type Config = { url?: string; headers?: { get?: (name: string) => unknown; Authorization?: unknown } };
-  const authorizationOf = (config: Config) =>
-    (config.headers?.get?.("Authorization") ?? config.headers?.Authorization) as string | undefined;
-
-  /** The API answers 401 to `expired` tokens and 200 to anything else. */
-  const serveApi = (expired: string[]) => {
-    const seen: (string | undefined)[] = [];
-    Api.mainApi.api.defaults.adapter = vi.fn(async (config: Config) => {
-      const authorization = authorizationOf(config);
-      seen.push(authorization);
-      const status = expired.some((token) => authorization === `Bearer ${token}`) ? 401 : 200;
-      if (status === 401)
-        throw Object.assign(new Error("Unauthorized"), {
-          config,
-          response: { status, data: { message: "Token has expired" } },
-        });
-      return { data: { ok: true }, status, statusText: "OK", headers: {}, config };
-    }) as never;
-    return seen;
-  };
-
-  const renewal = (answer: { ok: boolean; body: unknown }, newToken?: string) => {
-    const fetchMock = vi.fn(async () => {
-      if (newToken) document.cookie = `API_TOKEN=${newToken}; path=/; Secure`;
-      return { ok: answer.ok, json: async () => answer.body } as Response;
+  it("renews through /api/session once (with the CSRF token) and retries once, reading the CSRF token again", async () => {
+    let expired = true;
+    const seen = serveApi(() => expired);
+    const fetchMock = renewal(renewed(), "second-csrf");
+    fetchMock.mockImplementation(async () => {
+      expired = false;
+      document.cookie = "__Host-CSRF_TOKEN=second-csrf; path=/; Secure";
+      return { ok: true, json: async () => renewed().body } as Response;
     });
-    vi.stubGlobal("fetch", fetchMock);
-    return fetchMock;
-  };
 
-  let lost: ReturnType<typeof vi.fn<() => void>>;
-  beforeEach(() => {
-    lost = vi.fn<() => void>();
-    setSessionLostListener(lost);
-    document.cookie = "API_TOKEN=old.token.x; path=/; Secure";
-    updateApiToken();
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    setSessionLostListener(() => {});
-  });
+    const response = await Api.mainApi.api.post("/api/v1/patients/patients", {});
 
-  it("renews through /api/session once and retries once with the new token", async () => {
-    const seen = serveApi(["old.token.x"]);
-    const fetchMock = renewal({ ok: true, body: { sessionStatus: "SESSION_UPDATED" } }, "new.token.y");
-
-    const result = await Api.mainApi.api.get("https://gateway.test/api/v1/patients/patients");
-
-    expect(result.data).toEqual({ ok: true });
-    expect(seen).toEqual(["Bearer old.token.x", "Bearer new.token.y"]);
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/session", expect.objectContaining({ method: "PUT" }));
-    expect(bearer()).toBe("Bearer new.token.y");
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/session");
+    expect(init.method).toBe("PUT");
+    expect((init.headers as Record<string, string>)[CSRF_HEADER]).toBe("first-csrf");
+    expect(seen.map((call) => call.csrf)).toEqual(["first-csrf", "second-csrf"]);
     expect(lost).not.toHaveBeenCalled();
   });
 
   it("gives up after one retry and reports the session as lost", async () => {
-    const seen = serveApi(["old.token.x", "new.token.y"]);
-    renewal({ ok: true, body: { sessionStatus: "SESSION_UPDATED" } }, "new.token.y");
+    serveApi(() => true);
+    renewal(renewed());
 
-    await expect(Api.mainApi.api.get("https://gateway.test/api/v1/patients/patients")).rejects.toMatchObject({
+    await expect(Api.mainApi.api.get("/api/v1/patients/patients")).rejects.toMatchObject({
       response: { status: 401 },
     });
-    expect(seen).toHaveLength(2);
-    expect(lost).toHaveBeenCalledOnce();
+    expect(lost).toHaveBeenCalledTimes(1);
   });
 
   it("does not retry when the session is over", async () => {
-    const seen = serveApi(["old.token.x"]);
-    renewal({ ok: true, body: { sessionStatus: "SESSION_DELETED" } });
+    const seen = serveApi(() => true);
+    renewal({ ok: true, body: { sessionStatus: "SESSION_DELETED", userData: null } });
 
-    await expect(Api.mainApi.api.get("https://gateway.test/api/v1/acts")).rejects.toBeTruthy();
+    await expect(Api.mainApi.api.get("/api/v1/patients/patients")).rejects.toBeTruthy();
     expect(seen).toHaveLength(1);
-    expect(lost).toHaveBeenCalledOnce();
+    expect(lost).toHaveBeenCalledTimes(1);
   });
 
   it("shares one renewal between calls that get a 401 at the same time", async () => {
-    serveApi(["old.token.x"]);
-    const fetchMock = renewal({ ok: true, body: { sessionStatus: "SESSION_UPDATED" } }, "new.token.y");
+    let expired = true;
+    serveApi(() => expired);
+    const fetchMock = renewal(renewed());
+    fetchMock.mockImplementation(async () => {
+      expired = false;
+      return { ok: true, json: async () => renewed().body } as Response;
+    });
 
     await Promise.all([
-      Api.mainApi.api.get("https://gateway.test/a"),
-      Api.mainApi.api.get("https://gateway.test/b"),
-      Api.mainApi.api.get("https://gateway.test/c"),
+      Api.mainApi.api.get("/api/v1/patients/patients"),
+      Api.mainApi.api.get("/api/v1/medical-histories/acts"),
     ]);
 
-    expect(fetchMock).toHaveBeenCalledOnce();
-  });
-
-  it("leaves a refused login alone (its 401 is an answer, not an expired session)", async () => {
-    serveApi(["old.token.x"]);
-    const fetchMock = renewal({ ok: true, body: { sessionStatus: "SESSION_UPDATED" } });
-
-    await expect(
-      Api.mainApi.api.post("https://gateway.test/api/v1/auth/auth/classic/login", {})
-    ).rejects.toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(lost).not.toHaveBeenCalled();
-  });
-
-  it("never calls the auth API to renew: only the session route, which holds the refresh cookie", async () => {
-    const seen = serveApi(["old.token.x"]);
-    const fetchMock = renewal({ ok: true, body: { sessionStatus: "SESSION_UPDATED" } }, "new.token.y");
-
-    await Api.mainApi.api.get("https://gateway.test/api/v1/patients/patients");
-
-    expect(fetchMock.mock.calls.map((call) => (call as unknown[])[0])).toEqual(["/api/session"]);
-    expect(seen).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("an access token about to expire", () => {
-  const jwt = (exp: number) =>
-    `${btoa(JSON.stringify({ alg: "HS256" }))}.${btoa(JSON.stringify({ exp }))
-      .replace(/=+$/, "")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")}.sig`;
-
-  afterEach(() => vi.unstubAllGlobals());
-
+describe("an access token about to expire (its expiry from the claims)", () => {
   it("is renewed before the call, so the call never meets a 401", async () => {
-    const expired = jwt(Math.floor(Date.now() / 1000) - 5);
-    const fresh = jwt(Math.floor(Date.now() / 1000) + 900);
-    document.cookie = `API_TOKEN=${expired}; path=/; Secure`;
-    updateApiToken();
-    const fetchMock = vi.fn(async () => {
-      document.cookie = `API_TOKEN=${fresh}; path=/; Secure`;
-      return { ok: true, json: async () => ({ sessionStatus: "SESSION_UPDATED" }) } as Response;
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const seen: unknown[] = [];
-    Api.mainApi.api.defaults.adapter = vi.fn(async (config: { headers: { get: (n: string) => unknown } }) => {
-      seen.push(config.headers.get("Authorization"));
-      return { data: {}, status: 200, statusText: "OK", headers: {}, config };
-    }) as never;
+    rememberClaims(claims(new Date(Date.now() + 5_000).toISOString()));
+    const seen = serveApi();
+    const fetchMock = renewal(renewed());
 
-    await Api.mainApi.api.get("https://gateway.test/api/v1/acts");
+    await Api.mainApi.api.get("/api/v1/patients/patients");
 
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(seen).toEqual([`Bearer ${fresh}`]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveLength(1);
+    expect(accessTokenExpiresAt()).toBeGreaterThan(Date.now() + 60_000);
   });
 
   it("is used as it is while it has time left", async () => {
-    const valid = jwt(Math.floor(Date.now() / 1000) + 600);
-    document.cookie = `API_TOKEN=${valid}; path=/; Secure`;
-    updateApiToken();
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    Api.mainApi.api.defaults.adapter = vi.fn(async (config: unknown) => ({
-      data: {},
-      status: 200,
-      statusText: "OK",
-      headers: {},
-      config,
-    })) as never;
+    rememberClaims(claims(new Date(Date.now() + 10 * 60_000).toISOString()));
+    serveApi();
+    const fetchMock = renewal(renewed());
 
-    await Api.mainApi.api.get("https://gateway.test/api/v1/acts");
+    await Api.mainApi.api.get("/api/v1/patients/patients");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("is not renewed when no expiry is known (signed out)", async () => {
+    serveApi();
+    const fetchMock = renewal(renewed());
+
+    await Api.mainApi.api.get("/api/v1/practices/public/doctors");
 
     expect(fetchMock).not.toHaveBeenCalled();
   });

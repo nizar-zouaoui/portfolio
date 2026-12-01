@@ -290,7 +290,10 @@ export const appEnvironment = (
     // and the tests' own API calls send no Origin.
     CORS_ORIGINS: corsOrigins(),
     TRUSTED_PROXIES: "loopback,172.16.0.0/12",
-    // apps/client/.env.example: the client reads JWT_SECRET_KEY, set above.
+    // apps/client/.env.example: the client reads JWT_SECRET_KEY, set above,
+    // and calls the auth API itself (login, sign-up, renewals) on its own
+    // port, not through the gateway, forwarding the browser's address.
+    AUTH_API_URL: "http://localhost:4001/api",
     // apps/APIs/auth/.env.example. One run signs up and logs in many accounts
     // from one address (the host, as the gateway sees it), so the
     // address-wide limits are set out of reach. The per-email limit keeps its
@@ -306,6 +309,7 @@ export const appEnvironment = (
     RATE_LIMIT_REFRESH_PER_ADDRESS: "1000000",
     RATE_LIMIT_REFRESH_WINDOW_MINUTES: "15",
     SESSION_LIFETIME_DAYS: "30",
+    SESSION_MAX_LIFETIME_DAYS: "90",
     // apps/APIs/*/.env.example
     PORT: String(app.port),
     // Not a database URI for the frontends: a value that cannot connect.

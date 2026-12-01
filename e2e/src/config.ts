@@ -37,6 +37,21 @@ export const gatewayOrigin = () =>
 export const apiUrl = () => `${gatewayOrigin()}/api/v1`;
 
 /**
+ * The auth API on its own port (APPS below). The gateway answers 404 to the
+ * routes that answer or take tokens in their body (login, sign-up, refresh,
+ * logout; nginx/conf.d/default.conf), so the tests call those here, as the
+ * Next server does (AUTH_API_URL).
+ */
+export const directAuthApiUrl = () => "http://localhost:4001/api/v1";
+
+/** The auth API paths (under /api/v1) the gateway closes. */
+export const GATEWAY_CLOSED_AUTH_PATH = /^\/auth\/auth\/(classic\/login|classic\/sign-up|refresh|logout)\/?$/i;
+
+/** Where a test sends a call to `path` (under /api/v1): the gateway, or the auth API itself. */
+export const apiBaseFor = (path: string) =>
+  GATEWAY_CLOSED_AUTH_PATH.test(path) ? directAuthApiUrl() : apiUrl();
+
+/**
  * The disposable test MongoDB of dev-env/docker-compose.test.yml (port 27018).
  * The developer's database on 27017 is never used. These credentials are the
  * test-only values committed in that compose file.

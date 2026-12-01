@@ -13,11 +13,12 @@ import {
   signUpThroughClient,
   toast,
 } from "./support/ui";
-import { databaseName, runId } from "../src/config";
+import { databaseName, gatewayOrigin, runId } from "../src/config";
 import { toObjectId, withTestServer } from "../src/db";
 
+/** The browser's access token, read by the test from the httpOnly cookie (no page script can). */
 const apiToken = async (context: import("@playwright/test").BrowserContext) =>
-  (await context.cookies()).find((cookie) => cookie.name === "API_TOKEN")?.value;
+  (await context.cookies()).find((cookie) => cookie.name === "__Host-AUTH_SESSION")?.value;
 
 test.describe("sign-up and access", () => {
   test("a new account waits for access until an administrator grants the DOCTOR role", async ({
@@ -77,30 +78,34 @@ test.describe("sign-up and access", () => {
 
   });
 
-  // Regression: a DOCTOR token is about 2.7 KB and /api/session sets it in two
-  // cookies; the gateway answered 502 ("upstream sent too big header").
+  // Regression: a DOCTOR token is about 2.7 KB and /api/session sets it with
+  // the other session cookies; the gateway answered 502 ("upstream sent too
+  // big header") before its buffers were raised.
   test("a DOCTOR's session cookies pass through the gateway", async ({ context, doctor }) => {
-    const anonymous = await Api.create();
-    const tokens = await anonymous.loginTokens(doctor.email, doctor.password);
-    await anonymous.dispose();
-    expect(tokens.accessToken.length).toBeGreaterThan(2000);
+    const origin = { Origin: gatewayOrigin() };
+    const LEGACY = ["API_TOKEN", "AUTH_REFRESH", "AUTH_SESSION", "AUTH_STATUS", "CSRF_TOKEN"];
     for (const method of ["post", "put"] as const) {
+      const csrf = (await context.cookies()).find((c) => c.name === "__Host-CSRF_TOKEN")?.value ?? "";
       const response =
         method === "post"
           ? await context.request.post("/api/session", {
-              data: { token: tokens.accessToken, refreshToken: tokens.refreshToken },
+              headers: origin,
+              data: { email: doctor.email, password: doctor.password },
             })
-          : await context.request.put("/api/session");
+          : await context.request.put("/api/session", { headers: { ...origin, "X-CSRF-Token": csrf } });
       expect(response.status(), `${method.toUpperCase()} /api/session`).toBe(200);
       const cookies = response.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie");
       // A renewal right after the login does not rotate the refresh token,
-      // so PUT leaves AUTH_REFRESH as it is.
+      // so PUT leaves __Host-AUTH_REFRESH as it is. The unprefixed names and
+      // API_TOKEN are the deletions of the cookies of earlier versions.
       expect(cookies.map((c) => c.value.split("=")[0]).sort()).toEqual(
         method === "post"
-          ? ["API_TOKEN", "AUTH_REFRESH", "AUTH_SESSION", "AUTH_STATUS"]
-          : ["API_TOKEN", "AUTH_SESSION", "AUTH_STATUS"]
+          ? [...LEGACY, "__Host-AUTH_REFRESH", "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-CSRF_TOKEN"]
+          : [...LEGACY, "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-CSRF_TOKEN"]
       );
+      expect(cookies.find((c) => c.value.startsWith("API_TOKEN="))!.value).toMatch(/^API_TOKEN=;/);
     }
+    expect((await apiToken(context))!.length).toBeGreaterThan(2000);
   });
 
   test("a DOCTOR cannot use user and role administration", async ({ doctor }) => {
@@ -190,8 +195,8 @@ test.describe("sessions shared by both apps", () => {
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
-    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("AUTH_SESSION");
-    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("AUTH_REFRESH");
+    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_SESSION");
+    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_REFRESH");
     await page.goto("/dashboard/patients");
     await expect(page).toHaveURL(/\/dashboard\/login$/);
   });
@@ -210,8 +215,8 @@ test.describe("sessions shared by both apps", () => {
     await expect(page.getByRole("link", { name: "Login" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Logout" })).toHaveCount(0);
-    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("AUTH_SESSION");
-    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("AUTH_REFRESH");
+    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_SESSION");
+    expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_REFRESH");
 
     // It stays signed out after a reload, and the dashboard asks to sign in.
     await page.reload();
