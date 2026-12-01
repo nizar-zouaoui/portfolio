@@ -7,6 +7,7 @@
   "scripts": {
     "test:e2e": "playwright test",
     "shots": "node shots/run.mjs",
+    "shots:widths": "node shots/widths.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },

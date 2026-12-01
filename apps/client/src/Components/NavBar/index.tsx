@@ -76,7 +76,7 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Navigation */}
-        <div className="md:hidden mt-4 pt-4 border-t border-neutral-200 dark:border-neutral-700">
+        <div className="md:hidden mt-4 pt-4 border-t border-neutral-200 dark:border-neutral-700 flex flex-wrap gap-x-5 gap-y-2">
           <Links links={links} />
         </div>
       </nav>

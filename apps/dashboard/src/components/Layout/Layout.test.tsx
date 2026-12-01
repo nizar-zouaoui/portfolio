@@ -29,33 +29,39 @@ const renderLayout = (auth = {}) =>
         <Route index element={<Page />} />
       </Route>
     </Routes>,
-    { auth }
+    { auth },
   );
 
 describe("Layout", () => {
   it("shows the confirm-your-address notice to a signed-in account whose address is not confirmed", () => {
     renderLayout({ claims: makeClaims({ emailConfirmed: false }) });
-    expect(screen.getByRole("region", { name: "Confirm your email address" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Confirm your email address" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("page content")).toBeInTheDocument();
   });
 
   it("shows no such notice once the address is confirmed", () => {
     renderLayout({ claims: makeClaims({ emailConfirmed: true }) });
-    expect(screen.queryByRole("region", { name: "Confirm your email address" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Confirm your email address" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the navbar links and the page", () => {
     renderLayout();
     expect(screen.getByRole("link", { name: "About Us" })).toHaveAttribute(
       "href",
-      "/about-us"
+      "/about-us",
     );
     expect(screen.getByText("page content")).toBeInTheDocument();
   });
 
   it("shows the sidebar and the page header to an account with clinic access", () => {
     renderLayout({ hasClinicAccess: true });
-    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("complementary", { name: "Clinic menu" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Patients" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Acts" })).toBeInTheDocument();
     expect(screen.getByText("All the patients")).toBeInTheDocument();
@@ -63,14 +69,43 @@ describe("Layout", () => {
 
   it("shows no sidebar and no page header to an account without clinic access", () => {
     renderLayout({ isAuthenticated: true, hasClinicAccess: false });
-    expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Patients" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("complementary", { name: "Clinic menu" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Patients" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("All the patients")).not.toBeInTheDocument();
+  });
+
+  it("opens the clinic menu as a drawer from the navbar and closes it with Escape", async () => {
+    const user = userEvent.setup();
+    renderLayout({ hasClinicAccess: true });
+    const button = screen.getByRole("button", { name: "Open the menu" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveAttribute("aria-controls", "dashboard-sidebar");
+    await user.click(button);
+    const close = screen.getByRole("button", { name: "Close the menu" });
+    expect(close).toHaveAttribute("aria-expanded", "true");
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Open the menu" })).toHaveFocus();
+  });
+
+  it("closes the drawer on a click outside it", async () => {
+    const user = userEvent.setup();
+    renderLayout({ hasClinicAccess: true });
+    await user.click(screen.getByRole("button", { name: "Open the menu" }));
+    await user.click(screen.getByTestId("sidebar-backdrop"));
+    expect(
+      screen.getByRole("button", { name: "Open the menu" }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows no sidebar to a signed-out visitor", () => {
     renderLayout({ isAuthenticated: false, hasClinicAccess: false });
-    expect(screen.queryByRole("link", { name: "Acts" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Acts" }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -90,29 +125,34 @@ describe("Layout practice links", () => {
 
   const practiceLinks = () =>
     ["Practice", "Public profile", "All practices"].filter((name) =>
-      screen.queryByRole("link", { name })
+      screen.queryByRole("link", { name }),
     );
 
   it("shows Practice, Public profile and All practices to GOD", () => {
     renderLayout({ claims: tokenWith("GOD", [["*", "*"]]) });
-    expect(practiceLinks()).toEqual(["Practice", "Public profile", "All practices"]);
+    expect(practiceLinks()).toEqual([
+      "Practice",
+      "Public profile",
+      "All practices",
+    ]);
     expect(screen.getByRole("link", { name: "Practice" })).toHaveAttribute(
       "href",
-      "/practice"
+      "/practice",
     );
     expect(screen.getByRole("link", { name: "All practices" })).toHaveAttribute(
       "href",
-      "/practices"
+      "/practices",
     );
-    expect(screen.getByRole("link", { name: "Public profile" })).toHaveAttribute(
-      "href",
-      "/public-profile"
-    );
+    expect(
+      screen.getByRole("link", { name: "Public profile" }),
+    ).toHaveAttribute("href", "/public-profile");
   });
 
   it("labels the administrators' list All practices, never Practices next to Practice", () => {
     renderLayout({ claims: tokenWith("GOD", [["*", "*"]]) });
-    expect(screen.queryByRole("link", { name: "Practices" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Practices" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows Practice and Public profile to a doctor (READ on PRACTICES, no READ_ALL)", () => {
@@ -187,11 +227,13 @@ describe("PageHeader", () => {
       <>
         <Page />
         <PageHeader />
-      </>
+      </>,
     );
     expect(screen.getByText("Patients")).toBeInTheDocument();
     expect(screen.getByText("All the patients")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Page action" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Page action" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -200,7 +242,7 @@ describe("UserIcon", () => {
     renderWithProviders(<UserIcon />, { auth: { userData: null } });
     expect(screen.getByRole("link", { name: "Login" })).toHaveAttribute(
       "href",
-      "/login"
+      "/login",
     );
   });
 
@@ -238,16 +280,25 @@ describe("Layout working hours links", () => {
       },
     });
   const availabilityLinks = () =>
-    ["Working hours", "Booking settings"].filter((name) => screen.queryByRole("link", { name }));
+    ["Working hours", "Booking settings"].filter((name) =>
+      screen.queryByRole("link", { name }),
+    );
 
   it("shows Working hours and Booking settings with READ on AVAILABILITY", () => {
-    renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"], ["AVAILABILITY", "READ"]]) });
+    renderLayout({
+      claims: tokenWith([
+        ["PATIENTS", "READ_ALL"],
+        ["AVAILABILITY", "READ"],
+      ]),
+    });
     expect(availabilityLinks()).toEqual(["Working hours", "Booking settings"]);
-    expect(screen.getByRole("link", { name: "Working hours" })).toHaveAttribute("href", "/working-hours");
-    expect(screen.getByRole("link", { name: "Booking settings" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Working hours" })).toHaveAttribute(
       "href",
-      "/booking-settings"
+      "/working-hours",
     );
+    expect(
+      screen.getByRole("link", { name: "Booking settings" }),
+    ).toHaveAttribute("href", "/booking-settings");
   });
 
   it("shows neither without it (a doctor whose token predates the role migration)", () => {
@@ -263,17 +314,29 @@ describe("Layout online bookings link", () => {
       email: "a@b.co",
       role: {
         name: "DOCTOR",
-        accessResources: entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege })),
+        accessResources: entries.map(([resource, accessPrivilege]) => ({
+          resource,
+          accessPrivilege,
+        })),
       },
     });
 
   it("shows Online bookings with READ on APPOINTMENTS", () => {
-    renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"], ["APPOINTMENTS", "READ"]]) });
-    expect(screen.getByRole("link", { name: "Online bookings" })).toHaveAttribute("href", "/online-bookings");
+    renderLayout({
+      claims: tokenWith([
+        ["PATIENTS", "READ_ALL"],
+        ["APPOINTMENTS", "READ"],
+      ]),
+    });
+    expect(
+      screen.getByRole("link", { name: "Online bookings" }),
+    ).toHaveAttribute("href", "/online-bookings");
   });
 
   it("hides it without that privilege", () => {
     renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"]]) });
-    expect(screen.queryByRole("link", { name: "Online bookings" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Online bookings" }),
+    ).not.toBeInTheDocument();
   });
 });
