@@ -2,7 +2,7 @@ import { SortDirection } from "@nizar-repo/shared-types/PaginationTypes";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import confirmDelete from "helpers/confirmDelete";
+import deleteConfirmation from "helpers/confirmDelete";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
@@ -33,7 +33,7 @@ describe("getInitalQueryParams", () => {
 
   it("reads every value from the URL", () => {
     const params = new URLSearchParams(
-      "page=3&limit=25&keyword=ann&sort-direction=asc&sort-field=fullName"
+      "page=3&limit=25&keyword=ann&sort-direction=asc&sort-field=fullName",
     );
     expect(getInitalQueryParams(params)).toEqual({
       page: 3,
@@ -54,7 +54,7 @@ describe("omitUnchangedFormFields", () => {
     const onSubmit = vi.fn();
     omitUnchangedFormFields<{ name: string; phone: string }>(
       { phone: true },
-      onSubmit
+      onSubmit,
     )({ name: "Amal", phone: "+21612345678" });
     expect(onSubmit).toHaveBeenCalledWith({ phone: "+21612345678" });
   });
@@ -66,18 +66,16 @@ describe("omitUnchangedFormFields", () => {
   });
 });
 
-describe("confirmDelete", () => {
-  it("asks with the name of what is deleted and returns the answer", () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    expect(confirmDelete('patient "Ann"')).toBe(true);
-    expect(confirm).toHaveBeenCalledWith(
-      'Delete patient "Ann"? This cannot be undone.'
+describe("deleteConfirmation", () => {
+  it("names what is deleted, says it cannot be undone and offers a red Delete", () => {
+    expect(deleteConfirmation("Delete this patient?", 'patient "Ann"')).toEqual(
+      {
+        title: "Delete this patient?",
+        message: 'Delete patient "Ann"? This cannot be undone.',
+        confirmLabel: "Delete",
+        destructive: true,
+      },
     );
-  });
-
-  it("returns false when the user cancels", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
-    expect(confirmDelete("act")).toBe(false);
   });
 });
 
@@ -89,9 +87,7 @@ describe("generateApiMessage", () => {
   });
 
   it("says something went wrong when the API sent no body", () => {
-    expect(generateApiMessage(new FakeApiError())).toBe(
-      "Something went wrong"
-    );
+    expect(generateApiMessage(new FakeApiError())).toBe("Something went wrong");
   });
 
   it("shows the message of the API", () => {
@@ -106,9 +102,9 @@ describe("generateApiMessage", () => {
           apiError({
             message: "Validation failed",
             fields: [{ path: "email", msg: "Invalid email" }],
-          })
+          }),
         )}
-      </>
+      </>,
     );
     expect(screen.getByText("email:")).toBeInTheDocument();
     expect(screen.getByText("Invalid email")).toBeInTheDocument();

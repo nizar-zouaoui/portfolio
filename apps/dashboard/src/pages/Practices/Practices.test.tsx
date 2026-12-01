@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { answerConfirms } from "testing/confirm";
 import { paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
 import { type Claims, makeClaims } from "testing/token";
@@ -278,7 +279,7 @@ describe("Practices page (admin list)", () => {
   it("suspends an active practice after confirmation", async () => {
     getPracticesPaginated.mockResolvedValue(paged([practice()]) as never);
     updatePracticeStatus.mockResolvedValue("OK" as never);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = answerConfirms(true);
     const user = userEvent.setup();
     openList(tokens.god);
 
@@ -298,7 +299,7 @@ describe("Practices page (admin list)", () => {
 
   it("does not suspend when the confirmation is refused", async () => {
     getPracticesPaginated.mockResolvedValue(paged([practice()]) as never);
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+    answerConfirms(false);
     const user = userEvent.setup();
     openList(tokens.god);
 

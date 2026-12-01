@@ -5,6 +5,7 @@ import {
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { useConfirm } from "@nizar-repo/ui";
 import {
   keepPreviousData,
   useMutation,
@@ -13,7 +14,10 @@ import {
 } from "@tanstack/react-query";
 import Api from "sdks";
 
-import { archivePatientConfirmation, confirmArchive } from "helpers/archive";
+import {
+  archiveConfirmation,
+  archivePatientConfirmation,
+} from "helpers/archive";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 import useOwnSearchParams from "helpers/useOwnSearchParams";
@@ -71,6 +75,7 @@ const usePatientsList = () => {
     refetchOnWindowFocus: false,
   });
   const { toast } = useToastContext();
+  const confirm = useConfirm();
   const onError = (error: unknown) => {
     toast({
       type: "error",
@@ -110,8 +115,15 @@ const usePatientsList = () => {
     });
 
   /** Archives the patient once the user has confirmed. */
-  const archivePatient = (id: string, name: string) => {
-    if (confirmArchive(archivePatientConfirmation(name)))
+  const archivePatient = async (id: string, name: string) => {
+    if (
+      await confirm(
+        archiveConfirmation(
+          "Archive this patient?",
+          archivePatientConfirmation(name),
+        ),
+      )
+    )
       archivePatientMutation(id);
   };
 

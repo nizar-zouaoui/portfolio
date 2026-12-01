@@ -768,6 +768,24 @@
            hover:text-primary-600 dark:hover:text-primary-400
            focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500;
   }
+
+  /* Dialogs (shared Dialog and ConfirmDialog): an overlay and a card. */
+  .dialog-backdrop {
+    @apply fixed inset-0 z-80 flex items-center justify-center bg-black/50 p-4;
+  }
+
+  .dialog-panel {
+    @apply rounded-xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800 max-h-[90vh] w-full flex flex-col gap-4 overflow-y-auto p-6 text-neutral-900 shadow-xl dark:text-neutral-100;
+  }
+
+  /* A button that shows only an icon (a dialog's Close, a tag's remove). */
+  .icon-button {
+    @apply inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-neutral-600 transition-colors
+           hover:bg-neutral-100 hover:text-neutral-900
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500
+           disabled:cursor-not-allowed disabled:opacity-50
+           dark:text-neutral-300 dark:hover:bg-neutral-700 dark:hover:text-white;
+  }
 }
 
 /* Custom classes. In v3 these sat in `@layer utilities`, after Tailwind's own

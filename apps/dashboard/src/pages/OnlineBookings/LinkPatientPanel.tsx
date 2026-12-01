@@ -6,7 +6,14 @@ import {
 } from "@nizar-repo/medical-histories-types";
 import { PatientMatch, PatientRouteTypes } from "@nizar-repo/patients-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { Button, Field, TextField } from "@nizar-repo/ui";
+import {
+  Button,
+  Dialog,
+  Field,
+  Notice,
+  TextField,
+  useConfirm,
+} from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -90,6 +97,7 @@ const LinkPatientPanel = ({
   const snapshot = booking.patientSnapshot;
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
+  const confirm = useConfirm();
   const searchId = useId();
   const [keyword, setKeyword] = useState("");
   const [searched, setSearched] = useState("");
@@ -176,14 +184,27 @@ const LinkPatientPanel = ({
 
   const busy = link.isPending || create.isPending;
 
-  const confirmLink = (candidate: Candidate) => {
+  const confirmLink = async (candidate: Candidate) => {
     setError(null);
-    if (window.confirm(linkConfirmation(snapshot, candidate)))
+    if (
+      await confirm({
+        title: "Link to this patient?",
+        message: linkConfirmation(snapshot, candidate),
+        confirmLabel: "Link",
+      })
+    )
       link.mutate(candidate);
   };
-  const confirmCreate = () => {
+  const confirmCreate = async () => {
     setError(null);
-    if (window.confirm(linkConfirmation(snapshot, snapshot))) create.mutate();
+    if (
+      await confirm({
+        title: "Create a patient and link?",
+        message: linkConfirmation(snapshot, snapshot),
+        confirmLabel: "Create and link",
+      })
+    )
+      create.mutate();
   };
 
   const searchResults: Candidate[] = (search.data?.items ?? []).map(
@@ -198,27 +219,22 @@ const LinkPatientPanel = ({
   );
 
   return (
-    <div
-      role="dialog"
-      aria-label={`Link ${snapshot.fullName} to a patient`}
-      className="space-y-4 rounded-xl border border-primary-200 dark:border-primary-800 p-4"
+    <Dialog
+      title={`Link ${snapshot.fullName} to a patient`}
+      onClose={onClose}
+      width="lg"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <p className="text-lg">
-            Account: <strong>{snapshot.email}</strong>
-          </p>
-          <p>
-            Booked as <strong>{snapshot.fullName}</strong>, born{" "}
-            {formatBirthDate(snapshot.birthDate)}, {snapshot.phoneNumber}
-          </p>
-          <p className="text-sm font-medium text-warning-700 dark:text-warning-300">
-            {UNVERIFIED_DETAILS_NOTE}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={onClose} disabled={busy}>
-          Close
-        </Button>
+      <div className="space-y-1">
+        <p>
+          Account: <strong className="wrap-anywhere">{snapshot.email}</strong>
+        </p>
+        <p>
+          Booked as <strong>{snapshot.fullName}</strong>, born{" "}
+          {formatBirthDate(snapshot.birthDate)}, {snapshot.phoneNumber}
+        </p>
+        <p className="text-sm font-medium text-warning-800 dark:text-warning-200">
+          {UNVERIFIED_DETAILS_NOTE}
+        </p>
       </div>
 
       <section aria-label="Possible matches" className="space-y-2">
@@ -240,7 +256,7 @@ const LinkPatientPanel = ({
                 key={candidate._id}
                 candidate={candidate}
                 busy={busy}
-                onLink={confirmLink}
+                onLink={(candidate) => void confirmLink(candidate)}
               />
             ))}
           </ul>
@@ -284,7 +300,7 @@ const LinkPatientPanel = ({
                 key={candidate._id}
                 candidate={candidate}
                 busy={busy}
-                onLink={confirmLink}
+                onLink={(candidate) => void confirmLink(candidate)}
               />
             ))}
           </ul>
@@ -297,7 +313,7 @@ const LinkPatientPanel = ({
             variant="primary"
             size="sm"
             disabled={busy}
-            onClick={confirmCreate}
+            onClick={() => void confirmCreate()}
           >
             Create a new patient from this booking
           </Button>
@@ -309,11 +325,11 @@ const LinkPatientPanel = ({
 
       {busy && <p>Linking...</p>}
       {error && (
-        <div role="alert" className="text-error-600 dark:text-error-400">
+        <Notice role="alert" tone="error">
           {error}
-        </div>
+        </Notice>
       )}
-    </div>
+    </Dialog>
   );
 };
 

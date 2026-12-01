@@ -2,6 +2,7 @@ import ApiSDK from "@nizar-repo/server-sdk";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { answerConfirms } from "testing/confirm";
 import { paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
 import { type Claims, makeClaims } from "testing/token";
@@ -132,9 +133,7 @@ describe("Doctor applications list", () => {
     expect(within(row).getByText("Smile Street")).toBeInTheDocument();
     expect(within(row).getByText("Tunis")).toBeInTheDocument();
     expect(within(row).getByText("Pending")).toBeInTheDocument();
-    expect(
-      within(row).getByText("30 Nov 2026"),
-    ).toBeInTheDocument();
+    expect(within(row).getByText("30 Nov 2026")).toBeInTheDocument();
     expect(
       within(row).getByRole("link", {
         name: "Open the application of Smile Street",
@@ -240,7 +239,7 @@ describe("Doctor application detail", () => {
   it("approves after confirmation and shows the result", async () => {
     getApplicationById.mockResolvedValue(application() as never);
     approvedFromNowOn();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = answerConfirms(true);
     const user = userEvent.setup();
     openDetail(tokens.god);
 
@@ -265,7 +264,7 @@ describe("Doctor application detail", () => {
 
   it("does not approve when the confirmation is refused", async () => {
     getApplicationById.mockResolvedValue(application() as never);
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+    answerConfirms(false);
     const user = userEvent.setup();
     openDetail(tokens.god);
 
@@ -282,7 +281,7 @@ describe("Doctor application detail", () => {
         "The application is approved, but the role could not be granted; retry",
       ),
     );
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     const user = userEvent.setup();
     openDetail(tokens.god);
 
@@ -351,7 +350,7 @@ describe("Doctor application detail", () => {
       }) as never,
     );
     approvedFromNowOn();
-    const confirm = vi.spyOn(window, "confirm");
+    const confirm = answerConfirms(false);
     const user = userEvent.setup();
     openDetail(tokens.god);
 

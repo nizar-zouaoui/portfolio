@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { answerConfirms } from "testing/confirm";
 import { makeAct, paged } from "testing/fixtures";
 import { renderWithProviders } from "testing/render";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -186,7 +187,7 @@ describe("ActsList archive", () => {
   });
 
   it("asks for confirmation naming the act and saying what archiving means", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const confirm = answerConfirms(false);
     const { user } = await setup();
     await user.click(archiveButton("Scaling"));
     expect(confirm).toHaveBeenCalledWith(archiveActConfirmation("Scaling"));
@@ -202,14 +203,14 @@ describe("ActsList archive", () => {
   });
 
   it("does not archive when the user cancels", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+    answerConfirms(false);
     const { user } = await setup();
     await user.click(archiveButton("Scaling"));
     expect(deleteActData).not.toHaveBeenCalled();
   });
 
   it("archives the act once confirmed, then reloads the list", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     deleteActData.mockResolvedValue("OK" as never);
     const { user } = await setup();
     await user.click(archiveButton("Scaling"));
@@ -223,7 +224,7 @@ describe("ActsList archive", () => {
   });
 
   it("shows an error toast when the archive fails", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     deleteActData.mockRejectedValue(new Error("boom"));
     const { user } = await setup();
     await user.click(archiveButton("Scaling"));

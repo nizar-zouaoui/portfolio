@@ -11,16 +11,24 @@ import { Account } from "./data";
 export const passwordField = (page: Page) =>
   page.getByRole("textbox", { name: "Password", exact: true });
 
-export const fillLoginForm = async (page: Page, email: string, password: string) => {
+export const fillLoginForm = async (
+  page: Page,
+  email: string,
+  password: string,
+) => {
   await page.getByRole("textbox", { name: "Email Address" }).fill(email);
   await passwordField(page).fill(password);
 };
 
 const fillAccountFields = async (page: Page, account: Account) => {
   await page.getByRole("textbox", { name: "Username" }).fill(account.username);
-  await page.getByRole("textbox", { name: "Email Address" }).fill(account.email);
+  await page
+    .getByRole("textbox", { name: "Email Address" })
+    .fill(account.email);
   await passwordField(page).fill(account.password);
-  await page.getByRole("textbox", { name: "Confirm Password" }).fill(account.password);
+  await page
+    .getByRole("textbox", { name: "Confirm Password" })
+    .fill(account.password);
 };
 
 /**
@@ -50,28 +58,43 @@ export type PracticeDetails = {
 export const signUpAsDentistThroughClient = async (
   page: Page,
   account: Account,
-  practice: PracticeDetails
+  practice: PracticeDetails,
 ) => {
   await page.goto("/sign-up");
   await page.getByRole("button", { name: "I am a dentist" }).click();
   await fillAccountFields(page, account);
-  await page.getByRole("textbox", { name: "Practice Name" }).fill(practice.name);
+  await page
+    .getByRole("textbox", { name: "Practice Name" })
+    .fill(practice.name);
   await page.getByRole("textbox", { name: "City" }).fill(practice.city);
-  if (practice.street) await page.getByRole("textbox", { name: "Street" }).fill(practice.street);
-  await page.getByRole("textbox", { name: "Phone Number" }).fill(practice.phone);
-  await page.getByRole("textbox", { name: "Licence Number" }).fill(practice.licence);
+  if (practice.street)
+    await page.getByRole("textbox", { name: "Street" }).fill(practice.street);
+  await page
+    .getByRole("textbox", { name: "Phone Number" })
+    .fill(practice.phone);
+  await page
+    .getByRole("textbox", { name: "Licence Number" })
+    .fill(practice.licence);
   await page.getByRole("button", { name: "Create Account" }).click();
 };
 
 /** Client login page. */
-export const signInThroughClient = async (page: Page, email: string, password: string) => {
+export const signInThroughClient = async (
+  page: Page,
+  email: string,
+  password: string,
+) => {
   await page.goto("/login");
   await fillLoginForm(page, email, password);
   await page.getByRole("button", { name: "Sign In" }).click();
 };
 
 /** Dashboard login page. */
-export const signInThroughDashboard = async (page: Page, email: string, password: string) => {
+export const signInThroughDashboard = async (
+  page: Page,
+  email: string,
+  password: string,
+) => {
   await page.goto("/dashboard/login");
   await fillLoginForm(page, email, password);
   await page.getByRole("button", { name: "Sign In" }).click();
@@ -82,8 +105,12 @@ export const signInThroughDashboard = async (page: Page, email: string, password
 /** The dashboard of an account with clinic access is showing. */
 export const expectClinicDashboard = async (page: Page) => {
   // The sidebar (and the home page) link to both clinic sections.
-  await expect(page.getByRole("link", { name: "Patients", exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Acts", exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Patients", exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Acts", exact: true }).first(),
+  ).toBeVisible();
 };
 
 /**
@@ -94,15 +121,20 @@ export const expectClinicDashboard = async (page: Page) => {
 export const expectNoDashboardEntry = async (page: Page, path: string) => {
   const asked = page.waitForResponse(
     (response) =>
-      new URL(response.url()).pathname === "/api/session" && response.request().method() === "GET"
+      new URL(response.url()).pathname === "/api/session" &&
+      response.request().method() === "GET",
   );
   await page.goto(path);
   await asked;
   await page.waitForLoadState("networkidle");
   // Still signed in (no Login link), yet no way into the dashboard.
   await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Go to the dashboard" })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Dashboard", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Go to the dashboard" }),
+  ).toHaveCount(0);
 };
 
 /** The navbar's user menu: its button is named by the whole username. */
@@ -121,14 +153,15 @@ export const searchList = async (page: Page, keyword: string) => {
   const responded = page.waitForResponse(
     (response) =>
       response.request().method() === "GET" &&
-      new URL(response.url()).searchParams.get("keyword") === keyword
+      new URL(response.url()).searchParams.get("keyword") === keyword,
   );
   await page.getByRole("searchbox", { name: "Search input" }).fill(keyword);
   await responded;
 };
 
 /** Body rows of the list's table. */
-export const tableRows = (page: Page) => page.getByRole("table").getByRole("rowgroup").nth(1).getByRole("row");
+export const tableRows = (page: Page) =>
+  page.getByRole("table").getByRole("rowgroup").nth(1).getByRole("row");
 
 export const rowWith = (page: Page, text: string) =>
   page.getByRole("row").filter({ hasText: text });
@@ -137,30 +170,51 @@ export const rowWith = (page: Page, text: string) =>
 export const firstColumn = async (page: Page) => {
   const rows = tableRows(page);
   const texts: string[] = [];
-  for (const row of await rows.all()) texts.push((await row.getByRole("cell").first().innerText()).trim());
+  for (const row of await rows.all())
+    texts.push((await row.getByRole("cell").first().innerText()).trim());
   return texts;
 };
 
-/** Accepts or dismisses the next native confirm dialog and returns its message. */
-export const answerNextConfirm = (page: Page, accept: boolean) =>
-  new Promise<string>((resolve) => {
-    page.once("dialog", async (dialog) => {
-      resolve(dialog.message());
-      if (accept) await dialog.accept();
-      else await dialog.dismiss();
-    });
-  });
+/** The app's open confirmation dialog (shared ConfirmDialog, role alertdialog). */
+export const confirmDialog = (page: Page) => page.getByRole("alertdialog");
+
+/**
+ * Answers the next confirmation dialog of the app and returns its message.
+ * Call it before the click that opens the dialog and await it after: it
+ * waits for the dialog, reads the message, then presses the button that
+ * names the action (`accept`) or Cancel, and waits until the dialog is gone.
+ */
+export const answerNextConfirm = async (page: Page, accept: boolean) => {
+  const dialog = confirmDialog(page);
+  await dialog.waitFor({ state: "visible" });
+  const describedBy = await dialog.getAttribute("aria-describedby");
+  const message = describedBy
+    ? await page.locator(`[id="${describedBy}"]`).innerText()
+    : await dialog.innerText();
+  // The buttons of the dialog: the answer that declines first, the action last.
+  const buttons = dialog.getByRole("button");
+  await (accept ? buttons.last() : buttons.first()).click();
+  await dialog.waitFor({ state: "hidden" });
+  return message.trim();
+};
 
 export const toast = (page: Page, text: string | RegExp): Locator =>
-  page.getByRole("alert").or(page.getByRole("status")).filter({ hasText: text });
+  page
+    .getByRole("alert")
+    .or(page.getByRole("status"))
+    .filter({ hasText: text });
 
 /**
  * The answer to a login form: both apps post the credentials to the Next
  * server's POST /api/session, which signs in at the auth API and answers its
  * status and message (never a token).
  */
-export const isLoginResponse = (response: { url(): string; request(): { method(): string } }) =>
-  response.request().method() === "POST" && new URL(response.url()).pathname === "/api/session";
+export const isLoginResponse = (response: {
+  url(): string;
+  request(): { method(): string };
+}) =>
+  response.request().method() === "POST" &&
+  new URL(response.url()).pathname === "/api/session";
 
 /** A price as both apps write it: "40 DT", "40.500 DT" (the app's one currency). */
 export const dinars = (amount: number) =>

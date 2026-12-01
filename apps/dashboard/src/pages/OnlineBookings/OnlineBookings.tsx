@@ -14,6 +14,7 @@ import {
   PageHeader,
   SelectField,
   TablePager,
+  useConfirm,
 } from "@nizar-repo/ui";
 import {
   keepPreviousData,
@@ -68,6 +69,7 @@ const OnlineBookings = () => {
   const [linking, setLinking] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
+  const confirm = useConfirm();
   const [status, setStatus] = useState<"" | APPOINTMENT_STATUS>("");
   const [page, setPage] = useState(1);
 
@@ -132,12 +134,18 @@ const OnlineBookings = () => {
     },
   });
 
-  const confirmCancel = (row: PracticeOnlineAppointment) => {
+  const linkingRow = data?.items.find((row) => row._id === linking);
+
+  const confirmCancel = async (row: PracticeOnlineAppointment) => {
     const who = row.patientSnapshot?.fullName ?? "this patient";
     if (
-      window.confirm(
-        `Cancel the appointment of ${who} on ${formatBookingTime(row.startsAt, timezone)}?`,
-      )
+      await confirm({
+        title: "Cancel this appointment?",
+        message: `Cancel the appointment of ${who} on ${formatBookingTime(row.startsAt, timezone)}?`,
+        confirmLabel: "Cancel appointment",
+        cancelLabel: "Keep it",
+        destructive: true,
+      })
     )
       cancel(row._id);
   };
@@ -279,11 +287,7 @@ const OnlineBookings = () => {
                                 variant="outline"
                                 size="sm"
                                 aria-label={`Link ${patient.fullName} to a patient`}
-                                onClick={() =>
-                                  setLinking(
-                                    linking === row._id ? null : row._id,
-                                  )
-                                }
+                                onClick={() => setLinking(row._id)}
                               >
                                 Link to a patient
                               </Button>
@@ -303,17 +307,6 @@ const OnlineBookings = () => {
                           </div>
                         </td>
                       </tr>
-                      {linking === row._id && patient && (
-                        <tr>
-                          <td colSpan={6}>
-                            <LinkPatientPanel
-                              booking={{ ...row, patientSnapshot: patient }}
-                              canCreatePatient={canCreatePatient}
-                              onClose={() => setLinking(null)}
-                            />
-                          </td>
-                        </tr>
-                      )}
                     </Fragment>
                   );
                 })}
@@ -321,6 +314,17 @@ const OnlineBookings = () => {
             </table>
           </div>
         </div>
+      )}
+
+      {linkingRow?.patientSnapshot && (
+        <LinkPatientPanel
+          booking={{
+            ...linkingRow,
+            patientSnapshot: linkingRow.patientSnapshot,
+          }}
+          canCreatePatient={canCreatePatient}
+          onClose={() => setLinking(null)}
+        />
       )}
 
       {data && data.totalPages > 1 && (

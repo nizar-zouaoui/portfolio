@@ -5,6 +5,8 @@
  * "Restore" under "Show archived".
  */
 
+import type { ConfirmOptions } from "@nizar-repo/ui";
+
 /** The question asked before an act is archived. */
 export const archiveActConfirmation = (name: string) =>
   `Archive act "${name}"? It will be hidden from the act list, from new appointments and from online booking. ` +
@@ -17,5 +19,13 @@ export const archivePatientConfirmation = (name: string) =>
   "Their medical history, appointments and any link to an online account are kept. " +
   'You can restore them later under "Show archived".';
 
-/** Asks before archiving; true when the user agreed. */
-export const confirmArchive = (question: string): boolean => window.confirm(question);
+/** The confirmation dialog before archiving (`question` from above). */
+export const archiveConfirmation = (
+  title: string,
+  question: string,
+): ConfirmOptions => ({
+  title,
+  message: question,
+  confirmLabel: "Archive",
+  destructive: true,
+});

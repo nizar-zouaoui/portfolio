@@ -1,16 +1,10 @@
 import { FormEvent, useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import {
-  Button,
-  Field,
-  Notice,
-  TextField,
-} from "@nizar-repo/ui";
+import { Button, Dialog, Field, Notice, TextField } from "@nizar-repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import Api from "sdks";
 
-import CalendarDialog from "./CalendarDialog";
 import { newAppointmentPath, PATIENT_SEARCH_LIMIT } from "./calendarText";
 import { dayLabel, localDateOf, timeOf } from "./calendarTime";
 
@@ -58,7 +52,7 @@ const NewAppointmentDialog = ({
   const when = `${dayLabel(localDateOf(startsAt, timeZone))} at ${timeOf(startsAt, timeZone)}`;
 
   return (
-    <CalendarDialog title="New appointment" onClose={onClose}>
+    <Dialog title="New appointment" onClose={onClose}>
       <p>
         Starts on <strong>{when}</strong> ({timeZone}). Choose the patient; the
         appointment form opens with this start, and you can still change it
@@ -124,7 +118,7 @@ const NewAppointmentDialog = ({
           ))}
         </ul>
       )}
-    </CalendarDialog>
+    </Dialog>
   );
 };
 

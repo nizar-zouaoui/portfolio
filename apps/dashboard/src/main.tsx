@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 
 import { ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
-import { DarkModeProvider } from "@nizar-repo/ui";
+import { ConfirmProvider, DarkModeProvider } from "@nizar-repo/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import "./index.css";
@@ -23,11 +23,13 @@ createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
     <DarkModeProvider>
       <ToastProvider>
-        <AuthProvider>
-          <AppRouter />
-        </AuthProvider>
+        <ConfirmProvider>
+          <AuthProvider>
+            <AppRouter />
+          </AuthProvider>
+        </ConfirmProvider>
       </ToastProvider>
     </DarkModeProvider>
-  </QueryClientProvider>
+  </QueryClientProvider>,
   // </StrictMode>
 );

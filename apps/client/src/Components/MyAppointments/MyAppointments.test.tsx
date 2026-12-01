@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { ConfirmProvider } from "@nizar-repo/ui";
+import {
+  render as renderPlain,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AppointmentsPage, { metadata } from "app/(app)/appointments/page";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +18,14 @@ import MyAppointments, {
 
 // userEvent typing in a busy full run takes seconds; keep far from the 5 s default.
 vi.setConfig({ testTimeout: 20_000 });
+
+/** The app layout holds the confirmation dialog. */
+const render = (ui: React.ReactNode) =>
+  renderPlain(<ConfirmProvider>{ui}</ConfirmProvider>);
+
+/** The open confirmation dialog. */
+const question = (name: string) =>
+  within(screen.getByRole("alertdialog", { name }));
 
 const NOW = new Date("2026-12-01T10:00:00Z");
 const VISIBLE = "65f0000000000000000000d1";
@@ -54,13 +68,25 @@ const publicDoctor = {
   title: "Dr.",
   specialities: [],
   languages: [],
-  practice: { name: "Smile Street", slug: "smile-street", phoneNumber: "+216 71 000 000" },
+  practice: {
+    name: "Smile Street",
+    slug: "smile-street",
+    phoneNumber: "+216 71 000 000",
+  },
 };
 
 type Route = { status?: number; body: unknown };
 
 /** /api/bookings (pages in turn), the cancel route and the public doctor lookup. */
-const serve = ({ pages, cancel, unlink }: { pages: Route[]; cancel?: Route; unlink?: Route }) => {
+const serve = ({
+  pages,
+  cancel,
+  unlink,
+}: {
+  pages: Route[];
+  cancel?: Route;
+  unlink?: Route;
+}) => {
   const asked: string[] = [];
   const answers = [...pages];
   vi.stubGlobal(
@@ -69,18 +95,24 @@ const serve = ({ pages, cancel, unlink }: { pages: Route[]; cancel?: Route; unli
       asked.push(url);
       if (url.startsWith("/api/bookings?page=")) {
         const route = answers.length > 1 ? answers.shift()! : answers[0];
-        return new Response(JSON.stringify(route.body), { status: route.status ?? 200 });
+        return new Response(JSON.stringify(route.body), {
+          status: route.status ?? 200,
+        });
       }
       if (url.endsWith("/cancel") && init?.method === "POST")
-        return new Response(JSON.stringify(cancel!.body), { status: cancel!.status ?? 200 });
+        return new Response(JSON.stringify(cancel!.body), {
+          status: cancel!.status ?? 200,
+        });
       if (url.endsWith("/unlink") && init?.method === "POST")
-        return new Response(JSON.stringify(unlink!.body), { status: unlink!.status ?? 200 });
+        return new Response(JSON.stringify(unlink!.body), {
+          status: unlink!.status ?? 200,
+        });
       if (url.startsWith("/api/v1/practices/public/doctors-by-id?")) {
         expect(init?.credentials).toBe("omit");
         return new Response(JSON.stringify([publicDoctor]), { status: 200 });
       }
       throw new Error(`unexpected ${url}`);
-    })
+    }),
   );
   return asked;
 };
@@ -94,7 +126,9 @@ describe("/appointments, My appointments", () => {
     serve({ pages: [{ body: page([]) }] });
     render(<AppointmentsPage />);
     expect(metadata.title).toBe("My appointments - Dentini");
-    expect(screen.getByRole("heading", { level: 1, name: "My appointments" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "My appointments" }),
+    ).toBeInTheDocument();
   });
 
   it("shows upcoming then past, with doctor, practice and phone, reason, time in the practice's zone, status and price", async () => {
@@ -118,10 +152,19 @@ describe("/appointments, My appointments", () => {
 
     render(<MyAppointments now={NOW} />);
 
-    const upcoming = within(await screen.findByRole("region", { name: "Upcoming" }));
-    const card = within(upcoming.getByRole("article", { name: "Appointment with Dr. Amira Ben Salah" }));
+    const upcoming = within(
+      await screen.findByRole("region", { name: "Upcoming" }),
+    );
+    const card = within(
+      upcoming.getByRole("article", {
+        name: "Appointment with Dr. Amira Ben Salah",
+      }),
+    );
     expect(card.getByText(/Smile Street/)).toBeInTheDocument();
-    expect(card.getByRole("link", { name: "+216 71 000 000" })).toHaveAttribute("href", "tel:+21671000000");
+    expect(card.getByRole("link", { name: "+216 71 000 000" })).toHaveAttribute(
+      "href",
+      "tel:+21671000000",
+    );
     expect(card.getByText("Check-up")).toBeInTheDocument();
     expect(card.getByText(/Sat 5 Dec 2026, 09:30/)).toBeInTheDocument();
     expect(card.getByText("Africa/Tunis (GMT+1)")).toBeInTheDocument();
@@ -131,8 +174,12 @@ describe("/appointments, My appointments", () => {
     const past = within(screen.getByRole("region", { name: "Past" }));
     expect(past.getByText("Completed")).toBeInTheDocument();
     expect(past.getByText("Paid")).toBeInTheDocument();
-    expect(past.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();
-    expect(asked).toContain(`/api/v1/practices/public/doctors-by-id?ids=${VISIBLE}`);
+    expect(
+      past.queryByRole("button", { name: "Cancel appointment" }),
+    ).not.toBeInTheDocument();
+    expect(asked).toContain(
+      `/api/v1/practices/public/doctors-by-id?ids=${VISIBLE}`,
+    );
   });
 
   it("shows each act with the name and price stored on the appointment, and only those", async () => {
@@ -156,9 +203,14 @@ describe("/appointments, My appointments", () => {
 
     render(<MyAppointments now={NOW} />);
 
-    const upcoming = within(await screen.findByRole("region", { name: "Upcoming" }));
-    const reason = upcoming.getByText("Reason").nextElementSibling as HTMLElement;
-    expect(within(reason).getByText("Scaling (2026 price)")).toBeInTheDocument();
+    const upcoming = within(
+      await screen.findByRole("region", { name: "Upcoming" }),
+    );
+    const reason = upcoming.getByText("Reason")
+      .nextElementSibling as HTMLElement;
+    expect(
+      within(reason).getByText("Scaling (2026 price)"),
+    ).toBeInTheDocument();
     expect(within(reason).getByText("60 DT")).toBeInTheDocument();
     expect(within(reason).getByText("Polishing")).toBeInTheDocument();
     expect(within(reason).getByText("15.500 DT")).toBeInTheDocument();
@@ -171,32 +223,62 @@ describe("/appointments, My appointments", () => {
 
     render(<MyAppointments now={NOW} />);
 
-    expect(await screen.findByRole("article", { name: `Appointment with ${UNKNOWN_DOCTOR_LABEL}` })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("article", {
+        name: `Appointment with ${UNKNOWN_DOCTOR_LABEL}`,
+      }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Smile Street")).not.toBeInTheDocument();
   });
 
   it("cancels after a confirmation, and shows who cancelled", async () => {
     serve({
       pages: [{ body: page([appointment()]) }],
-      cancel: { body: appointment({ status: "CANCELLED", cancelledBy: "PATIENT", canCancel: false, cancelUntil: null }) },
+      cancel: {
+        body: appointment({
+          status: "CANCELLED",
+          cancelledBy: "PATIENT",
+          canCancel: false,
+          cancelUntil: null,
+        }),
+      },
     });
     const user = userEvent.setup();
     render(<MyAppointments now={NOW} />);
 
-    await user.click(await screen.findByRole("button", { name: "Cancel appointment" }));
-    const confirm = within(screen.getByRole("group", { name: "Confirm the cancellation" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Cancel appointment" }),
+    );
+    const confirm = question("Cancel this appointment?");
+    expect(
+      confirm.getByText(
+        "Cancel this appointment? The time is freed for others.",
+      ),
+    ).toBeInTheDocument();
     await user.click(confirm.getByRole("button", { name: "Keep it" }));
-    expect(fetch).not.toHaveBeenCalledWith(expect.stringMatching(/cancel$/), expect.anything());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith(
+      expect.stringMatching(/cancel$/),
+      expect.anything(),
+    );
 
-    await user.click(screen.getByRole("button", { name: "Cancel appointment" }));
-    await user.click(screen.getByRole("button", { name: "Yes, cancel it" }));
+    await user.click(
+      screen.getByRole("button", { name: "Cancel appointment" }),
+    );
+    await user.click(
+      question("Cancel this appointment?").getByRole("button", {
+        name: "Cancel appointment",
+      }),
+    );
 
     expect(await screen.findByText("by you")).toBeInTheDocument();
     expect(screen.getByText("Cancelled")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancel appointment" }),
+    ).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       "/api/bookings/65f0000000000000000000b1/cancel",
-      expect.objectContaining({ method: "POST" })
+      expect.objectContaining({ method: "POST" }),
     );
   });
 
@@ -207,29 +289,55 @@ describe("/appointments, My appointments", () => {
 
     expect(
       await screen.findByText(
-        /Cancelling online was possible until Fri 4 Dec 2026, 09:30\. To cancel now, call the practice on \+216 71 000 000\./
-      )
+        /Cancelling online was possible until Fri 4 Dec 2026, 09:30\. To cancel now, call the practice on \+216 71 000 000\./,
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancel appointment" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows a refused cancellation (too late)", async () => {
     serve({
       pages: [{ body: page([appointment()]) }],
-      cancel: { status: 409, body: { message: "It is too late to cancel online. Please call the practice." } },
+      cancel: {
+        status: 409,
+        body: {
+          message: "It is too late to cancel online. Please call the practice.",
+        },
+      },
     });
     const user = userEvent.setup();
     render(<MyAppointments now={NOW} />);
 
-    await user.click(await screen.findByRole("button", { name: "Cancel appointment" }));
-    await user.click(screen.getByRole("button", { name: "Yes, cancel it" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Cancel appointment" }),
+    );
+    await user.click(
+      question("Cancel this appointment?").getByRole("button", {
+        name: "Cancel appointment",
+      }),
+    );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("too late to cancel online");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "too late to cancel online",
+    );
   });
 
   it("shows a cancellation by the practice", async () => {
     serve({
-      pages: [{ body: page([appointment({ status: "CANCELLED", cancelledBy: "PRACTICE", canCancel: false, cancelUntil: null })]) }],
+      pages: [
+        {
+          body: page([
+            appointment({
+              status: "CANCELLED",
+              cancelledBy: "PRACTICE",
+              canCancel: false,
+              cancelUntil: null,
+            }),
+          ]),
+        },
+      ],
     });
 
     render(<MyAppointments now={NOW} />);
@@ -243,21 +351,41 @@ describe("/appointments, My appointments", () => {
 
     render(<MyAppointments now={NOW} />);
 
-    expect(await screen.findByText("You have no appointments yet.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Find a dentist" })).toHaveAttribute("href", "/doctors");
+    expect(
+      await screen.findByText("You have no appointments yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Find a dentist" }),
+    ).toHaveAttribute("href", "/doctors");
   });
 
   it("pages through the appointments", async () => {
     const asked = serve({
       pages: [
-        { body: page([appointment()], { totalCount: 11, totalPages: 2, hasNextPage: true }) },
         {
-          body: page([appointment({ id: "65f0000000000000000000b3", startsAt: "2026-11-01T08:00:00.000Z", status: "COMPLETED", canCancel: false })], {
+          body: page([appointment()], {
             totalCount: 11,
             totalPages: 2,
-            currentPage: 2,
-            hasPreviousPage: true,
+            hasNextPage: true,
           }),
+        },
+        {
+          body: page(
+            [
+              appointment({
+                id: "65f0000000000000000000b3",
+                startsAt: "2026-11-01T08:00:00.000Z",
+                status: "COMPLETED",
+                canCancel: false,
+              }),
+            ],
+            {
+              totalCount: 11,
+              totalPages: 2,
+              currentPage: 2,
+              hasPreviousPage: true,
+            },
+          ),
         },
       ],
     });
@@ -266,7 +394,9 @@ describe("/appointments, My appointments", () => {
 
     await user.click(await screen.findByRole("button", { name: "Next" }));
 
-    await waitFor(() => expect(screen.getByText("Page 2 of 2")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("Page 2 of 2")).toBeInTheDocument(),
+    );
     expect(asked.filter((url) => url.startsWith("/api/bookings?"))).toEqual([
       "/api/bookings?page=1",
       "/api/bookings?page=2",
@@ -274,14 +404,24 @@ describe("/appointments, My appointments", () => {
   });
 
   it("says when the appointments cannot be loaded", async () => {
-    serve({ pages: [{ status: 502, body: { message: "The service could not be reached. Please try again." } }] });
+    serve({
+      pages: [
+        {
+          status: 502,
+          body: {
+            message: "The service could not be reached. Please try again.",
+          },
+        },
+      ],
+    });
 
     render(<MyAppointments now={NOW} />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("could not be reached");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "could not be reached",
+    );
   });
 });
-
 
 describe("My appointments: the practice's record", () => {
   const RECORD_VISIT = "65f0000000000000000000c1";
@@ -306,38 +446,70 @@ describe("My appointments: the practice's record", () => {
     const past = within(await screen.findByRole("region", { name: "Past" }));
     expect(past.getByText(FROM_RECORD_LABEL)).toBeInTheDocument();
     expect(past.getByText("Filling")).toBeInTheDocument();
-    expect(past.getByRole("button", { name: REMOVE_CONNECTION_LABEL })).toBeInTheDocument();
-    expect(past.queryByRole("button", { name: "Cancel appointment" })).not.toBeInTheDocument();
+    expect(
+      past.getByRole("button", { name: REMOVE_CONNECTION_LABEL }),
+    ).toBeInTheDocument();
+    expect(
+      past.queryByRole("button", { name: "Cancel appointment" }),
+    ).not.toBeInTheDocument();
     const upcoming = within(screen.getByRole("region", { name: "Upcoming" }));
     expect(upcoming.queryByText(FROM_RECORD_LABEL)).not.toBeInTheDocument();
-    expect(upcoming.queryByRole("button", { name: REMOVE_CONNECTION_LABEL })).not.toBeInTheDocument();
+    expect(
+      upcoming.queryByRole("button", { name: REMOVE_CONNECTION_LABEL }),
+    ).not.toBeInTheDocument();
   });
 
   it("removes the connection after a confirmation that says what disappears, then shows the list without the record's appointments", async () => {
     const asked = serve({
-      pages: [{ body: page([appointment(), fromRecord]) }, { body: page([appointment()]) }],
+      pages: [
+        { body: page([appointment(), fromRecord]) },
+        { body: page([appointment()]) },
+      ],
       unlink: { body: { linked: false } },
     });
     const user = userEvent.setup();
     render(<MyAppointments now={NOW} />);
 
-    await user.click(await screen.findByRole("button", { name: REMOVE_CONNECTION_LABEL }));
-    const confirm = within(screen.getByRole("group", { name: "Confirm removing the connection" }));
-    expect(confirm.getByText(REMOVE_CONNECTION_EXPLANATION)).toBeInTheDocument();
-    expect(REMOVE_CONNECTION_EXPLANATION).toMatch(/those appointments disappear from this list/);
-    expect(REMOVE_CONNECTION_EXPLANATION).toMatch(/Your own online bookings stay/);
+    await user.click(
+      await screen.findByRole("button", { name: REMOVE_CONNECTION_LABEL }),
+    );
+    const confirm = question("Remove the connection?");
+    expect(
+      confirm.getByText(REMOVE_CONNECTION_EXPLANATION),
+    ).toBeInTheDocument();
+    expect(REMOVE_CONNECTION_EXPLANATION).toMatch(
+      /those appointments disappear from this list/,
+    );
+    expect(REMOVE_CONNECTION_EXPLANATION).toMatch(
+      /Your own online bookings stay/,
+    );
     await user.click(confirm.getByRole("button", { name: "Keep it" }));
-    expect(fetch).not.toHaveBeenCalledWith(expect.stringMatching(/unlink$/), expect.anything());
+    expect(fetch).not.toHaveBeenCalledWith(
+      expect.stringMatching(/unlink$/),
+      expect.anything(),
+    );
 
-    await user.click(screen.getByRole("button", { name: REMOVE_CONNECTION_LABEL }));
-    await user.click(screen.getByRole("button", { name: "Yes, remove the connection" }));
+    await user.click(
+      screen.getByRole("button", { name: REMOVE_CONNECTION_LABEL }),
+    );
+    await user.click(
+      question("Remove the connection?").getByRole("button", {
+        name: "Remove connection",
+      }),
+    );
 
-    await waitFor(() => expect(screen.queryByText(FROM_RECORD_LABEL)).not.toBeInTheDocument());
-    expect(screen.queryByRole("region", { name: "Past" })).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Upcoming" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText(FROM_RECORD_LABEL)).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole("region", { name: "Past" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Upcoming" }),
+    ).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       `/api/bookings/${RECORD_VISIT}/unlink`,
-      expect.objectContaining({ method: "POST" })
+      expect.objectContaining({ method: "POST" }),
     );
     expect(asked.filter((url) => url.startsWith("/api/bookings?"))).toEqual([
       "/api/bookings?page=1",
@@ -353,10 +525,18 @@ describe("My appointments: the practice's record", () => {
     const user = userEvent.setup();
     render(<MyAppointments now={NOW} />);
 
-    await user.click(await screen.findByRole("button", { name: REMOVE_CONNECTION_LABEL }));
-    await user.click(screen.getByRole("button", { name: "Yes, remove the connection" }));
+    await user.click(
+      await screen.findByRole("button", { name: REMOVE_CONNECTION_LABEL }),
+    );
+    await user.click(
+      question("Remove the connection?").getByRole("button", {
+        name: "Remove connection",
+      }),
+    );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Appointment not found");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Appointment not found",
+    );
     expect(screen.getByText(FROM_RECORD_LABEL)).toBeInTheDocument();
   });
 });

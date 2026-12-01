@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { useParams } from "react-router";
 
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { useConfirm } from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -16,6 +17,7 @@ const useApplicationDetail = () => {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
+  const confirm = useConfirm();
   const rejectForm = useForm<RejectFormValues>({
     defaultValues: { reason: "" },
   });
@@ -72,12 +74,14 @@ const useApplicationDetail = () => {
   });
 
   /** Approves after the administrator confirmed what it does. */
-  const approve = () => {
+  const approve = async () => {
     if (!application) return;
     if (
-      window.confirm(
-        `Approve the application of "${application.practiceName}"? This creates the practice and makes ${application.applicantEmail} its doctor.`,
-      )
+      await confirm({
+        title: "Approve this application?",
+        message: `Approve the application of "${application.practiceName}"? This creates the practice and makes ${application.applicantEmail} its doctor.`,
+        confirmLabel: "Approve",
+      })
     )
       approveMutation.mutate();
   };

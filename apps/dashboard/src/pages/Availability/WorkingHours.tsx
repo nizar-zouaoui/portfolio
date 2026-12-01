@@ -11,6 +11,7 @@ import {
   PageHeader,
   SelectField,
   TextField,
+  useConfirm,
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
@@ -18,7 +19,6 @@ import useAccess from "contexts/AuthContext/useAccess";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_AVAILABILITY } from "helpers/clinicAccess";
-import confirmDelete from "helpers/confirmDelete";
 
 import {
   apiFieldErrors,
@@ -45,6 +45,7 @@ const showDate = (date: string) => formatBirthDate(date);
  * closed days. READ on AVAILABILITY to see them, WRITE to change them.
  */
 const WorkingHours = () => {
+  const confirm = useConfirm();
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_AVAILABILITY);
   const hasPractice = Boolean(practiceId);
@@ -340,8 +341,15 @@ const WorkingHours = () => {
                         size="sm"
                         aria-label={`Remove closed period ${period}`}
                         disabled={closed.remove.isPending}
-                        onClick={() => {
-                          if (confirmDelete(`the closed period ${period}`))
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: "Remove this closed period?",
+                              message: `Remove the closed period ${period}? This cannot be undone.`,
+                              confirmLabel: "Remove",
+                              destructive: true,
+                            })
+                          )
                             closed.remove.mutate(id);
                         }}
                       >

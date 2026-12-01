@@ -5,6 +5,7 @@ import {
   SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
+import { useConfirm } from "@nizar-repo/ui";
 import {
   keepPreviousData,
   useMutation,
@@ -13,7 +14,7 @@ import {
 } from "@tanstack/react-query";
 import Api from "sdks";
 
-import { archiveActConfirmation, confirmArchive } from "helpers/archive";
+import { archiveActConfirmation, archiveConfirmation } from "helpers/archive";
 import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 import useOwnSearchParams from "helpers/useOwnSearchParams";
@@ -67,6 +68,7 @@ const useActsList = () => {
     refetchOnWindowFocus: false,
   });
   const { toast } = useToastContext();
+  const confirm = useConfirm();
   const onError = (error: unknown) => {
     toast({
       type: "error",
@@ -107,8 +109,13 @@ const useActsList = () => {
     });
 
   /** Archives the act once the user has confirmed. */
-  const archiveAct = (id: string, name: string) => {
-    if (confirmArchive(archiveActConfirmation(name))) archiveActMutation(id);
+  const archiveAct = async (id: string, name: string) => {
+    if (
+      await confirm(
+        archiveConfirmation("Archive this act?", archiveActConfirmation(name)),
+      )
+    )
+      archiveActMutation(id);
   };
 
   return {

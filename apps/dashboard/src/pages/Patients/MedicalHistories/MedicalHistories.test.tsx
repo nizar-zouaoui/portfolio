@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { answerConfirms } from "testing/confirm";
 import {
   localIso,
   makeAct,
@@ -179,7 +180,7 @@ describe("AppointmentsList delete", () => {
     });
 
   it("asks for confirmation naming the appointment date and time", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const confirm = answerConfirms(false);
     open(LIST);
     await screen.findByRole("table");
     await userEvent.click(deleteButton("Tue 5 Mar 2030"));
@@ -189,7 +190,7 @@ describe("AppointmentsList delete", () => {
   });
 
   it("does not delete when the user cancels", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+    answerConfirms(false);
     open(LIST);
     await screen.findByRole("table");
     await userEvent.click(deleteButton("Tue 5 Mar 2030"));
@@ -197,7 +198,7 @@ describe("AppointmentsList delete", () => {
   });
 
   it("deletes the appointment once confirmed", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     medical.deleteAppointmentData.mockResolvedValue("deleted" as never);
     open(LIST);
     await screen.findByRole("table");
@@ -213,7 +214,7 @@ describe("AppointmentsList delete", () => {
   });
 
   it("reloads the list after a delete and stays on the page", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     medical.deleteAppointmentData.mockResolvedValue("deleted" as never);
     const { router } = open(LIST);
     await screen.findByRole("table");
@@ -235,7 +236,7 @@ describe("AppointmentsList delete", () => {
   });
 
   it("shows an error toast and keeps the row when the delete fails", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     medical.deleteAppointmentData.mockRejectedValue(new Error("boom"));
     open(LIST);
     await screen.findByRole("table");
@@ -247,7 +248,7 @@ describe("AppointmentsList delete", () => {
 
 describe("AppointmentsList delete of a live online booking", () => {
   it("shows the server's message (cancel it first) and keeps the row", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     const message =
       "This online booking is still booked. Cancel it first, so the patient is told; it can be deleted once cancelled.";
     medical.deleteAppointmentData.mockRejectedValue(
@@ -507,7 +508,7 @@ describe("AppointmentsList account link", () => {
   it("says so when the record was linked again meanwhile", async () => {
     linked();
     medical.unlinkMedicalHistory.mockResolvedValue({ linked: true } as never);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     const user = userEvent.setup();
     openAs(withWrite);
 
@@ -519,10 +520,7 @@ describe("AppointmentsList account link", () => {
   it("unlinks after the confirmation, and not without it, then reloads the page", async () => {
     linked();
     medical.unlinkMedicalHistory.mockResolvedValue({ linked: false } as never);
-    const confirm = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    const confirm = answerConfirms(false, true);
     const user = userEvent.setup();
     openAs(withWrite);
 
@@ -633,7 +631,7 @@ describe("an archived patient's appointments page", () => {
 
   it("unlinks an archived patient's record after the confirmation", async () => {
     medical.unlinkMedicalHistory.mockResolvedValue({ linked: false } as never);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = answerConfirms(true);
     const user = userEvent.setup();
     openAs(withWrite);
 
@@ -761,7 +759,9 @@ describe("EditAppointment with an archived act", () => {
       within(added).getByRole("option", { name: "Scaling - 80 DT" }),
     ).toBeInTheDocument();
     expect(
-      within(added).getByRole("option", { name: "Whitening - 95 DT (archived)" }),
+      within(added).getByRole("option", {
+        name: "Whitening - 95 DT (archived)",
+      }),
     ).toBeInTheDocument();
     expect(
       within(added).queryByRole("option", { name: "Whitening - 95 DT" }),

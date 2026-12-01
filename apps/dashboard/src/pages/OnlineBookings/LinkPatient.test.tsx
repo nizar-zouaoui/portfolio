@@ -2,6 +2,7 @@ import { LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/sec
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
+import { answerConfirms } from "testing/confirm";
 import { renderRoutes } from "testing/render";
 import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -176,10 +177,7 @@ describe("Online bookings: linking a booking to a patient", () => {
       linkedAt: "x",
       attachedAppointments: 1,
     } as never);
-    const confirm = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    const confirm = answerConfirms(false, true);
     const user = userEvent.setup();
     open();
 
@@ -239,7 +237,7 @@ describe("Online bookings: linking a booking to a patient", () => {
     histories.linkBooking.mockRejectedValue(
       conflict("You cannot link your own account to a patient record"),
     );
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     const user = userEvent.setup();
     open();
 
@@ -261,7 +259,7 @@ describe("Online bookings: linking a booking to a patient", () => {
     histories.linkBooking.mockRejectedValue(
       conflict(LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE),
     );
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     const user = userEvent.setup();
     open();
 
@@ -292,7 +290,7 @@ describe("Online bookings: linking a booking to a patient", () => {
       ]) as never,
     );
     histories.linkBooking.mockResolvedValue({} as never);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = answerConfirms(true);
     const user = userEvent.setup();
     open();
 
@@ -336,7 +334,7 @@ describe("Online bookings: linking a booking to a patient", () => {
     histories.linkBooking.mockRejectedValue(
       conflict("This patient record is linked to another online account"),
     );
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     const user = userEvent.setup();
     open();
 
@@ -359,7 +357,7 @@ describe("Online bookings: linking a booking to a patient", () => {
       .mockResolvedValueOnce([match({ phoneNumber: "71 123 456" })] as never);
     patients.addPatientData.mockResolvedValue("OK" as never);
     histories.linkBooking.mockResolvedValue({} as never);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = answerConfirms(true);
     const user = userEvent.setup();
     open();
 
@@ -400,7 +398,7 @@ describe("Online bookings: linking a booking to a patient", () => {
     histories.linkBooking
       .mockRejectedValueOnce(new Error("Network Error"))
       .mockResolvedValueOnce({} as never);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     const user = userEvent.setup();
     open();
 
@@ -434,7 +432,7 @@ describe("Online bookings: linking a booking to a patient", () => {
         fields: [{ path: "phoneNumber", msg: "Invalid Phone Number" }],
       }),
     );
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    answerConfirms(true);
     const user = userEvent.setup();
     open();
 
