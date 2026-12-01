@@ -13,6 +13,7 @@ import {
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
 import Appointments from "models/appointments";
+import { calendarFilter } from "services/calendar";
 import {
   app,
   as,
@@ -23,6 +24,7 @@ import {
   fieldPaths,
   newDoctorId,
   PRACTICE_A,
+  PRACTICE_B,
   request,
   useTestDatabase,
 } from "test/helpers";
@@ -259,5 +261,113 @@ describe("GET /appointments/calendar: the appointments", () => {
     const response = await get({ from: `${m}-10T00:00:00.000Z`, to: `${m}-11T00:00:00.000Z` });
 
     expect(response.body.items[0].acts).toEqual([{ id: act._id.toString(), name: act.name }]);
+  });
+});
+
+/** Appointments of the practice written directly, in one bulk write (no validation, no act lookups). */
+const bulkAppointments = (
+  count: number,
+  startOf: (index: number) => number,
+  minutes = 30,
+  practiceId: string = PRACTICE_A
+) =>
+  Appointments.collection.insertMany(
+    Array.from({ length: count }, (_, index) => ({
+      practiceId,
+      medicalHistoryId: "history-bulk",
+      source: APPOINTMENT_SOURCE.PRACTICE,
+      status: APPOINTMENT_STATUS.BOOKED,
+      startsAt: new Date(startOf(index)),
+      endsAt: new Date(startOf(index) + minutes * MINUTE),
+      acts: [],
+    }))
+  );
+
+describe("GET /appointments/calendar: range bound and limits", () => {
+  it("returns an appointment that starts before `from` and ends inside the range, even a very long one, and not one that ended before `from`", async () => {
+    const m = month(7);
+    const history = await createMedicalHistory();
+    const historyId = history._id.toString();
+    const make = async (startsAt: string, endsAt: string) => {
+      const { appointment } = await createAppointment(historyId, { startsAt });
+      await Appointments.updateOne({ _id: appointment._id }, { $set: { endsAt: new Date(endsAt) } });
+      return appointment._id.toString();
+    };
+    // A practice-made appointment has no maximum length: this one starts 30 days before `from`.
+    const veryLong = await make(`${m}-01T08:00:00.000Z`, `${m}-20T08:00:00.000Z`);
+    const crossing = await make(`${m}-19T23:00:00.000Z`, `${m}-20T01:00:00.000Z`);
+    const endedBefore = await make(`${m}-19T20:00:00.000Z`, `${m}-19T23:59:59.000Z`);
+    const inside = await make(`${m}-20T10:00:00.000Z`, `${m}-20T10:30:00.000Z`);
+
+    const response = await get({ from: `${m}-20T00:00:00.000Z`, to: `${m}-21T00:00:00.000Z` });
+
+    const ids = response.body.items.map((item: { _id: string }) => item._id);
+    expect(ids).toEqual([veryLong, crossing, inside]);
+    expect(ids).not.toContain(endedBefore);
+  });
+
+  it("with many older appointments, returns only the range and examines almost none of the older ones", async () => {
+    const m = month(8);
+    const base = new Date(`${m}-01T00:00:00.000Z`).getTime();
+    await bulkAppointments(400, (index) => base + index * 60 * MINUTE); // about 17 days of history
+    const from = new Date(`${m}-25T00:00:00.000Z`);
+    const to = new Date(`${m}-26T00:00:00.000Z`);
+    await bulkAppointments(3, (index) => from.getTime() + (index + 1) * 60 * MINUTE);
+
+    const response = await get({ from: from.toISOString(), to: to.toISOString() });
+    const plan = await Appointments.find(calendarFilter(PRACTICE_A, from, to))
+      .sort({ startsAt: 1, _id: 1 })
+      .limit(CALENDAR_LIMITS.ITEMS_MAX + 1)
+      .explain("executionStats");
+
+    expect(response.body.items).toHaveLength(3);
+    expect(response.body.truncated).toBe(false);
+    const stats = (plan as unknown as { executionStats: { totalDocsExamined: number } }).executionStats;
+    expect(stats.totalDocsExamined).toBeLessThan(20);
+  });
+
+  it("answers another practice's online booking to nobody: it is not in this practice's calendar", async () => {
+    const m = month(9);
+    const own = await createOnlineBooking(`${m}-10T08:00:00.000Z`);
+    const foreign = await createOnlineBooking(`${m}-10T08:00:00.001Z`, { practiceId: PRACTICE_B });
+
+    const response = await get({ from: `${m}-10T00:00:00.000Z`, to: `${m}-11T00:00:00.000Z` });
+    const other = await get({ from: `${m}-10T00:00:00.000Z`, to: `${m}-11T00:00:00.000Z` }, as.DOCTOR(PRACTICE_B));
+
+    expect(response.body.items.map((item: { _id: string }) => item._id)).toEqual([own._id.toString()]);
+    expect(other.body.items.map((item: { _id: string }) => item._id)).toEqual([foreign._id.toString()]);
+  });
+
+  it(`stops at ${CALENDAR_LIMITS.ITEMS_MAX} items and says so with truncated: true`, async () => {
+    const m = month(10);
+    const base = new Date(`${m}-01T00:00:00.000Z`).getTime();
+    await bulkAppointments(CALENDAR_LIMITS.ITEMS_MAX + 1, (index) => base + index * MINUTE, 1);
+
+    const over = await get({ from: `${m}-01T00:00:00.000Z`, to: `${m}-10T00:00:00.000Z` });
+    // Exactly the cap is not truncated: ask for the first ITEMS_MAX minutes only.
+    const exact = await get({
+      from: `${m}-01T00:00:00.000Z`,
+      to: new Date(base + CALENDAR_LIMITS.ITEMS_MAX * MINUTE).toISOString(),
+    });
+
+    expect(over.status).toBe(200);
+    expect(over.body.items).toHaveLength(CALENDAR_LIMITS.ITEMS_MAX);
+    expect(over.body.truncated).toBe(true);
+    expect(over.body.items[0].startsAt).toBe(`${m}-01T00:00:00.000Z`);
+    expect(exact.body.items).toHaveLength(CALENDAR_LIMITS.ITEMS_MAX);
+    expect(exact.body.truncated).toBe(false);
+  });
+
+  it("orders two appointments with the same start by _id", async () => {
+    const m = month(11);
+    const start = new Date(`${m}-10T09:00:00.000Z`).getTime();
+    const inserted = await bulkAppointments(5, () => start);
+    const expected = Object.values(inserted.insertedIds)
+      .map(String)
+      .sort();
+
+    const response = await get({ from: `${m}-10T00:00:00.000Z`, to: `${m}-11T00:00:00.000Z` });
+
+    expect(response.body.items.map((item: { _id: string }) => item._id)).toEqual(expected);
   });
 });
