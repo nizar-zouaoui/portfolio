@@ -4,7 +4,8 @@
  * slots follow each other.
  */
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
-import { userRole } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { doctorRole, userRole } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/security/emailConfirmation";
 import {
   CANCELLED_BY,
   ONLINE_BOOKING_LIMITS,
@@ -16,7 +17,7 @@ import {
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
 import { createServiceToken } from "@nizar-repo/route-protection";
-import { bearer, fakeObjectId, tokenForRole } from "@nizar-repo/route-protection/testing";
+import { bearer, fakeObjectId, tokenForRole, tokenInPractice } from "@nizar-repo/route-protection/testing";
 import Appointments from "models/appointments";
 import { Types } from "mongoose";
 import {
@@ -88,7 +89,7 @@ const saveSettings = (overrides: Record<string, unknown> = {}) =>
 const newPatient = () => {
   const userId = fakeObjectId();
   const email = `patient-${unique()}@example.test`;
-  return { userId, email, auth: bearer(tokenForRole(userRole, { userId, email })) };
+  return { userId, email, auth: bearer(tokenForRole(userRole, { userId, email, emailConfirmed: true })) };
 };
 type Patient = ReturnType<typeof newPatient>;
 
@@ -733,5 +734,72 @@ describe("POST /bookings/:id/cancel", () => {
 
     expect(response.status).toBe(409);
     expect(response.body.message).toBe(NOT_CANCELLABLE_MESSAGE);
+  });
+});
+
+describe("a confirmed email address (email step 2)", () => {
+  /** A patient whose token says the address is not confirmed (or says nothing). */
+  const unconfirmedPatient = (emailConfirmed?: boolean) => {
+    const userId = fakeObjectId();
+    const email = `patient-${unique()}@example.test`;
+    return {
+      userId,
+      email,
+      auth: bearer(
+        tokenForRole(userRole, { userId, email, ...(emailConfirmed !== undefined && { emailConfirmed }) })
+      ),
+    };
+  };
+
+  it.each([
+    ["false", false],
+    ["absent (a token from before email confirmation)", undefined],
+  ])("refuses online booking with 403 and the fixed message when the claim is %s, storing nothing", async (_case, claim) => {
+    const patient = unconfirmedPatient(claim);
+
+    const response = await book(patient);
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(EMAIL_NOT_CONFIRMED_MESSAGE);
+    expect(await Appointments.countDocuments({ patientUserId: patient.userId })).toBe(0);
+  });
+
+  it("refuses before the body is even checked (no hint about the slot)", async () => {
+    const response = await request(app)
+      .post(`${BASE}/bookings`)
+      .set("Authorization", unconfirmedPatient(false).auth)
+      .send({});
+
+    expect(response.status).toBe(403);
+    expect(response.body).not.toHaveProperty("fields");
+  });
+
+  it("books the same request once the claim is true", async () => {
+    const patient = newPatient();
+
+    expect((await book(patient)).status).toBe(201);
+  });
+
+  it("does not limit what an unconfirmed account already has: its list and its cancellations work", async () => {
+    const patient = unconfirmedPatient(false);
+
+    expect((await mine(patient)).status).toBe(200);
+  });
+
+  it("does not affect appointments made by the practice in the dashboard", async () => {
+    const history = await createMedicalHistory(practice);
+    const doctorWithoutClaim = bearer(tokenInPractice(doctorRole, practice, { userId: doctor }));
+
+    const response = await request(app)
+      .post(`${BASE}/appointments/${history._id}`)
+      .set("Authorization", doctorWithoutClaim)
+      .send({
+        startsAt: at("10:00"),
+        paymentStatus: PAYMENT_STATUS.PENDING,
+        confirmedPrice: 45,
+        acts: [{ id: act }],
+      });
+
+    expect(response.status).toBe(201);
   });
 });

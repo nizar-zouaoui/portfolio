@@ -83,6 +83,12 @@ export interface RootAccount {
  * (FIRST_PRACTICE_ID). The password is stored in the current scheme (scrypt
  * of USER_PASSWORD as typed). An existing account is left as it is (a
  * password in an older scheme is moved to the current one at its next login).
+ *
+ * A root account created here starts with a confirmed address
+ * (emailConfirmedAt): it is the developer's own account from their own
+ * configuration, whose mailbox may not even exist, and no email is sent for
+ * it. An account that already exists is not marked: accounts from before
+ * email confirmation stay unconfirmed until they confirm (A31).
  */
 export const seedRootAccount = async ({
   email: rawEmail,
@@ -111,6 +117,7 @@ export const seedRootAccount = async ({
       username,
       roleId: godRole._id.toString(),
       practiceId: FIRST_PRACTICE_ID,
+      emailConfirmedAt: new Date(),
     });
   }
   const auth = await Auth.create({

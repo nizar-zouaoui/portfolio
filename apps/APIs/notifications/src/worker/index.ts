@@ -25,7 +25,13 @@ import Emails, { EmailDocument, LAST_ERROR_MAX_LENGTH } from "models/emails";
 import { randomUUID } from "node:crypto";
 import { AuthApiError } from "services/authApi";
 import type { Mailer, Recipient } from "services/mailer";
-import { findTemplate, RenderContext, TemplateData } from "templates/registry";
+import {
+  findTemplate,
+  RecipientPolicy,
+  recipientPolicyOf,
+  RenderContext,
+  TemplateData,
+} from "templates/registry";
 import { renderEmail } from "templates/render";
 import { hasControlCharacters, headerText } from "templates/safeText";
 
@@ -72,6 +78,31 @@ export const recipientOf = (contact: UserContact): Recipient | undefined => {
   if (!isUsableAddress(address)) return undefined;
   const name = headerText(contact.fullName || contact.username, RECIPIENT_NAME_MAX_LENGTH);
   return { name, address };
+};
+
+/** Why an email was skipped by its template's recipient policy (its `lastError`). */
+export const SKIP_CODES = {
+  ADDRESS_NOT_CONFIRMED: "ADDRESS_NOT_CONFIRMED",
+  NO_PENDING_ADDRESS: "NO_PENDING_ADDRESS",
+} as const;
+
+/**
+ * The address an email of a template with `policy` goes to, from the
+ * contact the auth API answered at send time; or why it must be skipped.
+ * Only an explicit `emailConfirmed: true` counts as confirmed.
+ */
+export const addressFor = (
+  policy: RecipientPolicy,
+  contact: UserContact
+): { ok: true; email: string } | { ok: false; code: string } => {
+  if (policy === "any") return { ok: true, email: contact.email };
+  if (policy === "pending")
+    return typeof contact.pendingEmail === "string" && contact.pendingEmail
+      ? { ok: true, email: contact.pendingEmail }
+      : { ok: false, code: SKIP_CODES.NO_PENDING_ADDRESS };
+  return contact.emailConfirmed === true
+    ? { ok: true, email: contact.email }
+    : { ok: false, code: SKIP_CODES.ADDRESS_NOT_CONFIRMED };
 };
 
 type ErrorLike = {
@@ -186,10 +217,11 @@ export const createEmailWorker = ({
       return retryOrFail(email, errorCode("AUTH_API", error));
     }
     if (!contact) return complete(email, EMAIL_STATUS.SKIPPED, { lastError: "USER_NOT_FOUND" });
-    // The address rules of the next step (a confirmed address, except for
-    // the emails that confirm it) belong here, between the contact and the
-    // send.
-    const to = recipientOf(contact);
+    // Who may be mailed (C57): the template's recipient policy picks the
+    // address, or skips the email (templates/registry).
+    const address = addressFor(recipientPolicyOf(template), contact);
+    if (!address.ok) return complete(email, EMAIL_STATUS.SKIPPED, { lastError: address.code });
+    const to = recipientOf({ ...contact, email: address.email });
     if (!to) return complete(email, EMAIL_STATUS.FAILED, { lastError: "UNUSABLE_ADDRESS" });
 
     let rendered;

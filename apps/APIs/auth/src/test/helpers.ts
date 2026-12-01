@@ -4,12 +4,14 @@
  */
 import { IRole } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { queueEmail } from "@nizar-repo/notifications-sdk";
 import { createSecureToken } from "@nizar-repo/route-protection/secureJWT";
 import { bearer } from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
 import app from "app";
 import AppliedMigration from "models/appliedMigrations";
 import Auth from "models/auth";
+import EmailToken from "models/emailTokens";
 import RateLimit from "models/rateLimits";
 import Role from "models/roles";
 import Session from "models/sessions";
@@ -19,7 +21,7 @@ import { randomUUID } from "node:crypto";
 import { createSession } from "services/sessions";
 import { findUserWithRole } from "services/users";
 import request from "supertest";
-import { afterAll, beforeAll } from "vitest";
+import { afterAll, beforeAll, type Mock, vi } from "vitest";
 
 import {
   browserDigest,
@@ -44,6 +46,7 @@ export const useTestDatabase = ({ seedRoles = true } = {}) => {
       User.init(),
       RateLimit.init(),
       Session.init(),
+      EmailToken.init(),
     ]);
     if (seedRoles) await seedDefaultRoles();
   });
@@ -95,6 +98,7 @@ export const tokenFor = async (userId: string) => {
     email: user.email,
     role: user.role,
     ...(user.practiceId && { practiceId: user.practiceId }),
+    emailConfirmed: Boolean(user.emailConfirmedAt),
     // Login puts the session's id in every token; the APIs refuse a user
     // token without one.
     sid: new mongoose.Types.ObjectId().toString(),
@@ -171,4 +175,43 @@ export const refreshWith = (refreshToken: unknown, address?: string) => {
   const call = request(app).post(`${BASE}/auth/refresh`);
   if (address) call.set("X-Forwarded-For", address);
   return call.send({ refreshToken });
+};
+
+// ------------------------------------------------------------------ email ---
+
+type QueuedBody = {
+  template: string;
+  to: { userId: string };
+  data: Record<string, string | number>;
+  idempotencyKey: string;
+  notAfter?: string;
+};
+
+/** queueEmail as test/setup.ts replaced it (a recorder; nothing leaves the process). */
+export const queueEmailMock = () => queueEmail as unknown as Mock<(service: string, body: QueuedBody) => Promise<unknown>>;
+
+/** Every email queued so far for `userId` (optionally of one template), oldest first. */
+export const queuedEmails = (userId: string, template?: string): QueuedBody[] =>
+  queueEmailMock()
+    .mock.calls.map(([, body]) => body)
+    .filter((body) => body.to.userId === userId && (!template || body.template === template));
+
+/** Waits until `count` emails of `template` were queued for `userId`, and returns them. */
+export const waitForQueued = async (userId: string, template: string, count = 1) => {
+  await vi.waitFor(() => {
+    if (queuedEmails(userId, template).length < count)
+      throw new Error(`expected ${count} ${template} email(s) for ${userId}`);
+  });
+  return queuedEmails(userId, template);
+};
+
+/** The token of the newest `template` email queued for `userId`. */
+export const latestLinkToken = async (userId: string, template = "email-confirmation") => {
+  const emails = await waitForQueued(userId, template);
+  return String(emails[emails.length - 1].data.token);
+};
+
+/** An account whose address is confirmed (as after using its link). */
+export const confirmAccount = async (userId: string) => {
+  await User.updateOne({ _id: userId }, { $set: { emailConfirmedAt: new Date() } });
 };

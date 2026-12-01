@@ -54,3 +54,10 @@ export const username = () =>
 export const classicSignInValidator = [email(), password()];
 
 export const classicSignUpValidator = [email(), newPassword(), username()];
+
+/** POST /auth/email/resend: which link to send again (the address by default). */
+export const resendEmailLinkValidator = [
+  body("purpose", "purpose must be email-confirmation or email-change")
+    .optional()
+    .isIn(["email-confirmation", "email-change"]),
+];

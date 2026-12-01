@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "./emailConfirmation";
 import { fetchProfile } from "./patientClient";
-import { browserNavigation, fetchWithSession, renewSessionOnce } from "./sessionFetch";
+import {
+  browserNavigation,
+  fetchWithSession,
+  renewSessionOnce,
+  SESSION_RENEWED_EVENT,
+} from "./sessionFetch";
 
 type Answer = { status: number; body?: unknown };
 
@@ -118,5 +124,62 @@ describe("the account's calls use it", () => {
     const result = await fetchProfile();
 
     expect(result.ok).toBe(true);
+  });
+});
+
+describe("fetchWithSession and the email-confirmation claim", () => {
+  const NOT_CONFIRMED = { status: 403, body: { message: EMAIL_NOT_CONFIRMED_MESSAGE } };
+  const renewed = (emailConfirmed: boolean) => ({
+    status: 200,
+    body: {
+      sessionStatus: "SESSION_UPDATED",
+      userData: { email: "a@b.co", username: "a" },
+      claims: { emailConfirmed },
+    },
+  });
+
+  it("renews once on the refusal of an unconfirmed account and retries when the address is confirmed now", async () => {
+    const calls = serve({
+      "POST /api/bookings": [NOT_CONFIRMED, { status: 201, body: { id: "b1" } }],
+      "PUT /api/session": [renewed(true)],
+    });
+
+    const response = await fetchWithSession("/api/bookings", { method: "POST" });
+
+    expect(response.status).toBe(201);
+    expect(calls).toEqual(["POST /api/bookings", "PUT /api/session", "POST /api/bookings"]);
+  });
+
+  it("does not retry when the renewed session says the address is still not confirmed", async () => {
+    const calls = serve({
+      "POST /api/bookings": [NOT_CONFIRMED],
+      "PUT /api/session": [renewed(false)],
+    });
+
+    const response = await fetchWithSession("/api/bookings", { method: "POST" });
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).message).toBe(EMAIL_NOT_CONFIRMED_MESSAGE);
+    expect(calls).toEqual(["POST /api/bookings", "PUT /api/session"]);
+    expect(goTo).not.toHaveBeenCalled();
+  });
+
+  it("leaves any other 403 alone", async () => {
+    const calls = serve({ "POST /api/bookings": [{ status: 403, body: { message: "Request refused" } }] });
+
+    expect((await fetchWithSession("/api/bookings", { method: "POST" })).status).toBe(403);
+    expect(calls).toEqual(["POST /api/bookings"]);
+  });
+
+  it("announces every renewal to the page, with the claims", async () => {
+    serve({ "PUT /api/session": [renewed(true)] });
+    const heard = vi.fn();
+    window.addEventListener(SESSION_RENEWED_EVENT, heard);
+
+    await renewSessionOnce();
+
+    window.removeEventListener(SESSION_RENEWED_EVENT, heard);
+    expect(heard).toHaveBeenCalledOnce();
+    expect((heard.mock.calls[0][0] as CustomEvent).detail.claims).toEqual({ emailConfirmed: true });
   });
 });

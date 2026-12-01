@@ -4,6 +4,8 @@ import logger from "helpers/logger";
 
 import {
   counterKey,
+  emailConfirmLimit,
+  emailLinkLimits,
   loginLimits,
   RATE_LIMIT_DEFAULTS,
   readSetting,
@@ -23,6 +25,20 @@ describe("rate limit settings", () => {
       RATE_LIMIT_SIGN_UP_WINDOW_MINUTES: 60,
       RATE_LIMIT_REFRESH_PER_ADDRESS: 60,
       RATE_LIMIT_REFRESH_WINDOW_MINUTES: 15,
+      RATE_LIMIT_EMAIL_CONFIRM_PER_ADDRESS: 20,
+      RATE_LIMIT_EMAIL_CONFIRM_WINDOW_MINUTES: 15,
+      RATE_LIMIT_EMAIL_LINKS_PER_ACCOUNT: 3,
+      RATE_LIMIT_EMAIL_LINKS_PER_ADDRESS: 20,
+      RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES: 60,
+    });
+    expect(emailConfirmLimit({})).toEqual({
+      name: "email-confirm:address",
+      max: 20,
+      windowMs: 15 * 60_000,
+    });
+    expect(emailLinkLimits({})).toEqual({
+      perAccount: { name: "email-links:account", max: 3, windowMs: 60 * 60_000 },
+      perAddress: { name: "email-links:address", max: 20, windowMs: 60 * 60_000 },
     });
     expect(refreshLimit({})).toEqual({
       name: "refresh:address",

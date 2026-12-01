@@ -206,6 +206,9 @@ importers:
       '@nizar-repo/logger':
         specifier: workspace:*
         version: link:../../../packages/node/logger
+      '@nizar-repo/notifications-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/SDK/notifications-sdk
       '@nizar-repo/route-protection':
         specifier: workspace:*
         version: link:../../../packages/node/route-protection

@@ -202,13 +202,16 @@ export const TEST_WORKER_CONFIG: WorkerConfig = {
   leaseMs: 30_000,
 };
 
-/** Contact details by user id, as the auth API would answer them. */
+/**
+ * Contact details by user id, as the auth API would answer them. A contact
+ * is confirmed unless it says `emailConfirmed: false`.
+ */
 export const contactBook = () => {
   const contacts = new Map<string, UserContact>();
   return {
-    add: (contact: UserContact) => {
+    add: (contact: Omit<UserContact, "emailConfirmed"> & { emailConfirmed?: boolean }) => {
       const userId = fakeObjectId();
-      contacts.set(userId, contact);
+      contacts.set(userId, { ...contact, emailConfirmed: contact.emailConfirmed ?? true });
       return userId;
     },
     getContact: async (userId: string) => contacts.get(userId) ?? null,

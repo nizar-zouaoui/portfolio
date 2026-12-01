@@ -23,6 +23,14 @@ const userSchema = new Schema<LeanUserDocument, Model<LeanUserDocument>>(
     // A calendar date "YYYY-MM-DD" (no time, no zone).
     birthDate: { type: String, required: false },
     phoneNumber: { type: String, required: false },
+    // Email confirmation (email step 2): set when a confirmation link of the
+    // current address is used; absent means not confirmed. Copied into
+    // every access token as `emailConfirmed` (services/auth).
+    emailConfirmedAt: { type: Date, required: false },
+    // A new address asked for through PATCH /users/me, waiting for its own
+    // link (services/emailLinks). Not unique: it is checked against every
+    // account when asked for and again when confirmed.
+    pendingEmail: { type: String, required: false, trim: true, lowercase: true },
   },
   { timestamps: true }
 );

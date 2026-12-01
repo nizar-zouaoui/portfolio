@@ -36,6 +36,7 @@ const claims = (accessTokenExpiresAt: string) => ({
   username: "doctor",
   role: { name: "DOCTOR", accessResources: [] },
   practiceId: null,
+  emailConfirmed: true,
   accessTokenExpiresAt,
   sessionExpiresAt: null,
 });

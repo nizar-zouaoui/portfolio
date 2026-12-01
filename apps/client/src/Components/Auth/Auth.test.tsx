@@ -12,6 +12,8 @@ type AuthValue = NonNullable<React.ContextType<typeof AuthContext>>;
 
 const makeAuth = (over: Partial<AuthValue> = {}): AuthValue => ({
   isAuthenticated: false,
+  claims: null,
+  refreshSession: vi.fn(async () => true),
   logout: vi.fn(),
   login: vi.fn(),
   classicLoginLoading: false,

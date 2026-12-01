@@ -43,7 +43,25 @@ The worker runs once when kicked and otherwise every `EMAIL_POLL_INTERVAL_MS`. O
 
 `renderEmail` (`src/templates/render.ts`) puts the body into the shared layout (`src/templates/layout.ts`: the product name, the body, a footer with the site's address; inline styles only). The subject goes through `headerText`: every run of control characters becomes a space, it is trimmed and cut to 200 characters. The recipient's name (the account's full name, else its username) goes through the same, cut to 100, and is passed to nodemailer as `{ name, address }`, never as a header string.
 
-`registerTemplate(template)` adds one and returns a function that removes it (tests). The next step registers the first real templates. The rule that an address must be confirmed (except for the emails that confirm it) belongs in the worker, between reading the contact and sending.
+`registerTemplate(template)` adds one and returns a function that removes it (tests).
+
+**Who may be mailed** (criterion C57). Every template declares `recipient`, enforced by the worker between reading the contact (which now answers `emailConfirmed` and `pendingEmail`) and sending (`addressFor` in `src/worker/index.ts`):
+
+| Policy | Goes to | Otherwise |
+| --- | --- | --- |
+| `confirmed` (default) | the account's address, only when `emailConfirmed` is exactly `true` | skipped, `lastError: ADDRESS_NOT_CONFIRMED` |
+| `any` | the account's address, confirmed or not; the template must state why in `recipientReason` (registration throws without it) | |
+| `pending` | the account's `pendingEmail` only | skipped, `lastError: NO_PENDING_ADDRESS` |
+
+**Production templates** (`src/templates/production`, registered when `src/app.ts` is imported; texts in English, one file per template):
+
+| Template | Policy | Data | Sent by |
+| --- | --- | --- | --- |
+| `email-confirmation` | `any` (its purpose is to confirm that address) | `token` (43 base64url characters), `validHours` (1 to 168) | auth: sign-up, send again, an administrator's change of address |
+| `email-change-confirmation` | `pending` | `token`, `validHours` | auth: a change of address asked for, send again |
+| `email-change-requested` | `confirmed` (C57: a notice to an address nobody proved is theirs protects nobody, so it is skipped for an unconfirmed one) | `maskedNewEmail` (must contain `*`), `validHours` | auth: a change of address asked for |
+
+The links are `/confirm-email#token=...` (`link` with the fragment option). The page they open confirms nothing by itself: the reader presses "Confirm this email address", and the emails say so. Each email says how long its link works and that the reader can ignore it if they did not ask for it; the confirmation email also says to confirm only if the reader created the account.
 
 ## Endpoint (Base URL `/api/v1/notifications`)
 

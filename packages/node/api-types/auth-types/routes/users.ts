@@ -3,6 +3,7 @@ import {
   IUser,
   LeanUserDocument,
   UserContact,
+  UserEmailConfirmation,
   UserProfileUpdate,
 } from "../models/users";
 export type UserRouteTypes = {
@@ -67,6 +68,18 @@ export type UserRouteTypes = {
       };
     };
   };
+  /**
+   * Service route of the medical-histories API (its service token only):
+   * whether the account's address is confirmed now. Unknown account: 404.
+   */
+  "/users/:id/email-confirmation": {
+    GET: {
+      response: UserEmailConfirmation;
+      params: {
+        id: string;
+      };
+    };
+  };
   "/users/me": {
     GET: {
       response: FullUserType;
@@ -75,9 +88,21 @@ export type UserRouteTypes = {
      * `username`, `email` and the profile fields (`fullName`, `birthDate`,
      * `phoneNumber`; null or "" clears one). Nothing else is ever written:
      * not the role, not the practice.
+     *
+     * A new `email` needs `currentPassword` in the same request (403 when it
+     * is wrong, counted like a failed login). It does not replace the login
+     * address: it becomes the account's `pendingEmail`, a link goes to it
+     * and a notice to the current address; the change happens when that
+     * link is used.
      */
     PATCH: {
-      body: Partial<IUser> & UserProfileUpdate;
+      body: Partial<IUser> & UserProfileUpdate & { currentPassword?: string };
+      response: string;
+    };
+  };
+  /** Cancels the pending address change, if any (its link stops working). 200. */
+  "/users/me/pending-email": {
+    DELETE: {
       response: string;
     };
   };

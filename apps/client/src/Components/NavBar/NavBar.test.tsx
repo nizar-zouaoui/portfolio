@@ -11,6 +11,8 @@ type AuthValue = NonNullable<React.ContextType<typeof AuthContext>>;
 
 const signedInValue = (over: Partial<AuthValue> = {}): AuthValue => ({
   isAuthenticated: true,
+  claims: null,
+  refreshSession: vi.fn(async () => true),
   logout: vi.fn(),
   login: vi.fn(),
   classicLoginLoading: false,

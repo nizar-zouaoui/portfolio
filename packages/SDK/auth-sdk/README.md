@@ -6,7 +6,7 @@ Typed SDK wrapper around auth API endpoints. Provides login, sign-up, session re
 
 ## Capabilities & Exports
 
-- Exports typed methods for login, sign-up, refresh, logout and logout-all.
+- Exports typed methods for login, sign-up, refresh, logout and logout-all, and for email confirmation: `confirmEmail` (server code only; the gateway closes that route), `resendEmailLink` and `cancelPendingEmail`.
 - Exports typed user and role client operations that align with auth service RBAC workflows.
 - Wraps auth endpoints behind a stable client API to simplify frontend integration and reduce transport duplication.
 

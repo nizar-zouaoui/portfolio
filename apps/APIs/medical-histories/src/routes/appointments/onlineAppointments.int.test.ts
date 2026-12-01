@@ -74,7 +74,7 @@ const setUpPractice = async (practiceId: string, doctorId: string) => {
 const newPatient = () => {
   const userId = fakeObjectId();
   const email = `patient-${unique()}@example.test`;
-  return { userId, email, auth: bearer(tokenForRole(userRole, { userId, email })) };
+  return { userId, email, auth: bearer(tokenForRole(userRole, { userId, email, emailConfirmed: true })) };
 };
 
 const book = async (

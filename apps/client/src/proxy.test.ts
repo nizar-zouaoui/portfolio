@@ -91,7 +91,7 @@ const setCookies = (response: Response) =>
 
 describe("proxy paths", () => {
   it("knows the public and the auth paths", () => {
-    expect(publicPaths).toEqual(["/", "/about-us", "/doctors"]);
+    expect(publicPaths).toEqual(["/", "/about-us", "/doctors", "/confirm-email"]);
     expect(publicPrefixes).toEqual(["/doctors/"]);
     expect(authPaths).toEqual(["/login", "/sign-up"]);
   });
@@ -103,6 +103,17 @@ describe("proxy for a signed-out visitor", () => {
   it.each(["/", "/about-us"])("lets %s through", async (path) => {
     expect(outcome(await proxy(request(path)))).toBe("next");
   });
+
+  it("lets the email confirmation page through without a session (a link may be opened in any browser)", async () => {
+    expect(outcome(await proxy(request("/confirm-email")))).toBe("next");
+  });
+
+  it.each(["/api/email/confirm", "/api/email/resend", "/api/profile/email"])(
+    "leaves %s to the route itself (it answers JSON, never a redirect)",
+    async (path) => {
+      expect(outcome(await proxy(request(path)))).toBe("next");
+    }
+  );
 
   it.each(["/doctors", "/doctors?city=Tunis&q=ortho&page=2", "/doctors/amira-ben-salah", "/doctors/unknown"])(
     "lets the public doctor page %s through without a session",

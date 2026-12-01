@@ -8,6 +8,10 @@
 export type Profile = {
   email: string;
   username: string;
+  /** Whether `email` is confirmed. */
+  emailConfirmed: boolean;
+  /** A new address waiting for its confirmation link, if any. */
+  pendingEmail?: string;
   fullName?: string;
   /** "YYYY-MM-DD". */
   birthDate?: string;
@@ -42,7 +46,12 @@ export const toProfile = (raw: unknown): Profile => {
   const profile: Profile = {
     email: text(source.email) ?? "",
     username: text(source.username) ?? "",
+    // The auth API answers when the address was confirmed (GET /users/me);
+    // /api/profile answers the boolean. Either one means confirmed.
+    emailConfirmed: source.emailConfirmed === true || text(source.emailConfirmedAt) !== undefined,
   };
+  const pendingEmail = text(source.pendingEmail);
+  if (pendingEmail !== undefined) profile.pendingEmail = pendingEmail;
   for (const field of PROFILE_FIELDS) {
     const value = text(source[field]);
     if (value !== undefined) profile[field] = value;

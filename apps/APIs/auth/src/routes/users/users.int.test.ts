@@ -11,6 +11,7 @@ import {
   createAccount,
   createUser,
   customRole,
+  latestLinkToken,
   request,
   roleByName,
   tokenFor,
@@ -279,15 +280,18 @@ describe("PATCH /users/me", () => {
     expect((await User.findById(user._id).lean())!.practiceId).toBe(practiceId);
   });
 
-  it("changes the login email along with the profile email", async () => {
+  it("changes the login email along with the profile email once the new address is confirmed", async () => {
     const account = await createAccount();
-    const token = await tokenFor(account.user._id.toString());
+    const userId = account.user._id.toString();
+    const token = await tokenFor(userId);
     const email = `moved-${unique()}@example.test`;
 
     await request(app)
       .patch(ME)
       .set("Authorization", bearer(token))
-      .send({ email });
+      .send({ email, currentPassword: account.password });
+    const linkToken = await latestLinkToken(userId, "email-change-confirmation");
+    await request(app).post(`${BASE}/auth/email/confirm`).send({ token: linkToken });
     const login = await request(app)
       .post(`${BASE}/auth/classic/login`)
       .send({ email, password: account.password });
@@ -306,7 +310,7 @@ describe("PATCH /users/me", () => {
     const response = await request(app)
       .patch(ME)
       .set("Authorization", bearer(token))
-      .send({ email: preCreated.email });
+      .send({ email: preCreated.email, currentPassword: account.password });
 
     expect(response.status).toBe(400);
     expect(fieldPaths(response.body)).toEqual(["email"]);
@@ -319,13 +323,14 @@ describe("PATCH /users/me", () => {
   });
 
   it("answers 400 naming email when another account uses it", async () => {
-    const { auth } = await actAs();
+    const account = await createAccount();
+    const auth = bearer(await tokenFor(account.user._id.toString()));
     const other = await createAccount();
 
     const response = await request(app)
       .patch(ME)
       .set("Authorization", auth)
-      .send({ email: other.email });
+      .send({ email: other.email, currentPassword: account.password });
 
     expect(response.status).toBe(400);
     expect(fieldPaths(response.body)).toEqual(["email"]);

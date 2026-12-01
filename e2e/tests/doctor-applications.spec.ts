@@ -7,9 +7,10 @@
  * dashboard and works in its own new practice, seeing none of the first
  * practice's patients. A second dentist is rejected and sees the reason.
  */
-import { Api, decodeToken } from "./support/api";
+import { Api, confirmEmailOfAddress, decodeToken } from "./support/api";
 import { newAccount, tunisianPhone, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
+import { confirmThroughLink, waitForMessage } from "./support/mail";
 import {
   answerNextConfirm,
   expectClinicDashboard,
@@ -64,7 +65,21 @@ test("a dentist applies, is approved and works in its own new practice", async (
       phone: "+216 74 000 000",
       licence: "TN-E2E-1234",
     });
+    // Applying needs a confirmed address (A32): the application waits,
+    // filled in, next to the request to confirm.
     await expect(page).toHaveURL("/application");
+    await expect(page.getByText(/Before you can send your application/)).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(practiceName);
+  });
+
+  await test.step("the dentist confirms the address with the link of the real email, then sends the application", async () => {
+    const email = await waitForMessage(dentist.email, { subject: /Confirm your email address/ });
+    await confirmThroughLink(page, email);
+    await expect(page.getByRole("heading", { name: "Your email address is confirmed" })).toBeVisible();
+    await page.goto("/application");
+    await expect(page.getByText(/Before you can send your application/)).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Practice Name" })).toHaveValue(practiceName);
+    await page.getByRole("button", { name: "Send application" }).click();
     await expect(
       page.getByRole("heading", { name: "Your application is under review" })
     ).toBeVisible();
@@ -171,7 +186,12 @@ test("a second dentist is rejected and sees the reason on the application page",
   adminToken,
   newContext,
   signIn,
+  consoleErrors,
 }) => {
+  // The address is confirmed in the database while the page holds a token
+  // from before: the application is refused once (403, which the browser
+  // logs), the session renewed and the application sent again.
+  consoleErrors.allow(/status of 403/);
   const dentist = newAccount("rejected");
   const practiceName = `Bright ${uniqueWord()} Teeth`;
   const reason = `Licence number not found in the register (${uniqueWord()})`;
@@ -182,6 +202,12 @@ test("a second dentist is rejected and sees the reason on the application page",
     phone: "73 000 000",
     licence: "TN-E2E-0000",
   });
+  // The email round trip is the first test's subject: here the address is
+  // confirmed straight in the test database. The page still holds a token
+  // without the claim: sending renews the session once and goes through.
+  await expect(page.getByText(/Before you can send your application/)).toBeVisible();
+  await confirmEmailOfAddress(dentist.email);
+  await page.getByRole("button", { name: "Send application" }).click();
   await expect(page.getByRole("heading", { name: "Your application is under review" })).toBeVisible();
 
   await test.step("the administrator rejects it with a reason", async () => {

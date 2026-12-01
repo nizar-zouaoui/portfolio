@@ -1,15 +1,20 @@
 import { AuthApiError } from "services/authApi";
 import { describe, expect, it } from "vitest";
 
-import { errorCode, recipientOf } from "./index";
+import { addressFor, errorCode, recipientOf, SKIP_CODES } from "./index";
+
+const contact = (fields: { email: string; username: string; fullName?: string }) => ({
+  ...fields,
+  emailConfirmed: true,
+});
 
 describe("recipientOf", () => {
   it("addresses the full name, or the username without one", () => {
-    expect(recipientOf({ email: "a@example.test", username: "amira", fullName: "Amira Ben Salah" })).toEqual({
+    expect(recipientOf(contact({ email: "a@example.test", username: "amira", fullName: "Amira Ben Salah" }))).toEqual({
       name: "Amira Ben Salah",
       address: "a@example.test",
     });
-    expect(recipientOf({ email: "a@example.test", username: "amira" })).toEqual({
+    expect(recipientOf(contact({ email: "a@example.test", username: "amira" }))).toEqual({
       name: "amira",
       address: "a@example.test",
     });
@@ -17,14 +22,14 @@ describe("recipientOf", () => {
 
   it("makes the name one line, so it can never add a header or a recipient", () => {
     expect(
-      recipientOf({ email: "a@example.test", username: "x", fullName: "A\r\nBcc: b@example.test\r\n" })
+      recipientOf(contact({ email: "a@example.test", username: "x", fullName: "A\r\nBcc: b@example.test\r\n" }))
     ).toEqual({ name: "A Bcc: b@example.test", address: "a@example.test" });
   });
 
   it.each(["", "no-at-sign", "a b@example.test", "a@b@example.test", "a@example.test\r\nBcc: b@example.test"])(
     "refuses the address %j",
     (email) => {
-      expect(recipientOf({ email, username: "x" })).toBeUndefined();
+      expect(recipientOf(contact({ email, username: "x" }))).toBeUndefined();
     }
   );
 });
@@ -52,5 +57,49 @@ describe("errorCode", () => {
 
   it("drops anything but letters, digits and . _ - from a code", () => {
     expect(errorCode("SMTP", { code: "E<x>\r\nY" })).toBe("SMTP ExY");
+  });
+});
+
+describe("addressFor (who may be mailed, C57)", () => {
+  const base = { email: "current@example.test", username: "x" };
+
+  it("confirmed: the account's address only once it is confirmed", () => {
+    expect(addressFor("confirmed", { ...base, emailConfirmed: true })).toEqual({
+      ok: true,
+      email: "current@example.test",
+    });
+    expect(addressFor("confirmed", { ...base, emailConfirmed: false })).toEqual({
+      ok: false,
+      code: SKIP_CODES.ADDRESS_NOT_CONFIRMED,
+    });
+  });
+
+  it("confirmed: anything but an explicit true is unconfirmed", () => {
+    for (const value of [undefined, "true", 1, null])
+      expect(addressFor("confirmed", { ...base, emailConfirmed: value as unknown as boolean }).ok).toBe(false);
+  });
+
+  it("confirmed: never the pending address", () => {
+    expect(
+      addressFor("confirmed", { ...base, emailConfirmed: true, pendingEmail: "new@example.test" })
+    ).toEqual({ ok: true, email: "current@example.test" });
+  });
+
+  it("any: the account's address, confirmed or not", () => {
+    expect(addressFor("any", { ...base, emailConfirmed: false })).toEqual({
+      ok: true,
+      email: "current@example.test",
+    });
+  });
+
+  it("pending: the pending address only, skipped without one", () => {
+    expect(
+      addressFor("pending", { ...base, emailConfirmed: true, pendingEmail: "new@example.test" })
+    ).toEqual({ ok: true, email: "new@example.test" });
+    expect(addressFor("pending", { ...base, emailConfirmed: true })).toEqual({
+      ok: false,
+      code: SKIP_CODES.NO_PENDING_ADDRESS,
+    });
+    expect(addressFor("pending", { ...base, emailConfirmed: true, pendingEmail: "" }).ok).toBe(false);
   });
 });

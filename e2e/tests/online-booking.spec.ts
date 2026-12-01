@@ -14,7 +14,7 @@
  * The practice is made for this test; it keeps the default time zone,
  * Africa/Tunis (UTC+1 all year).
  */
-import { Api, decodeToken } from "./support/api";
+import { Api, confirmEmailOfAddress, decodeToken } from "./support/api";
 import { newAccount, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
 import { passwordField } from "./support/ui";
@@ -39,7 +39,12 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
   admin,
   signIn,
   newContext,
+  consoleErrors,
 }) => {
+  // The address is confirmed in the database while the page holds a token
+  // from before: the booking is refused once (403, which the browser logs),
+  // the session renewed and the booking sent again.
+  consoleErrors.allow(/status of 403/);
   // Two days ahead is past the default two hours of notice and within the first week.
   const date = tunisDate(2);
   const startsAt = `${date}T08:00:00.000Z`; // 09:00 in Tunis
@@ -122,6 +127,14 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
     await passwordField(page).fill(account.password);
     await page.getByRole("textbox", { name: "Confirm Password" }).fill(account.password);
     await page.getByRole("button", { name: "Create Account" }).click();
+
+    // A new account is told to check its inbox, the choice kept. The email
+    // round trip is email-confirmation.spec's subject: here the address is
+    // confirmed straight in the test database, and the page goes on.
+    await expect(page).toHaveURL(/\/confirm-email\?next=%2Fbook/);
+    await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+    await confirmEmailOfAddress(account.email);
+    await page.getByRole("link", { name: "Continue" }).click();
   });
 
   await test.step("the new account completes its profile when asked and comes back to the choice", async () => {

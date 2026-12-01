@@ -15,6 +15,12 @@ export type SessionClaims = {
   };
   /** The account's practice, or null. */
   practiceId: string | null;
+  /**
+   * Whether the account's email address was confirmed when the access token
+   * was issued (login, sign-up, renewal). False for a token without the
+   * claim (one issued before email confirmation existed).
+   */
+  emailConfirmed: boolean;
   /** When the current access token expires (ISO 8601): renew before then. */
   accessTokenExpiresAt: string;
   /** When the session ends unless it is used again (ISO 8601), when known, else null. */
@@ -56,6 +62,7 @@ export const claimsFromPayload = (
     username: text(extra.username),
     role: { name: roleName, accessResources },
     practiceId: text(source.practiceId),
+    emailConfirmed: source.emailConfirmed === true,
     accessTokenExpiresAt: new Date(exp * 1000).toISOString(),
     sessionExpiresAt: text(extra.sessionExpiresAt),
   };

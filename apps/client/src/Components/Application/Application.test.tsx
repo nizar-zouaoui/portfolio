@@ -6,10 +6,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ApplicationPage from "app/(app)/application/page";
+import { AuthContext } from "Contexts/AuthContext";
 import { updateSession } from "Contexts/AuthContext/sessionHandlers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DRAFT_KEY } from "helpers/applicationClient";
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "helpers/emailConfirmation";
 import { goTo } from "helpers/navigation";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
@@ -323,5 +325,92 @@ describe("application page", () => {
       </QueryClientProvider>
     );
     expect(screen.getByRole("heading", { name: "Your application" })).toBeInTheDocument();
+  });
+});
+
+describe("Application page and the email address (A32)", () => {
+  const claims = (emailConfirmed: boolean) => ({
+    userId: "u1",
+    email: "dan@example.com",
+    username: "dan",
+    role: { name: "USER", accessResources: [] },
+    practiceId: null,
+    emailConfirmed,
+    accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
+    sessionExpiresAt: null,
+  });
+
+  const setupWithClaims = (emailConfirmed: boolean) => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <AuthContext.Provider
+        value={{
+          isAuthenticated: true,
+          claims: claims(emailConfirmed),
+          refreshSession: vi.fn(async () => true),
+          logout: vi.fn(),
+          login: vi.fn(),
+          classicLoginLoading: false,
+          userData: { email: "dan@example.com", username: "dan" },
+          classicSignUp: vi.fn(),
+          classicSignUpLoading: false,
+        }}
+      >
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <Application />
+          </ToastProvider>
+        </QueryClientProvider>
+      </AuthContext.Provider>
+    );
+    return userEvent.setup();
+  };
+
+  it("says up front that the address must be confirmed, with the button, above the form", async () => {
+    serve({ mine: [mine([])] });
+    setupWithClaims(false);
+
+    expect(await screen.findByText(/Before you can send your application/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send the link again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send application" })).toBeInTheDocument();
+  });
+
+  it("says nothing of it once the address is confirmed", async () => {
+    serve({ mine: [mine([])] });
+    setupWithClaims(true);
+
+    await screen.findByRole("heading", { name: "Apply as a dentist" });
+    expect(screen.queryByText(/Before you can send your application/)).not.toBeInTheDocument();
+  });
+
+  it("shows the prompt instead of the raw 403 when the API refuses an unconfirmed account", async () => {
+    serve({ mine: [mine([])], post: { status: 403, body: { message: EMAIL_NOT_CONFIRMED_MESSAGE } } });
+    const user = setup();
+    await screen.findByRole("heading", { name: "Apply as a dentist" });
+    await fillForm(user);
+
+    await user.click(screen.getByRole("button", { name: "Send application" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Before you can send your application, please confirm your email address."
+    );
+  });
+
+  it("keeps a sign-up's application waiting for the address without an error, pre-filled", async () => {
+    window.sessionStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        values: { ...sent, address: { ...sent.address } },
+        message: EMAIL_NOT_CONFIRMED_MESSAGE,
+      })
+    );
+    serve({ mine: [mine([])] });
+    setupWithClaims(false);
+
+    expect(await screen.findByLabelText(/Practice Name/)).toHaveValue("Smile Street");
+    expect(screen.queryByText(/could not be sent/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Before you can send your application/)).toBeInTheDocument();
   });
 });

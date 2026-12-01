@@ -242,7 +242,7 @@ describe("online bookings and the patient's view", () => {
   it("the practice's online list, the booking itself and the patient's list keep the booked act, with the patient's exact keys", async () => {
     const practice = await bookablePractice();
     const userId = fakeObjectId();
-    const account = bearer(tokenForRole(userRole, { userId, email: `p-${unique()}@example.test` }));
+    const account = bearer(tokenForRole(userRole, { userId, email: `p-${unique()}@example.test`, emailConfirmed: true }));
     const booked = await request(app)
       .post(`${BASE}/bookings`)
       .set("Authorization", account)

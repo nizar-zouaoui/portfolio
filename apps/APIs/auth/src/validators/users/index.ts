@@ -6,7 +6,7 @@ import {
   PROFILE_LIMITS,
 } from "@nizar-repo/shared-types/profile";
 import { body, param } from "express-validator";
-import { username } from "validators/auth";
+import { MAX_PASSWORD_LENGTH, username } from "validators/auth";
 
 const email = () =>
   body("email", "Invalid email").isString().bail().trim().isEmail();
@@ -47,6 +47,9 @@ export const setPracticeMembershipValidator = [
 /** GET /users/:id/contact: a valid account id. */
 export const getUserContactValidator = [id()];
 
+/** GET /users/:id/email-confirmation: a valid account id. */
+export const getEmailConfirmationValidator = [id()];
+
 /** null or "" means "clear this field". */
 const isClear = (value: unknown) => value === null || value === "";
 
@@ -70,7 +73,24 @@ export const profileFields = () => [
     .customSanitizer((value: unknown) => (isClear(value) ? null : normalisePhoneNumber(value))),
 ];
 
-export const updateMeValidator = [username().optional(), email().optional(), ...profileFields()];
+/**
+ * The current password that a change of email needs (checked by the
+ * controller, never echoed back): text up to the password limit. Whether it
+ * is required depends on the stored address, so the controller decides.
+ */
+const currentPassword = () =>
+  body("currentPassword", "Invalid current password")
+    .optional()
+    .isString()
+    .bail()
+    .isLength({ max: MAX_PASSWORD_LENGTH });
+
+export const updateMeValidator = [
+  username().optional(),
+  email().optional(),
+  currentPassword(),
+  ...profileFields(),
+];
 
 export const getUserByIdValidator = [id()];
 

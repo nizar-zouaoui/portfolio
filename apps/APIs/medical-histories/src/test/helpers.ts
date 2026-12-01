@@ -58,8 +58,10 @@ export const PRACTICE_A = TEST_PRACTICE_A;
 /** The other practice, whose data practice A must never see (and back). */
 export const PRACTICE_B = TEST_PRACTICE_B;
 
+// Accounts in these tests have confirmed their email address (the claim
+// online booking needs); the refusals are tested with tokens of their own.
 const header = (role: IRole, practiceId: string | null) =>
-  bearer(tokenInPractice(role, practiceId));
+  bearer(tokenInPractice(role, practiceId, { emailConfirmed: true }));
 
 /**
  * Authorization headers for each default role, in PRACTICE_A by default;
@@ -82,7 +84,7 @@ export const newDoctorId = () => fakeObjectId();
  * (default PRACTICE_A): the same doctor across requests.
  */
 export const asDoctor = (userId: string, practiceId: string | null = PRACTICE_A) =>
-  bearer(tokenInPractice(doctorRole, practiceId, { userId }));
+  bearer(tokenInPractice(doctorRole, practiceId, { userId, emailConfirmed: true }));
 
 export const newAct = (overrides: Record<string, unknown> = {}) => ({
   name: `Act ${unique()}`,

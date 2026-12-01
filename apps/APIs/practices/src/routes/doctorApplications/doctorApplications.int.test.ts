@@ -9,6 +9,7 @@ import {
   godRole,
   userRole,
 } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/security/emailConfirmation";
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
 import { createServiceToken } from "@nizar-repo/route-protection";
 import { validateTokenSecure } from "@nizar-repo/route-protection/secureJWT";
@@ -51,14 +52,21 @@ beforeEach(() => httpStub.reset());
 const APPLICATIONS = `${BASE}/applications`;
 const { PENDING, APPROVED, REJECTED } = DOCTOR_APPLICATION_STATUS;
 
-/** An account that may apply: a fixed id and email, in no practice unless given. */
-const applicant = (overrides: { practiceId?: string; role?: typeof userRole } = {}) => {
+/**
+ * An account that may apply: a fixed id and email, in no practice unless
+ * given, its address confirmed unless `emailConfirmed` says otherwise.
+ */
+const applicant = (
+  overrides: { practiceId?: string; role?: typeof userRole; emailConfirmed?: boolean | null } = {}
+) => {
   const userId = fakeObjectId();
   const email = `dentist-${unique()}@example.test`;
+  const confirmed = overrides.emailConfirmed === undefined ? true : overrides.emailConfirmed;
   const auth = bearer(
     tokenForRole(overrides.role ?? userRole, {
       userId,
       email,
+      ...(confirmed !== null && { emailConfirmed: confirmed }),
       ...(overrides.practiceId && { practiceId: overrides.practiceId }),
     })
   );
@@ -133,7 +141,7 @@ describe("access", () => {
     ])("lets %s through or answers 403", async (roleName, role) => {
       const response = await request(app)
         [method](`${BASE}${path}`)
-        .set("Authorization", bearer(tokenForRole(role)))
+        .set("Authorization", bearer(tokenForRole(role, { emailConfirmed: true })))
         .send({});
 
       if (kind === "applicant" || roleName === "GOD") {
@@ -354,6 +362,36 @@ describe("POST /applications", () => {
     expect(response.status).toBe(422);
     expect(fieldPaths(response.body)).toContain(path);
     expect(await DoctorApplications.countDocuments({ userId: who.userId })).toBe(0);
+  });
+});
+
+describe("a confirmed email address (A32)", () => {
+  it.each([
+    ["false", false],
+    ["absent (a token from before email confirmation)", null],
+  ] as const)("refuses an application with 403 and the fixed message when the claim is %s, storing nothing", async (_case, claim) => {
+    const who = applicant({ emailConfirmed: claim });
+
+    const response = await apply(who.auth, validBody());
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(EMAIL_NOT_CONFIRMED_MESSAGE);
+    expect(response.body).not.toHaveProperty("fields");
+    expect(await DoctorApplications.countDocuments({ userId: who.userId })).toBe(0);
+  });
+
+  it("still lets an unconfirmed account read its own applications", async () => {
+    const who = applicant({ emailConfirmed: false });
+
+    const response = await request(app).get(`${APPLICATIONS}/mine`).set("Authorization", who.auth);
+
+    expect(response.status).toBe(200);
+  });
+
+  it("accepts the same application once the claim is true", async () => {
+    const who = applicant({ emailConfirmed: true });
+
+    expect((await apply(who.auth, validBody())).status).toBe(201);
   });
 });
 

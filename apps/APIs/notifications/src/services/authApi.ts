@@ -37,7 +37,21 @@ const isContact = (body: unknown): body is UserContact =>
   typeof (body as UserContact).email === "string" &&
   typeof (body as UserContact).username === "string" &&
   ((body as UserContact).fullName === undefined ||
-    typeof (body as UserContact).fullName === "string");
+    typeof (body as UserContact).fullName === "string") &&
+  ((body as UserContact).pendingEmail === undefined ||
+    typeof (body as UserContact).pendingEmail === "string");
+
+/**
+ * The contact as the worker uses it: `emailConfirmed` is true only when the
+ * auth API said exactly that (an answer without it counts as unconfirmed).
+ */
+const toContact = (body: UserContact): UserContact => ({
+  email: body.email,
+  username: body.username,
+  ...(body.fullName !== undefined && { fullName: body.fullName }),
+  emailConfirmed: body.emailConfirmed === true,
+  ...(body.pendingEmail !== undefined && { pendingEmail: body.pendingEmail }),
+});
 
 /**
  * The address and names of `userId`, read from the auth API
@@ -67,5 +81,5 @@ export const getUserContact = async (userId: string): Promise<UserContact | null
       response.status,
       `The auth API answered ${response.status}: ${messageOf(response.body)}`
     );
-  return response.body;
+  return toContact(response.body);
 };

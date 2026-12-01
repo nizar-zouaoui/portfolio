@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { AuthMethods } from "@nizar-repo/auth-types";
+import type { SessionClaims } from "@nizar-repo/auth-types/security/claims";
 import {
   ClassicLoginBodyType,
   ClassicSignUpBodyType,
@@ -29,9 +30,12 @@ import { useRouter } from "next/navigation";
 import { useAuthStatus } from "hooks/useAuthStatus";
 import { saveDraft, sendApplication } from "helpers/applicationClient";
 import { ApplicationBody, toApplicationInput } from "helpers/applications";
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "helpers/emailConfirmation";
 import generateApiMessage from "helpers/generateApiMessage";
 import { returnPathFromLocation } from "helpers/returnPath";
+import { withReturnPath } from "helpers/returnPath";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
+import { RenewedSession, renewSessionOnce, SESSION_RENEWED_EVENT } from "helpers/sessionFetch";
 
 import {
   deleteSession,
@@ -43,6 +47,17 @@ import {
 
 interface AuthContextType {
   isAuthenticated: boolean;
+  /**
+   * What the page may know about the signed-in account (never a token), as
+   * of the last login, sign-up or renewal; null when signed out or unknown.
+   */
+  claims: SessionClaims | null;
+  /**
+   * Renews the session once (shared with every other caller at that
+   * moment), so the claims are current: for example after the address was
+   * confirmed in another tab. Resolves with whether it renewed.
+   */
+  refreshSession: () => Promise<boolean>;
   logout: () => void;
   login: (props: LoginProps) => void;
   classicLoginLoading: boolean;
@@ -59,6 +74,13 @@ interface AuthContextType {
 export const AuthContext = createContext<AuthContextType | undefined>(
   undefined
 );
+
+/**
+ * The session's claims where an AuthProvider exists, else null: for parts
+ * that only adapt what they show (they also render outside one).
+ */
+export const useSessionClaims = (): SessionClaims | null =>
+  useContext(AuthContext)?.claims ?? null;
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -85,6 +107,7 @@ type LoginProps = {
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [userData, setUserData] = useState<UserData | null>(null);
+  const [claims, setClaims] = useState<SessionClaims | null>(null);
   const isAuthenticated = useAuthStatus(); // Use hook instead of state
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
@@ -113,6 +136,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const res = sessionData;
     if (res?.sessionStatus === SESSION_STATUS.SESSION_UPDATED) {
       setUserData(res.userData);
+      setClaims(res.claims ?? null);
       toast({
         type: "success",
         message: `Welcome to ${APP_NAME}`,
@@ -120,6 +144,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
     } else {
       setUserData(null);
+      setClaims(null);
     }
     setSessionHandled(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per fetch
@@ -136,6 +161,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [sessionErrorUpdatedAt]);
   const router = useRouter();
 
+  // A renewal made anywhere on the page (helpers/sessionFetch) brings the
+  // claims as they are now, for example a confirmed address.
+  useEffect(() => {
+    const onRenewed = (event: Event) => {
+      const detail = (event as CustomEvent<RenewedSession>).detail;
+      if (detail?.userData) setUserData(detail.userData);
+      setClaims((detail?.claims as SessionClaims | null | undefined) ?? null);
+    };
+    window.addEventListener(SESSION_RENEWED_EVENT, onRenewed);
+    return () => window.removeEventListener(SESSION_RENEWED_EVENT, onRenewed);
+  }, []);
+  const refreshSession = useCallback(() => renewSessionOnce(), []);
+
   const { mutate: classicLoginMutation, isPending: classicLoginLoading } =
     useMutation({
       // The password goes as typed, over TLS, to this app's server, which
@@ -145,6 +183,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         loginThroughServer({ email: data.email, password: data.password }),
       onSuccess: async (res) => {
         setUserData(res.userData);
+        setClaims(res.claims);
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
         // Back to where the visitor was sent from (?next=, same-site only).
         router.push(returnPathFromLocation() ?? "/");
@@ -178,9 +217,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }),
       onSuccess: async (res, variables) => {
         setUserData(res.userData);
+        setClaims(res.claims);
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
+        const confirmed = res.claims?.emailConfirmed === true;
         if (!variables.application) {
-          router.push(returnPathFromLocation() ?? "/");
+          const back = returnPathFromLocation();
+          // A new account: check your inbox first (the page lets the
+          // visitor go on where they were heading).
+          if (!confirmed) {
+            router.push(back ? withReturnPath("/confirm-email", back) : "/confirm-email");
+            return;
+          }
+          router.push(back ?? "/");
+          return;
+        }
+        // A dentist whose address is not confirmed yet cannot apply (A32):
+        // the application waits on the application page, pre-filled, next
+        // to the request to confirm the address.
+        if (!confirmed) {
+          saveDraft({
+            values: toApplicationInput(variables.application),
+            message: EMAIL_NOT_CONFIRMED_MESSAGE,
+          });
+          router.push("/application");
           return;
         }
         // A dentist: the account exists and the session is set, so the
@@ -207,6 +266,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = useCallback(async () => {
     await deleteSession();
     setUserData(null);
+    setClaims(null);
     queryClient.removeQueries({ queryKey: ["refreshSession"] });
     router.push("/");
   }, [queryClient, router]);
@@ -214,6 +274,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo(
     () => ({
       isAuthenticated,
+      claims,
+      refreshSession,
       logout,
       login,
       classicLoginLoading,
@@ -222,6 +284,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       userData,
     }),
     [
+      claims,
+      refreshSession,
       isAuthenticated,
       logout,
       login,

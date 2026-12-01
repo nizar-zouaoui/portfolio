@@ -30,7 +30,10 @@ test.describe("sign-up and access", () => {
 
     await test.step("sign up through the client", async () => {
       await signUpThroughClient(page, account);
-      await expect(page).toHaveURL("/");
+      // A new account is told to check its inbox (email step 2).
+      await expect(page).toHaveURL("/confirm-email");
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+      await page.goto("/");
       await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
     });
 

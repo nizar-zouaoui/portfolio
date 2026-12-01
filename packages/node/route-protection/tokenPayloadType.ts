@@ -17,6 +17,14 @@ export type TokenPayloadType = {
    * access token stays valid until it expires (15 minutes by default).
    */
   sid?: string;
+  /**
+   * Whether the account's email address was confirmed when the token was
+   * issued: the auth API reads it from the database at every login, sign-up
+   * and refresh. Absent from service tokens and from tokens issued before
+   * email confirmation existed; only `true` counts as confirmed
+   * (`requireConfirmedEmail`).
+   */
+  emailConfirmed?: boolean;
 };
 
 export interface IAccessResource {

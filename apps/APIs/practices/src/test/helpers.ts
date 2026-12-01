@@ -36,9 +36,13 @@ export const useTestDatabase = () => {
   afterAll(() => dropTestDatabase(mongoose));
 };
 
-/** Authorization header for an account with `role`, in `practiceId` if given. */
+/**
+ * Authorization header for an account with `role`, in `practiceId` if
+ * given. Its email address is confirmed (what applying needs); the refusal
+ * is tested with tokens of its own.
+ */
 export const authAs = (role: IRole, practiceId?: string) =>
-  bearer(tokenForRole(role, practiceId ? { practiceId } : {}));
+  bearer(tokenForRole(role, { emailConfirmed: true, ...(practiceId ? { practiceId } : {}) }));
 
 /** Authorization headers for each default role, optionally in a practice. */
 export const as = {

@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { saveDraft, sendApplication } from "helpers/applicationClient";
+import { EMAIL_NOT_CONFIRMED_MESSAGE } from "helpers/emailConfirmation";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
 import { AuthProvider, useAuth } from ".";
@@ -66,10 +67,19 @@ vi.mock("./sessionHandlers", () => ({
 }));
 
 /** What the server's sign-in routes answer: no token, only what the page may know. */
-const answer = (email: string, username: string) => ({
+const answer = (email: string, username: string, emailConfirmed = true) => ({
   success: true as const,
   userData: { email, username },
-  claims: null,
+  claims: {
+    userId: "0000000000000000000000a1",
+    email,
+    username,
+    role: { name: "USER", accessResources: [] },
+    practiceId: null,
+    emailConfirmed,
+    accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
+    sessionExpiresAt: null,
+  },
 });
 
 const signedIn = {
@@ -287,6 +297,24 @@ describe("AuthProvider sign-up", () => {
     expect(signUp).toHaveBeenCalledWith({ username: "ann", email: "ann@example.com", password: "Secret1!" });
   });
 
+  it("tells a new, unconfirmed account to check its inbox, keeping the return path", async () => {
+    window.history.replaceState(null, "", "/sign-up?next=%2Fbook%3Fdoctor%3Damira");
+    vi.mocked(signUp).mockResolvedValue(answer("ann@example.com", "ann", false));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up" }));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/confirm-email?next=%2Fbook%3Fdoctor%3Damira")
+    );
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("tells a new, unconfirmed account to check its inbox (no return path)", async () => {
+    vi.mocked(signUp).mockResolvedValue(answer("ann@example.com", "ann", false));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/confirm-email"));
+  });
+
   it("shows the rate limit message of a refused sign-up (429)", async () => {
     vi.mocked(signUp).mockRejectedValue(tooManyAttempts());
     const user = setup();
@@ -349,6 +377,17 @@ describe("AuthProvider sign-up as a dentist", () => {
       },
       message: "The application service could not be reached.",
     });
+  });
+
+  it("keeps the application for later when the address is not confirmed yet, without sending it", async () => {
+    vi.mocked(signUp).mockResolvedValue(answer("dan@example.com", "dan", false));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/application"));
+    expect(sendApplication).not.toHaveBeenCalled();
+    expect(saveDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ message: EMAIL_NOT_CONFIRMED_MESSAGE })
+    );
   });
 
   it("sends no application when the account could not be created", async () => {

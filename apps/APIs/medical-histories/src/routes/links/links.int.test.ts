@@ -7,6 +7,7 @@
  */
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { doctorRole, userRole } from "@nizar-repo/auth-types/enums/defaultRoles";
+import { LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/security/emailConfirmation";
 import { PATIENT_APPOINTMENT_KEYS } from "@nizar-repo/medical-histories-types";
 import {
   APPOINTMENT_SOURCE,
@@ -37,6 +38,7 @@ import {
   unique,
   useTestDatabase,
 } from "test/helpers";
+import { httpStub } from "test/httpJsonStub";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatLocalDate, localDateOf, parseLocalDate } from "helpers/slots";
@@ -64,7 +66,9 @@ const newPractice = async (): Promise<Practice> => {
   const id = new Types.ObjectId().toString();
   const doctor = newDoctorId();
   const doctorEmail = `doctor-${unique()}@example.test`;
-  const header = bearer(tokenInPractice(doctorRole, id, { userId: doctor, email: doctorEmail }));
+  const header = bearer(
+    tokenInPractice(doctorRole, id, { userId: doctor, email: doctorEmail, emailConfirmed: true })
+  );
   await request(app).put(`${BASE}/booking-settings`).set("Authorization", header).send({
     timezone: TZ,
     slotMinutes: 30,
@@ -83,7 +87,7 @@ const newPractice = async (): Promise<Practice> => {
 const newAccount = () => {
   const userId = fakeObjectId();
   const email = `patient-${unique()}@example.test`;
-  return { userId, email, auth: bearer(tokenForRole(userRole, { userId, email })) };
+  return { userId, email, auth: bearer(tokenForRole(userRole, { userId, email, emailConfirmed: true })) };
 };
 type Account = ReturnType<typeof newAccount>;
 
@@ -867,5 +871,72 @@ describe("round 2: own account, who linked, and races", () => {
       expect(response.body).toEqual({ linked: true });
       expect((await storedHistory(historyId))!.linkedUserId).toBe(second.userId);
     });
+  });
+});
+
+describe("a confirmed email address (email step 2)", () => {
+  it("asks the auth API about the booking's account with the medical-histories service token, then links", async () => {
+    const account = newAccount();
+    const booking = await book(account, practice, at("08:00"));
+    const { historyId } = await recordWithPastVisit(practice);
+
+    const response = await link(practice, booking, historyId);
+
+    expect(response.status).toBe(200);
+    expect(httpStub.calls).toHaveLength(1);
+    const [call] = httpStub.calls;
+    expect(call.url).toBe(`https://localhost:3000/api/v1/auth/users/${account.userId}/email-confirmation`);
+    const token = String(call.options.headers?.Authorization).replace(/^Bearer /, "");
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    expect(payload.userId).toBe("service:medical-histories");
+    expect(payload.role.accessResources).toEqual([
+      { accessPrivilege: ACCESS_PRIVILEGE.READ_ALL, resource: RESOURCE.EMAIL_CONFIRMATIONS },
+    ]);
+    expect(payload.exp - payload.iat).toBe(60);
+  });
+
+  it("refuses an account whose address is not confirmed with the fixed message, and writes nothing", async () => {
+    const account = newAccount();
+    const booking = await book(account, practice, at("08:00"));
+    const { historyId } = await recordWithPastVisit(practice);
+    httpStub.answer = { status: 200, body: { emailConfirmed: false } };
+
+    const response = await link(practice, booking, historyId);
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe(LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE);
+    expect(await storedHistory(historyId)).not.toHaveProperty("linkedUserId");
+    expect((await stored(booking))!.medicalHistoryId).toBeUndefined();
+  });
+
+  it.each([
+    ["the auth API cannot be reached", () => (httpStub.failWith = new Error("connect ECONNREFUSED"))],
+    ["the auth API answers 503", () => (httpStub.answer = { status: 503, body: { message: "down" } })],
+    ["the account is unknown to the auth API", () => (httpStub.answer = { status: 404, body: { message: "User Not Found!" } })],
+    ["the answer has no boolean", () => (httpStub.answer = { status: 200, body: { emailConfirmed: "yes" } })],
+  ])("fails closed when %s: 503, nothing written", async (_case, arrange) => {
+    const account = newAccount();
+    const booking = await book(account, practice, at("08:00"));
+    const { historyId } = await recordWithPastVisit(practice);
+    arrange();
+
+    const response = await link(practice, booking, historyId);
+
+    expect(response.status).toBe(503);
+    expect(response.body.message).toBe(LINK_MESSAGES.CONFIRMATION_UNKNOWN);
+    expect(await storedHistory(historyId)).not.toHaveProperty("linkedUserId");
+    expect((await stored(booking))!.medicalHistoryId).toBeUndefined();
+  });
+
+  it("asks nothing when an earlier check already refuses (another practice's booking is a 404)", async () => {
+    const account = newAccount();
+    const elsewhere = await newPractice();
+    const booking = await book(account, elsewhere, at("08:00"));
+    const { historyId } = await recordWithPastVisit(practice);
+
+    const response = await link(practice, booking, historyId);
+
+    expect(response.status).toBe(404);
+    expect(httpStub.calls).toHaveLength(0);
   });
 });

@@ -20,6 +20,7 @@ import {
 } from "helpers/profile";
 import { returnPathFrom } from "helpers/returnPath";
 
+import EmailSettings from "./EmailSettings";
 import SignOutEverywhere from "./SignOutEverywhere";
 
 type Errors = Partial<Record<ProfileField, string>>;
@@ -55,6 +56,12 @@ const Profile = () => {
   // The page's own address (also right after a client-side redirect here).
   const searchParams = useSearchParams();
   const next = returnPathFrom(new URLSearchParams(searchParams?.toString() ?? ""));
+
+  /** The stored profile again (after a change of address); the form keeps what is typed. */
+  const reloadProfile = async () => {
+    const result = await fetchProfile();
+    if (result.ok) setProfile(result.value);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -120,10 +127,6 @@ const Profile = () => {
         </h2>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <dt className="text-sm text-gray-500 dark:text-gray-400">Email</dt>
-            <dd className="text-gray-900 dark:text-white">{profile.email}</dd>
-          </div>
-          <div>
             <dt className="text-sm text-gray-500 dark:text-gray-400">Username</dt>
             <dd className="text-gray-900 dark:text-white">{profile.username}</dd>
           </div>
@@ -185,6 +188,8 @@ const Profile = () => {
           {saving ? "Saving..." : required ? "Save and continue" : "Save profile"}
         </Button>
       </form>
+
+      <EmailSettings profile={profile} onChanged={reloadProfile} />
 
       <SignOutEverywhere />
     </div>

@@ -52,5 +52,13 @@ export enum RESOURCE {
    * and the route also requires that service token itself.
    */
   USER_CONTACTS = "USER_CONTACTS",
+  /**
+   * Whether an account's email address is confirmed, in the auth API
+   * (GET /users/:id/email-confirmation), read when a practice links the
+   * account to a patient record. Only the medical-histories API's service
+   * token carries it; no default role has it, and the route also requires
+   * that service token itself.
+   */
+  EMAIL_CONFIRMATIONS = "EMAIL_CONFIRMATIONS",
   "*" = "*",
 }

@@ -4,7 +4,11 @@
  * the token's account; service tokens are refused.
  */
 import { validateRequest } from "@nizar-repo/custom-router";
-import { authenticate, SERVICE_ROLE_NAME } from "@nizar-repo/route-protection";
+import {
+  authenticate,
+  requireConfirmedEmail,
+  SERVICE_ROLE_NAME,
+} from "@nizar-repo/route-protection";
 import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType";
 import * as bookingsController from "controllers/bookings";
 import { NextFunction, Request, Response } from "express";
@@ -22,10 +26,14 @@ const refuseServiceTokens = (_req: Request, res: Response, next: NextFunction) =
   return next();
 };
 
+// Booking needs a confirmed email address (D38): the token's
+// emailConfirmed claim, else 403 EMAIL_NOT_CONFIRMED_MESSAGE. The other
+// routes (my appointments, cancelling, unlinking) do not.
 router.post(
   BASE_ROUTE,
   authenticate(),
   refuseServiceTokens,
+  requireConfirmedEmail(),
   ...bookingsValidator.createBookingValidator,
   validateRequest,
   bookingsController.createBooking

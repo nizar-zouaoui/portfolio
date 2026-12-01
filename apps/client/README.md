@@ -17,6 +17,7 @@ Patients, acts (the treatment catalog), appointments and payment tracking live i
 | `/about-us`   | `(public)` | Short description of what the application manages             |
 | `/login`      | `(app)`    | Sign in with credentials                                      |
 | `/sign-up`    | `(app)`    | Create an account                                             |
+| `/confirm-email` | `(app)`, public in the proxy | Opened from a confirmation link (`#token=...`): takes the token off the address bar at once and keeps it in memory, posts it only when the visitor presses "Confirm this email address", shows the result; without a token, "check your inbox" (right after sign-up, with `?next=` to go on). `Referrer-Policy: no-referrer` |
 | `/application` | `(app)`   | The account's doctor application: its status, and the form to (re)apply (signed in only) |
 | `/api/session` | API       | Login with credentials (`POST`), the claims (`GET`), renewal (`PUT`), logout (`DELETE`); sets and clears the session cookies (see below) |
 | `/api/session/sign-up` | API | Sign-up with credentials (`POST`) |
@@ -25,6 +26,9 @@ Patients, acts (the treatment catalog), appointments and payment tracking live i
 | `/api/profile` | API | The account's profile (`GET`) and a change of name, birth date and phone (`PATCH`), through the auth API's `/users/me` with the session's token |
 | `/api/bookings` | API | The account's appointments (`GET ?page=`) and a booking (`POST` with the choice only; the patient details are the account's profile, read on the server), through the medical-histories API with the session's token |
 | `/api/bookings/[id]/cancel` | API | Cancels one of the account's bookings |
+| `/api/email/confirm` | API | Uses a confirmation link's token (`POST { token }`); no session needed, Origin checked as for login |
+| `/api/email/resend` | API | Sends the account's link again (`POST { purpose? }`) |
+| `/api/profile/email` | API | Asks for a new address with the current password (`POST`), cancels it (`DELETE`) |
 
 The `(public)` layout provides the navbar and dark-mode provider. The `(app)` layout adds the React Query, toast and auth providers. Both layouts include the shared `ThemeScript` (`src/Components/ThemeScript`), which applies the saved or system theme before first paint.
 
@@ -73,10 +77,18 @@ The auth API limits logins, sign-ups and failed renewals per client address. Sin
 
 My appointments shows, for each appointment, the acts with the name and price the API stored on the appointment when it was made (`acts` of `GET /bookings/mine`); no code path reads the practice's current acts for an appointment, so renaming, re-pricing or archiving an act never changes what the patient sees.
 
+## Email confirmation (email step 2)
+
+- After sign-up a patient lands on `/confirm-email` ("check your inbox", the return path kept as `?next=`). While the account's address is not confirmed, every page of the `(app)` group shows a notice that cannot be dismissed, with "Send the link again" and its result (`src/Components/EmailConfirmation`).
+- The link opens `/confirm-email#token=...`. The page takes the token out of the address bar (`history.replaceState`) as soon as its code loads and keeps it in memory. It confirms nothing by itself: it says what the link does, that the visitor should confirm only if they created the account (or asked for the change of address), and posts the token in the body of `POST /api/email/confirm` (no Referer) only when "Confirm this email address" is pressed. So a mail scanner that opens links and runs the page, or a click out of habit, confirms nothing. Then it shows success or the one fixed failure with a way to get a new link (or to sign in for one). The token never goes into a query string, a log or analytics; the page is sent with `Referrer-Policy: no-referrer` (`next.config.js`, and the page's metadata). `/api/email/confirm` needs no session (the link may be opened in another browser): only the Origin is checked, as for login (`refuseCrossSite(req, { session: "ignore" })`); it calls the auth API directly with the browser's address (its rate limit). The gateway closes the auth API's own route, so this is the only way in for a browser.
+- **One place keeps the claim current** (`src/helpers/sessionFetch.ts`): when one of the account's calls meets the 403 of an unconfirmed address, `fetchWithSession` renews the session once (`PUT /api/session`) and, if the new token says the address is confirmed now (confirmed in another tab or browser), sends the call once more. Every renewal is announced to the page (`SESSION_RENEWED_EVENT`), which updates the claims; each page load renews the session anyway, and the notice renews it when the tab comes back into view (at most every 30 seconds). `GET /api/session` answers `emailConfirmed` with the other claims.
+- The booking step and the application form show what to do and "Send the link again" instead of a raw 403 (`ConfirmEmailPrompt`); the application page says it up front for an unconfirmed account. A dentist who signs up unconfirmed lands on `/application` with the application kept, filled in (the draft), to send once confirmed.
+- The profile (`EmailSettings`) shows whether the address is confirmed, a pending new address with "Send again" and "Cancel the change", and the form to ask for a new address with the current password; it explains that the change takes effect once the link sent to the new address is used. Its routes call the auth API directly with the session's token and the browser's address (a wrong password counts like a failed login).
+
 ## Sign-up as patient or dentist, and the application page
 
 - `/sign-up` starts with a choice: "I am a patient" or "I am a dentist". Both create the same account with the same sign-up call (username, email, the password as typed); the server never receives which one was chosen, and every new account is a `USER`.
-- A patient lands on `/`, as before.
+- A patient lands on `/confirm-email` ("check your inbox"), with the return path kept.
 - A dentist's form also has the practice fields (practice name, city, street, postal code, country, phone, licence number), checked with the practices API's rules (`src/helpers/applications.ts`). Once the account exists and its session cookies are set, the browser posts the application to `/api/application` without any token; that route reads the httpOnly `AUTH_SESSION` cookie on the server, verifies it and calls the practices API (`POST /applications`) with it. The dentist then lands on `/application`. If that call fails, the values and the reason are kept in this tab's `sessionStorage` (`dentini.applicationDraft`, practice details only), and `/application` shows the form pre-filled with the message, to send again.
 - `/application` (the proxy sends a signed-out visitor to `/login`) shows the latest application: none (the form, also for a patient who wants to apply later), PENDING ("under review" with the details), REJECTED (the reason and the form pre-filled to apply again), APPROVED with the role granted ("Open the dashboard": refreshes the session through `PUT /api/session`, then opens `/dashboard`), APPROVED without it yet ("being finalised", with Check again).
 - The navbar links to `/application` ("My application") for a signed-in account that has an application and no dashboard access (`GET /api/application` answers `hasDashboardAccess` from the verified token with the dashboard's rule: GOD, or `READ_ALL` on `PATIENTS`).

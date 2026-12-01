@@ -13,6 +13,7 @@ import { TokenPayloadType } from "@nizar-repo/route-protection/tokenPayloadType"
 import createHttpError from "http-errors";
 import Auth from "models/auth";
 import User from "models/users";
+import * as emailLinksServices from "services/emailLinks";
 import * as rolesServices from "services/roles";
 import * as sessionsServices from "services/sessions";
 import { LeanSession } from "services/sessions";
@@ -46,7 +47,8 @@ export interface ClientInfo {
  * Issues an access token from the user and role as they are in the database
  * now, so a role or practice change takes effect at the next login or
  * refresh. Payload: `{ userId, email, role: { _id, name, accessResources[] },
- * practiceId?, sid }`; `practiceId` is there only when the account has one,
+ * practiceId?, emailConfirmed, sid }`; `practiceId` is there only when the
+ * account has one, `emailConfirmed` says whether its address is confirmed,
  * `sid` is the session's id.
  */
 const issueTokens = (
@@ -59,6 +61,8 @@ const issueTokens = (
     email: user.email,
     role: user.role,
     ...(user.practiceId && { practiceId: user.practiceId }),
+    // Read from the database at every login and renewal, like the role.
+    emailConfirmed: Boolean(user.emailConfirmedAt),
     sid: session._id.toString(),
   };
   const access = createAccessToken(payload);
@@ -196,6 +200,11 @@ export const classicSignUp = async (
     throw handleDuplicateFieldsError(error);
   }
   await User.updateOne({ _id: userId }, { $push: { auths: authId } });
+
+  // The account exists: its confirmation link is issued and queued in the
+  // background. Not awaited, so the notifications API being down or slow
+  // never fails or slows the sign-up (the account can ask for a new link).
+  void emailLinksServices.sendConfirmationLinkInBackground(userId, accountEmail);
 
   const userWithRole = await usersServices.findUserWithRole(userId);
   if (!userWithRole) throw createHttpError(500, "Account was not created");

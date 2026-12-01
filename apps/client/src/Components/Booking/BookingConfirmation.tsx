@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { Button } from "@nizar-repo/ui";
+import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,6 +22,7 @@ import {
   zoneLabel,
 } from "helpers/booking";
 import { doctorName, practiceAddress, PublicDoctor } from "helpers/doctors";
+import { isNotConfirmedFailure } from "helpers/emailConfirmation";
 import { bookAppointment, fetchFreeSlots, fetchProfile } from "helpers/patientClient";
 import { isProfileComplete } from "helpers/profile";
 import { withReturnPath } from "helpers/returnPath";
@@ -62,6 +64,8 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const [conflict, setConflict] = useState<string | null>(null);
+  // The account's address is not confirmed (403): what to do instead of the error.
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [otherTimes, setOtherTimes] = useState<string[] | null>(null);
 
   const here = bookHref({ slug: doctor.slug, actId: act.id, at });
@@ -98,6 +102,9 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
     event.preventDefault();
     setSending(true);
     setConflict(null);
+    setNeedsConfirmation(false);
+    // A 403 for an unconfirmed address is retried once after a renewal by
+    // helpers/sessionFetch, in case it was confirmed meanwhile.
     const result = await bookAppointment({
       doctorId: doctor.doctorId,
       actId: act.id,
@@ -107,6 +114,10 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
     setSending(false);
     if (result.ok) {
       setStep({ kind: "booked", appointment: result.value });
+      return;
+    }
+    if (isNotConfirmedFailure(result)) {
+      setNeedsConfirmation(true);
       return;
     }
     if (result.status === 409 && result.code === PROFILE_INCOMPLETE_CODE) {
@@ -200,6 +211,8 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
           {note.length} / {PATIENT_NOTE_MAX} characters. Only the practice reads it.
         </p>
       </div>
+
+      {needsConfirmation && <ConfirmEmailPrompt action="book" />}
 
       {conflict && (
         <div role="alert" className="space-y-3">

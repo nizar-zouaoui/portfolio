@@ -1,3 +1,4 @@
+import { LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/security/emailConfirmation";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
@@ -195,6 +196,20 @@ describe("Online bookings: linking a booking to a patient", () => {
     await user.click(await panel.findByRole("button", { name: "Link to Ann Lee" }));
 
     expect(await panel.findByRole("alert")).toHaveTextContent("your own account");
+  });
+
+  it("shows the server's message when the booking's account has not confirmed its email address", async () => {
+    histories.getOnlineAppointments.mockResolvedValue(page([booking()]) as never);
+    patients.getPatientMatches.mockResolvedValue([match()] as never);
+    histories.linkBooking.mockRejectedValue(conflict(LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    open();
+
+    const panel = await openPanel(user);
+    await user.click(await panel.findByRole("button", { name: "Link to Ann Lee" }));
+
+    expect(await panel.findByRole("alert")).toHaveTextContent(LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE);
   });
 
   it("searches the practice's patients and links a result", async () => {

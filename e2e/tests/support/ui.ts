@@ -23,7 +23,10 @@ const fillAccountFields = async (page: Page, account: Account) => {
   await page.getByRole("textbox", { name: "Confirm Password" }).fill(account.password);
 };
 
-/** Client sign-up page, as a patient. Ends on the client home page, signed in. */
+/**
+ * Client sign-up page, as a patient. Ends on the confirmation page ("check
+ * your inbox"), signed in, with the address not confirmed yet.
+ */
 export const signUpThroughClient = async (page: Page, account: Account) => {
   await page.goto("/sign-up");
   await page.getByRole("button", { name: "I am a patient" }).click();
@@ -41,7 +44,8 @@ export type PracticeDetails = {
 
 /**
  * Client sign-up page, as a dentist: the account and the practice details.
- * Ends on the application page, signed in.
+ * Ends on the application page, signed in, with the application filled in
+ * and waiting for the address to be confirmed (it is sent from there).
  */
 export const signUpAsDentistThroughClient = async (
   page: Page,

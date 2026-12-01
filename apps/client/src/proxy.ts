@@ -8,7 +8,11 @@ import {
   CookieWrite,
   LEGACY_COOKIES,
 } from "./helpers/session-management/cookies";
-export const publicPaths = ["/", "/about-us", "/doctors"];
+/**
+ * Pages anyone may open. /confirm-email too: a confirmation link may be
+ * opened signed out, or in another browser.
+ */
+export const publicPaths = ["/", "/about-us", "/doctors", "/confirm-email"];
 /** Public sections: every path under these is public too (/doctors/<slug>). */
 export const publicPrefixes = ["/doctors/"];
 export const authPaths = ["/login", "/sign-up"];
@@ -24,7 +28,14 @@ export const selfCheckedApiPaths = [
   "/api/bookings",
 ];
 /** Route handlers under these prefixes check the session themselves too. */
-export const selfCheckedApiPrefixes = ["/api/bookings/", "/api/session/"];
+export const selfCheckedApiPrefixes = [
+  "/api/bookings/",
+  "/api/session/",
+  // /api/email/confirm needs no session; /api/email/resend and
+  // /api/profile/email answer 401 without one.
+  "/api/email/",
+  "/api/profile/",
+];
 
 /**
  * The request as the page will see it: with the renewed cookies in its

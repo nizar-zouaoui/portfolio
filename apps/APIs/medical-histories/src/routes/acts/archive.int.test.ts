@@ -374,7 +374,7 @@ describe("an archived act and online booking", () => {
 
   it("is absent from the public booking information, and its slots and its booking answer as an unknown act", async () => {
     const { doctorId, kept, archived } = await bookablePractice();
-    const account = bearer(tokenForRole(userRole, { userId: fakeObjectId(), email: `p-${unique()}@example.test` }));
+    const account = bearer(tokenForRole(userRole, { userId: fakeObjectId(), email: `p-${unique()}@example.test`, emailConfirmed: true }));
 
     const info = await request(app).get(`${BASE}/public/doctors/${doctorId}/booking-info`);
     const slots = await request(app)

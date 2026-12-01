@@ -100,6 +100,27 @@ describe("AuthSDK requests", () => {
     expect(lastRequest().headers.Authorization).toBe("Bearer access-1");
   });
 
+  it("confirmEmail posts the token to /auth/email/confirm", async () => {
+    await sdk.confirmEmail({ body: { token: "t".repeat(43) } });
+    expect(lastRequest().method).toBe("post");
+    expect(lastRequest().url).toBe(`${BASE}/auth/email/confirm`);
+    expect(bodyOf(lastRequest())).toEqual({ token: "t".repeat(43) });
+  });
+
+  it("resendEmailLink posts the purpose to /auth/email/resend (an empty body by default)", async () => {
+    await sdk.resendEmailLink();
+    expect(lastRequest().url).toBe(`${BASE}/auth/email/resend`);
+    expect(bodyOf(lastRequest())).toEqual({});
+    await sdk.resendEmailLink({ body: { purpose: "email-change" } });
+    expect(bodyOf(lastRequest())).toEqual({ purpose: "email-change" });
+  });
+
+  it("cancelPendingEmail deletes /users/me/pending-email", async () => {
+    await sdk.cancelPendingEmail();
+    expect(lastRequest().method).toBe("delete");
+    expect(lastRequest().url).toBe(`${BASE}/users/me/pending-email`);
+  });
+
   it("getRoles gets the roles under the auth base URL", async () => {
     await sdk.getRoles();
     expect(lastRequest().method).toBe("get");
