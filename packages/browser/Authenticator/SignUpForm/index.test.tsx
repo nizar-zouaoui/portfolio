@@ -19,9 +19,9 @@ const VALID = {
 const fill = async (user: User, values: Partial<typeof VALID>) => {
   const fields: [keyof typeof VALID, RegExp][] = [
     ["username", /Username/],
-    ["email", /Email Address/],
+    ["email", /Email address/],
     ["password", /^Password/],
-    ["verifyPassword", /Confirm Password/],
+    ["verifyPassword", /Confirm password/],
   ];
   for (const [key, label] of fields) {
     const value = values[key];
@@ -30,7 +30,7 @@ const fill = async (user: User, values: Partial<typeof VALID>) => {
 };
 
 const submit = (user: User) =>
-  user.click(screen.getByRole("button", { name: "Create Account" }));
+  user.click(screen.getByRole("button", { name: "Create account" }));
 
 const setup = (onSubmit = vi.fn(), loading = false) => {
   const user = userEvent.setup();
@@ -41,7 +41,7 @@ const setup = (onSubmit = vi.fn(), loading = false) => {
 describe("SignUpForm", () => {
   it("keeps phones from capitalising, correcting or spell-checking the email", () => {
     render(<SignUpForm loading={false} onSubmit={vi.fn()} />);
-    const email = screen.getByLabelText(/Email Address/);
+    const email = screen.getByLabelText(/Email address/);
     expect(email).toHaveAttribute("autocapitalize", "none");
     expect(email).toHaveAttribute("autocorrect", "off");
     expect(email).toHaveAttribute("spellcheck", "false");
@@ -49,7 +49,7 @@ describe("SignUpForm", () => {
 
   it("shows a labelled field for each value", () => {
     setup();
-    for (const label of [/Username/, /Email Address/, /^Password/, /Confirm Password/]) {
+    for (const label of [/Username/, /Email address/, /^Password/, /Confirm password/]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
   });
@@ -158,7 +158,7 @@ describe("SignUpForm", () => {
   it("disables the button and says Creating Account while loading", () => {
     setup(vi.fn(), true);
     expect(
-      screen.getByRole("button", { name: "Creating Account..." })
+      screen.getByRole("button", { name: "Creating account..." })
     ).toBeDisabled();
   });
 
@@ -168,7 +168,7 @@ describe("SignUpForm", () => {
     await fill(user, VALID);
     await submit(user);
     expect(await screen.findByRole("alert")).toHaveTextContent("Email already used");
-    expect(screen.getByRole("button", { name: "Create Account" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
   });
 
   it("stays busy until the submit handler settles", async () => {
@@ -180,10 +180,10 @@ describe("SignUpForm", () => {
     await fill(user, VALID);
     await submit(user);
     expect(
-      await screen.findByRole("button", { name: "Creating Account..." })
+      await screen.findByRole("button", { name: "Creating account..." })
     ).toBeDisabled();
     finish();
-    expect(await screen.findByRole("button", { name: "Create Account" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Create account" })).toBeEnabled();
   });
 
   it("shows extra fields given as children and submits their values too", async () => {
@@ -193,7 +193,7 @@ describe("SignUpForm", () => {
         <Input
           control={control}
           name="practiceName"
-          label="Practice Name"
+          label="Practice name"
           defaultValue=""
           rules={{ required: "Practice name is required" }}
         />
@@ -212,7 +212,7 @@ describe("SignUpForm", () => {
     expect(await screen.findByText("Practice name is required")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
 
-    await user.type(screen.getByLabelText(/Practice Name/), "Smile Street");
+    await user.type(screen.getByLabelText(/Practice name/), "Smile Street");
     await submit(user);
     expect(onSubmit.mock.calls[0][0]).toEqual({ ...VALID, practiceName: "Smile Street" });
   });

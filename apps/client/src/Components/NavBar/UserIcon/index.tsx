@@ -38,12 +38,12 @@ const UserIcon: React.FC = () => {
           void handleLogout();
         }}
       >
-        Logout
+        Sign out
       </Button>
     </div>
   ) : (
     <ButtonLink as={Link} href="/login">
-      Login
+      Sign in
     </ButtonLink>
   );
 };

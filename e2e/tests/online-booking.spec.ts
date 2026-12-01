@@ -156,13 +156,13 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
       .getByRole("textbox", { name: "Username" })
       .fill(account.username);
     await page
-      .getByRole("textbox", { name: "Email Address" })
+      .getByRole("textbox", { name: "Email address" })
       .fill(account.email);
     await passwordField(page).fill(account.password);
     await page
-      .getByRole("textbox", { name: "Confirm Password" })
+      .getByRole("textbox", { name: "Confirm password" })
       .fill(account.password);
-    await page.getByRole("button", { name: "Create Account" }).click();
+    await page.getByRole("button", { name: "Create account" }).click();
 
     // A new account is told to check its inbox, the choice kept. The email
     // round trip is email-confirmation.spec's subject: here the address is

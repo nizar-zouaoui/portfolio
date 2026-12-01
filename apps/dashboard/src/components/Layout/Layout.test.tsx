@@ -51,7 +51,7 @@ describe("Layout", () => {
 
   it("shows the navbar links and the page", () => {
     renderLayout();
-    expect(screen.getByRole("link", { name: "About Us" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "About us" })).toHaveAttribute(
       "href",
       "/about-us",
     );
@@ -238,20 +238,20 @@ describe("PageHeader", () => {
 describe("UserIcon", () => {
   it("offers a Login link to a signed-out visitor", () => {
     renderWithProviders(<UserIcon />, { auth: { userData: null } });
-    expect(screen.getByRole("link", { name: "Login" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/login",
     );
   });
 
-  it("shows the username and opens a menu with the email and Logout", async () => {
+  it("shows the username and opens a menu with the email and Sign out", async () => {
     const logout = vi.fn();
     renderWithProviders(<UserIcon />, {
       auth: { logout, userData: { email: "a@b.co", username: "ann" } },
     });
     await userEvent.click(screen.getByRole("button", { name: /ann/ }));
     expect(screen.getByText("a@b.co")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(logout).toHaveBeenCalledOnce();
     expect(screen.queryByText("a@b.co")).not.toBeInTheDocument();
   });

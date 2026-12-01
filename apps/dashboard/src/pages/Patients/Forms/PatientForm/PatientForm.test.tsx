@@ -18,27 +18,27 @@ const field = (label: RegExp) => screen.getByLabelText(label);
 
 const fill = async (user: User, values: Partial<typeof VALID>) => {
   if (values.fullName !== undefined) {
-    await user.clear(field(/Full Name/));
-    if (values.fullName) await user.type(field(/Full Name/), values.fullName);
+    await user.clear(field(/Full name/));
+    if (values.fullName) await user.type(field(/Full name/), values.fullName);
   }
   if (values.birthDate !== undefined) {
-    await user.clear(field(/Birth Date/));
+    await user.clear(field(/Birth date/));
     if (values.birthDate)
-      await user.type(field(/Birth Date/), values.birthDate);
+      await user.type(field(/Birth date/), values.birthDate);
   }
   if (values.phoneNumber !== undefined) {
-    await user.clear(field(/Phone Number/));
+    await user.clear(field(/Phone number/));
     if (values.phoneNumber)
-      await user.type(field(/Phone Number/), values.phoneNumber);
+      await user.type(field(/Phone number/), values.phoneNumber);
   }
   if (values.email !== undefined) {
-    await user.clear(field(/Email Address/));
-    if (values.email) await user.type(field(/Email Address/), values.email);
+    await user.clear(field(/Email address/));
+    if (values.email) await user.type(field(/Email address/), values.email);
   }
 };
 
 const save = (user: User) =>
-  user.click(screen.getByRole("button", { name: /Save Patient|Saving/ }));
+  user.click(screen.getByRole("button", { name: /Save patient|Saving/ }));
 
 const setup = (props: Partial<Parameters<typeof PatientForm>[0]> = {}) => {
   const onSubmit = vi.fn();
@@ -52,11 +52,11 @@ const setup = (props: Partial<Parameters<typeof PatientForm>[0]> = {}) => {
 describe("PatientForm validation", () => {
   it("asks for the required fields", async () => {
     const { user, onSubmit } = setup();
-    await user.click(screen.getByRole("button", { name: "Save Patient" }));
+    await user.click(screen.getByRole("button", { name: "Save patient" }));
     expect(
-      await screen.findByText("Full Name is required"),
+      await screen.findByText("Full name is required"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Phone Number is required")).toBeInTheDocument();
+    expect(screen.getByText("Phone number is required")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -177,10 +177,10 @@ describe("PatientForm editing", () => {
 
   it("shows the current values", () => {
     setup({ defaultValues });
-    expect(field(/Full Name/)).toHaveValue("Ann O'Brien");
-    expect(field(/Birth Date/)).toHaveValue("1990-05-01");
-    expect(field(/Phone Number/)).toHaveValue("20123456");
-    expect(field(/Email Address/)).toHaveValue("ann@example.com");
+    expect(field(/Full name/)).toHaveValue("Ann O'Brien");
+    expect(field(/Birth date/)).toHaveValue("1990-05-01");
+    expect(field(/Phone number/)).toHaveValue("20123456");
+    expect(field(/Email address/)).toHaveValue("ann@example.com");
   });
 
   it("sends only the fields that changed", async () => {
@@ -196,10 +196,10 @@ describe("PatientForm editing", () => {
     expect(onSubmit.mock.calls[0][0]).toEqual({});
   });
 
-  it("restores the values with Reset Form", async () => {
+  it("restores the values with Reset form", async () => {
     const { user } = setup({ defaultValues });
     await fill(user, { fullName: "Someone Else" });
-    await user.click(screen.getByRole("button", { name: "Reset Form" }));
-    expect(field(/Full Name/)).toHaveValue("Ann O'Brien");
+    await user.click(screen.getByRole("button", { name: "Reset form" }));
+    expect(field(/Full name/)).toHaveValue("Ann O'Brien");
   });
 });

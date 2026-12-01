@@ -8,10 +8,10 @@ const DESCRIPTION =
 
 const AboutUs = () => (
   <div className="content-reading">
-    <SEOHelmet title="About Us" description={DESCRIPTION} />
+    <SEOHelmet title="About us" description={DESCRIPTION} />
     <PageHeader
       icon={<SectionIcon.about />}
-      title="About Us"
+      title="About us"
       description={DESCRIPTION}
     />
     <div className="unified-card space-y-3 p-6">

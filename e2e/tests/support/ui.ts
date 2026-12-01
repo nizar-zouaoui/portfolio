@@ -16,18 +16,18 @@ export const fillLoginForm = async (
   email: string,
   password: string,
 ) => {
-  await page.getByRole("textbox", { name: "Email Address" }).fill(email);
+  await page.getByRole("textbox", { name: "Email address" }).fill(email);
   await passwordField(page).fill(password);
 };
 
 const fillAccountFields = async (page: Page, account: Account) => {
   await page.getByRole("textbox", { name: "Username" }).fill(account.username);
   await page
-    .getByRole("textbox", { name: "Email Address" })
+    .getByRole("textbox", { name: "Email address" })
     .fill(account.email);
   await passwordField(page).fill(account.password);
   await page
-    .getByRole("textbox", { name: "Confirm Password" })
+    .getByRole("textbox", { name: "Confirm password" })
     .fill(account.password);
 };
 
@@ -39,7 +39,7 @@ export const signUpThroughClient = async (page: Page, account: Account) => {
   await page.goto("/sign-up");
   await page.getByRole("button", { name: "I am a patient" }).click();
   await fillAccountFields(page, account);
-  await page.getByRole("button", { name: "Create Account" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
 };
 
 export type PracticeDetails = {
@@ -64,18 +64,18 @@ export const signUpAsDentistThroughClient = async (
   await page.getByRole("button", { name: "I am a dentist" }).click();
   await fillAccountFields(page, account);
   await page
-    .getByRole("textbox", { name: "Practice Name" })
+    .getByRole("textbox", { name: "Practice name" })
     .fill(practice.name);
   await page.getByRole("textbox", { name: "City" }).fill(practice.city);
   if (practice.street)
     await page.getByRole("textbox", { name: "Street" }).fill(practice.street);
   await page
-    .getByRole("textbox", { name: "Phone Number" })
+    .getByRole("textbox", { name: "Phone number" })
     .fill(practice.phone);
   await page
-    .getByRole("textbox", { name: "Licence Number" })
+    .getByRole("textbox", { name: "Licence number" })
     .fill(practice.licence);
-  await page.getByRole("button", { name: "Create Account" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
 };
 
 /** Client login page. */
@@ -86,7 +86,7 @@ export const signInThroughClient = async (
 ) => {
   await page.goto("/login");
   await fillLoginForm(page, email, password);
-  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
 };
 
 /** Dashboard login page. */
@@ -97,7 +97,7 @@ export const signInThroughDashboard = async (
 ) => {
   await page.goto("/dashboard/login");
   await fillLoginForm(page, email, password);
-  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
 };
 
 // ----------------------------------------------------------- navigation ----
@@ -128,7 +128,9 @@ export const expectNoDashboardEntry = async (page: Page, path: string) => {
   await asked;
   await page.waitForLoadState("networkidle");
   // Still signed in (no Login link), yet no way into the dashboard.
-  await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Sign in", exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Dashboard", exact: true }),
   ).toHaveCount(0);
@@ -144,7 +146,7 @@ export const openUserMenu = async (page: Page, username: string) => {
 
 export const logoutFromDashboard = async (page: Page, username: string) => {
   await openUserMenu(page, username);
-  await page.getByRole("button", { name: "Logout" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
 };
 
 // ---------------------------------------------------------------- lists ----

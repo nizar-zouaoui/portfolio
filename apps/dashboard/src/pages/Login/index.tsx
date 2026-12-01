@@ -7,8 +7,8 @@ const LoginPage: React.FC = () => {
   return (
     <>
       <SEOHelmet
-        title="Login"
-        description="Login page is destined to authenticate the user."
+        title="Sign in"
+        description="Sign in to the Dentini dashboard."
       />
       <Login />
     </>

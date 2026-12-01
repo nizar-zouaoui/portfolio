@@ -6,7 +6,7 @@ export interface IPageHeader {
   /** One line under the title: a short description or a count ("11 patients"). */
   description?: React.ReactNode;
   icon?: React.ReactNode;
-  /** The page's main action, on the right ("Add New Patient"). */
+  /** The page's main action, on the right ("Add patient"). */
   actions?: React.ReactNode;
   className?: string;
 }

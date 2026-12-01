@@ -20,7 +20,7 @@ import { dayLabel, localDateOf, timeOf } from "./calendarTime";
 /**
  * Starts a new appointment at `startsAt`: the dentist searches the practice's
  * patients by name and picks one, and lands in that patient's existing
- * "Schedule New Appointment" form with the start filled in (the form checks
+ * "New appointment" form with the start filled in (the form checks
  * everything as usual). With no patient found, "Add patient" leads to
  * the existing form for a new patient.
  */

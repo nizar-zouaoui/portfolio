@@ -102,7 +102,7 @@ describe("Public profile page", () => {
     expect(
       await screen.findByRole("heading", { name: "Amira Ben Salah" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Display Name/)).toHaveValue(
+    expect(screen.getByLabelText(/Display name/)).toHaveValue(
       "Amira Ben Salah",
     );
     expect(screen.getByLabelText(/^Title/)).toHaveValue("Dr.");
@@ -147,7 +147,7 @@ describe("Public profile page", () => {
         name: "Create your public profile",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Display Name/)).toHaveValue("");
+    expect(screen.getByLabelText(/Display name/)).toHaveValue("");
     expect(
       screen.queryByRole("link", { name: /\/doctors\// }),
     ).not.toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("Public profile page", () => {
     open(tokens.doctor);
 
     await user.type(
-      await screen.findByLabelText(/Display Name/),
+      await screen.findByLabelText(/Display name/),
       "  Karim Haddad ",
     );
     await user.type(screen.getByLabelText(/^Title/), "Dr.");
@@ -186,7 +186,7 @@ describe("Public profile page", () => {
     await user.click(
       screen.getByRole("switch", { name: "Listed in the doctor search" }),
     );
-    await user.click(screen.getByRole("button", { name: /Save Profile/ }));
+    await user.click(screen.getByRole("button", { name: /Save profile/ }));
 
     await waitFor(() => expect(saveMyDoctorProfile).toHaveBeenCalledOnce());
     expect(saveMyDoctorProfile).toHaveBeenCalledWith({
@@ -217,7 +217,7 @@ describe("Public profile page", () => {
     await user.click(
       await screen.findByRole("button", { name: "Remove Orthodontics" }),
     );
-    await user.click(screen.getByRole("button", { name: /Save Profile/ }));
+    await user.click(screen.getByRole("button", { name: /Save profile/ }));
 
     await waitFor(() => expect(saveMyDoctorProfile).toHaveBeenCalledOnce());
     expect(saveMyDoctorProfile.mock.calls[0][0].body.specialities).toEqual([
@@ -230,8 +230,8 @@ describe("Public profile page", () => {
     const user = userEvent.setup();
     open(tokens.doctor);
 
-    await user.type(await screen.findByLabelText(/Display Name/), "   ");
-    await user.click(screen.getByRole("button", { name: /Save Profile/ }));
+    await user.type(await screen.findByLabelText(/Display name/), "   ");
+    await user.click(screen.getByRole("button", { name: /Save profile/ }));
 
     expect(
       await screen.findByText("Display name is required"),
@@ -263,7 +263,7 @@ describe("Public profile page", () => {
         name: "Listed in the doctor search",
       }),
     );
-    await user.click(screen.getByRole("button", { name: /Save Profile/ }));
+    await user.click(screen.getByRole("button", { name: /Save profile/ }));
 
     expect(
       await screen.findByText("Your practice is not active"),
@@ -271,7 +271,7 @@ describe("Public profile page", () => {
     expect(
       screen.getAllByText("At most 10 specialities").length,
     ).toBeGreaterThan(0);
-    expect(screen.getByLabelText(/Display Name/)).toHaveAttribute(
+    expect(screen.getByLabelText(/Display name/)).toHaveAttribute(
       "aria-invalid",
       "true",
     );
@@ -283,10 +283,10 @@ describe("Public profile page", () => {
 
     open(tokens.reader);
 
-    expect(await screen.findByLabelText(/Display Name/)).toBeDisabled();
+    expect(await screen.findByLabelText(/Display name/)).toBeDisabled();
     expect(screen.getByRole("switch")).toBeDisabled();
     expect(
-      screen.queryByRole("button", { name: /Save Profile/ }),
+      screen.queryByRole("button", { name: /Save profile/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Remove/ }),

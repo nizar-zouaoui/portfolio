@@ -28,34 +28,34 @@ test("creating a patient checks the fields and adds it to the list", async ({ pa
   const phone = tunisianPhone();
 
   await openPatients(page);
-  await page.getByRole("link", { name: "Add New Patient" }).click();
+  await page.getByRole("link", { name: "Add patient" }).click();
   await expect(page.getByRole("heading", { name: "Add patient", exact: true })).toBeVisible();
 
   await test.step("required fields", async () => {
-    await page.getByRole("button", { name: "Save Patient" }).click();
-    await expect(page.getByText("Full Name is required")).toBeVisible();
-    await expect(page.getByText("Phone Number is required")).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Full Name" })).toHaveAttribute("aria-invalid", "true");
+    await page.getByRole("button", { name: "Save patient" }).click();
+    await expect(page.getByText("Full name is required")).toBeVisible();
+    await expect(page.getByText("Phone number is required")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Full name" })).toHaveAttribute("aria-invalid", "true");
   });
 
   await test.step("the Tunisian phone rule and the email format", async () => {
-    await page.getByRole("textbox", { name: "Full Name" }).fill(fullName);
+    await page.getByRole("textbox", { name: "Full name" }).fill(fullName);
     for (const invalid of ["12345678", "2012345", "+21620123456"]) {
-      await page.getByRole("textbox", { name: "Phone Number" }).fill(invalid);
-      await page.getByRole("button", { name: "Save Patient" }).click();
+      await page.getByRole("textbox", { name: "Phone number" }).fill(invalid);
+      await page.getByRole("button", { name: "Save patient" }).click();
       await expect(page.getByText("Please enter a valid phone number")).toBeVisible();
     }
-    await page.getByRole("textbox", { name: "Phone Number" }).fill(phone);
-    await page.getByRole("textbox", { name: "Email Address" }).fill("not-an-email");
-    await page.getByRole("button", { name: "Save Patient" }).click();
+    await page.getByRole("textbox", { name: "Phone number" }).fill(phone);
+    await page.getByRole("textbox", { name: "Email address" }).fill("not-an-email");
+    await page.getByRole("button", { name: "Save patient" }).click();
     await expect(page.getByText("Please enter a valid email address")).toBeVisible();
     await expect(page.getByText("Please enter a valid phone number")).toHaveCount(0);
   });
 
   await test.step("a valid patient is saved", async () => {
-    await page.getByRole("textbox", { name: "Email Address" }).fill("amel@example.test");
-    await page.getByRole("textbox", { name: "Birth Date" }).fill("1990-05-04");
-    await page.getByRole("button", { name: "Save Patient" }).click();
+    await page.getByRole("textbox", { name: "Email address" }).fill("amel@example.test");
+    await page.getByRole("textbox", { name: "Birth date" }).fill("1990-05-04");
+    await page.getByRole("button", { name: "Save patient" }).click();
     await expect(toast(page, "Successfully added the patient")).toBeVisible();
     await expect(page).toHaveURL(/\/dashboard\/patients\?/);
   });
@@ -112,10 +112,10 @@ test("the list sorts by name in both directions", async ({ page, admin }) => {
     expect.stringContaining(`Bassem ${word}`),
   ]);
 
-  const header = page.getByRole("button", { name: "Patient Name" });
+  const header = page.getByRole("button", { name: "Patient name" });
   await header.click();
   await expect(page).toHaveURL(/sort-field=fullName/);
-  await expect(page.getByRole("columnheader", { name: "Patient Name" })).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.getByRole("columnheader", { name: "Patient name" })).toHaveAttribute("aria-sort", "ascending");
   await expect.poll(() => firstColumn(page)).toEqual([
     expect.stringContaining("Aziz"),
     expect.stringContaining("Bassem"),
@@ -123,7 +123,7 @@ test("the list sorts by name in both directions", async ({ page, admin }) => {
   ]);
 
   await header.click();
-  await expect(page.getByRole("columnheader", { name: "Patient Name" })).toHaveAttribute("aria-sort", "descending");
+  await expect(page.getByRole("columnheader", { name: "Patient name" })).toHaveAttribute("aria-sort", "descending");
   await expect.poll(() => firstColumn(page)).toEqual([
     expect.stringContaining("Chiraz"),
     expect.stringContaining("Bassem"),
@@ -172,17 +172,17 @@ test("editing a patient shows the stored values and saves the changes", async ({
   await searchList(page, word);
   await rowWith(page, patient.fullName).getByRole("link", { name: "Edit" }).click();
 
-  await expect(page.getByRole("textbox", { name: "Full Name" })).toHaveValue(patient.fullName);
-  await expect(page.getByRole("textbox", { name: "Phone Number" })).toHaveValue(patient.phoneNumber);
-  await expect(page.getByRole("textbox", { name: "Birth Date" })).toHaveValue("1992-07-14");
-  await expect(page.getByRole("textbox", { name: "Email Address" })).toHaveValue("salma@example.test");
+  await expect(page.getByRole("textbox", { name: "Full name" })).toHaveValue(patient.fullName);
+  await expect(page.getByRole("textbox", { name: "Phone number" })).toHaveValue(patient.phoneNumber);
+  await expect(page.getByRole("textbox", { name: "Birth date" })).toHaveValue("1992-07-14");
+  await expect(page.getByRole("textbox", { name: "Email address" })).toHaveValue("salma@example.test");
 
   const newName = `Salma Trabelsi ${word}`;
   const newPhone = tunisianPhone();
-  await page.getByRole("textbox", { name: "Full Name" }).fill(newName);
-  await page.getByRole("textbox", { name: "Phone Number" }).fill(newPhone);
-  await page.getByRole("textbox", { name: "Birth Date" }).fill("1992-07-15");
-  await page.getByRole("button", { name: "Save Patient" }).click();
+  await page.getByRole("textbox", { name: "Full name" }).fill(newName);
+  await page.getByRole("textbox", { name: "Phone number" }).fill(newPhone);
+  await page.getByRole("textbox", { name: "Birth date" }).fill("1992-07-15");
+  await page.getByRole("button", { name: "Save patient" }).click();
   await expect(toast(page, "Successfully updated the patient")).toBeVisible();
 
   await openPatients(page);
@@ -231,7 +231,7 @@ test("archiving a patient asks first, can be cancelled, and the patient can be r
     await page.getByRole("switch", { name: "Show archived" }).check();
     const archivedRow = rowWith(page, patient.fullName);
     await expect(archivedRow).toBeVisible();
-    await archivedRow.getByRole("link", { name: "Medical History" }).click();
+    await archivedRow.getByRole("link", { name: "Appointments", exact: true }).click();
     await expect(page.getByRole("status", { name: "Archived patient" })).toBeVisible();
     await page.goBack();
   });

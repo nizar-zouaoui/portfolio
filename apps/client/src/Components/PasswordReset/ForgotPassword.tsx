@@ -79,7 +79,7 @@ const ForgotPassword = () => {
         new password.
       </p>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <Field id="forgot-password-email" label="Email Address" error={fieldError}>
+        <Field id="forgot-password-email" label="Email address" error={fieldError}>
           <TextField
             id="forgot-password-email"
             name="email"

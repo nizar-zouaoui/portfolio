@@ -34,10 +34,10 @@ describe("AwaitingAccess", () => {
     ).toBeInTheDocument();
   });
 
-  it("logs out when Logout is pressed", async () => {
+  it("logs out when Sign out is pressed", async () => {
     const logout = vi.fn();
     renderWithProviders(<AwaitingAccess />, { auth: { logout } });
-    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(logout).toHaveBeenCalledOnce();
   });
 

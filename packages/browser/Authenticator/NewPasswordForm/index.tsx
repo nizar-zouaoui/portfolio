@@ -40,14 +40,14 @@ const NewPasswordForm: React.FC<INewPasswordForm> = ({
         <Input
           control={formMethods.control}
           name="password"
-          label="New Password"
+          label="New password"
           onChange={() => {
             // Re-check the repeat against the new value once it was typed.
             if (formMethods.getValues("verifyPassword"))
               formMethods.trigger("verifyPassword");
           }}
           defaultValue=""
-          displayName="New Password"
+          displayName="New password"
           placeholder="Create a strong password"
           autoComplete="new-password"
           type="password"
@@ -58,9 +58,9 @@ const NewPasswordForm: React.FC<INewPasswordForm> = ({
         <Input
           control={formMethods.control}
           name="verifyPassword"
-          label="Repeat New Password"
+          label="Repeat new password"
           defaultValue=""
-          displayName="Repeat New Password"
+          displayName="Repeat new password"
           placeholder="Re-enter the new password"
           autoComplete="new-password"
           type="password"

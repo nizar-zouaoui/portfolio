@@ -189,16 +189,16 @@ test.describe("sessions shared by both apps", () => {
     await expectClinicDashboard(page);
 
     await logoutFromDashboard(page, doctor.username);
-    await expect(page.getByRole("link", { name: "Login" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Patients", exact: true })).toHaveCount(0);
 
     // The client no longer sees a session: its navbar offers Login, /login
     // renders, and a private dashboard URL goes back to the dashboard login.
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Login" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_SESSION");
     expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_REFRESH");
     await page.goto("/dashboard/patients");
@@ -213,18 +213,18 @@ test.describe("sessions shared by both apps", () => {
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Logout" }).click();
+    await page.getByRole("button", { name: "Sign out" }).click();
 
     // The navbar changes at once and the session cookie is gone.
-    await expect(page.getByRole("link", { name: "Login" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Logout" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_SESSION");
     expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_REFRESH");
 
     // It stays signed out after a reload, and the dashboard asks to sign in.
     await page.reload();
-    await expect(page.getByRole("link", { name: "Login" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
     await page.goto("/dashboard/patients");
     await expect(page).toHaveURL(/\/dashboard\/login$/);
   });
@@ -258,7 +258,7 @@ test.describe("redirects", () => {
   }) => {
     await page.goto("/no-such-page");
     await expect(page).toHaveURL("/login?next=%2Fno-such-page");
-    await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   });
 
   test("a private dashboard URL sends a signed-out visitor to the dashboard login", async ({
@@ -266,7 +266,7 @@ test.describe("redirects", () => {
   }) => {
     await page.goto("/dashboard/patients/add");
     await expect(page).toHaveURL(/\/dashboard\/login$/);
-    await expect(page.getByRole("button", { name: "Sign In" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
   test("the client navbar shows Dashboard on public pages only to a signed-in doctor", async ({
@@ -276,13 +276,13 @@ test.describe("redirects", () => {
   }) => {
     for (const path of ["/", "/about-us"]) {
       await page.goto(path);
-      await expect(page.getByRole("link", { name: "Login" })).toHaveAttribute("href", "/login");
+      await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login");
     }
     await signIn(doctor.token);
     for (const path of ["/", "/about-us"]) {
       await page.goto(path);
       await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
-      await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
     }
   });
 

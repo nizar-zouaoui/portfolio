@@ -38,15 +38,15 @@ test("an appointment keeps its act's name and price after the act is renamed, re
 
   await test.step("the doctor enters an appointment with the act", async () => {
     await page.goto(history);
-    await page.getByRole("link", { name: "Add Appointment" }).click();
+    await page.getByRole("link", { name: "New appointment" }).click();
     await expect(page.getByRole("heading", { name: "New appointment", exact: true })).toBeVisible();
-    await page.getByRole("textbox", { name: "Appointment Start" }).fill("2030-06-04T09:00");
-    await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Inlay on 46, impression taken.");
-    await page.getByRole("button", { name: "Add Medical Procedure" }).click();
-    await page.getByRole("combobox", { name: "Medical Act 1" }).selectOption({ label: `${act.name} - 210 DT` });
+    await page.getByRole("textbox", { name: "Appointment start" }).fill("2030-06-04T09:00");
+    await page.getByRole("textbox", { name: "Appointment notes" }).fill("Inlay on 46, impression taken.");
+    await page.getByRole("button", { name: "Add medical procedure" }).click();
+    await page.getByRole("combobox", { name: "Medical act 1" }).selectOption({ label: `${act.name} - 210 DT` });
     // The form requires a payment status.
     await page.getByRole("radio", { name: "Pending" }).check();
-    await page.getByRole("button", { name: "Schedule Appointment" }).click();
+    await page.getByRole("button", { name: "Save appointment" }).click();
     await expect(toast(page, "Successfully added the appointment")).toBeVisible();
     await expect(tableRows(page).first()).toContainText(act.name);
     await expect(tableRows(page).first()).toContainText("210 DT");
@@ -57,9 +57,9 @@ test("an appointment keeps its act's name and price after the act is renamed, re
     await openActs(page);
     await searchList(page, word);
     await rowWith(page, act.name).getByRole("link", { name: "Edit" }).click();
-    await page.getByRole("textbox", { name: "Procedure Name" }).fill(newName);
-    await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("260");
-    await page.getByRole("button", { name: "Update Act" }).click();
+    await page.getByRole("textbox", { name: "Procedure name" }).fill(newName);
+    await page.getByRole("spinbutton", { name: "Procedure cost" }).fill("260");
+    await page.getByRole("button", { name: "Save act" }).click();
     await expect(toast(page, "Successfully updated the act")).toBeVisible();
 
     await openActs(page);
@@ -85,9 +85,9 @@ test("an appointment keeps its act's name and price after the act is renamed, re
   });
 
   await test.step("the act is not offered for a new appointment", async () => {
-    await page.getByRole("link", { name: "Add Appointment" }).click();
-    await page.getByRole("button", { name: "Add Medical Procedure" }).click();
-    const select = page.getByRole("combobox", { name: "Medical Act 1" });
+    await page.getByRole("link", { name: "New appointment" }).click();
+    await page.getByRole("button", { name: "Add medical procedure" }).click();
+    const select = page.getByRole("combobox", { name: "Medical act 1" });
     await expect(select.getByRole("option", { name: new RegExp(word) })).toHaveCount(0);
   });
 
@@ -95,7 +95,7 @@ test("an appointment keeps its act's name and price after the act is renamed, re
     await page.goto(history);
     await tableRows(page).first().getByRole("link", { name: "Edit" }).click();
     await expect(page.getByRole("heading", { name: "Edit appointment", exact: true })).toBeVisible();
-    const select = page.getByRole("combobox", { name: "Medical Act 1" });
+    const select = page.getByRole("combobox", { name: "Medical act 1" });
     await expect(select.locator("option:checked")).toHaveText(`${act.name} - 210 DT (archived)`);
   });
 
@@ -109,10 +109,10 @@ test("an appointment keeps its act's name and price after the act is renamed, re
     await expect(rowWith(page, newName)).toBeVisible();
 
     await page.goto(history);
-    await page.getByRole("link", { name: "Add Appointment" }).click();
-    await page.getByRole("button", { name: "Add Medical Procedure" }).click();
+    await page.getByRole("link", { name: "New appointment" }).click();
+    await page.getByRole("button", { name: "Add medical procedure" }).click();
     await expect(
-      page.getByRole("combobox", { name: "Medical Act 1" }).getByRole("option", { name: `${newName} - 260 DT` })
+      page.getByRole("combobox", { name: "Medical act 1" }).getByRole("option", { name: `${newName} - 260 DT` })
     ).toHaveCount(1);
     // The existing appointment is unchanged by the restore too.
     const { items } = await admin.appointments(patient.medicalHistoryId);

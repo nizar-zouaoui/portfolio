@@ -52,14 +52,14 @@ export const patientsLinks = [
   },
   {
     main: false,
-    pageName: "Create New Patient",
+    pageName: "Add patient",
     path: "/patients/add",
     icon: <SectionIcon.patients />,
   },
 
   {
     main: false,
-    pageName: "Edit Patient",
+    pageName: "Edit patient",
     path: "/patients/edit/:id",
     icon: <SectionIcon.patients />,
   },

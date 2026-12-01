@@ -100,7 +100,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             <Input
               control={formMethods.control}
               name="startsAt"
-              label="Appointment Start"
+              label="Appointment start"
               displayName="Start"
               placeholder="Select appointment date and time"
               autoComplete="off"
@@ -148,7 +148,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
               <RadioInput
                 control={formMethods.control}
                 name="paymentStatus"
-                label="Payment Status"
+                label="Payment status"
                 direction="horizontal"
                 options={paymentStatusOptions}
                 rules={{
@@ -163,8 +163,8 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             <Input
               control={formMethods.control}
               name="confirmedPrice"
-              label="Total Cost"
-              displayName="Confirmed Price"
+              label="Total cost"
+              displayName="Confirmed price"
               placeholder="0.00"
               autoComplete="off"
               type="number"
@@ -193,7 +193,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             <Textarea
               control={formMethods.control}
               name="notes"
-              label="Appointment Notes"
+              label="Appointment notes"
               placeholder="Enter any relevant notes or observations..."
               rules={{
                 required: "Appointment notes are required",
@@ -209,14 +209,14 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
               helpText="Describe the patient's condition, symptoms, or treatment plan"
             />
 
-            {/* Medical Acts Section */}
+            {/* Medical acts Section */}
             <section className="space-y-4" aria-labelledby="procedures-heading">
               <h3
                 id="procedures-heading"
                 className="subsection-title flex items-center gap-2 text-neutral-700 dark:text-neutral-300"
               >
                 <Icons.ClipboardList className="w-4 h-4 text-neutral-500" />
-                Medical Procedures
+                Medical procedures
               </h3>
 
               <div className="space-y-4">
@@ -247,7 +247,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                       <Select
                         control={formMethods.control}
                         name={`acts.${index}.id`}
-                        label={`Medical Act ${index + 1}`}
+                        label={`Medical act ${index + 1}`}
                         options={actsOptions}
                         placeholder="Select medical act"
                         rules={{ required: "Medical act is required" }}
@@ -255,7 +255,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                       <Input
                         control={formMethods.control}
                         name={`acts.${index}.teeth`}
-                        label={`Affected Teeth ${index + 1}`}
+                        label={`Affected teeth ${index + 1}`}
                         displayName="Teeth"
                         placeholder="e.g., 24, 25-26"
                         size="lg"
@@ -282,7 +282,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                   className="w-full flex items-center justify-center gap-2 border-dashed border-2"
                 >
                   <Icons.Plus className="w-4 h-4" />
-                  Add Medical Procedure
+                  Add medical procedure
                 </Button>
               </div>
 
@@ -306,7 +306,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             className="flex items-center gap-2"
           >
             <Icons.XCircle className="w-4 h-4" />
-            Reset Form
+            Reset form
           </Button>
 
           <Button
@@ -323,7 +323,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
             ) : (
               <>
                 <Icons.Save className="w-4 h-4" />
-                {isEdit ? "Update Appointment" : "Schedule Appointment"}
+                {isEdit ? "Save appointment" : "Save appointment"}
               </>
             )}
           </Button>
@@ -333,7 +333,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
         <div className="unified-form-help">
           <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            <p className="font-medium mb-1">Appointment Guidelines:</p>
+            <p className="font-medium mb-1">Appointment guidelines:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>
                 Select the start and the duration; new appointments cannot be on

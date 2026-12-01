@@ -59,10 +59,10 @@ const ActForm: React.FC<IActFormProps> = ({
             <Input
               control={formMethods.control}
               name="name"
-              label="Procedure Name"
+              label="Procedure name"
               defaultValue=""
               displayName="Name"
-              placeholder="Enter procedure name (e.g., Root Canal Treatment)"
+              placeholder="Enter procedure name (e.g., root canal treatment)"
               autoComplete="off"
               size="lg"
               rules={{
@@ -90,7 +90,7 @@ const ActForm: React.FC<IActFormProps> = ({
             <Textarea
               control={formMethods.control}
               name="description"
-              label="Procedure Description"
+              label="Procedure description"
               defaultValue=""
               placeholder="Detailed description of the procedure, its purpose, and what it involves..."
               rules={{
@@ -113,7 +113,7 @@ const ActForm: React.FC<IActFormProps> = ({
             <Input
               control={formMethods.control}
               name="price"
-              label="Procedure Cost"
+              label="Procedure cost"
               defaultValue=""
               displayName="Price"
               placeholder="0.00"
@@ -213,7 +213,7 @@ const ActForm: React.FC<IActFormProps> = ({
             ) : (
               <>
                 <Icons.Save className="w-4 h-4" />
-                {isEdit ? "Update Act" : "Create Act"}
+                {isEdit ? "Save act" : "Save act"}
               </>
             )}
           </Button>
@@ -223,7 +223,7 @@ const ActForm: React.FC<IActFormProps> = ({
         <div className="unified-form-help">
           <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
           <div className="text-sm text-gray-600 dark:text-gray-400">
-            <p className="font-medium mb-1">Medical Act Guidelines:</p>
+            <p className="font-medium mb-1">Medical act guidelines:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>
                 Use clear, professional names that patients can understand

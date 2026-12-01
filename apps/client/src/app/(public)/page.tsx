@@ -207,7 +207,7 @@ export default function Page(): React.JSX.Element {
                 href="/login"
                 className={buttonClasses({ variant: "outline", size: "lg" })}
               >
-                Sign In
+                Sign in
               </Link>
             </div>
             <DashboardLink />

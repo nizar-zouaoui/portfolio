@@ -37,7 +37,7 @@ const AwaitingAccess: React.FC = () => {
           Check again
         </Button>
         <Button variant="primary" onClick={() => logout()}>
-          Logout
+          Sign out
         </Button>
       </div>
     </div>

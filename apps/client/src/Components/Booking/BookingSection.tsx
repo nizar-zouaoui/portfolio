@@ -229,12 +229,12 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
           ) : (
             <div className="space-y-2">
               <p className="text-sm text-gray-700 dark:text-gray-300">
-                Log in or create an account to book this time. You come back to this choice
+                Sign in or create an account to book this time. You come back to this choice
                 afterwards.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link href={loginHref(choiceHref)} className={linkButton}>
-                  Log in to book
+                  Sign in to book
                 </Link>
                 <Link href={signUpHref(choiceHref)} className={outlineLink}>
                   Create an account

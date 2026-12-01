@@ -35,12 +35,12 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 control={formMethods.control}
                 name="fullName"
                 defaultValue=""
-                label="Full Name"
+                label="Full name"
                 placeholder="Enter patient's full name"
                 autoComplete="name"
                 size="lg"
                 rules={{
-                  required: "Full Name is required",
+                  required: "Full name is required",
                   minLength: {
                     value: 2,
                     message: "Name must be at least 2 characters",
@@ -54,13 +54,13 @@ const PatientForm: React.FC<IPatientFormProps> = ({
               <Input
                 control={formMethods.control}
                 name="birthDate"
-                label="Birth Date"
+                label="Birth date"
                 placeholder="Select birth date"
                 autoComplete="bday"
                 type="date"
                 size="lg"
                 rules={{
-                  required: "Birth Date is required",
+                  required: "Birth date is required",
                   validate: (value) => {
                     if (!value) return true; // "required" reports an empty value
                     const birthDate = new Date(value as string);
@@ -80,13 +80,13 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 control={formMethods.control}
                 name="phoneNumber"
                 defaultValue=""
-                label="Phone Number"
+                label="Phone number"
                 placeholder="Enter phone number"
                 autoComplete="tel"
                 type="tel"
                 size="lg"
                 rules={{
-                  required: "Phone Number is required",
+                  required: "Phone number is required",
                   validate: (value) =>
                     isValidNumber(`+216-${value}`) ||
                     "Please enter a valid phone number",
@@ -99,7 +99,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
               <Input
                 control={formMethods.control}
                 name="email"
-                label="Email Address"
+                label="Email address"
                 placeholder="Enter email address"
                 autoComplete="email"
                 type="email"
@@ -125,7 +125,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
             onClick={() => formMethods.reset()}
             className="w-full sm:w-auto"
           >
-            Reset Form
+            Reset form
           </Button>
           <Button
             type="submit"
@@ -135,7 +135,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
             className="w-full sm:w-auto min-w-32"
             leftIcon={!loading && <Icons.Save className="w-4 h-4" />}
           >
-            {loading ? "Saving..." : "Save Patient"}
+            {loading ? "Saving..." : "Save patient"}
           </Button>
         </div>
       </form>

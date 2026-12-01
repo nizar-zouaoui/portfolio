@@ -9,17 +9,17 @@ const fill = async (
   email: string,
   password: string
 ) => {
-  if (email) await user.type(screen.getByLabelText(/Email Address/), email);
+  if (email) await user.type(screen.getByLabelText(/Email address/), email);
   if (password) await user.type(screen.getByLabelText(/^Password/), password);
 };
 
 const submit = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole("button", { name: "Sign In" }));
+  user.click(screen.getByRole("button", { name: "Sign in" }));
 
 describe("LoginForm", () => {
   it("keeps phones from capitalising, correcting or spell-checking the email", () => {
     render(<LoginForm loading={false} onSubmit={vi.fn()} />);
-    const email = screen.getByLabelText(/Email Address/);
+    const email = screen.getByLabelText(/Email address/);
     expect(email).toHaveAttribute("autocapitalize", "none");
     expect(email).toHaveAttribute("autocorrect", "off");
     expect(email).toHaveAttribute("spellcheck", "false");
@@ -27,7 +27,7 @@ describe("LoginForm", () => {
 
   it("shows labelled email and password fields", () => {
     render(<LoginForm loading={false} onSubmit={vi.fn()} />);
-    expect(screen.getByLabelText(/Email Address/)).toHaveAttribute(
+    expect(screen.getByLabelText(/Email address/)).toHaveAttribute(
       "autocomplete",
       "email"
     );
@@ -92,7 +92,7 @@ describe("LoginForm", () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
     render(<LoginForm loading={false} onSubmit={onSubmit} />);
-    await user.click(screen.getByLabelText(/Email Address/));
+    await user.click(screen.getByLabelText(/Email address/));
     await user.paste(`${"a".repeat(320)}@example.com`);
     await user.type(screen.getByLabelText(/^Password/), "x");
     await submit(user);
@@ -131,7 +131,7 @@ describe("LoginForm", () => {
 
   it("disables the button and says Signing In while loading", () => {
     render(<LoginForm loading onSubmit={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Signing In..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Signing in..." })).toBeDisabled();
   });
 
   it("stays busy until the submit handler settles", async () => {
@@ -143,9 +143,9 @@ describe("LoginForm", () => {
     render(<LoginForm loading={false} onSubmit={onSubmit} />);
     await fill(user, "ann@example.com", "secret");
     await submit(user);
-    expect(await screen.findByRole("button", { name: "Signing In..." })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Signing in..." })).toBeDisabled();
     finish();
-    expect(await screen.findByRole("button", { name: "Sign In" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
   it("shows the reason when the submit handler rejects", async () => {
@@ -155,7 +155,7 @@ describe("LoginForm", () => {
     await fill(user, "ann@example.com", "secret");
     await submit(user);
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid credentials");
-    expect(screen.getByRole("button", { name: "Sign In" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
   it("shows a generic message when the rejection has no message", async () => {

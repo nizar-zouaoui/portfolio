@@ -6,7 +6,7 @@ import { Metadata } from "next";
 import { loginHref, returnPathFrom } from "helpers/returnPath";
 
 export const metadata: Metadata = {
-  title: `Create Account - ${APP_NAME}`,
+  title: `Create account - ${APP_NAME}`,
   description: `Create your ${APP_NAME} account to manage patients, acts and appointments.`,
 };
 

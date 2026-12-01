@@ -109,7 +109,7 @@ const PublicProfile = () => {
             <Input
               control={control}
               name="displayName"
-              label="Display Name"
+              label="Display name"
               autoComplete="name"
               disabled={!canEdit}
               rules={{
@@ -223,7 +223,7 @@ const PublicProfile = () => {
                 ) : (
                   <>
                     <Icons.Save className="w-4 h-4" />
-                    Save Profile
+                    Save profile
                   </>
                 )}
               </Button>

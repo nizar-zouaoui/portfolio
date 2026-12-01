@@ -68,7 +68,7 @@ const ActsList = () => {
     <div className="content-wide">
       <SEOHelmet
         description="Medical acts and procedures management for patient care billing."
-        title="Medical Acts - Dashboard"
+        title="Acts - Dashboard"
       />
 
       <PageHeader
@@ -85,7 +85,7 @@ const ActsList = () => {
             to="/acts/add"
             leftIcon={<Icons.Plus className="w-4 h-4" />}
           >
-            Add New Act
+            Add act
           </ButtonLink>
         }
       />
@@ -104,7 +104,7 @@ const ActsList = () => {
       >
         columns={[
           {
-            title: "Act Information",
+            title: "Act information",
             cell: (row) => (
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">

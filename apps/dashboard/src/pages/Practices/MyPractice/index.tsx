@@ -17,7 +17,7 @@ const ADDRESS_FIELDS = [
   { name: "address.street", label: "Street", autoComplete: "street-address" },
   {
     name: "address.postalCode",
-    label: "Postal Code",
+    label: "Postal code",
     autoComplete: "postal-code",
   },
   { name: "address.city", label: "City", autoComplete: "address-level2" },
@@ -73,7 +73,7 @@ const MyPractice = () => {
             <Input
               control={formMethods.control}
               name="name"
-              label="Practice Name"
+              label="Practice name"
               autoComplete="organization"
               disabled={!canEdit}
               rules={{
@@ -105,7 +105,7 @@ const MyPractice = () => {
             <Input
               control={formMethods.control}
               name="phoneNumber"
-              label="Phone Number"
+              label="Phone number"
               type="tel"
               autoComplete="tel"
               disabled={!canEdit}
@@ -134,7 +134,7 @@ const MyPractice = () => {
                 ) : (
                   <>
                     <Icons.Save className="w-4 h-4" />
-                    Save Practice
+                    Save practice
                   </>
                 )}
               </Button>

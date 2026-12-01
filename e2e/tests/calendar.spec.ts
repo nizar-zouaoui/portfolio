@@ -9,7 +9,7 @@
  * a block opens its details, whose link leads to the right page (Online
  * bookings for the booking, the edit form for the practice's appointment);
  * a click on an empty time (11:00) picks the patient, opens the existing
- * Schedule New Appointment form with that start, and after saving the new
+ * New appointment form with that start, and after saving the new
  * appointment is on the calendar.
  *
  * Screenshots of the week and the day view are saved with the test's output
@@ -222,12 +222,12 @@ test("the calendar shows the practice's appointments by week and day, opens them
       new RegExp(`/patients/${patientId}/medical-histories/${medicalHistoryId}/appointments/add\\?startsAt=`)
     );
     await expect(page.getByRole("heading", { name: "New appointment", exact: true })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Appointment Start" })).toHaveValue(`${date}T11:00`);
-    await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Follow-up from the calendar.");
+    await expect(page.getByRole("textbox", { name: "Appointment start" })).toHaveValue(`${date}T11:00`);
+    await page.getByRole("textbox", { name: "Appointment notes" }).fill("Follow-up from the calendar.");
     await page.getByRole("radio", { name: "Pending" }).check();
-    await page.getByRole("button", { name: "Add Medical Procedure" }).click();
-    await page.getByRole("combobox", { name: "Medical Act 1" }).selectOption({ label: `${actName} - ${dinars(actPrice)}` });
-    await page.getByRole("button", { name: "Schedule Appointment" }).click();
+    await page.getByRole("button", { name: "Add medical procedure" }).click();
+    await page.getByRole("combobox", { name: "Medical act 1" }).selectOption({ label: `${actName} - ${dinars(actPrice)}` });
+    await page.getByRole("button", { name: "Save appointment" }).click();
 
     await expect(page).toHaveURL(new RegExp(`/dashboard/calendar\\?view=day&date=${date}`));
     await expect(

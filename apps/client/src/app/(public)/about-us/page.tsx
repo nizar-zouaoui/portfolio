@@ -32,7 +32,7 @@ const AboutUsPage = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
               <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">
-                What It Does
+                What it does
               </h2>
               <div className="space-y-4 text-lg text-gray-600 dark:text-gray-300">
                 <p>
@@ -66,7 +66,7 @@ const AboutUsPage = () => {
                   </svg>
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                  For Clinic Staff
+                  For clinic staff
                 </h3>
                 <p className="text-gray-600 dark:text-gray-300">
                   Built for the people who run the clinic day to day, with
@@ -83,7 +83,7 @@ const AboutUsPage = () => {
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              What You Can Manage
+              What you can manage
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
               The core records of a dental practice, kept simple.
@@ -173,7 +173,7 @@ const AboutUsPage = () => {
       <section className="py-20 px-6 bg-primary-600 dark:bg-primary-700">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-4xl font-bold text-white mb-6">
-            Start Managing Your Clinic
+            Start managing your clinic
           </h2>
           <p className="text-xl text-primary-100 mb-8 max-w-2xl mx-auto">
             Create an account, or sign in if you already have one.
@@ -189,7 +189,7 @@ const AboutUsPage = () => {
               href="/login"
               className="border-2 border-white text-white hover:bg-white hover:text-primary-600 px-8 py-4 rounded-xl text-lg font-semibold transition-colors"
             >
-              Sign In
+              Sign in
             </Link>
           </div>
         </div>

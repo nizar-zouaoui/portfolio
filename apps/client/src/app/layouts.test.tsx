@@ -81,7 +81,7 @@ describe("PublicLayout", () => {
       </PublicLayout>
     );
     expect(screen.getByText("public page")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
   });
 
   it("does not request the session", async () => {

@@ -64,7 +64,7 @@ const AppointmentsList = () => {
             to={`/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments/add`}
             leftIcon={<Icons.Plus className="w-4 h-4" />}
           >
-            Add Appointment
+            New appointment
           </ButtonLink>
         }
       />
@@ -131,7 +131,7 @@ const AppointmentsList = () => {
       >
         columns={[
           {
-            title: "Appointment Date",
+            title: "Appointment date",
             className: "cell-nowrap",
             cell: (row) => (
               <div className="flex items-center gap-3">
@@ -151,7 +151,7 @@ const AppointmentsList = () => {
             ),
           },
           {
-            title: "Medical Acts",
+            title: "Medical acts",
             className: "cell-text",
             cell: (row) => (
               <div className="flex flex-col gap-2">
@@ -189,7 +189,7 @@ const AppointmentsList = () => {
             ),
           },
           {
-            title: "Payment Status",
+            title: "Payment status",
             className: "cell-nowrap",
             cell: (row) => <PaymentStatusBadge status={row.paymentStatus} />,
           },

@@ -6,7 +6,7 @@ import { Metadata } from "next";
 import { returnPathFrom, signUpHref } from "helpers/returnPath";
 
 export const metadata: Metadata = {
-  title: `Sign In - ${APP_NAME}`,
+  title: `Sign in - ${APP_NAME}`,
   description: `Sign in to ${APP_NAME} to manage patients, acts and appointments.`,
 };
 

@@ -429,7 +429,7 @@ describe("Online bookings: linking a booking to a patient", () => {
     patients.addPatientData.mockRejectedValue(
       apiError(422, {
         message: "Validation failed",
-        fields: [{ path: "phoneNumber", msg: "Invalid Phone Number" }],
+        fields: [{ path: "phoneNumber", msg: "Invalid Phone number" }],
       }),
     );
     answerConfirms(true);
@@ -444,7 +444,7 @@ describe("Online bookings: linking a booking to a patient", () => {
     );
 
     expect(await panel.findByRole("alert")).toHaveTextContent(
-      "Invalid Phone Number",
+      "Invalid Phone number",
     );
     expect(histories.linkBooking).not.toHaveBeenCalled();
   });

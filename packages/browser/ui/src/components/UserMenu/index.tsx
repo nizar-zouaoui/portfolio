@@ -14,7 +14,7 @@ export interface IUserMenu {
 /**
  * The signed-in account's menu in both navbars: a button with the user icon
  * and the username (cut with an ellipsis only when it does not fit), and a
- * panel with the full username, the address and "Logout". The panel is
+ * panel with the full username, the address and "Sign out". The panel is
  * `min(20rem, 100vw - 2rem)` wide, wraps long addresses, sits above notices
  * and the page, and closes on Escape and on a click outside.
  */
@@ -90,7 +90,7 @@ const UserMenu: React.FC<IUserMenu> = ({
               onLogout();
             }}
           >
-            Logout
+            Sign out
           </Button>
         </div>
       )}

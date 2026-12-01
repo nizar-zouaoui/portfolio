@@ -121,15 +121,15 @@ describe("PatientsList", () => {
 
   it("sorts by a column, ascending first", async () => {
     const { user } = await setup();
-    await user.click(screen.getByRole("button", { name: "Patient Name" }));
+    await user.click(screen.getByRole("button", { name: "Patient name" }));
     await waitFor(() => expect(lastQuery()["sort-field"]).toBe("fullName"));
     expect(lastQuery()["sort-direction"]).toBe("asc");
   });
 
   it("flips the direction when the same column is sorted again", async () => {
     const { user } = await setup();
-    await user.click(screen.getByRole("button", { name: "Patient Name" }));
-    await user.click(screen.getByRole("button", { name: "Patient Name" }));
+    await user.click(screen.getByRole("button", { name: "Patient name" }));
+    await user.click(screen.getByRole("button", { name: "Patient name" }));
     await waitFor(() => expect(lastQuery()["sort-direction"]).toBe("desc"));
   });
 
@@ -149,7 +149,7 @@ describe("PatientsList", () => {
       `/patients/edit/${ann._id}`,
     );
     expect(
-      within(row).getByRole("link", { name: /Medical History/ }),
+      within(row).getByRole("link", { name: "Appointments" }),
     ).toHaveAttribute("href", `/patients/${ann._id}/medical-histories`);
   });
 });
@@ -234,7 +234,7 @@ describe("PatientsList show archived", () => {
       within(row).getByRole("button", { name: /Restore/ }),
     ).toBeInTheDocument();
     expect(
-      within(row).getByRole("link", { name: /Medical History/ }),
+      within(row).getByRole("link", { name: "Appointments" }),
     ).toHaveAttribute("href", `/patients/${archivedAnn._id}/medical-histories`);
     expect(
       within(row).queryByRole("button", { name: /Archive/ }),

@@ -30,7 +30,7 @@ export const homeLinks = [
 export const aboutUsLinks = [
   {
     main: true,
-    pageName: "About Us",
+    pageName: "About us",
     path: "/about-us",
     icon: <SectionIcon.about />,
   },

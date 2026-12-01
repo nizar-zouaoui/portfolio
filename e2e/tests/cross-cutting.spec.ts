@@ -81,9 +81,9 @@ for (const app of [
 ]) {
   test(`the login form works with the keyboard alone (${app.name})`, async ({ page, doctor }) => {
     await page.goto(app.path);
-    const email = page.getByRole("textbox", { name: "Email Address" });
+    const email = page.getByRole("textbox", { name: "Email address" });
     const showPassword = page.getByRole("button", { name: "Show password" });
-    const signIn = page.getByRole("button", { name: "Sign In" });
+    const signIn = page.getByRole("button", { name: "Sign in" });
 
     await email.focus();
     await page.keyboard.type(doctor.email);
@@ -115,9 +115,9 @@ test("a refused login shows the server's message in a toast and keeps the form u
   await page.goto("/login");
   const response = page.waitForResponse(isLoginResponse);
   await fillLoginForm(page, doctor.email, "Wrong-Password-1!");
-  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   const { message } = (await (await response).json()) as { message: string };
   expect(message).toBe("Invalid email or password");
   await expect(toast(page, message)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign In" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
 });

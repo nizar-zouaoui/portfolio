@@ -34,7 +34,7 @@ const PatientsList = () => {
     <div className="content-wide">
       <SEOHelmet
         description="Comprehensive patient management system for medical practices. View, edit, and manage patient records efficiently."
-        title="Patient Management - Dashboard"
+        title="Patients - Dashboard"
       />
 
       <PageHeader
@@ -51,7 +51,7 @@ const PatientsList = () => {
             to="/patients/add"
             leftIcon={<Icons.Plus className="w-4 h-4" />}
           >
-            Add New Patient
+            Add patient
           </ButtonLink>
         }
       />
@@ -70,7 +70,7 @@ const PatientsList = () => {
       >
         columns={[
           {
-            title: "Patient Name",
+            title: "Patient name",
             selector: "fullName",
             sortable: true,
             className: "cell-text",
@@ -86,7 +86,7 @@ const PatientsList = () => {
             ),
           },
           {
-            title: "Contact Information",
+            title: "Contact information",
             selector: "phoneNumber",
             sortable: true,
             className: "cell-text",
@@ -110,7 +110,7 @@ const PatientsList = () => {
             ),
           },
           {
-            title: "Birth Date",
+            title: "Birth date",
             selector: "birthDate",
             className: "cell-nowrap",
             cell: (row) => {
@@ -146,7 +146,7 @@ const PatientsList = () => {
                   size="sm"
                 >
                   <Icons.Calendar className="w-3 h-3" />
-                  Medical History
+                  Appointments
                 </ButtonLink>
                 {row.archived ? (
                   <Button

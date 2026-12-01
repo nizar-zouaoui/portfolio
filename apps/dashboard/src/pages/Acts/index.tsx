@@ -45,14 +45,14 @@ export const actsLinks = [
   },
   {
     main: false,
-    pageName: "Create New Act",
+    pageName: "Add act",
     path: "/acts/add",
     icon: <SectionIcon.acts />,
   },
 
   {
     main: false,
-    pageName: "Edit Act",
+    pageName: "Edit act",
     path: "/acts/edit/:id",
     icon: <SectionIcon.acts />,
   },

@@ -19,7 +19,7 @@ const LINKS: LinkProp[] = [
     path: "/",
   },
   {
-    pageName: "About Us",
+    pageName: "About us",
     path: "/about-us",
   },
 ];
@@ -41,7 +41,7 @@ export const AccountControls: React.FC = () => {
     />
   ) : (
     <ButtonLink as={Link} to="/login">
-      Login
+      Sign in
     </ButtonLink>
   );
 };

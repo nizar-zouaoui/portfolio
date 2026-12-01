@@ -46,7 +46,7 @@ test("a patient's history starts empty and is reached from the patients list", a
   const { word, patient } = await setUp(admin);
   await page.goto("/dashboard/patients");
   await searchList(page, word);
-  await rowWith(page, patient.fullName).getByRole("link", { name: "Medical History" }).click();
+  await rowWith(page, patient.fullName).getByRole("link", { name: "Appointments", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/patients/${patient._id}/medical-histories`));
   await expect(page.getByRole("heading", { name: "Appointments", exact: true })).toBeVisible();
   await expect(page.getByText(/· 0 appointments$/)).toBeVisible();
@@ -56,28 +56,28 @@ test("a patient's history starts empty and is reached from the patients list", a
 test("adding an appointment with two procedures computes the total cost", async ({ page, admin }) => {
   const { crown, filling, patient } = await setUp(admin);
   await openHistory(page, patient);
-  await page.getByRole("link", { name: "Add Appointment" }).click();
+  await page.getByRole("link", { name: "New appointment" }).click();
   await expect(page.getByRole("heading", { name: "New appointment", exact: true })).toBeVisible();
 
-  const totalCost = page.getByRole("spinbutton", { name: "Total Cost" });
+  const totalCost = page.getByRole("spinbutton", { name: "Total cost" });
 
   await test.step("the form asks for at least one procedure", async () => {
-    await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Crown on 11, filling on 36.");
-    await page.getByRole("button", { name: "Schedule Appointment" }).click();
+    await page.getByRole("textbox", { name: "Appointment notes" }).fill("Crown on 11, filling on 36.");
+    await page.getByRole("button", { name: "Save appointment" }).click();
     await expect(page.getByText("Add at least one medical procedure")).toBeVisible();
   });
 
   await test.step("two procedures with tooth numbers", async () => {
-    await page.getByRole("textbox", { name: "Appointment Start" }).fill("2030-03-05T10:30");
+    await page.getByRole("textbox", { name: "Appointment start" }).fill("2030-03-05T10:30");
     await page.getByRole("combobox", { name: "Duration" }).selectOption({ label: "45 minutes" });
     await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("BOOKED");
-    await page.getByRole("button", { name: "Add Medical Procedure" }).click();
-    await page.getByRole("button", { name: "Add Medical Procedure" }).click();
-    await page.getByRole("combobox", { name: "Medical Act 1" }).selectOption({ label: option(crown) });
-    await page.getByRole("textbox", { name: "Affected Teeth 1" }).fill("11, 12");
+    await page.getByRole("button", { name: "Add medical procedure" }).click();
+    await page.getByRole("button", { name: "Add medical procedure" }).click();
+    await page.getByRole("combobox", { name: "Medical act 1" }).selectOption({ label: option(crown) });
+    await page.getByRole("textbox", { name: "Affected teeth 1" }).fill("11, 12");
     await expect(totalCost).toHaveValue("300");
-    await page.getByRole("combobox", { name: "Medical Act 2" }).selectOption({ label: option(filling) });
-    await page.getByRole("textbox", { name: "Affected Teeth 2" }).fill("36");
+    await page.getByRole("combobox", { name: "Medical act 2" }).selectOption({ label: option(filling) });
+    await page.getByRole("textbox", { name: "Affected teeth 2" }).fill("36");
     await expect(totalCost).toHaveValue("420.5");
   });
 
@@ -89,7 +89,7 @@ test("adding an appointment with two procedures computes the total cost", async 
     await totalCost.fill("400");
   });
 
-  await page.getByRole("button", { name: "Schedule Appointment" }).click();
+  await page.getByRole("button", { name: "Save appointment" }).click();
   await expect(toast(page, "Successfully added the appointment")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Appointments", exact: true })).toBeVisible();
 
@@ -138,19 +138,19 @@ test("editing an appointment shows the stored values and saves the changes", asy
   await tableRows(page).first().getByRole("link", { name: "Edit" }).click();
   await expect(page.getByRole("heading", { name: "Edit appointment", exact: true })).toBeVisible();
 
-  await expect(page.getByRole("textbox", { name: "Appointment Start" })).toHaveValue("2030-01-10T09:00");
+  await expect(page.getByRole("textbox", { name: "Appointment start" })).toHaveValue("2030-01-10T09:00");
   await expect(page.getByRole("combobox", { name: "Duration" })).toHaveValue("60");
   await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("BOOKED");
-  await expect(page.getByRole("textbox", { name: "Appointment Notes" })).toHaveValue("Check-up and crown fitting.");
+  await expect(page.getByRole("textbox", { name: "Appointment notes" })).toHaveValue("Check-up and crown fitting.");
   await expect(page.getByRole("radio", { name: "Pending" })).toBeChecked();
-  await expect(page.getByRole("spinbutton", { name: "Total Cost" })).toHaveValue("300");
-  await expect(page.getByRole("combobox", { name: "Medical Act 1" })).toHaveValue(crown._id);
-  await expect(page.getByRole("textbox", { name: "Affected Teeth 1" })).toHaveValue("21");
+  await expect(page.getByRole("spinbutton", { name: "Total cost" })).toHaveValue("300");
+  await expect(page.getByRole("combobox", { name: "Medical act 1" })).toHaveValue(crown._id);
+  await expect(page.getByRole("textbox", { name: "Affected teeth 1" })).toHaveValue("21");
 
-  await page.getByRole("textbox", { name: "Appointment Start" }).fill("2030-03-05T14:00");
+  await page.getByRole("textbox", { name: "Appointment start" }).fill("2030-03-05T14:00");
   await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Completed" });
-  await page.getByRole("textbox", { name: "Appointment Notes" }).fill("Crown fitted, follow-up in a month.");
-  await page.getByRole("button", { name: "Update Appointment" }).click();
+  await page.getByRole("textbox", { name: "Appointment notes" }).fill("Crown fitted, follow-up in a month.");
+  await page.getByRole("button", { name: "Save appointment" }).click();
   await expect(toast(page, "Successfully updated the appointment")).toBeVisible();
 
   await openHistory(page, patient);

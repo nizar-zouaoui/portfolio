@@ -32,9 +32,9 @@ describe("Login component", () => {
     const login = vi.fn();
     const user = userEvent.setup();
     render(withAuth(makeAuth({ login }), <Login />));
-    await user.type(screen.getByLabelText(/Email Address/), "ann@example.com");
+    await user.type(screen.getByLabelText(/Email address/), "ann@example.com");
     await user.type(screen.getByLabelText(/^Password/), "short");
-    await user.click(screen.getByRole("button", { name: "Sign In" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(login).toHaveBeenCalledWith({
       authMethod: "CLASSIC",
       data: { email: "ann@example.com", password: "short" },
@@ -43,7 +43,7 @@ describe("Login component", () => {
 
   it("is busy while the login runs", () => {
     render(withAuth(makeAuth({ classicLoginLoading: true }), <Login />));
-    expect(screen.getByRole("button", { name: "Signing In..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Signing in..." })).toBeDisabled();
   });
 
   it("does not repeat the sign-up prompt the page already shows", () => {
@@ -63,9 +63,9 @@ describe("Login component", () => {
 
 const fillAccount = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText(/Username/), "dan_o");
-  await user.type(screen.getByLabelText(/Email Address/), "dan@example.com");
+  await user.type(screen.getByLabelText(/Email address/), "dan@example.com");
   await user.type(screen.getByLabelText(/^Password/), "Secret1!");
-  await user.type(screen.getByLabelText(/Confirm Password/), "Secret1!");
+  await user.type(screen.getByLabelText(/Confirm password/), "Secret1!");
 };
 
 describe("SignUp choice", () => {
@@ -82,7 +82,7 @@ describe("SignUp choice", () => {
     render(withAuth(makeAuth(), <SignUp />));
     await user.click(screen.getByRole("button", { name: "I am a patient" }));
     expect(screen.getByLabelText(/Username/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Practice Name/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Practice name/)).not.toBeInTheDocument();
     expect(screen.getByText(/Signing up as a patient/)).toBeInTheDocument();
   });
 
@@ -92,13 +92,13 @@ describe("SignUp choice", () => {
     await user.click(screen.getByRole("button", { name: "I am a dentist" }));
     for (const label of [
       /Username/,
-      /Practice Name/,
+      /Practice name/,
       /City/,
       /Street/,
-      /Postal Code/,
+      /Postal code/,
       /Country/,
-      /Phone Number/,
-      /Licence Number/,
+      /Phone number/,
+      /Licence number/,
     ])
       expect(screen.getByLabelText(label)).toBeInTheDocument();
   });
@@ -124,12 +124,12 @@ describe("SignUp as a dentist", () => {
   it("sends the account with the trimmed application, empty optional parts left out", async () => {
     const { user, classicSignUp } = await openDentist();
     await fillAccount(user);
-    await user.type(screen.getByLabelText(/Practice Name/), " Smile Street ");
+    await user.type(screen.getByLabelText(/Practice name/), " Smile Street ");
     await user.type(screen.getByLabelText(/City/), "Tunis");
     await user.type(screen.getByLabelText(/Street/), "1 Rue de Rome");
-    await user.type(screen.getByLabelText(/Phone Number/), "+216 71 000 000");
-    await user.type(screen.getByLabelText(/Licence Number/), "TN-1");
-    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    await user.type(screen.getByLabelText(/Phone number/), "+216 71 000 000");
+    await user.type(screen.getByLabelText(/Licence number/), "TN-1");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(classicSignUp).toHaveBeenCalledWith({
       username: "dan_o",
       email: "dan@example.com",
@@ -147,8 +147,8 @@ describe("SignUp as a dentist", () => {
   it("asks for the required practice fields with the API's rules", async () => {
     const { user, classicSignUp } = await openDentist();
     await fillAccount(user);
-    await user.type(screen.getByLabelText(/Phone Number/), "call me");
-    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    await user.type(screen.getByLabelText(/Phone number/), "call me");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText("Practice name is required")).toBeInTheDocument();
     expect(screen.getByText("City is required")).toBeInTheDocument();
     expect(screen.getByText("Licence number is required")).toBeInTheDocument();
@@ -161,8 +161,8 @@ describe("SignUp as a dentist", () => {
   it("refuses a practice name longer than the API allows", async () => {
     const { user, classicSignUp } = await openDentist();
     await fillAccount(user);
-    await user.type(screen.getByLabelText(/Practice Name/), "x".repeat(101));
-    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    await user.type(screen.getByLabelText(/Practice name/), "x".repeat(101));
+    await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(
       await screen.findByText("Practice name must not exceed 100 characters")
     ).toBeInTheDocument();
@@ -177,10 +177,10 @@ describe("SignUp component", () => {
     render(withAuth(makeAuth({ classicSignUp }), <SignUp />));
     await user.click(screen.getByRole("button", { name: "I am a patient" }));
     await user.type(screen.getByLabelText(/Username/), "ann_o");
-    await user.type(screen.getByLabelText(/Email Address/), "ann@example.com");
+    await user.type(screen.getByLabelText(/Email address/), "ann@example.com");
     await user.type(screen.getByLabelText(/^Password/), "Secret1!");
-    await user.type(screen.getByLabelText(/Confirm Password/), "Secret1!");
-    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    await user.type(screen.getByLabelText(/Confirm password/), "Secret1!");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(classicSignUp).toHaveBeenCalledWith({
       username: "ann_o",
       email: "ann@example.com",
@@ -193,7 +193,7 @@ describe("SignUp component", () => {
     render(withAuth(makeAuth({ classicSignUpLoading: true }), <SignUp />));
     await userEvent.click(screen.getByRole("button", { name: "I am a patient" }));
     expect(
-      screen.getByRole("button", { name: "Creating Account..." })
+      screen.getByRole("button", { name: "Creating account..." })
     ).toBeDisabled();
   });
 

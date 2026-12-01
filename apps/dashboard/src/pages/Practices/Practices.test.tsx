@@ -118,12 +118,12 @@ describe("Practice page (own practice)", () => {
     expect(screen.getByText(/Web name:/)).toBeInTheDocument();
     expect(screen.queryByText(/^Address:/)).not.toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByLabelText(/Practice Name/)).toHaveValue(
+    expect(screen.getByLabelText(/Practice name/)).toHaveValue(
       "First practice",
     );
     expect(screen.getByLabelText(/City/)).toHaveValue("Tunis");
     expect(screen.getByLabelText(/Street/)).toHaveValue("");
-    expect(screen.getByLabelText(/Phone Number/)).toHaveValue("71 000 000");
+    expect(screen.getByLabelText(/Phone number/)).toHaveValue("71 000 000");
   });
 
   it("saves name, address and phone through PATCH /practices/mine", async () => {
@@ -131,13 +131,13 @@ describe("Practice page (own practice)", () => {
     updateMyPractice.mockResolvedValue("OK" as never);
     const user = userEvent.setup();
     openMine(tokens.doctor);
-    const name = await screen.findByLabelText(/Practice Name/);
+    const name = await screen.findByLabelText(/Practice name/);
 
     await user.clear(name);
     await user.type(name, "Smile Street Dental");
     await user.type(screen.getByLabelText(/Street/), "1 Rue de Marseille");
-    await user.clear(screen.getByLabelText(/Phone Number/));
-    await user.click(screen.getByRole("button", { name: /Save Practice/ }));
+    await user.clear(screen.getByLabelText(/Phone number/));
+    await user.click(screen.getByRole("button", { name: /Save practice/ }));
 
     await waitFor(() => expect(updateMyPractice).toHaveBeenCalledOnce());
     expect(updateMyPractice).toHaveBeenCalledWith({
@@ -161,11 +161,11 @@ describe("Practice page (own practice)", () => {
     getMyPractice.mockResolvedValue(practice() as never);
     const user = userEvent.setup();
     openMine(tokens.doctor);
-    const name = await screen.findByLabelText(/Practice Name/);
+    const name = await screen.findByLabelText(/Practice name/);
 
     await user.clear(name);
     await user.type(name, "   ");
-    await user.click(screen.getByRole("button", { name: /Save Practice/ }));
+    await user.click(screen.getByRole("button", { name: /Save practice/ }));
 
     expect(
       await screen.findByText("Practice name is required"),
@@ -183,9 +183,9 @@ describe("Practice page (own practice)", () => {
     );
     const user = userEvent.setup();
     openMine(tokens.doctor);
-    await screen.findByLabelText(/Practice Name/);
+    await screen.findByLabelText(/Practice name/);
 
-    await user.click(screen.getByRole("button", { name: /Save Practice/ }));
+    await user.click(screen.getByRole("button", { name: /Save practice/ }));
 
     await waitFor(() => expect(updateMyPractice).toHaveBeenCalledOnce());
   });
@@ -195,9 +195,9 @@ describe("Practice page (own practice)", () => {
 
     openMine(tokens.reader);
 
-    expect(await screen.findByLabelText(/Practice Name/)).toBeDisabled();
+    expect(await screen.findByLabelText(/Practice name/)).toBeDisabled();
     expect(
-      screen.queryByRole("button", { name: /Save Practice/ }),
+      screen.queryByRole("button", { name: /Save practice/ }),
     ).not.toBeInTheDocument();
   });
 

@@ -286,22 +286,20 @@ describe("AddAppointment", () => {
     await screen.findByRole("heading", { level: 1, name: "New appointment" });
 
     await user.click(
-      screen.getByRole("button", { name: "Add Medical Procedure" }),
+      screen.getByRole("button", { name: "Add medical procedure" }),
     );
-    const select = screen.getByRole("combobox", { name: "Medical Act 1" });
+    const select = screen.getByRole("combobox", { name: "Medical act 1" });
     await user.selectOptions(
       select,
       within(select).getByRole("option", { name: /^Filling/ }),
     );
-    await user.type(screen.getByLabelText("Affected Teeth 1"), "24");
+    await user.type(screen.getByLabelText("Affected teeth 1"), "24");
     await user.type(
-      screen.getByLabelText(/Appointment Notes/),
+      screen.getByLabelText(/Appointment notes/),
       "Filling on 24",
     );
     await user.click(screen.getByRole("radio", { name: "Pending" }));
-    await user.click(
-      screen.getByRole("button", { name: "Schedule Appointment" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Save appointment" }));
 
     await waitFor(() =>
       expect(medical.addAppointmentData).toHaveBeenCalledOnce(),
@@ -329,20 +327,18 @@ describe("AddAppointment", () => {
     open(ADD);
     await screen.findByRole("heading", { level: 1, name: "New appointment" });
     await user.click(
-      screen.getByRole("button", { name: "Add Medical Procedure" }),
+      screen.getByRole("button", { name: "Add medical procedure" }),
     );
     await user.selectOptions(
-      screen.getByRole("combobox", { name: "Medical Act 1" }),
+      screen.getByRole("combobox", { name: "Medical act 1" }),
       "a1",
     );
     await user.type(
-      screen.getByLabelText(/Appointment Notes/),
+      screen.getByLabelText(/Appointment notes/),
       "Cleaning today",
     );
     await user.click(screen.getByRole("radio", { name: "Paid" }));
-    await user.click(
-      screen.getByRole("button", { name: "Schedule Appointment" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Save appointment" }));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
   });
 });
@@ -365,14 +361,14 @@ describe("EditAppointment", () => {
 
   it("shows the stored values, with the act selected", async () => {
     await openEdit();
-    expect(screen.getByLabelText(/Appointment Start/)).toHaveValue(
+    expect(screen.getByLabelText(/Appointment start/)).toHaveValue(
       "2001-02-03T08:00",
     );
     expect(screen.getByRole("combobox", { name: /Duration/ })).toHaveValue(
       "30",
     );
-    expect(screen.getByLabelText(/Total Cost/)).toHaveValue(70);
-    expect(screen.getByRole("combobox", { name: "Medical Act 1" })).toHaveValue(
+    expect(screen.getByLabelText(/Total cost/)).toHaveValue(70);
+    expect(screen.getByRole("combobox", { name: "Medical act 1" })).toHaveValue(
       "a2",
     );
     expect(screen.getByRole("radio", { name: "Paid" })).toBeChecked();
@@ -382,14 +378,12 @@ describe("EditAppointment", () => {
     medical.updateAppointmentData.mockResolvedValue("updated" as never);
     const user = userEvent.setup();
     await openEdit();
-    await user.clear(screen.getByLabelText(/Appointment Start/));
+    await user.clear(screen.getByLabelText(/Appointment start/));
     await user.type(
-      screen.getByLabelText(/Appointment Start/),
+      screen.getByLabelText(/Appointment start/),
       "2999-01-01T10:00",
     );
-    await user.click(
-      screen.getByRole("button", { name: "Update Appointment" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Save appointment" }));
     await waitFor(() =>
       expect(medical.updateAppointmentData).toHaveBeenCalledOnce(),
     );
@@ -411,9 +405,7 @@ describe("EditAppointment", () => {
       screen.getByRole("combobox", { name: /^Status/ }),
       "Cancelled",
     );
-    await user.click(
-      screen.getByRole("button", { name: "Update Appointment" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Save appointment" }));
     await waitFor(() =>
       expect(medical.updateAppointmentData).toHaveBeenCalledOnce(),
     );
@@ -426,10 +418,8 @@ describe("EditAppointment", () => {
     medical.updateAppointmentData.mockResolvedValue("updated" as never);
     const user = userEvent.setup();
     await openEdit();
-    await user.type(screen.getByLabelText(/Appointment Notes/), "!");
-    await user.click(
-      screen.getByRole("button", { name: "Update Appointment" }),
-    );
+    await user.type(screen.getByLabelText(/Appointment notes/), "!");
+    await user.click(screen.getByRole("button", { name: "Save appointment" }));
     await waitFor(() =>
       expect(medical.updateAppointmentData).toHaveBeenCalledOnce(),
     );
@@ -739,7 +729,7 @@ describe("EditAppointment with an archived act", () => {
 
   it("shows the archived act selected, with its stored name and price", async () => {
     await openEdit();
-    const select = screen.getByRole("combobox", { name: "Medical Act 1" });
+    const select = screen.getByRole("combobox", { name: "Medical act 1" });
     expect(select).toHaveValue("a9");
     expect(
       within(select).getByRole("option", {
@@ -752,9 +742,9 @@ describe("EditAppointment with an archived act", () => {
     const user = userEvent.setup();
     await openEdit();
     await user.click(
-      screen.getByRole("button", { name: "Add Medical Procedure" }),
+      screen.getByRole("button", { name: "Add medical procedure" }),
     );
-    const added = screen.getByRole("combobox", { name: "Medical Act 2" });
+    const added = screen.getByRole("combobox", { name: "Medical act 2" });
     expect(
       within(added).getByRole("option", { name: "Scaling - 80 DT" }),
     ).toBeInTheDocument();
@@ -772,10 +762,8 @@ describe("EditAppointment with an archived act", () => {
     medical.updateAppointmentData.mockResolvedValue("OK" as never);
     const user = userEvent.setup();
     await openEdit();
-    await user.type(screen.getByLabelText(/Appointment Notes/), "!");
-    await user.click(
-      screen.getByRole("button", { name: "Update Appointment" }),
-    );
+    await user.type(screen.getByLabelText(/Appointment notes/), "!");
+    await user.click(screen.getByRole("button", { name: "Save appointment" }));
     await waitFor(() =>
       expect(medical.updateAppointmentData).toHaveBeenCalledOnce(),
     );
@@ -789,18 +777,16 @@ describe("EditAppointment with an archived act", () => {
     const user = userEvent.setup();
     await openEdit();
     await user.click(
-      screen.getByRole("button", { name: "Add Medical Procedure" }),
+      screen.getByRole("button", { name: "Add medical procedure" }),
     );
     await user.selectOptions(
-      screen.getByRole("combobox", { name: "Medical Act 2" }),
+      screen.getByRole("combobox", { name: "Medical act 2" }),
       "a1",
     );
     await waitFor(() =>
-      expect(screen.getByLabelText(/Total Cost/)).toHaveValue(175),
+      expect(screen.getByLabelText(/Total cost/)).toHaveValue(175),
     );
-    await user.click(
-      screen.getByRole("button", { name: "Update Appointment" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Save appointment" }));
     await waitFor(() =>
       expect(medical.updateAppointmentData).toHaveBeenCalledOnce(),
     );

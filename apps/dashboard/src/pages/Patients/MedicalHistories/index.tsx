@@ -91,14 +91,14 @@ export const appointmentsLinks = [
   },
   {
     main: false,
-    pageName: "Create New Appointment",
+    pageName: "New appointment",
     path: "/patients/:id/medical-histories/add",
     icon: <SectionIcon.appointments />,
   },
 
   {
     main: false,
-    pageName: "Edit Appointment",
+    pageName: "Edit appointment",
     path: "/patients/:id/medical-histories/edit/:appointmentId",
     icon: <SectionIcon.appointments />,
   },
