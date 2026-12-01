@@ -44,6 +44,9 @@ export const setPracticeMembershipValidator = [
   ),
 ];
 
+/** GET /users/:id/contact: a valid account id. */
+export const getUserContactValidator = [id()];
+
 /** null or "" means "clear this field". */
 const isClear = (value: unknown) => value === null || value === "";
 

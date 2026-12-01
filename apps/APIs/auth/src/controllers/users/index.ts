@@ -105,6 +105,19 @@ export const setPracticeMembership = async (
   res.status(200).send("OK");
 };
 
+export const getUserContact = async (
+  req: Request<
+    UserRouteTypes["/users/:id/contact"]["GET"]["params"],
+    unknown,
+    unknown,
+    unknown
+  >,
+  res: Response<UserRouteTypes["/users/:id/contact"]["GET"]["response"], Locals>
+) => {
+  const contact = await usersServices.getUserContact(req.params.id);
+  res.status(200).send(contact);
+};
+
 export const deleteUser = async (
   req: Request<
     UserRouteTypes["/users/:id"]["DELETE"]["params"],

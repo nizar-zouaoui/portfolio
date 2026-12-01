@@ -1,6 +1,7 @@
 import {
   FullUserType,
   USER_PROFILE_FIELDS,
+  UserContact,
   UserProfileUpdate,
   UserRouteTypes,
 } from "@nizar-repo/auth-types";
@@ -228,6 +229,22 @@ export const setPracticeMembership = async (id: string, practiceId: string) => {
   if (user.roleId === godId)
     throw createHttpError(409, "A GOD account cannot be made a doctor of a practice");
   throw createHttpError(409, "The account already belongs to another practice");
+};
+
+/**
+ * The address and names an email to the account needs (the notifications
+ * API's service route), built field by field so nothing else of the account
+ * can ever be answered. GOD accounts included: account notices go to them
+ * too. 404 for an unknown account.
+ */
+export const getUserContact = async (id: string): Promise<UserContact> => {
+  const user = await User.findById(id, { email: 1, username: 1, fullName: 1 }).lean();
+  if (!user) throw createHttpError(404, "User Not Found!");
+  return {
+    email: user.email,
+    username: user.username,
+    ...(user.fullName ? { fullName: user.fullName } : {}),
+  };
 };
 
 /**

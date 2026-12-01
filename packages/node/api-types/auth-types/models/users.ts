@@ -45,7 +45,18 @@ export type LeanUserDocument = FlattenMaps<IUserDocument> & {
   _id: string;
 };
 
-export type FullUserType = Omit<LeanUserDocument, "auths" | "roleId"> & {
+/**
+ * GET /users/:id/contact (the notifications API's service route): the
+ * account's address and the names an email greets it with, nothing else.
+ * `fullName` is absent when the account has not set it.
+ */
+export type UserContact = {
+  email: string;
+  username: string;
+  fullName?: string;
+};
+
+export type FullUserType =Omit<LeanUserDocument, "auths" | "roleId"> & {
   role: LeanRoleDocument;
   auths: PublicAuthDocument[];
 };

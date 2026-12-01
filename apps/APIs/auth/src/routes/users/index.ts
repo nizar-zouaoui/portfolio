@@ -13,6 +13,8 @@ const BASE_ROUTE = "/users";
 
 /** The service name the practices API mints its service tokens with. */
 export const PRACTICES_SERVICE_NAME = "practices";
+/** The service name the notifications API mints its service tokens with. */
+export const NOTIFICATIONS_SERVICE_NAME = "notifications";
 
 // Self-service: any valid token, whatever the role. Declared before /:id.
 router.get(`${BASE_ROUTE}/me`, authenticate(), usersController.getMe);
@@ -64,6 +66,20 @@ router.post(
   ...usersValidator.setPracticeMembershipValidator,
   validateRequest,
   usersController.setPracticeMembership
+);
+// Service route: the notifications API reads the address and names of the
+// account an email goes to, at send time (the address is never taken from
+// the service that queued the email). Only that API's short-lived service
+// token passes: it alone carries READ_ALL on USER_CONTACTS (no role has it),
+// and requireService also refuses any token that is not the notifications
+// service's own, GOD included.
+router.get(
+  `${BASE_ROUTE}/:id/contact`,
+  protectRoute(ACCESS_PRIVILEGE.READ_ALL, RESOURCE.USER_CONTACTS),
+  requireService(NOTIFICATIONS_SERVICE_NAME),
+  ...usersValidator.getUserContactValidator,
+  validateRequest,
+  usersController.getUserContact
 );
 router.delete(
   `${BASE_ROUTE}/:id`,

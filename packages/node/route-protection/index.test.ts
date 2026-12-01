@@ -457,6 +457,32 @@ describe("requireService", () => {
     expect(response.body.message).toBe("Insufficient permissions for this resource");
   });
 
+  it("lets each of several named services through, and no other", async () => {
+    const app = express();
+    app.post(
+      "/",
+      protectRoute(WRITE_ALL, RESOURCE.PRACTICE_MEMBERSHIPS),
+      requireService("auth", "practices"),
+      (_req, res) => {
+        res.status(200).json({ ok: true });
+      }
+    );
+    app.use(onError);
+    const as = (name: string) =>
+      request(app)
+        .post("/")
+        .set("Authorization", bearer(createServiceToken(name, [MEMBERSHIPS])));
+
+    expect((await as("auth")).status).toBe(200);
+    expect((await as("practices")).status).toBe(200);
+    const other = await as("patients");
+    expect(other.status).toBe(403);
+    expect(other.body.message).toBe(SERVICE_ONLY_MESSAGE);
+    const god = await request(app).post("/").set("Authorization", bearer(tokenForRole(godRole)));
+    expect(god.status).toBe(403);
+    expect(god.body.message).toBe(SERVICE_ONLY_MESSAGE);
+  });
+
   it("answers 401 when no token was verified before it", async () => {
     const app = express();
     app.post("/", requireService("practices"), (_req, res) => {

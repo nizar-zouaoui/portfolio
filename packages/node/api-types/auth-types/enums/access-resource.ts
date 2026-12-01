@@ -38,5 +38,19 @@ export enum RESOURCE {
    * that service token itself.
    */
   BOOKING_SUSPENSIONS = "BOOKING_SUSPENSIONS",
+  /**
+   * Queueing an email in the notifications API (POST /emails). Only the
+   * service tokens of the auth, medical-histories and practices APIs carry
+   * it; no default role has it, and the route also requires one of those
+   * service tokens itself.
+   */
+  EMAILS = "EMAILS",
+  /**
+   * An account's contact details (address and names) in the auth API
+   * (GET /users/:id/contact), read when an email is sent. Only the
+   * notifications API's service token carries it; no default role has it,
+   * and the route also requires that service token itself.
+   */
+  USER_CONTACTS = "USER_CONTACTS",
   "*" = "*",
 }
