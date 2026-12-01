@@ -33,7 +33,7 @@ if (typeof window !== "undefined" && window.location.pathname === CONFIRM_EMAIL_
   clearTokenFromAddressBar();
 
 const Card = ({ children }: { children: ReactNode }) => (
-  <section className="unified-card p-8 space-y-4">{children}</section>
+  <section className="unified-card p-6 space-y-4">{children}</section>
 );
 
 const Text = ({ children }: { children: ReactNode }) => (

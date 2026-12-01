@@ -33,3 +33,4 @@ export { useDarkMode } from "./src/DarkModeProvider/useDarkMode";
 export * from "./src/format";
 export * from "./src/status";
 export { default as Notice, type NoticeTone } from "./src/components/Notice";
+export { default as Card } from "./src/components/Card";

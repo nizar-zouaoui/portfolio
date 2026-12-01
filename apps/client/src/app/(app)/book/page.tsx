@@ -29,7 +29,7 @@ const Shell = ({ children }: { children: React.ReactNode }) => (
 
 const Unavailable = ({ message, href, label }: { message: string; href: string; label: string }) => (
   <Shell>
-    <div className="unified-card p-8 space-y-4">
+    <div className="unified-card p-6 space-y-4">
       <p role="alert" className="text-gray-900 dark:text-white">
         {message}
       </p>

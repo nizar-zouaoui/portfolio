@@ -6,6 +6,7 @@ import {
   ActRouteTypes,
 } from "@nizar-repo/medical-histories-types";
 import {
+  Badge,
   Button,
   ButtonLink,
   ControlledDataTable,
@@ -155,9 +156,7 @@ const ActsList = () => {
             cell: (row) =>
               row.archived ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium px-2 py-1 rounded-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                    Archived
-                  </span>
+                  <Badge tone="grey">Archived</Badge>
                   <Button
                     disabled={isBusy}
                     variant="outline"

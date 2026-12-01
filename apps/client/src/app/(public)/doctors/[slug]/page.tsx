@@ -68,7 +68,7 @@ export default async function DoctorPage({ params, searchParams }: Props): Promi
             )}
           </header>
 
-          <div className="unified-card p-8 space-y-6">
+          <div className="unified-card p-6 space-y-6">
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <Detail label="Specialities">
                 {doctor.specialities.length > 0 ? doctor.specialities.join(", ") : "Not given"}
@@ -88,7 +88,7 @@ export default async function DoctorPage({ params, searchParams }: Props): Promi
             )}
           </div>
 
-          <section aria-labelledby="doctor-practice" className="unified-card p-8 space-y-4">
+          <section aria-labelledby="doctor-practice" className="unified-card p-6 space-y-4">
             <h2 id="doctor-practice" className="section-title">
               {practice.name}
             </h2>
