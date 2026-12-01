@@ -10,7 +10,7 @@
 import { Api, confirmEmailOfAddress, decodeToken } from "./support/api";
 import { newAccount, tunisianPhone, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { confirmationPath, waitForMessage } from "./support/mail";
+import { confirmThroughLink, waitForMessage } from "./support/mail";
 import {
   answerNextConfirm,
   expectClinicDashboard,
@@ -74,7 +74,7 @@ test("a dentist applies, is approved and works in its own new practice", async (
 
   await test.step("the dentist confirms the address with the link of the real email, then sends the application", async () => {
     const email = await waitForMessage(dentist.email, { subject: /Confirm your email address/ });
-    await page.goto(confirmationPath(email));
+    await confirmThroughLink(page, email);
     await expect(page.getByRole("heading", { name: "Your email address is confirmed" })).toBeVisible();
     await page.goto("/application");
     await expect(page.getByText(/Before you can send your application/)).toHaveCount(0);

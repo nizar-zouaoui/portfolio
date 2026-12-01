@@ -13,7 +13,7 @@
 import { Api, decodeToken } from "./support/api";
 import { Account, newAccount, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { confirmationPath, messagesTo, waitForMessage } from "./support/mail";
+import { confirmThroughLink, messagesTo, waitForMessage } from "./support/mail";
 import { signUpThroughClient } from "./support/ui";
 
 const TIME_ZONE = "Africa/Tunis";
@@ -105,16 +105,13 @@ test("a new account receives the confirmation email, confirms in another browser
     expect(message.Text).toMatch(/works once, for 24 hours/);
     expect(message.Text).toMatch(/you can ignore this email/);
     expect(message.Text).not.toMatch(/[?&]token=/);
+    expect(message.Text).toMatch(/Confirm only if you created the account yourself/);
     return message;
   });
 
-  await test.step("opened in another browser, signed out: the address is confirmed and the token leaves the address bar", async () => {
+  await test.step("opened in another browser, signed out: nothing is sent until the button, then the address is confirmed", async () => {
     const other = await newContext();
-    const confirmAnswer = other.page.waitForResponse(
-      (response) => response.url().endsWith("/api/email/confirm") && response.request().method() === "POST"
-    );
-    await other.page.goto(confirmationPath(email));
-    const answer = await confirmAnswer;
+    const answer = await confirmThroughLink(other.page, email);
     expect(answer.status()).toBe(200);
     // The token went in the body, never in the address.
     expect(answer.request().url()).not.toContain("token");
@@ -127,8 +124,9 @@ test("a new account receives the confirmation email, confirms in another browser
 
   await test.step("the link works once", async () => {
     const other = await newContext();
-    await other.page.goto(confirmationPath(email));
-    await expect(other.page.getByRole("alert")).toContainText("This link does not work any more");
+    await confirmThroughLink(other.page, email);
+    // The page's own message (Next's route announcer is an alert too).
+    await expect(other.page.getByText(/This link does not work any more/)).toBeVisible();
     await other.context.close();
   });
 
@@ -229,12 +227,13 @@ test("changing the address through the profile, with the email round trip", asyn
   });
 
   await test.step("the old address gets a notice with the new one masked; the new one gets the link", async () => {
+    // The account's address is confirmed (Api.signUp), so the notice goes to it.
     const notice = await waitForMessage(account.email, { subject: /email address was requested/ });
     expect(notice.Text).not.toContain(newEmail);
     expect(notice.Text).toMatch(/\*\*\*/);
     expect(notice.Text).not.toMatch(/#token=/);
     const link = await waitForMessage(newEmail, { subject: /Confirm your new email address/ });
-    await page.goto(confirmationPath(link));
+    await confirmThroughLink(page, link);
     await expect(page.getByRole("heading", { name: "Your new email address is confirmed" })).toBeVisible();
   });
 
