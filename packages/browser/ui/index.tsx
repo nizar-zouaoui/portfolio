@@ -13,6 +13,7 @@ export {
 } from "./src/components/Button";
 export { default as ButtonLink } from "./src/components/Button/ButtonLink";
 export { default as Card } from "./src/components/Card";
+export { default as Chip } from "./src/components/Chip";
 export {
   ConfirmDialog,
   type ConfirmOptions,
@@ -41,6 +42,7 @@ export { default as Loader } from "./src/components/Loader";
 export { default as NavBar, NavMenuButton } from "./src/components/NavBar";
 export { default as Notice, type NoticeTone } from "./src/components/Notice";
 export { default as PageHeader } from "./src/components/PageHeader";
+export { default as SegmentedControl } from "./src/components/SegmentedControl";
 export { default as UserMenu } from "./src/components/UserMenu";
 export { default as DarkModeProvider } from "./src/DarkModeProvider";
 export { default as DarkMode } from "./src/DarkModeProvider/DarkMode";

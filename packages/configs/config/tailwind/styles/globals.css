@@ -809,6 +809,62 @@
     @apply pt-1;
   }
 
+  /* A short message in the flow of a page (a live region that is always
+     there, a page-level error, a result line): one size, one colour per
+     tone, each at least 4.5:1 on the card and page surfaces of both themes.
+     A message with a title, actions or an icon is a Notice instead. */
+  .inline-message {
+    @apply text-sm text-neutral-700 dark:text-neutral-200;
+  }
+
+  .inline-message-error {
+    @apply text-error-700 dark:text-error-300;
+  }
+
+  .inline-message-success {
+    @apply text-success-800 dark:text-success-300;
+  }
+
+  .inline-message-warning {
+    @apply text-warning-800 dark:text-warning-300;
+  }
+
+  /* A small rounded choice (shared Chip): free times, suggestions, tags. */
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-lg border border-primary-300 bg-white px-3 py-2 text-sm font-medium text-primary-700 transition-colors
+           hover:bg-primary-50
+           focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1
+           dark:border-primary-600 dark:bg-neutral-800 dark:text-primary-200 dark:hover:bg-neutral-700 dark:focus-visible:ring-offset-neutral-800;
+  }
+
+  .chip-selected {
+    @apply border-primary-600 bg-primary-600 text-white hover:bg-primary-600
+           dark:border-primary-500 dark:bg-primary-600 dark:text-white dark:hover:bg-primary-600;
+  }
+
+  .chip-small {
+    @apply rounded-full px-3 py-1 text-xs;
+  }
+
+  /* Exclusive choices side by side (shared SegmentedControl). */
+  .segmented {
+    @apply inline-flex overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-600;
+  }
+
+  .segmented-option {
+    @apply bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-primary-50
+           focus:z-10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500
+           dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700;
+  }
+
+  .segmented-option[aria-pressed="true"] {
+    @apply bg-primary-600 text-white hover:bg-primary-600 dark:bg-primary-600 dark:hover:bg-primary-600;
+  }
+
+  .segmented-option + .segmented-option {
+    @apply border-l border-neutral-300 dark:border-neutral-600;
+  }
+
   /* A button that shows only an icon (a dialog's Close, a tag's remove). */
   .icon-button {
     @apply inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-neutral-600 transition-colors

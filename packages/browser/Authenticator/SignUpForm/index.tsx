@@ -163,7 +163,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
           {submitError && (
             <p
               role="alert"
-              className="text-sm text-error-600 dark:text-error-400"
+              className="inline-message inline-message-error"
             >
               {submitError}
             </p>

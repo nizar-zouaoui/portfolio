@@ -119,7 +119,7 @@ const ConfirmEmail = () => {
   if (state.kind === "confirming")
     return (
       <Card>
-        <p role="status" className="text-gray-700 dark:text-gray-300">
+        <p role="status" className="inline-message">
           Confirming your email address...
         </p>
       </Card>
@@ -156,7 +156,7 @@ const ConfirmEmail = () => {
     return (
       <Card>
         <h2 className="section-title">This link did not work</h2>
-        <p role="alert" className="text-error-700 dark:text-error-300">
+        <p role="alert" className="inline-message inline-message-error">
           {state.message}
         </p>
         {signedIn ? (

@@ -177,3 +177,74 @@ export const formatBirthDate = (value: Date | string | undefined | null) => {
     day: Number(match[3]),
   });
 };
+
+/* ------------------------------------------------------ long day labels */
+
+const LONG_WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+const LONG_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+const localDateParts = (date: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  if (!match) return null;
+  const [year, month, day] = [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  ];
+  return {
+    year,
+    month,
+    day,
+    weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay(),
+  };
+};
+
+/**
+ * "3 December" (or "3 December 2026" with `year`) of a local date
+ * ("YYYY-MM-DD", already in the practice's zone, so no time zone applies).
+ */
+export const formatDayMonth = (
+  date: string,
+  { year = false }: { year?: boolean } = {},
+) => {
+  const parts = localDateParts(date);
+  if (!parts) return date;
+  const text = `${parts.day} ${LONG_MONTHS[parts.month - 1]}`;
+  return year ? `${text} ${parts.year}` : text;
+};
+
+/**
+ * The long wording of a day, the same in the calendar and on the doctor's
+ * page: "Thursday 3 December", or "Thursday 3 December 2026" with `year`.
+ * `date` is a local date ("YYYY-MM-DD").
+ */
+export const formatLongDay = (
+  date: string,
+  { year = false }: { year?: boolean } = {},
+) => {
+  const parts = localDateParts(date);
+  if (!parts) return date;
+  return `${LONG_WEEKDAYS[parts.weekday]} ${formatDayMonth(date, { year })}`;
+};

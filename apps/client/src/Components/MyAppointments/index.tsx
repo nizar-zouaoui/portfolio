@@ -287,7 +287,7 @@ const MyAppointments = ({ now }: Props) => {
 
   if (error)
     return (
-      <p role="alert" className="text-error-600 dark:text-error-400">
+      <p role="alert" className="inline-message inline-message-error">
         Your appointments could not be loaded: {error}
       </p>
     );

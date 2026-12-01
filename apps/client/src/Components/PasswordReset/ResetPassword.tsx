@@ -124,7 +124,7 @@ const ResetPassword = () => {
     return (
       <Card>
         <h2 className="section-title">This link did not work</h2>
-        <p role="alert" className="text-error-700 dark:text-error-300">
+        <p role="alert" className="inline-message inline-message-error">
           {state.message}
         </p>
         <a href="/forgot-password" className={linkClass}>

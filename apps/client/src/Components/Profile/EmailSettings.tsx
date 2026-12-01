@@ -149,7 +149,7 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
             {formError}
           </Notice>
         )}
-        <p role="status" className="text-sm text-success-700 dark:text-success-300">
+        <p role="status" className="inline-message inline-message-success">
           {status ?? ""}
         </p>
         <div className="unified-form-actions">

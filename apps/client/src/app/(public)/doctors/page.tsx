@@ -120,7 +120,7 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
   return (
     <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800">
       <section className="pt-24 pb-20 px-6">
-        <div className="max-w-4xl mx-auto">
+        <div className="content-reading">
           <h1 className="page-title mb-4">
             Find a dentist
           </h1>
@@ -134,7 +134,7 @@ export default async function DoctorsPage({ searchParams }: Props): Promise<Reac
 
           <div className="mt-10" aria-live="polite">
             {!result.ok ? (
-              <p role="alert" className="text-gray-700 dark:text-gray-300">
+              <p role="alert" className="inline-message">
                 The doctor search is not available right now. Please try again in a moment.
               </p>
             ) : result.page.totalCount === 0 ? (

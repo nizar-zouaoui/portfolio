@@ -58,7 +58,7 @@ const SignUp = () => {
         {kind === "dentist" ? "Signing up as a dentist." : "Signing up as a patient."}{" "}
         <button
           type="button"
-          className="text-primary-600 hover:text-primary-500 dark:text-primary-400 font-medium"
+          className="text-link"
           onClick={() => setKind(null)}
         >
           Change

@@ -42,7 +42,7 @@ const Description = ({ text }: { text: string }) => {
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
-          className="text-primary-600 text-sm hover:text-primary-700 mt-1"
+          className="text-link mt-1 text-sm"
         >
           {expanded ? "Show less" : "Read more"}
         </button>

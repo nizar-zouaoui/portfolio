@@ -146,7 +146,7 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
   if (step.kind === "checking") return <p>Checking your profile...</p>;
   if (step.kind === "failed")
     return (
-      <p role="alert" className="text-error-600 dark:text-error-400">
+      <p role="alert" className="inline-message inline-message-error">
         {step.message}
       </p>
     );
@@ -218,7 +218,7 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
 
       {conflict && (
         <div role="alert" className="space-y-3">
-          <p className="text-error-600 dark:text-error-400">{conflict}</p>
+          <p className="inline-message inline-message-error">{conflict}</p>
           {otherTimes && otherTimes.length > 0 && (
             <div className="space-y-2">
               <p className="text-gray-800 dark:text-gray-200">Free times that day:</p>

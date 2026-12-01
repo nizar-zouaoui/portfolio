@@ -10,7 +10,7 @@ import {
 
 import { forgotPassword, waitText } from "helpers/passwordReset";
 
-const linkClass = "text-primary-600 dark:text-primary-400 font-medium";
+const linkClass = "text-link";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

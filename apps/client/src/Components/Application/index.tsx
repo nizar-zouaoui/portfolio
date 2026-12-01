@@ -202,7 +202,7 @@ const Application = () => {
       )}
       {unconfirmed && <ConfirmEmailPrompt action="apply" live="none" />}
       {draftWaitsForEmail && !unconfirmed && (
-        <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
+        <p role="status" className="inline-message">
           Your account was created and your application is filled in below: send it now.
         </p>
       )}
