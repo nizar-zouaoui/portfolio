@@ -4,11 +4,12 @@ import { useContext } from "react";
 
 import { ToastContext } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
-import { DarkMode } from "@nizar-repo/ui";
+import { DarkMode, NavBar } from "@nizar-repo/ui";
+
+import Link from "next/link";
 
 import { useAuthStatus } from "hooks/useAuthStatus";
 
-import HomeIcon from "./HomeIcon";
 import Links, { LinkProp } from "./Links";
 import useApplicationLink from "./useApplicationLink";
 import UserIcon from "./UserIcon";
@@ -53,33 +54,17 @@ export default function Navbar() {
   return (
     <>
       <Toasts toasts={toasts} />
-      <nav className="unified-navbar sticky top-0 z-50 px-4 sm:px-8 lg:px-16 py-4">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          {/* Logo/Home */}
-          <div className="shrink-0">
-            <HomeIcon />
-          </div>
-
-          {/* Navigation Links & Controls */}
-          <div className="flex items-center space-x-8">
-            {/* Navigation Links */}
-            <div className="hidden md:flex items-center space-x-6">
-              <Links links={links} />
-            </div>
-
-            {/* User Controls */}
-            <div className="flex items-center space-x-4">
-              <UserIcon />
-              <DarkMode />
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile Navigation */}
-        <div className="md:hidden mt-4 pt-4 border-t border-neutral-200 dark:border-neutral-700 flex flex-wrap gap-x-5 gap-y-2">
-          <Links links={links} />
-        </div>
-      </nav>
+      <NavBar
+        home={
+          <Link href="/" className="nav-brand">
+            Home
+          </Link>
+        }
+        links={<Links links={links} />}
+        mobileLinks
+        controls={<UserIcon />}
+        themeSwitch={<DarkMode />}
+      />
     </>
   );
 }

@@ -8,7 +8,7 @@ import { makeClaims } from "testing/token";
 import { describe, expect, it, vi } from "vitest";
 
 import Layout from ".";
-import UserIcon from "./NavBar/UserIcon";
+import { AccountControls as UserIcon } from "./NavBar";
 import PageHeader from "./PageHeader";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
@@ -258,11 +258,37 @@ describe("UserIcon", () => {
     expect(screen.queryByText("a@b.co")).not.toBeInTheDocument();
   });
 
-  it("shortens a long username", () => {
+  it("names its button with the whole username (the ellipsis is drawn by CSS only)", () => {
     renderWithProviders(<UserIcon />, {
       auth: { userData: { email: "a@b.co", username: "averylongusername" } },
     });
-    expect(screen.getByRole("button", { name: "ave..." })).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "averylongusername" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("closes the menu on Escape and gives the focus back to its button", async () => {
+    renderWithProviders(<UserIcon />, {
+      auth: { userData: { email: "a@b.co", username: "ann" } },
+    });
+    const button = screen.getByRole("button", { name: "ann" });
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByText("a@b.co")).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  it("closes the menu on a click outside it", async () => {
+    renderWithProviders(
+      <>
+        <p>outside</p>
+        <UserIcon />
+      </>,
+      { auth: { userData: { email: "a@b.co", username: "ann" } } },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "ann" }));
+    await userEvent.click(screen.getByText("outside"));
+    expect(screen.queryByText("a@b.co")).not.toBeInTheDocument();
   });
 });
 

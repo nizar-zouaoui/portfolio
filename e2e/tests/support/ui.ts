@@ -105,9 +105,9 @@ export const expectNoDashboardEntry = async (page: Page, path: string) => {
   await expect(page.getByRole("link", { name: "Go to the dashboard" })).toHaveCount(0);
 };
 
+/** The navbar's user menu: its button is named by the whole username. */
 export const openUserMenu = async (page: Page, username: string) => {
-  const label = username.length > 8 ? `${username.slice(0, 3)}...` : username;
-  await page.getByRole("button", { name: label, exact: true }).click();
+  await page.getByRole("button", { name: username, exact: true }).click();
 };
 
 export const logoutFromDashboard = async (page: Page, username: string) => {

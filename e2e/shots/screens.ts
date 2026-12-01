@@ -49,10 +49,8 @@ export type Screen = { app: App; screen: string; who: Who; run: (c: Ctx) => Prom
 /** Screens that cannot be photographed at all, with the reason (reported by the run). */
 export const UNREACHABLE: { app: App; screen: string; reason: string }[] = [];
 
-const menuLabel = (username: string) => (username.length > 8 ? `${username.slice(0, 3)}...` : username);
-
 const openUserMenu = async (page: Page, me: Persona) => {
-  await page.getByRole("button", { name: menuLabel(me.username), exact: true }).first().click();
+  await page.getByRole("button", { name: me.username, exact: true }).first().click();
   await expect(page.getByRole("button", { name: "Logout" }).first()).toBeVisible();
 };
 

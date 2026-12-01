@@ -1,5 +1,11 @@
 export { APP_DESCRIPTION, APP_NAME } from "./src/brand";
-export { default as Button } from "./src/components/Button";
+export {
+  default as Button,
+  buttonClasses,
+  type ButtonSize,
+  type ButtonVariant,
+} from "./src/components/Button";
+export { default as ButtonLink } from "./src/components/Button/ButtonLink";
 export { default as ControlledDataTable } from "./src/components/DataTable/ControlledDataTable";
 export { default as UncontrolledDataTable } from "./src/components/DataTable/UncontrolledDataTable";
 export type { default as IBasicForm } from "./src/components/forms/IBasicForm";
@@ -11,3 +17,5 @@ export { default as Loader } from "./src/components/Loader";
 export { default as DarkModeProvider } from "./src/DarkModeProvider";
 export { default as DarkMode } from "./src/DarkModeProvider/DarkMode";
 export { useDarkMode } from "./src/DarkModeProvider/useDarkMode";
+export { default as NavBar, NavMenuButton } from "./src/components/NavBar";
+export { default as UserMenu } from "./src/components/UserMenu";

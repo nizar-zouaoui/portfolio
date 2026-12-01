@@ -12,11 +12,9 @@ const useUserIcon = () => {
   // The readable AUTH_STATUS cookie: known on the public pages too, where
   // there is no AuthProvider (and so no session refresh) above the navbar.
   const hasSession = useAuthStatus();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
-    setDropdownOpen(false);
     if (logout) {
       logout();
       return;
@@ -38,8 +36,6 @@ const useUserIcon = () => {
   return {
     hasSession,
     userData,
-    dropdownOpen,
-    setDropdownOpen,
     handleLogout,
     loggingOut,
   };
