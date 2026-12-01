@@ -233,7 +233,8 @@ test("a second dentist is rejected and sees the reason on the application page",
 
   await test.step("the refusal email reaches the dentist, points to the application page and holds no reason", async () => {
     const refused = await waitForMessage(dentist.email, { subject: /doctor application was not approved/ });
-    expect(refused.Text).toMatch(/https?:\/\/[^\s]+\/application\s*$/);
+    // The link stands alone on its line (the layout's footer follows it).
+    expect(refused.Text).toMatch(/^https?:\/\/[^\s]+\/application\s*$/m);
     expect(refused.Text).not.toContain(reason);
     expect(refused.HTML).not.toContain(reason);
     expect(
