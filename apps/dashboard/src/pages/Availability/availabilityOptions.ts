@@ -3,6 +3,7 @@ import {
   IAvailabilityRule,
   IBookingSettings,
   IBookingSettingsBody,
+  TIME_STEP_MINUTES,
 } from "@nizar-repo/medical-histories-types";
 
 /**
@@ -41,13 +42,24 @@ export const minutesOf = (time: string) => {
   return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
 };
 
-/** Every time of a day on the slot grid, counted from midnight: 00:00 to the last before 24:00. */
-export const gridTimes = (slotMinutes: number) => {
+/**
+ * The step of the times the Working hours page offers. The API accepts any
+ * 5-minute clock time (TIME_STEP_MINUTES); a stored time that is not on this
+ * step is still shown and kept.
+ */
+export const PICKER_STEP_MINUTES = 15;
+
+/** Every `stepMinutes` of a day, counted from midnight: 00:00 to the last before 24:00. */
+export const dayTimes = (stepMinutes: number = PICKER_STEP_MINUTES) => {
   const times: string[] = [];
-  for (let minutes = 0; minutes < 24 * 60; minutes += slotMinutes)
+  for (let minutes = 0; minutes < 24 * 60; minutes += stepMinutes)
     times.push(formatTime(minutes));
   return times;
 };
+
+/** The choices of a time select: the offered times, plus `current` when it is not one of them. */
+export const timeChoices = (current: string, stepMinutes: number = PICKER_STEP_MINUTES) =>
+  [...new Set([...dayTimes(stepMinutes), ...(current ? [current] : [])])].sort();
 
 export type Range = { startTime: string; endTime: string };
 /** The week as the page edits it: the ranges of each weekday. */
@@ -85,9 +97,9 @@ export const rangeKey = (weekday: number, index: number) => `${weekday}.${index}
 
 /**
  * The page's own checks, the API's rules: the end after the start, both on
- * the grid, and no two ranges of a day overlapping or touching.
+ * 5-minute clock times, and no two ranges of a day overlapping or touching.
  */
-export const checkWeek = (week: WeekForm, slotMinutes: number) => {
+export const checkWeek = (week: WeekForm) => {
   const errors: Record<string, string> = {};
   for (const { weekday } of WEEKDAYS) {
     const ranges = week[weekday] ?? [];
@@ -96,8 +108,8 @@ export const checkWeek = (week: WeekForm, slotMinutes: number) => {
       const end = minutesOf(range.endTime);
       if (isNaN(start) || isNaN(end)) errors[rangeKey(weekday, index)] = "Choose a start and an end";
       else if (end <= start) errors[rangeKey(weekday, index)] = "The end must be after the start";
-      else if (start % slotMinutes !== 0 || end % slotMinutes !== 0)
-        errors[rangeKey(weekday, index)] = `Times must be on the ${slotMinutes}-minute grid`;
+      else if (start % TIME_STEP_MINUTES !== 0 || end % TIME_STEP_MINUTES !== 0)
+        errors[rangeKey(weekday, index)] = `Times must be on ${TIME_STEP_MINUTES}-minute clock times`;
       else if (
         ranges.some((other, otherIndex) => {
           if (otherIndex === index) return false;
@@ -113,14 +125,18 @@ export const checkWeek = (week: WeekForm, slotMinutes: number) => {
   return errors;
 };
 
-/** A new range after the day's last one (or 09:00 to 12:00 on an empty day). */
-export const nextRange = (ranges: Range[], slotMinutes: number): Range => {
+/**
+ * A new range after the day's last one, on the page's 15-minute step (or
+ * 09:00 to 12:00 on an empty day).
+ */
+export const nextRange = (ranges: Range[]): Range => {
+  const step = PICKER_STEP_MINUTES;
   const last = ranges[ranges.length - 1];
   if (!last) return { startTime: "09:00", endTime: "12:00" };
-  // The last time the grid offers before midnight.
-  const lastTime = 24 * 60 - slotMinutes;
-  const afterBreak = Math.ceil((minutesOf(last.endTime) + 60) / slotMinutes) * slotMinutes;
-  const start = Math.min(afterBreak, lastTime - slotMinutes);
+  // The last time the page offers before midnight.
+  const lastTime = 24 * 60 - step;
+  const afterBreak = Math.ceil((minutesOf(last.endTime) + 60) / step) * step;
+  const start = Math.min(afterBreak, lastTime - step);
   const end = Math.min(start + 2 * 60, lastTime);
   return { startTime: formatTime(start), endTime: formatTime(end) };
 };
@@ -179,7 +195,6 @@ export const apiFieldErrors = <Name extends string>(error: unknown, names: reado
 /** The form keeps numbers as the text of their fields. */
 export type BookingSettingsFormValues = {
   timezone: string;
-  slotMinutes: string;
   horizonDays: string;
   minNoticeMinutes: string;
   cancellationDeadlineHours: string;
@@ -188,7 +203,6 @@ export type BookingSettingsFormValues = {
 
 export const SETTINGS_FIELDS = [
   "timezone",
-  "slotMinutes",
   "horizonDays",
   "minNoticeMinutes",
   "cancellationDeadlineHours",
@@ -197,7 +211,6 @@ export const SETTINGS_FIELDS = [
 
 export const toSettingsFormValues = (settings: IBookingSettings): BookingSettingsFormValues => ({
   timezone: settings.timezone,
-  slotMinutes: String(settings.slotMinutes),
   horizonDays: String(settings.horizonDays),
   minNoticeMinutes: String(settings.minNoticeMinutes),
   cancellationDeadlineHours: String(settings.cancellationDeadlineHours),
@@ -207,7 +220,6 @@ export const toSettingsFormValues = (settings: IBookingSettings): BookingSetting
 /** The PUT body: every writable field, numbers as numbers. */
 export const toSettingsBody = (values: BookingSettingsFormValues): IBookingSettingsBody => ({
   timezone: values.timezone,
-  slotMinutes: Number(values.slotMinutes) as IBookingSettingsBody["slotMinutes"],
   horizonDays: Number(values.horizonDays),
   minNoticeMinutes: Number(values.minNoticeMinutes),
   cancellationDeadlineHours: Number(values.cancellationDeadlineHours),

@@ -49,7 +49,7 @@ export const useSaveBookingSettings = (onFieldErrors: (error: unknown) => void) 
 };
 
 /** The caller's week, edited as a whole and saved in one request. */
-export const useWeek = (enabled: boolean, slotMinutes: number) => {
+export const useWeek = (enabled: boolean) => {
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
   const query = useQuery({
@@ -78,7 +78,7 @@ export const useWeek = (enabled: boolean, slotMinutes: number) => {
   });
 
   const save = () => {
-    const found = checkWeek(week, slotMinutes);
+    const found = checkWeek(week);
     setErrors(found);
     if (Object.keys(found).length === 0) mutation.mutate();
   };

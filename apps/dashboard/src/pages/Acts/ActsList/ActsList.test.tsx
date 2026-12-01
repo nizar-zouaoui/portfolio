@@ -26,6 +26,7 @@ const crown = makeAct({
   name: "Crown & Bridge",
   price: 250.5,
   description: longText,
+  durationMinutes: 90,
 });
 
 const getActsPaginated = vi.mocked(Api.medicalHistoriesSDK.getActsPaginated);
@@ -73,6 +74,15 @@ describe("ActsList", () => {
     await setup();
     expect(screen.getByText("$80.00")).toBeInTheDocument();
     expect(screen.getByText("$250.50")).toBeInTheDocument();
+  });
+
+  it("shows each act's duration", async () => {
+    await setup();
+    expect(screen.getByRole("columnheader", { name: "Duration" })).toBeInTheDocument();
+    const [, scalingRow, crownRow] = screen.getAllByRole("row");
+    // Scaling has no stored duration (an older act): it reads as 30.
+    expect(scalingRow).toHaveTextContent("30 min");
+    expect(crownRow).toHaveTextContent("1 h 30 min");
   });
 
   it("asks for the first page, newest first, by default", async () => {

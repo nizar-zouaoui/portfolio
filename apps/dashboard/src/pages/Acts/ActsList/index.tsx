@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ActRouteTypes } from "@nizar-repo/medical-histories-types";
+import { ACT_DURATION_LIMITS, ActRouteTypes } from "@nizar-repo/medical-histories-types";
 import { Button, ControlledDataTable } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import usePageHeaderInit from "contexts/PageHeaderContext/usePageHeaderInit";
@@ -10,6 +10,7 @@ import SEOHelmet from "components/SEO";
 import ShowArchivedSwitch from "components/ShowArchivedSwitch";
 
 import useActsList from "./useActList";
+import { formatDuration } from "../Forms/ActForm/actFields";
 
 const DESCRIPTION_PREVIEW_LENGTH = 100;
 
@@ -148,6 +149,14 @@ const ActsList = () => {
               ),
               selector: "price",
               sortable: true,
+            },
+            {
+              title: "Duration",
+              cell: (row) => (
+                <span className="text-gray-900 dark:text-white">
+                  {formatDuration(row.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT)}
+                </span>
+              ),
             },
             {
               title: "Actions",

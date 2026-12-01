@@ -4,11 +4,17 @@ import { Controller, FormProvider } from "react-hook-form";
 import {
   ACT_DURATION_LIMITS,
   ActRouteTypes,
+  TIME_STEP_MINUTES,
 } from "@nizar-repo/medical-histories-types";
 import { Button, IBasicForm, Input } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
-import { isDuration } from "./actFields";
+import {
+  DURATION_HELP,
+  DURATION_INVALID_MESSAGE,
+  DURATION_REQUIRED_MESSAGE,
+  isDuration,
+} from "./actFields";
 import useActForm from "./useActForm";
 
 export type AddActType = ActRouteTypes["/acts/"]["POST"]["body"];
@@ -37,6 +43,7 @@ const ActForm: React.FC<IActFormProps> = ({
     <FormProvider {...formMethods}>
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="unified-form-container max-w-2xl mx-auto"
       >
         {/* Form Header */}
@@ -158,17 +165,19 @@ const ActForm: React.FC<IActFormProps> = ({
               control={formMethods.control}
               name="durationMinutes"
               label="Duration (minutes)"
-              defaultValue={ACT_DURATION_LIMITS.DEFAULT}
               displayName="Duration"
+              placeholder="e.g. 30"
               autoComplete="off"
               type="number"
+              step={TIME_STEP_MINUTES}
+              min={ACT_DURATION_LIMITS.MIN}
+              max={ACT_DURATION_LIMITS.MAX}
               size="lg"
               rules={{
-                validate: (value) =>
-                  isDuration(value) ||
-                  `Duration must be a whole number of minutes from ${ACT_DURATION_LIMITS.MIN} to ${ACT_DURATION_LIMITS.MAX}`,
+                required: DURATION_REQUIRED_MESSAGE,
+                validate: (value) => isDuration(value) || DURATION_INVALID_MESSAGE,
               }}
-              helpText="How long the procedure takes; an online booking needs this much free time"
+              helpText={DURATION_HELP}
             />
           </div>
 

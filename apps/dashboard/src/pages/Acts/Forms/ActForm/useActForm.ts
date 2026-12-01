@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 
+import { ACT_DURATION_LIMITS } from "@nizar-repo/medical-histories-types";
+
 import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
 
 import { AddActType, EditActType } from ".";
@@ -14,7 +16,11 @@ type FormProps = {
 
 const useActForm = ({ defaultValues, onSubmit, error }: FormProps) => {
   const formMethods = useForm<AddActType>({
-    defaultValues,
+    // An act stored before durations existed is edited as 30 minutes.
+    defaultValues: defaultValues && {
+      ...defaultValues,
+      durationMinutes: defaultValues.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT,
+    },
   });
   const { setError } = formMethods;
   // The API's validation errors go on their fields (the toast says it too).

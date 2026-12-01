@@ -2,10 +2,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { FaCalendarCheck } from "react-icons/fa";
 
-import {
-  BOOKING_LIMITS,
-  SLOT_MINUTES_CHOICES,
-} from "@nizar-repo/medical-histories-types";
+import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
 import { Button, Loader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
@@ -126,30 +123,6 @@ const BookingSettings = () => {
             </select>
             <p className={helpClass}>Working hours and free times are in this time zone.</p>
             {fieldError("timezone")}
-          </div>
-
-          <div>
-            <label htmlFor="slotMinutes" className={labelClass}>
-              Slot length
-            </label>
-            <select
-              id="slotMinutes"
-              className={fieldClass}
-              disabled={!canEdit}
-              aria-invalid={!!errors.slotMinutes}
-              {...register("slotMinutes")}
-            >
-              {SLOT_MINUTES_CHOICES.map((minutes) => (
-                <option key={minutes} value={String(minutes)}>
-                  {minutes} minutes
-                </option>
-              ))}
-            </select>
-            <p className={helpClass}>
-              Free times start on this grid, counted from midnight. A new length is refused while
-              working hours of your practice do not fit it.
-            </p>
-            {fieldError("slotMinutes")}
           </div>
 
           {(

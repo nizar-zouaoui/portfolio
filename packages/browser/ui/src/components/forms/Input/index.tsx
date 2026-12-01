@@ -35,6 +35,10 @@ interface IInput<TFieldValues extends FieldValues> {
   size?: "sm" | "md" | "lg";
   variant?: "default" | "filled" | "outlined";
   helpText?: string;
+  /** For type="number": the step and limits of the browser's own field. */
+  step?: number;
+  min?: number;
+  max?: number;
 }
 
 const Input = <TFieldValues extends FieldValues>({
@@ -56,6 +60,9 @@ const Input = <TFieldValues extends FieldValues>({
   size = "md",
   variant = "default",
   helpText,
+  step,
+  min,
+  max,
 }: IInput<TFieldValues>) => {
   const {
     formState: { errors },
@@ -220,6 +227,9 @@ const Input = <TFieldValues extends FieldValues>({
               spellCheck={spellCheck}
               className={inputStyles}
               type={inputType}
+              step={step}
+              min={min}
+              max={max}
               placeholder={placeholder || ""}
               {...field}
               // always controlled: no uncontrolled-to-controlled warning

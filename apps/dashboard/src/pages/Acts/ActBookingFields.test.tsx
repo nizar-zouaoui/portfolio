@@ -6,7 +6,13 @@ import { renderRoutes } from "testing/render";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import actRoutes from ".";
-import { actFieldErrors, isDuration, toActBody } from "./Forms/ActForm/actFields";
+import {
+  actFieldErrors,
+  DURATION_HELP,
+  formatDuration,
+  isDuration,
+  toActBody,
+} from "./Forms/ActForm/actFields";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
@@ -51,18 +57,44 @@ const axiosError = (status: number, data: unknown) =>
 afterEach(() => vi.clearAllMocks());
 
 describe("act form: duration and Bookable online", () => {
-  it("starts a new act at 30 minutes, not bookable, and leaves them to the API's defaults", async () => {
+  it("starts a new act with no duration, a required field in steps of 5 that says what it does", async () => {
+    open("/acts/add");
+
+    const duration = screen.getByLabelText(/Duration \(minutes\)/);
+    expect(duration).toHaveValue(null);
+    expect(duration).toHaveAttribute("step", "5");
+    expect(duration).toHaveAttribute("min", "5");
+    expect(duration).toHaveAttribute("max", "480");
+    expect(duration).toHaveAttribute("aria-required", "true");
+    expect(screen.getByText(DURATION_HELP)).toBeInTheDocument();
+    expect(DURATION_HELP).toBe(
+      "How long an appointment for this act lasts, and the step between the times patients are offered (5 to 480 minutes, in steps of 5)."
+    );
+    expect(screen.getByRole("switch", { name: "Bookable online" })).not.toBeChecked();
+  });
+
+  it("refuses to create an act without a duration, with a clear message, and calls no API", async () => {
+    const user = userEvent.setup();
+    open("/acts/add");
+
+    await fillValid(user);
+    await user.click(screen.getByRole("button", { name: "Create Act" }));
+
+    expect(await screen.findByText("Duration is required")).toBeInTheDocument();
+    expect(addAct).not.toHaveBeenCalled();
+  });
+
+  it("sends the duration, and leaves Bookable online to the API's default when untouched", async () => {
     addAct.mockResolvedValue("OK" as never);
     const user = userEvent.setup();
     open("/acts/add");
 
-    expect(screen.getByLabelText(/Duration \(minutes\)/)).toHaveValue(30);
-    expect(screen.getByRole("switch", { name: "Bookable online" })).not.toBeChecked();
     await fillValid(user);
+    await type(user, /Duration \(minutes\)/, "30");
     await user.click(screen.getByRole("button", { name: "Create Act" }));
 
     await waitFor(() => expect(addAct).toHaveBeenCalledOnce());
-    expect(addAct.mock.calls[0][0].body).not.toHaveProperty("durationMinutes");
+    expect(addAct.mock.calls[0][0].body).toMatchObject({ durationMinutes: 30 });
     expect(addAct.mock.calls[0][0].body).not.toHaveProperty("bookableOnline");
   });
 
@@ -80,7 +112,7 @@ describe("act form: duration and Bookable online", () => {
     expect(addAct.mock.calls[0][0].body).toMatchObject({ durationMinutes: 45, bookableOnline: true });
   });
 
-  it.each(["4", "481", "30.5"])("refuses a duration of %s without calling the API", async (value) => {
+  it.each(["4", "481", "30.5", "32"])("refuses a duration of %s without calling the API", async (value) => {
     const user = userEvent.setup();
     open("/acts/add");
 
@@ -89,7 +121,7 @@ describe("act form: duration and Bookable online", () => {
     await user.click(screen.getByRole("button", { name: "Create Act" }));
 
     expect(
-      await screen.findByText("Duration must be a whole number of minutes from 5 to 480")
+      await screen.findByText("Duration must be a whole number of minutes from 5 to 480, in steps of 5")
     ).toBeInTheDocument();
     expect(addAct).not.toHaveBeenCalled();
   });
@@ -130,15 +162,26 @@ describe("act form: duration and Bookable online", () => {
 });
 
 describe("act field helpers", () => {
-  it("isDuration accepts whole minutes from 5 to 480", () => {
+  it("isDuration accepts whole minutes from 5 to 480 in steps of 5", () => {
     expect(["5", "480", 30, " 45 "].map(isDuration)).toEqual([true, true, true, true]);
-    expect(["4", "481", "30.5", "", "abc", undefined].map(isDuration)).toEqual([
+    expect(["4", "481", "30.5", "32", "", "abc", undefined].map(isDuration)).toEqual([
       false,
       false,
       false,
       false,
       false,
       false,
+      false,
+    ]);
+  });
+
+  it("formatDuration reads as minutes and hours", () => {
+    expect([5, 45, 60, 90, 480].map(formatDuration)).toEqual([
+      "5 min",
+      "45 min",
+      "1 h",
+      "1 h 30 min",
+      "8 h",
     ]);
   });
 
