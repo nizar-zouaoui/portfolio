@@ -87,7 +87,6 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
     await doctor.updateAct(act._id, { bookableOnline: true, durationMinutes: 30 });
     await doctor.saveBookingSettings({
       timezone: TIME_ZONE,
-      slotMinutes: 30,
       horizonDays: 60,
       minNoticeMinutes: 120,
       cancellationDeadlineHours: 24,

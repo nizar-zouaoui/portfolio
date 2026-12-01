@@ -28,6 +28,8 @@ test("creating an act checks the fields and adds it to the catalog", async ({ pa
     await expect(page.getByText("Procedure name is required")).toBeVisible();
     await expect(page.getByText("Description is required")).toBeVisible();
     await expect(page.getByText("Price is required")).toBeVisible();
+    await expect(page.getByText("Duration is required")).toBeVisible();
+    await expect(page.getByLabel(/Duration \(minutes\)/)).toHaveValue("");
   });
 
   await test.step("description length and price", async () => {
@@ -42,6 +44,12 @@ test("creating an act checks the fields and adds it to the catalog", async ({ pa
   await test.step("a valid act is saved", async () => {
     await page.getByRole("textbox", { name: "Procedure Description" }).fill(DESCRIPTION);
     await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("120.50");
+    await page.getByRole("spinbutton", { name: "Duration (minutes)" }).fill("47");
+    await page.getByRole("button", { name: "Create Act" }).click();
+    await expect(
+      page.getByText("Duration must be a whole number of minutes from 5 to 480, in steps of 5")
+    ).toBeVisible();
+    await page.getByRole("spinbutton", { name: "Duration (minutes)" }).fill("45");
     await page.getByRole("button", { name: "Create Act" }).click();
     await expect(toast(page, "Successfully added the act")).toBeVisible();
     await expect(page).toHaveURL(/\/dashboard\/acts\?/);
@@ -51,7 +59,12 @@ test("creating an act checks the fields and adds it to the catalog", async ({ pa
   const row = rowWith(page, name);
   await expect(row).toContainText("$120.50");
   await expect(row).toContainText(DESCRIPTION);
-  expect(await admin.findAct(name)).toMatchObject({ price: 120.5, description: DESCRIPTION });
+  await expect(row).toContainText("45 min");
+  expect(await admin.findAct(name)).toMatchObject({
+    price: 120.5,
+    description: DESCRIPTION,
+    durationMinutes: 45,
+  });
 });
 
 test("search finds a name with an ampersand and shows it as typed", async ({ page, admin }) => {
@@ -138,6 +151,7 @@ test("a duplicate act name shows the API's error in a toast", async ({ page, adm
   await page.getByRole("textbox", { name: "Procedure Name" }).fill(name);
   await page.getByRole("textbox", { name: "Procedure Description" }).fill(DESCRIPTION);
   await page.getByRole("spinbutton", { name: "Procedure Cost" }).fill("10");
+  await page.getByRole("spinbutton", { name: "Duration (minutes)" }).fill("30");
   const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/acts"));
   await page.getByRole("button", { name: "Create Act" }).click();
   const body = (await (await response).json()) as { message: string; fields: { path: string; msg: string }[] };

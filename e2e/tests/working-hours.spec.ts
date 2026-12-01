@@ -24,7 +24,7 @@ const tunisDate = (offset: number) =>
     new Date(Date.now() + offset * DAY)
   );
 
-/** 09:00 to 12:00 in Tunis is 08:00 to 11:00 UTC: six 30-minute starts. */
+/** 09:00 to 12:00 in Tunis is 08:00 to 11:00 UTC: a 30-minute act starts six times. */
 const morningSlots = (date: string) =>
   ["08:00", "08:30", "09:00", "09:30", "10:00", "10:30"].map((time) => `${date}T${time}:00.000Z`);
 
@@ -84,6 +84,10 @@ test("a doctor's hours become public free slots, closed days and suspension incl
       await page.getByRole("button", { name: `Add a range on ${day}` }).click();
     await expect(page.getByRole("combobox", { name: "Sunday range 1 start" })).toHaveValue("09:00");
     await expect(page.getByRole("combobox", { name: "Sunday range 1 end" })).toHaveValue("12:00");
+    // Times are offered in 15-minute steps; there is no practice grid any more.
+    await expect(
+      page.getByRole("combobox", { name: "Sunday range 1 start" }).getByRole("option", { name: "09:15" })
+    ).toBeAttached();
     await page.getByRole("button", { name: "Save working hours" }).click();
     await expect(toast(page, "Working hours saved")).toBeVisible();
 
@@ -119,6 +123,8 @@ test("a doctor's hours become public free slots, closed days and suspension incl
     await page.getByRole("link", { name: "Booking settings", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard\/booking-settings$/);
     await expect(page.getByRole("combobox", { name: "Time zone" })).toHaveValue(TIME_ZONE);
+    // The act decides the start times: the practice has no slot length to set.
+    await expect(page.getByText("Slot length")).toHaveCount(0);
     await page.getByRole("switch", { name: "Online booking" }).check();
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(toast(page, "Booking settings saved")).toBeVisible();
@@ -129,7 +135,6 @@ test("a doctor's hours become public free slots, closed days and suspension incl
     expect(info.status()).toBe(200);
     expect(await info.json()).toEqual({
       timezone: TIME_ZONE,
-      slotMinutes: 30,
       horizonDays: 60,
       acts: [{ id: actId, name: actName, durationMinutes: 30, price: 40 }],
     });

@@ -69,7 +69,6 @@ test("the doctor links a booking's account to the patient record, and the patien
       const filling = await doctorApi.createAct({ name: fillingName, description: "A filling.", price: 70 });
       await doctorApi.saveBookingSettings({
         timezone: TIME_ZONE,
-        slotMinutes: 30,
         horizonDays: 60,
         minNoticeMinutes: 120,
         cancellationDeadlineHours: 24,

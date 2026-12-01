@@ -405,7 +405,6 @@ export class Api {
   /** As a practice member: saves every booking setting. */
   async saveBookingSettings(body: {
     timezone: string;
-    slotMinutes: number;
     horizonDays: number;
     minNoticeMinutes: number;
     cancellationDeadlineHours: number;
@@ -478,8 +477,14 @@ export class Api {
 
   // ---------------------------------------------------------------- acts ---
 
-  async createAct(act: { name: string; description: string; price: number }): Promise<Act> {
-    await this.ok(this.post("/medical-histories/acts", act));
+  /** Creates an act; its duration is required by the API (30 minutes unless given). */
+  async createAct(act: {
+    name: string;
+    description: string;
+    price: number;
+    durationMinutes?: number;
+  }): Promise<Act> {
+    await this.ok(this.post("/medical-histories/acts", { durationMinutes: 30, ...act }));
     return this.findAct(act.name);
   }
 
