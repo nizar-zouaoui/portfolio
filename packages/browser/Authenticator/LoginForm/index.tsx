@@ -92,14 +92,6 @@ const LoginForm: React.FC<ILoginForm> = ({
             size="lg"
             rules={{ required: "Password is required" }}
           />
-          <p className="text-right text-sm">
-            <a
-              href={forgotPasswordHref}
-              className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors"
-            >
-              Forgot your password?
-            </a>
-          </p>
         </div>
 
         {/* Form Actions */}
@@ -131,6 +123,16 @@ const LoginForm: React.FC<ILoginForm> = ({
               </>
             )}
           </Button>
+          {/* After the button, so the keyboard order stays email, password,
+              show password, Sign In. */}
+          <p className="text-center text-sm">
+            <a
+              href={forgotPasswordHref}
+              className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors"
+            >
+              Forgot your password?
+            </a>
+          </p>
         </div>
 
         {/* Form Help */}
