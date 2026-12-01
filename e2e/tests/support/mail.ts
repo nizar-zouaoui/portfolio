@@ -12,6 +12,7 @@ export {
   deleteMessagesTo,
   messagesTo,
   readMessage,
+  resetPasswordPath,
   waitForMessage,
 } from "../../src/mail";
 

@@ -333,6 +333,14 @@ export const appEnvironment = (
     RATE_LIMIT_EMAIL_LINKS_PER_ADDRESS: "1000000",
     RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES: "60",
     EMAIL_CONFIRMATION_LINK_HOURS: "24",
+    // Password reset: the address-wide limits are out of reach too; the
+    // per-email limit keeps its default (every test account is unique).
+    RATE_LIMIT_PASSWORD_FORGOT_PER_EMAIL: "3",
+    RATE_LIMIT_PASSWORD_FORGOT_PER_ADDRESS: "1000000",
+    RATE_LIMIT_PASSWORD_FORGOT_WINDOW_MINUTES: "60",
+    RATE_LIMIT_PASSWORD_RESET_PER_ADDRESS: "1000000",
+    RATE_LIMIT_PASSWORD_RESET_WINDOW_MINUTES: "15",
+    PASSWORD_RESET_LINK_MINUTES: "30",
     // apps/APIs/notifications/.env.example: mail goes to the test mail
     // catcher only, without credentials or TLS (the isolation guard checks
     // it), and a failed send is retried after one second, not 30.
