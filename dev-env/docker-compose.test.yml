@@ -1,9 +1,10 @@
-# Disposable MongoDB for the integration tests. Completely separate from the
-# development database in docker-compose.yml: other port (27018), other
-# container name, no volume (data lives in memory and disappears on `down`).
+# Disposable MongoDB and mail catcher for the integration tests. Completely
+# separate from the development ones in docker-compose.yml: other ports
+# (27018; 1026 and 8026), other container names, no volume (data lives in
+# memory and disappears on `down`).
 #
-#   pnpm test:db:up     start it and wait until it accepts connections
-#   pnpm test:db:down   stop it and delete its data
+#   pnpm test:db:up     start both and wait until they accept connections
+#   pnpm test:db:down   stop them and delete their data
 #
 # Always run it with the project name `dental-clinic-test` (the root scripts
 # do), never together with the development compose file. The credentials are
@@ -42,6 +43,21 @@ services:
       timeout: 5s
       retries: 30
       start_period: 5s
+
+  # Mail catcher for the integration and end-to-end tests: the notifications
+  # API sends here (SMTP on 127.0.0.1:1026, no credentials, no TLS) and the
+  # tests read what arrived through Mailpit's HTTP API on 127.0.0.1:8026. The
+  # same image as the development one; nothing kept. The image's own
+  # health check (`/mailpit readyz`) is what `up --wait` waits for.
+  mail:
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    container_name: dental-clinic-test-mail
+    environment:
+      # No call home to look for a newer Mailpit release.
+      - MP_DISABLE_VERSION_CHECK=true
+    ports:
+      - "127.0.0.1:1026:1025"
+      - "127.0.0.1:8026:8025"
 
   # Gateway for the end-to-end tests, the same Nginx image and config as the
   # development gateway (dev-env-web-1), under this project and its own

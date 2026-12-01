@@ -55,7 +55,9 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Start the test database
+      # The disposable database (127.0.0.1:27018) and mail catcher (Mailpit,
+      # SMTP 127.0.0.1:1026, API 127.0.0.1:8026) the integration tests use.
+      - name: Start the test database and mail catcher
         run: pnpm test:db:up
 
       - name: Unit and integration tests
@@ -89,7 +91,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Six development servers watch their sources (tsx watch, Next, Vite).
+      # Seven development servers watch their sources (tsx watch, Next, Vite).
       - name: Raise the file-watch limits
         run: sudo sysctl -w fs.inotify.max_user_watches=524288 fs.inotify.max_user_instances=1024
 
@@ -99,14 +101,16 @@ jobs:
       - name: Generate the development TLS certificate
         run: pnpm certs
 
-      # The test compose project: the disposable database (127.0.0.1:27018)
-      # and the gateway (Nginx, built from the repo's config, on 3000). On
-      # Linux the gateway reaches the apps on the host through
-      # host.docker.internal, mapped to host-gateway in the compose file.
-      - name: Start the test database and gateway
+      # The test compose project: the disposable database (127.0.0.1:27018),
+      # the mail catcher the notifications API sends to (SMTP 127.0.0.1:1026,
+      # API 127.0.0.1:8026) and the gateway (Nginx, built from the repo's
+      # config, on 3000). On Linux the gateway reaches the apps on the host
+      # through host.docker.internal, mapped to host-gateway in the compose
+      # file.
+      - name: Start the test database, mail catcher and gateway
         run: >-
           docker compose -p dental-clinic-test -f dev-env/docker-compose.test.yml
-          --profile gateway up -d --wait --build database gateway
+          --profile gateway up -d --wait --build database mail gateway
 
       - name: Install Playwright's Chromium and its system dependencies
         run: pnpm --filter @nizar-repo/e2e exec playwright install --with-deps chromium

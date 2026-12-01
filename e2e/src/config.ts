@@ -15,7 +15,7 @@ export const E2E_DIR = path.resolve(
   ".."
 );
 export const REPO_ROOT = path.resolve(E2E_DIR, "..");
-/** Logs of the six apps and the state of the current run (git-ignored). */
+/** Logs of the seven apps and the state of the current run (git-ignored). */
 export const STACK_DIR = path.join(E2E_DIR, ".stack");
 export const STATE_FILE = path.join(STACK_DIR, "run.json");
 
@@ -68,7 +68,21 @@ export const TEST_COMPOSE = {
   file: path.join(REPO_ROOT, "dev-env", "docker-compose.test.yml"),
   databaseContainer: "dental-clinic-test-database",
   gatewayContainer: "dental-clinic-test-gateway",
+  mailContainer: "dental-clinic-test-mail",
 } as const;
+
+/**
+ * The test mail catcher of dev-env/docker-compose.test.yml (Mailpit): the
+ * notifications API under test sends here, never anywhere else, and the
+ * tests read what arrived through its HTTP API. The development catcher
+ * (1025, 8025) is never used.
+ */
+export const TEST_MAIL = {
+  host: "127.0.0.1",
+  smtpPort: 1026,
+  apiPort: 8026,
+} as const;
+export const mailApiUrl = () => `http://${TEST_MAIL.host}:${TEST_MAIL.apiPort}/api/v1`;
 
 /**
  * ACCESS_TOKEN_LIFETIME_SECONDS of the stack under test: one minute instead
@@ -97,7 +111,7 @@ export const TEST_ADMIN = {
 
 /** Every database a run creates is named `e2e_<runId>_<api>`. */
 export const DATABASE_NAME_PREFIX = "e2e_";
-export type ApiName = "auth" | "patients" | "medical_histories" | "practices";
+export type ApiName = "auth" | "patients" | "medical_histories" | "practices" | "notifications";
 
 export const databaseName = (runId: string, api: ApiName) =>
   `${DATABASE_NAME_PREFIX}${runId}_${api}`;
@@ -113,7 +127,7 @@ export type AppDefinition = {
   api?: ApiName;
 };
 
-/** The six processes of `pnpm start`, each started with its own `start` script. */
+/** The seven processes of `pnpm start`, each started with its own `start` script. */
 export const APPS: readonly AppDefinition[] = [
   { name: "auth API", dir: "apps/APIs/auth", port: 4001, api: "auth" },
   { name: "patients API", dir: "apps/APIs/patients", port: 4005, api: "patients" },
@@ -124,6 +138,13 @@ export const APPS: readonly AppDefinition[] = [
     api: "medical_histories",
   },
   { name: "practices API", dir: "apps/APIs/practices", port: 4007, api: "practices" },
+  // Reached by the other APIs only, never through the gateway.
+  {
+    name: "notifications API",
+    dir: "apps/APIs/notifications",
+    port: 4008,
+    api: "notifications",
+  },
   { name: "client (Next)", dir: "apps/client", port: 3001 },
   { name: "dashboard (Vite)", dir: "apps/dashboard", port: 3002 },
 ];

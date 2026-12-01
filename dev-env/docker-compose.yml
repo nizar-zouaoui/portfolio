@@ -1,4 +1,5 @@
-# Local development infrastructure: the Nginx gateway and MongoDB.
+# Local development infrastructure: the Nginx gateway, MongoDB and the mail
+# catcher (Mailpit).
 #
 # Images are pinned to an exact version and digest, so a rebuilt or replaced
 # tag upstream can never change what runs here. To upgrade, change the tag and
@@ -38,6 +39,20 @@ services:
     volumes:
       - mongo-data:/data/db
       - mongo-config:/data/configdb
+  # Local mail catcher: the notifications API sends here outside production
+  # (SMTP on 127.0.0.1:1025, no credentials, no TLS); read the mail at
+  # http://127.0.0.1:8025. Nothing leaves this machine and nothing is kept:
+  # no volume, the messages go with the container.
+  mail:
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    restart: always
+    environment:
+      # No call home to look for a newer Mailpit release.
+      - MP_DISABLE_VERSION_CHECK=true
+    # Reachable from this machine only, not from the rest of the network.
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   mongo-data:

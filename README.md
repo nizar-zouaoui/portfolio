@@ -14,8 +14,9 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 - Patients API ([apps/APIs/patients/README.md](apps/APIs/patients/README.md)): patient records.
 - Medical-histories API ([apps/APIs/medical-histories/README.md](apps/APIs/medical-histories/README.md)): acts catalog, medical histories and appointments.
 - Practices API ([apps/APIs/practices/README.md](apps/APIs/practices/README.md)): practices (the practice a doctor account belongs to, its name, address and status).
+- Notifications API ([apps/APIs/notifications/README.md](apps/APIs/notifications/README.md)): sends emails for the other APIs (service tokens only, no gateway route), over SMTP; outside production to a local mail catcher.
 - Shared packages under `packages/`: UI components, typed SDK clients, API type contracts, middleware and config presets.
-- Infrastructure: an Nginx TLS gateway and a Mongo database, both started through Docker Compose.
+- Infrastructure: an Nginx TLS gateway, a Mongo database and a mail catcher (Mailpit), all started through Docker Compose.
 
 ## Documentation Map
 
@@ -81,6 +82,8 @@ This repository is a pnpm workspace + Turborepo monorepo. The package scope is `
 | `/api/v1/medical-histories` | medical-histories API | 4006 |
 | `/api/v1/practices`       | practices API           | 4007 |
 
+The notifications API (port 4008) has no gateway route: only the other APIs call it, directly.
+
 3. Frontend SDK stack:
    - apps create an `ApiSDK` from `@nizar-repo/server-sdk`
    - domain SDKs (`auth-sdk`, `patients-sdk`, `medical-histories-sdk`, `practices-sdk`) wrap the route calls
@@ -100,6 +103,7 @@ Each API connects to its own MongoDB database through Mongoose (database names c
 - `portfolio-patients`
 - `portfolio-medical-histories`
 - `portfolio-practices`
+- `portfolio-notifications`
 
 ## Turborepo Pipeline
 
@@ -130,7 +134,7 @@ Root scripts:
 - `pnpm typecheck` -> `turbo typecheck`
 - `pnpm test` -> `turbo test` (unit and integration tests, see [Testing](#testing)); `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
 - `pnpm certs` -> `node scripts/dev-cert.mjs` (generates this machine's development TLS certificate in `nginx/cert/` unless a valid one exists; `--force` regenerates it; see [step 3](#3-generate-the-development-tls-certificate)). `pnpm start`, `make compose-dev` and `pnpm test:e2e` run it first by themselves
-- `pnpm test:db:up` / `pnpm test:db:down` -> start / delete the disposable test database
+- `pnpm test:db:up` / `pnpm test:db:down` -> start / delete the disposable test database and test mail catcher
 - `pnpm test:e2e` -> end-to-end tests (`playwright test` in `e2e/`, not run through Turbo; see [End-to-end tests](#end-to-end-tests))
 - `pnpm format` -> `prettier --write "**/*.{ts,tsx,md}"`
 - `pnpm run init:env` -> `node ./scripts/init_env.js` (creates missing `.env` files from the `.env.example` files)
@@ -144,6 +148,7 @@ apps/
   patients/             # patient CRUD/bulk API service
   medical-histories/    # acts/medical-histories/appointments API service
   practices/            # practices API service (own practice, admin list and status)
+  notifications/        # notifications API service (email outbox, worker, SMTP)
  client/                 # Next.js web app + /api/session endpoints
  dashboard/              # Vite React dashboard app at /dashboard
 
@@ -258,7 +263,7 @@ pnpm start
 
 This runs every workspace `start` script through Turbo. You can also run a single app or service from its own folder with `pnpm start`, or from the root with `pnpm --filter <package-name> start` (for example `pnpm --filter @nizar-repo/auth start`).
 
-The Nginx container proxies to `host.docker.internal`, so the Node processes run on the host and must be listening on `3001`, `3002`, `4001`, `4005`, `4006` and `4007` for full end-to-end behavior.
+The Nginx container proxies to `host.docker.internal`, so the Node processes run on the host and must be listening on `3001`, `3002`, `4001`, `4005`, `4006` and `4007` for full end-to-end behavior. The notifications API listens on `4008` and sends its mail to the development mail catcher (`http://127.0.0.1:8025`).
 
 ## Dependency safety
 
@@ -311,7 +316,7 @@ Only the integration tests of the APIs need the database. Everything else, inclu
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm test:db:up   # starts a disposable MongoDB on 127.0.0.1:27018 and waits until it is ready
+pnpm test:db:up   # starts a disposable MongoDB on 127.0.0.1:27018 and a mail catcher on 127.0.0.1:1026/8026, and waits until both are ready
 pnpm test         # unit and integration tests of every workspace
 ```
 
@@ -323,13 +328,15 @@ Other commands: `pnpm test:unit` (no database needed), `pnpm test:int`, `pnpm te
 
 Each integration test file gets its own uniquely named database on that server (`connectTestDatabase`), so files run in parallel, and drops it afterwards (`dropTestDatabase`). When the server is down the test fails within two seconds with `test database not reachable on 127.0.0.1:27018; run pnpm test:db:up`. See [packages/node/test-utils/README.md](packages/node/test-utils/README.md).
 
+The same compose project runs the test mail catcher (Mailpit, `dental-clinic-test-mail`): SMTP on `127.0.0.1:1026`, its HTTP API on `127.0.0.1:8026`, nothing kept. The notifications API's integration tests send real mail to it and read it back through that API, each test with its own recipients, deleting only its own messages. The development catcher (1025, 8025) is never used by tests.
+
 ### End-to-end tests
 
 ```bash
 pnpm test:e2e
 ```
 
-Playwright drives a real browser (the installed Microsoft Edge on Windows, Playwright's Chromium in CI) through the Nginx gateway against the whole stack. The command needs only Docker: it starts the test database and a test gateway when they are missing, starts the six apps on their usual ports with a test-only configuration and their own databases (`e2e_<runId>_*` on port 27018), proves that the apps use them before any test runs, and afterwards stops everything it started and drops those databases. It generates the development TLS certificate first when none is valid (`pnpm certs`, a no-op otherwise). It refuses to run while your own `pnpm start` holds the ports, and it never touches the development containers or the database on 27017. Details, options and the list of tests: [e2e/README.md](e2e/README.md).
+Playwright drives a real browser (the installed Microsoft Edge on Windows, Playwright's Chromium in CI) through the Nginx gateway against the whole stack. The command needs only Docker: it starts the test database, the test mail catcher and a test gateway when they are missing, starts the seven apps on their usual ports with a test-only configuration and their own databases (`e2e_<runId>_*` on port 27018), proves that the apps use them before any test runs, and afterwards stops everything it started and drops those databases. It generates the development TLS certificate first when none is valid (`pnpm certs`, a no-op otherwise). It refuses to run while your own `pnpm start` holds the ports, and it never touches the development containers or the database on 27017. Details, options and the list of tests: [e2e/README.md](e2e/README.md).
 
 ### Continuous integration
 
