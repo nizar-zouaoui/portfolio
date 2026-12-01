@@ -266,6 +266,13 @@
 
 /* Colour scales: the theme above reads these channels. */
 :root {
+  /* The one text face of both apps: Inter from the font file in this
+     package (the @font-face below), no network font. `font-primary` and
+     the page body read it. */
+  --main-font:
+    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
   /* #region  /**=========== Enhanced Primary Color =========== */
   --tw-color-primary-50: 232 240 254;
   --tw-color-primary-100: 202 228 255;
@@ -427,7 +434,9 @@
     font-family: "Inter";
     font-style: normal;
     font-weight: 100 900;
-    font-display: optional;
+    /* swap, not optional: the face is always used once loaded, so both apps
+       show Inter even on a first, slow load. */
+    font-display: swap;
     src: url("../fonts/inter-var-latin.woff2") format("woff2");
     unicode-range:
       U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,

@@ -8,9 +8,6 @@ import AppLayout from "./(app)/layout";
 import PublicLayout from "./(public)/layout";
 import RootLayout from "./layout";
 
-vi.mock("next/font/google", () => ({
-  Inter: () => ({ className: "inter" }),
-}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("sdks", () => ({
   default: { authSDK: { classicSignIn: vi.fn(), classicSignUp: vi.fn() } },
