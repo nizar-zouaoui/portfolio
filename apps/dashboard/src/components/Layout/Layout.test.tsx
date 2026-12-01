@@ -33,6 +33,17 @@ const renderLayout = (auth = {}) =>
   );
 
 describe("Layout", () => {
+  it("shows the confirm-your-address notice to a signed-in account whose address is not confirmed", () => {
+    renderLayout({ claims: makeClaims({ emailConfirmed: false }) });
+    expect(screen.getByRole("region", { name: "Confirm your email address" })).toBeInTheDocument();
+    expect(screen.getByText("page content")).toBeInTheDocument();
+  });
+
+  it("shows no such notice once the address is confirmed", () => {
+    renderLayout({ claims: makeClaims({ emailConfirmed: true }) });
+    expect(screen.queryByRole("region", { name: "Confirm your email address" })).not.toBeInTheDocument();
+  });
+
   it("shows the navbar links and the page", () => {
     renderLayout();
     expect(screen.getByRole("link", { name: "About Us" })).toHaveAttribute(

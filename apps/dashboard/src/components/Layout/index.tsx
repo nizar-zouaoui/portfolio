@@ -4,6 +4,8 @@ import { Outlet } from "react-router";
 import Toasts from "@nizar-repo/toast/Toasts";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import ConfirmEmailNotice from "components/ConfirmEmailNotice";
+
 import { links, visibleSideBarLinks } from "./links";
 import Navbar from "./NavBar";
 import PageHeader from "./PageHeader";
@@ -22,6 +24,7 @@ const Layout: React.FC = () => {
     <div className="flex flex-col h-screen">
       <Toasts toasts={toasts} />
       <Navbar />
+      <ConfirmEmailNotice />
       <div className="flex grow">
         {hasClinicAccess && <SideBar links={sideBarLinks} />}
         <div className="flex grow flex-col">
