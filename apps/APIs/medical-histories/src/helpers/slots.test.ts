@@ -6,6 +6,7 @@ import {
   computeFreeSlots,
   isSupportedTimeZone,
   localDateOf,
+  occupiedSlotStarts,
   parseClockTime,
   parseLocalDate,
   SlotInput,
@@ -119,6 +120,31 @@ describe("computeFreeSlots: start times stepped by the act inside working ranges
     expect(computeFreeSlots(input({ rules, durationMinutes: 60 }))).toEqual(
       at("2026-12-07T08:00")
     );
+  });
+
+  it("an act stored with a duration off 5 minutes (32) steps by 35 and stays on 5-minute clock times", () => {
+    const starts = computeFreeSlots(input({ durationMinutes: 32 }));
+    // 09:00 to 11:00 in Tunis is 08:00Z to 10:00Z: 08:00, 08:35, 09:10 fit (09:10 + 32 = 09:42);
+    // 09:45 does not (10:17).
+    expect(starts).toEqual(at("2026-12-07T08:00", "2026-12-07T08:35", "2026-12-07T09:10"));
+    // Neighbouring offers share no index unit, and none overlap in time.
+    const units = starts.map((start) => {
+      const from = new Date(start);
+      return occupiedSlotStarts(from, new Date(from.getTime() + 32 * 60_000)).map((unit) => unit.getTime());
+    });
+    for (let index = 1; index < units.length; index++)
+      expect(units[index].filter((unit) => units[index - 1].includes(unit))).toEqual([]);
+  });
+
+  it("an act of 32 minutes after an appointment ending at 08:32Z starts at 08:35Z", () => {
+    expect(
+      computeFreeSlots(
+        input({
+          durationMinutes: 32,
+          appointments: [booked("2026-12-07T08:00:00.000Z", "2026-12-07T08:32:00.000Z")],
+        })
+      )[0]
+    ).toBe("2026-12-07T08:35:00.000Z");
   });
 
   it("starts each range at its own start, on any 5-minute clock time", () => {

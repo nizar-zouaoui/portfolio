@@ -26,7 +26,10 @@
  *    whole multiples of 5 minutes, so this is the same in real time).
  * 3. Start times. In each free interval [s, e) the start times are s, s + D,
  *    s + 2D, ... (in real time) for as long as the whole act fits:
- *    start + D <= e. So appointments pack back to back from the start of the
+ *    start + D <= e. (An act stored with a duration that is not a multiple
+ *    of 5, from older data, steps by D rounded up to the next multiple of 5,
+ *    so every start stays on a 5-minute clock time and two neighbouring
+ *    times never share an index unit.) So appointments pack back to back from the start of the
  *    range, and after an appointment the times start again where it ends,
  *    leaving no hole in front of it. An act longer than a free interval gets
  *    nothing in it.
@@ -340,6 +343,10 @@ export const computeFreeSlots = (input: SlotInput): string[] => {
   if (rules.length === 0) return [];
 
   const duration = durationMinutes * MINUTE;
+  // Start times keep to 5-minute clock times even for an act stored with a
+  // duration that is not a multiple of 5 (older data): the step is the
+  // duration rounded up, the fit uses the real duration.
+  const stepLength = roundUpToStep(duration);
   const earliest = now.getTime() + minNoticeMinutes * MINUTE;
   const lastDay = parseLocalDate(localDateOf(now, timezone))! + horizonDays;
   const segments = offsetSegments(
@@ -363,7 +370,7 @@ export const computeFreeSlots = (input: SlotInput): string[] => {
       );
       for (const piece of working)
         for (const interval of freeIntervals(piece, busy))
-          for (let start = interval.start; start + duration <= interval.end; start += duration)
+          for (let start = interval.start; start + duration <= interval.end; start += stepLength)
             if (start >= earliest) free.add(start);
     }
   }
