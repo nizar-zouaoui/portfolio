@@ -11,6 +11,12 @@ export interface IRateLimitCounter {
   _id: string;
   count: number;
   expiresAt: Date;
+  /**
+   * Set on counters that can be cleared together: every email + address
+   * login counter of one email carries the SHA-256 of that email alone, so a
+   * password reset clears them from every network address.
+   */
+  group?: string;
 }
 
 const rateLimitSchema = new Schema<IRateLimitCounter>(
@@ -18,10 +24,12 @@ const rateLimitSchema = new Schema<IRateLimitCounter>(
     _id: { type: String, required: true },
     count: { type: Number, required: true },
     expiresAt: { type: Date, required: true },
+    group: { type: String, required: false },
   },
   { versionKey: false }
 );
 rateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+rateLimitSchema.index({ group: 1 }, { sparse: true, name: "counters_of_group" });
 
 const RateLimit = model<IRateLimitCounter>(
   "RateLimit",

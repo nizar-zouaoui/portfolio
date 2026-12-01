@@ -7,6 +7,8 @@ import {
   emailConfirmLimit,
   emailLinkLimits,
   loginLimits,
+  passwordForgotLimits,
+  passwordResetLimit,
   RATE_LIMIT_DEFAULTS,
   readSetting,
   refreshLimit,
@@ -30,6 +32,20 @@ describe("rate limit settings", () => {
       RATE_LIMIT_EMAIL_LINKS_PER_ACCOUNT: 3,
       RATE_LIMIT_EMAIL_LINKS_PER_ADDRESS: 20,
       RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES: 60,
+      RATE_LIMIT_PASSWORD_FORGOT_PER_EMAIL: 3,
+      RATE_LIMIT_PASSWORD_FORGOT_PER_ADDRESS: 20,
+      RATE_LIMIT_PASSWORD_FORGOT_WINDOW_MINUTES: 60,
+      RATE_LIMIT_PASSWORD_RESET_PER_ADDRESS: 20,
+      RATE_LIMIT_PASSWORD_RESET_WINDOW_MINUTES: 15,
+    });
+    expect(passwordForgotLimits({})).toEqual({
+      perEmail: { name: "password-forgot:email", max: 3, windowMs: 60 * 60_000 },
+      perAddress: { name: "password-forgot:address", max: 20, windowMs: 60 * 60_000 },
+    });
+    expect(passwordResetLimit({})).toEqual({
+      name: "password-reset:address",
+      max: 20,
+      windowMs: 15 * 60_000,
     });
     expect(emailConfirmLimit({})).toEqual({
       name: "email-confirm:address",

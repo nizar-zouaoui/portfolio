@@ -5,6 +5,11 @@ import { Button, IBasicForm, Input } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import useSignUpForm from "./useSignUpForm";
+import {
+  NEW_PASSWORD_HELP_TEXT,
+  NEW_PASSWORD_RULES,
+  repeatPasswordRules,
+} from "../passwordRules";
 import { ClassicSignUpBodyType } from "../types";
 import { EMAIL_PATTERN } from "../validation";
 
@@ -128,33 +133,8 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
               autoComplete="new-password"
               type="password"
               size="lg"
-              rules={{
-                required: "Password is required",
-                minLength: {
-                  value: 8,
-                  message: "Password must be at least 8 characters long",
-                },
-                validate: (value) => {
-                  // Check for uppercase letter
-                  if (!/[A-Z]/.test(value)) {
-                    return "Password must contain at least one uppercase letter";
-                  }
-                  // Check for lowercase letter
-                  if (!/[a-z]/.test(value)) {
-                    return "Password must contain at least one lowercase letter";
-                  }
-                  // Check for number
-                  if (!/\d/.test(value)) {
-                    return "Password must contain at least one number";
-                  }
-                  // Check for special character
-                  if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>?]/.test(value)) {
-                    return "Password must contain at least one special character";
-                  }
-                  return true;
-                },
-              }}
-              helpText="Must include: uppercase, lowercase, number, and special character"
+              rules={NEW_PASSWORD_RULES}
+              helpText={NEW_PASSWORD_HELP_TEXT}
             />
           </div>
 
@@ -170,12 +150,7 @@ const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
               autoComplete="new-password"
               type="password"
               size="lg"
-              rules={{
-                required: "Please confirm your password",
-                validate: (value) =>
-                  value === formMethods.getValues("password") ||
-                  "Passwords do not match",
-              }}
+              rules={repeatPasswordRules(() => formMethods.getValues("password"))}
               helpText="Must match the password entered above"
             />
           </div>

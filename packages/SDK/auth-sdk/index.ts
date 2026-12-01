@@ -1,6 +1,7 @@
 import {
   AuthRouteTypes,
   EmailRouteTypes,
+  PasswordRouteTypes,
   RoleRouteTypes,
   UserRouteTypes,
 } from "@nizar-repo/auth-types";
@@ -109,6 +110,40 @@ export class AuthSDK extends ServerSDK {
     const { data } = await this.api.post<
       EmailRouteTypes["/auth/email/resend"]["POST"]["response"]
     >(`${this.baseUrl}/auth/email/resend`, body);
+    return data;
+  }
+
+  /**
+   * Asks for a password reset link (POST /auth/password/forgot). No
+   * session; the same 202 whether an account uses the email or not. Server
+   * code only: the browser reaches it through the Next server's
+   * /api/password/forgot (the gateway closes this path).
+   */
+  async forgotPassword({
+    body,
+  }: {
+    body: PasswordRouteTypes["/auth/password/forgot"]["POST"]["body"];
+  }) {
+    const { data } = await this.api.post<
+      PasswordRouteTypes["/auth/password/forgot"]["POST"]["response"]
+    >(`${this.baseUrl}/auth/password/forgot`, body);
+    return data;
+  }
+
+  /**
+   * Sets a new password with a reset link's token (POST
+   * /auth/password/reset). No session, and it signs nobody in. Server code
+   * only: the browser reaches it through the Next server's
+   * /api/password/reset (the gateway closes this path).
+   */
+  async resetPassword({
+    body,
+  }: {
+    body: PasswordRouteTypes["/auth/password/reset"]["POST"]["body"];
+  }) {
+    const { data } = await this.api.post<
+      PasswordRouteTypes["/auth/password/reset"]["POST"]["response"]
+    >(`${this.baseUrl}/auth/password/reset`, body);
     return data;
   }
 

@@ -98,3 +98,32 @@ export type EmailRouteTypes = {
     };
   };
 };
+
+export type PasswordRouteTypes = {
+  /**
+   * Asks for a password reset link for `email` (no session). Always the
+   * same 202 FORGOT_PASSWORD_MESSAGE, whether an account uses the address
+   * or not, also when that address asked too often (nothing is sent then).
+   * 429 with Retry-After only when the caller's own network address asked
+   * too often, whatever the address. 422 for a malformed email.
+   */
+  "/auth/password/forgot": {
+    POST: {
+      body: { email: string };
+      response: { message: string };
+    };
+  };
+  /**
+   * Sets a new password with a reset link's token (no session). The
+   * password rules are checked first (422 with their own messages; the link
+   * stays usable). Every link that resets nothing is the same 400
+   * INVALID_RESET_LINK_MESSAGE. Success ends every session of the account;
+   * it does not sign in. Rate limited per address (429).
+   */
+  "/auth/password/reset": {
+    POST: {
+      body: { token: string; password: string };
+      response: { message: string };
+    };
+  };
+};

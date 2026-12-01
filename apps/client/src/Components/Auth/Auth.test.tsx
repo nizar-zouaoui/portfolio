@@ -51,6 +51,14 @@ describe("Login component", () => {
     expect(screen.queryByText(/New here/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /sign up/i })).not.toBeInTheDocument();
   });
+
+  it("links to the forgot-password page", () => {
+    render(withAuth(makeAuth(), <Login />));
+    expect(screen.getByRole("link", { name: "Forgot your password?" })).toHaveAttribute(
+      "href",
+      "/forgot-password"
+    );
+  });
 });
 
 const fillAccount = async (user: ReturnType<typeof userEvent.setup>) => {

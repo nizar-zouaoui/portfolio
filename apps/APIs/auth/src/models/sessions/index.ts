@@ -6,6 +6,8 @@ export const REVOKE_REASONS = [
   "logout-all",
   "reuse",
   "user-deleted",
+  // The password was reset through an email link: every session ends.
+  "password-reset",
 ] as const;
 export type RevokeReason = (typeof REVOKE_REASONS)[number];
 

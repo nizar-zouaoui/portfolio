@@ -47,7 +47,7 @@ describe("the counter collection", () => {
     );
   });
 
-  it("stores hashed keys, a count and an expiry only: no email, no address", async () => {
+  it("stores hashed keys, a count, an expiry and (per email) a hashed group only: no email, no address", async () => {
     const email = `ann-${unique()}@example.test`;
     const address = uniqueAddress();
     await failLogins(1, address, email);
@@ -56,8 +56,11 @@ describe("the counter collection", () => {
       .find({ _id: { $in: [emailKey(email, address), addressKey(address)] as never[] } })
       .toArray();
     expect(stored).toHaveLength(2);
+    const byKey = new Map(stored.map((counter) => [String(counter._id), counter]));
+    expect(Object.keys(byKey.get(emailKey(email, address))!).sort()).toEqual(["_id", "count", "expiresAt", "group"]);
+    expect(byKey.get(emailKey(email, address))!.group).toMatch(/^[0-9a-f]{64}$/);
+    expect(Object.keys(byKey.get(addressKey(address))!).sort()).toEqual(["_id", "count", "expiresAt"]);
     for (const counter of stored) {
-      expect(Object.keys(counter).sort()).toEqual(["_id", "count", "expiresAt"]);
       expect(JSON.stringify(counter)).not.toContain("ann-");
       expect(JSON.stringify(counter)).not.toContain(address);
     }

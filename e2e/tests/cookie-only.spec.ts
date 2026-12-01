@@ -111,6 +111,10 @@ test("no token is readable by page JavaScript, and cookie-authenticated changes 
           // Email confirmation: browsers use the Next server's /api/email/confirm.
           "/api/v1/auth/auth/email/confirm",
           "/api/v1/auth/auth/Email/Confirm/",
+          // Password reset: browsers use the Next server's /api/password/*.
+          "/api/v1/auth/auth/password/forgot",
+          "/api/v1/auth/auth/password/reset",
+          "/api/v1/auth/auth/Password/Reset/",
         ];
         const out: { path: string; status: number; body: string }[] = [];
         for (const path of paths) {

@@ -6,6 +6,8 @@
  * | Limit                     | Counts                              | Default        |
  * | ------------------------- | ----------------------------------- | -------------- |
  * | login per email + address | failed logins for that email        | 5 in 15 min    |
+ * |                           | (cleared from every address by a    |                |
+ * |                           | password reset of that email)       |                |
  * | login per address         | failed logins for any email         | 30 in 15 min   |
  * | sign-up per address       | sign-up attempts (valid requests)   | 10 in 60 min   |
  * | refresh per address       | refresh requests that renew nothing | 60 in 15 min   |
@@ -14,6 +16,10 @@
  * | email links per account   | links sent on request (send again,  | 3 in 60 min    |
  * |                           | a change of address)                |                |
  * | email links per address   | the same, from any account          | 20 in 60 min   |
+ * | reset requests per email  | password reset links asked for one  | 3 in 60 min    |
+ * |                           | email (any network address)         |                |
+ * | reset requests per address| the same, for any email             | 20 in 60 min   |
+ * | reset use per address     | reset links that reset nothing      | 20 in 15 min   |
  *
  * Configuration (whole numbers > 0; anything else logs a warning and uses
  * the default): RATE_LIMIT_LOGIN_PER_EMAIL, RATE_LIMIT_LOGIN_PER_ADDRESS,
@@ -21,7 +27,10 @@
  * RATE_LIMIT_SIGN_UP_WINDOW_MINUTES, RATE_LIMIT_REFRESH_PER_ADDRESS,
  * RATE_LIMIT_REFRESH_WINDOW_MINUTES, RATE_LIMIT_EMAIL_CONFIRM_PER_ADDRESS,
  * RATE_LIMIT_EMAIL_CONFIRM_WINDOW_MINUTES, RATE_LIMIT_EMAIL_LINKS_PER_ACCOUNT,
- * RATE_LIMIT_EMAIL_LINKS_PER_ADDRESS, RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES.
+ * RATE_LIMIT_EMAIL_LINKS_PER_ADDRESS, RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES,
+ * RATE_LIMIT_PASSWORD_FORGOT_PER_EMAIL, RATE_LIMIT_PASSWORD_FORGOT_PER_ADDRESS,
+ * RATE_LIMIT_PASSWORD_FORGOT_WINDOW_MINUTES, RATE_LIMIT_PASSWORD_RESET_PER_ADDRESS,
+ * RATE_LIMIT_PASSWORD_RESET_WINDOW_MINUTES.
  * They are read on every request.
  *
  * How a counter works: a fixed window that starts at its first count and
@@ -39,7 +48,12 @@
  * reaches the password check (no scrypt work). Afterwards the outcome
  * settles the counts: a failed login (401) keeps them; a successful login
  * deletes its email + address counter and gives back its address count;
- * any other outcome (a 500, for example) gives both back. Sign-up attempts
+ * any other outcome (a 500, for example) gives both back. A successful
+ * password reset deletes every email + address counter of the account's
+ * email (`clearFailedLoginsOf`; they carry a `group`, the SHA-256 of the
+ * email alone), so the owner can sign in at once with the new password; the
+ * per-address counters stay, so a reset never helps someone who guesses
+ * passwords for many accounts from one place. Sign-up attempts
  * are kept whatever their outcome, because each one costs a hash. Refresh
  * attempts settle like logins without the email: a refresh that renewed a
  * session gives its count back, so only failed ones (unknown, expired or
@@ -68,6 +82,11 @@ export const RATE_LIMIT_DEFAULTS = {
   RATE_LIMIT_EMAIL_LINKS_PER_ACCOUNT: 3,
   RATE_LIMIT_EMAIL_LINKS_PER_ADDRESS: 20,
   RATE_LIMIT_EMAIL_LINKS_WINDOW_MINUTES: 60,
+  RATE_LIMIT_PASSWORD_FORGOT_PER_EMAIL: 3,
+  RATE_LIMIT_PASSWORD_FORGOT_PER_ADDRESS: 20,
+  RATE_LIMIT_PASSWORD_FORGOT_WINDOW_MINUTES: 60,
+  RATE_LIMIT_PASSWORD_RESET_PER_ADDRESS: 20,
+  RATE_LIMIT_PASSWORD_RESET_WINDOW_MINUTES: 15,
 } as const;
 
 export type RateLimitSetting = keyof typeof RATE_LIMIT_DEFAULTS;
@@ -154,6 +173,28 @@ export const emailLinkLimits = (env: NodeJS.ProcessEnv = process.env) => {
   } satisfies Record<string, Limit>;
 };
 
+export const passwordForgotLimits = (env: NodeJS.ProcessEnv = process.env) => {
+  const windowMs = readSetting(env, "RATE_LIMIT_PASSWORD_FORGOT_WINDOW_MINUTES") * MINUTE;
+  return {
+    perEmail: {
+      name: "password-forgot:email",
+      max: readSetting(env, "RATE_LIMIT_PASSWORD_FORGOT_PER_EMAIL"),
+      windowMs,
+    },
+    perAddress: {
+      name: "password-forgot:address",
+      max: readSetting(env, "RATE_LIMIT_PASSWORD_FORGOT_PER_ADDRESS"),
+      windowMs,
+    },
+  } satisfies Record<string, Limit>;
+};
+
+export const passwordResetLimit = (env: NodeJS.ProcessEnv = process.env): Limit => ({
+  name: "password-reset:address",
+  max: readSetting(env, "RATE_LIMIT_PASSWORD_RESET_PER_ADDRESS"),
+  windowMs: readSetting(env, "RATE_LIMIT_PASSWORD_RESET_WINDOW_MINUTES") * MINUTE,
+});
+
 /** The counter `_id`: SHA-256 hex of the limit name and the subject parts. */
 export const counterKey = (limit: Pick<Limit, "name">, ...subject: string[]) =>
   createHash("sha256")
@@ -176,7 +217,8 @@ const DUPLICATE_KEY = 11000;
 export const increment = async (
   key: string,
   windowMs: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  group?: string
 ): Promise<Count> => {
   const live = { $gt: ["$expiresAt", now] };
   const update = [
@@ -186,6 +228,8 @@ export const increment = async (
         expiresAt: {
           $cond: [live, "$expiresAt", new Date(now.getTime() + windowMs)],
         },
+        // Counters that can be cleared together (see clearFailedLoginsOf).
+        ...(group !== undefined && { group }),
       },
     },
   ];
@@ -250,12 +294,12 @@ export type Refusal = { allowed: false; retryAfterSeconds: number };
  * the time until that window ends.
  */
 const take = async (
-  entries: { limit: Limit; key: string }[],
+  entries: { limit: Limit; key: string; group?: string }[],
   now: Date
 ): Promise<{ allowed: true; counts: Count[] } | Refusal> => {
   const counts: Count[] = [];
-  for (const { limit, key } of entries) {
-    const count = await increment(key, limit.windowMs, now);
+  for (const { limit, key, group } of entries) {
+    const count = await increment(key, limit.windowMs, now, group);
     counts.push(count);
     if (count.count > limit.max) {
       await Promise.all(counts.map(giveBack));
@@ -266,6 +310,25 @@ const take = async (
     }
   }
   return { allowed: true, counts };
+};
+
+/**
+ * The group of every email + address login counter of `email`, whatever the
+ * network address: SHA-256 of a fixed name and the lower-cased email (no
+ * raw email is stored).
+ */
+export const failedLoginsGroup = (email: string) =>
+  counterKey({ name: "login:email" }, normaliseEmail(email));
+
+/**
+ * Deletes every failed-login count of `email` (its email + address counters,
+ * from any network address), after the account's password was reset: the
+ * owner signs in with the new password at once. The per-address counters
+ * are left as they are. Counters written before the group existed are not
+ * found; they end with their window (15 minutes by default).
+ */
+export const clearFailedLoginsOf = async (email: string) => {
+  await RateLimit.collection.deleteMany({ group: failedLoginsGroup(email) });
 };
 
 export type LoginOutcome = "succeeded" | "failed" | "cancelled";
@@ -289,7 +352,7 @@ export const beginLoginAttempt = async (
   const emailKey = counterKey(limits.perEmail, normaliseEmail(email), address);
   const result = await take(
     [
-      { limit: limits.perEmail, key: emailKey },
+      { limit: limits.perEmail, key: emailKey, group: failedLoginsGroup(email) },
       { limit: limits.perAddress, key: counterKey(limits.perAddress, address) },
     ],
     now
@@ -385,4 +448,59 @@ export const beginEmailLinkRequest = async (
     now
   );
   return result.allowed ? { allowed: true } : result;
+};
+
+/**
+ * Counts a request for a password reset link for `email` from `address`,
+ * before anything is looked up, so it counts the same whether an account
+ * uses the email or not. Kept whatever happens next.
+ *
+ * Two answers, because they mean different things:
+ * - `addressAllowed: false` (the caller's network address asked too often,
+ *   for any emails): the request is refused with a 429. It says nothing
+ *   about any email: every email gets it alike from that address.
+ * - `emailAllowed: false` (this email was asked for too often, from
+ *   anywhere): nothing is sent, but the caller gets the same 202 as
+ *   always. A 429 here would tell anyone that someone asked for this
+ *   email lately, and when the victim's next link becomes possible.
+ * The email's count is taken only when the address is allowed, and the
+ * email is counted lower-cased, so its case does not open a new window.
+ */
+export const beginPasswordForgotRequest = async (
+  address: string,
+  email: string,
+  { env = process.env, now = new Date() }: { env?: NodeJS.ProcessEnv; now?: Date } = {}
+): Promise<Refusal | { allowed: true; emailAllowed: boolean }> => {
+  const limits = passwordForgotLimits(env);
+  const byAddress = await take(
+    [{ limit: limits.perAddress, key: counterKey(limits.perAddress, address) }],
+    now
+  );
+  if (!byAddress.allowed) return byAddress;
+  const byEmail = await take(
+    [{ limit: limits.perEmail, key: counterKey(limits.perEmail, normaliseEmail(email)) }],
+    now
+  );
+  return { allowed: true, emailAllowed: byEmail.allowed };
+};
+
+/**
+ * Counts the use of a password reset link from `address` before the token
+ * is looked at. Refused: nothing else may run. Allowed: call `settle`
+ * afterwards; only a link that reset nothing keeps its count.
+ */
+export const beginPasswordResetAttempt = async (
+  address: string,
+  { env = process.env, now = new Date() }: { env?: NodeJS.ProcessEnv; now?: Date } = {}
+): Promise<RefreshAttempt | Refusal> => {
+  const limit = passwordResetLimit(env);
+  const result = await take([{ limit, key: counterKey(limit, address) }], now);
+  if (!result.allowed) return result;
+  const [count] = result.counts;
+  return {
+    allowed: true,
+    settle: async (outcome) => {
+      if (outcome !== "failed") await giveBack(count);
+    },
+  };
 };

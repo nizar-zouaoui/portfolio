@@ -13,12 +13,19 @@
  */
 import {
   EMAIL_NOT_CONFIRMED_MESSAGE,
-  EMAIL_TOKEN_PATTERN,
   INVALID_EMAIL_LINK_MESSAGE,
   isEmailNotConfirmedRefusal,
 } from "@nizar-repo/auth-types/security/emailConfirmation";
 
 import { type Result,toFailure } from "./patientClient";
+// The one-time link's token is handled the same way on every page that a
+// link opens (helpers/linkToken); re-exported for the confirmation page.
+export {
+  clearTokenFromAddressBar,
+  resetTakenTokenForTests,
+  takeTokenFromAddressBar,
+  tokenFromFragment,
+} from "./linkToken";
 import { fetchWithSession } from "./sessionFetch";
 
 export { EMAIL_NOT_CONFIRMED_MESSAGE, INVALID_EMAIL_LINK_MESSAGE, isEmailNotConfirmedRefusal };
@@ -40,16 +47,6 @@ const readJson = async (response: Response): Promise<unknown> => {
 };
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
-
-/**
- * The token of a confirmation link's fragment ("#token=..."), or null when
- * there is none or it cannot be one.
- */
-export const tokenFromFragment = (hash: string): string | null => {
-  const fragment = hash.startsWith("#") ? hash.slice(1) : hash;
-  const token = new URLSearchParams(fragment).get("token");
-  return token && EMAIL_TOKEN_PATTERN.test(token) ? token : null;
-};
 
 /** Uses a link's token. No session needed: a plain call, the Origin is the check. */
 export const confirmEmail = async (token: string): Promise<Result<{ purpose: LinkPurpose }>> => {
@@ -121,38 +118,3 @@ export const cancelEmailChange = async (): Promise<Result<true>> => {
 /** Whether a failed call of this app's routes is the refusal of an unconfirmed account. */
 export const isNotConfirmedFailure = (failure: { status: number; message: string }) =>
   isEmailNotConfirmedRefusal(failure.status, { message: failure.message });
-
-/** A token taken from the address bar and not handed out yet. */
-let taken: string | null = null;
-
-/**
- * Removes the fragment from the address bar at once (history.replaceState,
- * keeping the path and the query), so a link's token is not kept in the
- * history, shown in the address bar or saved in a bookmark, and keeps its
- * token for `takeTokenFromAddressBar`. The page calls it as soon as its
- * code loads.
- */
-export const clearTokenFromAddressBar = () => {
-  if (typeof window === "undefined") return;
-  const { hash, pathname, search } = window.location;
-  if (!hash) return;
-  taken = tokenFromFragment(hash) ?? taken;
-  window.history.replaceState(window.history.state, "", `${pathname}${search}`);
-};
-
-/**
- * The link's token, once: from the address bar (which is cleared) or as
- * `clearTokenFromAddressBar` kept it. A second call answers null, so a
- * token is never posted twice by one page load.
- */
-export const takeTokenFromAddressBar = (): string | null => {
-  clearTokenFromAddressBar();
-  const token = taken;
-  taken = null;
-  return token;
-};
-
-/** For tests: forget the token taken from the address bar. */
-export const resetTakenTokenForTests = () => {
-  taken = null;
-};

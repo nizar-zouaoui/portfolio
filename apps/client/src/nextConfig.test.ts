@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 describe("next.config.js", () => {
-  it("sends Referrer-Policy: no-referrer for the email confirmation page", async () => {
+  it.each(["/confirm-email", "/reset-password"])("sends Referrer-Policy: no-referrer for %s", async (source) => {
     const config = (await import("../next.config.js")).default as {
       headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
     };
@@ -10,7 +10,7 @@ describe("next.config.js", () => {
     const rules = await config.headers();
 
     expect(rules).toContainEqual({
-      source: "/confirm-email",
+      source,
       headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
     });
   });

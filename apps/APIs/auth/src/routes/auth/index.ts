@@ -43,4 +43,24 @@ router.post(
   validateRequest,
   authController.resendEmailLink
 );
+
+// Password reset (email step 3). Neither needs a session. Asking for a
+// link answers the same 202 whether an account uses the email or not, rate
+// limited per network address (429) and per email (silently). Using a link
+// checks the new password's rules first, then the token (the credential),
+// rate limited per network address. Browsers reach both only through the
+// Next server's /api/password/forgot and /api/password/reset, which check
+// the Origin like login; the gateway answers 404 for these paths.
+router.post(
+  `${BASE_ROUTE}/password/forgot`,
+  ...authValidator.forgotPasswordValidator,
+  validateRequest,
+  authController.forgotPassword
+);
+router.post(
+  `${BASE_ROUTE}/password/reset`,
+  ...authValidator.resetPasswordValidator,
+  validateRequest,
+  authController.resetPassword
+);
 export default router;

@@ -79,3 +79,17 @@ export const confirmationPath = (message: MailMessage): string => {
   if (!match) throw new Error(`the email "${message.Subject}" holds no confirmation link`);
   return match[1];
 };
+
+/** A password reset link of an email: "/reset-password#token=..." (path and fragment only). */
+export const RESET_LINK = /https?:\/\/[^\s"'<>]+?(\/reset-password#token=[A-Za-z0-9_-]{43})/;
+
+/**
+ * The path and fragment of the reset link in a message's text, so a test
+ * opens it on the gateway it uses. The token is never printed: a failure
+ * names the message only.
+ */
+export const resetPasswordPath = (message: MailMessage): string => {
+  const match = RESET_LINK.exec(message.Text);
+  if (!match) throw new Error(`the email "${message.Subject}" holds no reset link`);
+  return match[1];
+};

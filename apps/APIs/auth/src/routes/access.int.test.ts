@@ -104,6 +104,16 @@ describe("public routes", () => {
     expect(response.status).toBe(400);
   });
 
+  it("POST /auth/password/forgot and /auth/password/reset need no token", async () => {
+    const forgot = await request(app).post(`${BASE}/auth/password/forgot`).send({ email: "nobody@example.test" });
+    const reset = await request(app)
+      .post(`${BASE}/auth/password/reset`)
+      .send({ token: "A".repeat(43), password: "New-pass1!" });
+
+    expect(forgot.status).toBe(202);
+    expect(reset.status).toBe(400);
+  });
+
   it("POST /auth/logout needs no access token (it works after the access token expired)", async () => {
     const response = await request(app).post(`${BASE}/auth/logout`).send({});
 

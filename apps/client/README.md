@@ -18,6 +18,8 @@ Patients, acts (the treatment catalog), appointments and payment tracking live i
 | `/login`      | `(app)`    | Sign in with credentials                                      |
 | `/sign-up`    | `(app)`    | Create an account                                             |
 | `/confirm-email` | `(app)`, public in the proxy | Opened from a confirmation link (`#token=...`): takes the token off the address bar at once and keeps it in memory, posts it only when the visitor presses "Confirm this email address", shows the result; without a token, "check your inbox" (right after sign-up, with `?next=` to go on). `Referrer-Policy: no-referrer` |
+| `/forgot-password` | `(app)`, public in the proxy | One email field; always the same answer ("If an account uses this address, a link ... is on its way"); too many requests from the network are explained with the wait |
+| `/reset-password` | `(app)`, public in the proxy | Opened from a reset link (`#token=...`): takes the token off the address bar at once and keeps it in memory, shows the new-password and repeat fields (the sign-up rules), posts only on submit; success says to sign in, the fixed failure offers a new link; without a token it links to `/forgot-password`. `Referrer-Policy: no-referrer` |
 | `/application` | `(app)`   | The account's doctor application: its status, and the form to (re)apply (signed in only) |
 | `/api/session` | API       | Login with credentials (`POST`), the claims (`GET`), renewal (`PUT`), logout (`DELETE`); sets and clears the session cookies (see below) |
 | `/api/session/sign-up` | API | Sign-up with credentials (`POST`) |
@@ -29,6 +31,8 @@ Patients, acts (the treatment catalog), appointments and payment tracking live i
 | `/api/email/confirm` | API | Uses a confirmation link's token (`POST { token }`); no session needed, Origin checked as for login |
 | `/api/email/resend` | API | Sends the account's link again (`POST { purpose? }`) |
 | `/api/profile/email` | API | Asks for a new address with the current password (`POST`), cancels it (`DELETE`) |
+| `/api/password/forgot` | API | Asks for a reset link (`POST { email }`); no session, Origin checked as for login |
+| `/api/password/reset` | API | Sets a new password with a link's token (`POST { token, password }`); no session, Origin checked as for login; signs nobody in |
 
 The `(public)` layout provides the navbar and dark-mode provider. The `(app)` layout adds the React Query, toast and auth providers. Both layouts include the shared `ThemeScript` (`src/Components/ThemeScript`), which applies the saved or system theme before first paint.
 
@@ -84,6 +88,13 @@ My appointments shows, for each appointment, the acts with the name and price th
 - **One place keeps the claim current** (`src/helpers/sessionFetch.ts`): when one of the account's calls meets the 403 of an unconfirmed address, `fetchWithSession` renews the session once (`PUT /api/session`) and, if the new token says the address is confirmed now (confirmed in another tab or browser), sends the call once more. Every renewal is announced to the page (`SESSION_RENEWED_EVENT`), which updates the claims; each page load renews the session anyway, and the notice renews it when the tab comes back into view (at most every 30 seconds). `GET /api/session` answers `emailConfirmed` with the other claims.
 - The booking step and the application form show what to do and "Send the link again" instead of a raw 403 (`ConfirmEmailPrompt`); the application page says it up front for an unconfirmed account. A dentist who signs up unconfirmed lands on `/application` with the application kept, filled in (the draft), to send once confirmed.
 - The profile (`EmailSettings`) shows whether the address is confirmed, a pending new address with "Send again" and "Cancel the change", and the form to ask for a new address with the current password; it explains that the change takes effect once the link sent to the new address is used. Its routes call the auth API directly with the session's token and the browser's address (a wrong password counts like a failed login).
+
+## Password reset (email step 3)
+
+- The sign-in form (`@nizar-repo/authenticator` `LoginForm`, in this app and in the dashboard) links to `/forgot-password` with a plain link, so it works from the dashboard too.
+- `/forgot-password` posts `{ email }` to `/api/password/forgot` and shows the one message whatever the answer (the auth API answers the same whether an account uses the address or not); a 429 (too many from this network) is said in plain words with the wait.
+- The email's link opens `/reset-password#token=...`. The page takes the token out of the address bar as soon as its code loads (`src/helpers/linkToken.ts`, shared with `/confirm-email`) and keeps it in memory. It shows `NewPasswordForm` (`@nizar-repo/authenticator`: the sign-up form's password rules and messages, `passwordRules.ts`) and posts the token and the new password in the body of `POST /api/password/reset` (no Referer) only when the form is submitted. A password the API refuses keeps the form and the token (the link is not used by it); success says every device was signed out and links to the sign-in page; the one fixed failure offers a new link. Without a token the page explains and links to `/forgot-password`. The page is sent with `Referrer-Policy: no-referrer`.
+- Both routes need no session: only the Origin is checked, as for login, and they call the auth API directly with the browser's address (its rate limits). The gateway closes the auth API's own routes. Neither sets a cookie: the reset signs nobody in.
 
 ## Sign-up as patient or dentist, and the application page
 

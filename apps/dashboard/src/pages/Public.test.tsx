@@ -56,6 +56,14 @@ describe("Login page", () => {
     });
   });
 
+  it("links to the client's forgot-password page (same site, outside the dashboard)", () => {
+    renderWithProviders(<Login />);
+    expect(screen.getByRole("link", { name: "Forgot your password?" })).toHaveAttribute(
+      "href",
+      "/forgot-password"
+    );
+  });
+
   it("disables the button while the login runs", () => {
     renderWithProviders(<Login />, { auth: { classicLoginLoading: true } });
     expect(screen.getByRole("button", { name: "Signing In..." })).toBeDisabled();
