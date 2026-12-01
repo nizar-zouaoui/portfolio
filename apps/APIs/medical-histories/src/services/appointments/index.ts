@@ -357,15 +357,42 @@ export const updateAppointmentData = async (
   if (owed.length > 0) noticesWritten();
 };
 
+/**
+ * 409 for deleting an online booking that is still booked and has not begun:
+ * deleting it would make it disappear without the patient being told. A
+ * cancellation tells them (email step 4); the cancelled booking can then be
+ * deleted.
+ */
+export const LIVE_ONLINE_BOOKING_DELETE_MESSAGE =
+  "This online booking is still booked. Cancel it first, so the patient is told; it can be deleted once cancelled.";
+
+/** A BOOKED online booking that has not begun at `now`. */
+const liveOnlineBooking = (now: Date) => ({
+  source: APPOINTMENT_SOURCE.ONLINE,
+  status: APPOINTMENT_STATUS.BOOKED,
+  startsAt: { $gt: now },
+});
+
+/**
+ * Deletes an appointment of the practice (404 otherwise), except a live
+ * online booking (409 LIVE_ONLINE_BOOKING_DELETE_MESSAGE). The refusal is
+ * part of the delete's own filter, so a booking that becomes live again
+ * between a check and the delete can never be removed. Practice-made
+ * appointments, and online bookings that are cancelled, completed, no-show
+ * or already begun, are deleted as before.
+ */
 export const deleteAppointmentData = async (
   practiceId: string,
-  id: string
+  id: string,
+  now: Date = new Date()
 ) => {
   const appointmentData = await Appointments.findOneAndDelete({
     _id: id,
     practiceId,
+    $nor: [liveOnlineBooking(now)],
   });
-  if (!appointmentData) {
-    throw createHttpError(404, "Appointment not found");
-  }
+  if (appointmentData) return;
+  if (await Appointments.exists({ _id: id, practiceId, ...liveOnlineBooking(now) }))
+    throw createHttpError(409, LIVE_ONLINE_BOOKING_DELETE_MESSAGE);
+  throw createHttpError(404, "Appointment not found");
 };

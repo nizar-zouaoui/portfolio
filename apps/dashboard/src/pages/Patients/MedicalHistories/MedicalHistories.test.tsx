@@ -21,6 +21,12 @@ import {
 import patientRoutes from "..";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
+// An API error as axios reports it (generateApiMessage shows its message).
+vi.mock("@nizar-repo/server-sdk", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isApiError: (error: unknown) =>
+    (error as { isAxiosError?: unknown } | null)?.isAxiosError === true,
+}));
 
 const medical = vi.mocked(Api.medicalHistoriesSDK);
 const patients = vi.mocked(Api.patientsSDK);
@@ -235,6 +241,27 @@ describe("AppointmentsList delete", () => {
     await screen.findByRole("table");
     await userEvent.click(deleteButton("April 10, 2030"));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("April 10, 2030")).toBeInTheDocument();
+  });
+});
+
+describe("AppointmentsList delete of a live online booking", () => {
+  it("shows the server's message (cancel it first) and keeps the row", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const message =
+      "This online booking is still booked. Cancel it first, so the patient is told; it can be deleted once cancelled.";
+    medical.deleteAppointmentData.mockRejectedValue(
+      Object.assign(new Error("Request failed with status code 409"), {
+        isAxiosError: true,
+        response: { status: 409, data: { message } },
+      })
+    );
+    open(LIST);
+    await screen.findByRole("table");
+    await userEvent.click(
+      within(screen.getByText("April 10, 2030").closest("tr")!).getByRole("button", { name: /Delete/ })
+    );
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.getByText("April 10, 2030")).toBeInTheDocument();
   });
 });
