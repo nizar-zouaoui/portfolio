@@ -470,6 +470,84 @@ describe("appointments", () => {
     });
   });
 
+  describe("GET /appointments/calendar", () => {
+    const FROM = "2997-06-01T00:00:00.000Z";
+    const TO = "2997-06-08T00:00:00.000Z";
+    const inRange = "2997-06-03T09:00:00.000Z";
+
+    /** One appointment of each practice in the same range; the range of each answer. */
+    const bothPractices = async () => {
+      const historyA = await createMedicalHistory(PRACTICE_A);
+      const historyB = await createMedicalHistory(PRACTICE_B);
+      const { appointment: ofA } = await createAppointment(historyA._id.toString(), { startsAt: inRange });
+      const { appointment: ofB } = await createAppointment(historyB._id.toString(), {
+        startsAt: inRange,
+        practiceId: PRACTICE_B,
+      });
+      return { ofA: ofA._id.toString(), ofB: ofB._id.toString(), historyA: historyA._id.toString() };
+    };
+
+    it.each(["DOCTOR", "GOD"] as const)("answers a %s only its own practice's appointments", async (role) => {
+      const { ofA, ofB } = await bothPractices();
+
+      const fromB = await request(app)
+        .get(`${APPOINTMENTS}/calendar`)
+        .query({ from: FROM, to: TO })
+        .set("Authorization", as[role](PRACTICE_B));
+      const fromA = await request(app)
+        .get(`${APPOINTMENTS}/calendar`)
+        .query({ from: FROM, to: TO })
+        .set("Authorization", as[role](PRACTICE_A));
+
+      expect(fromB.status).toBe(200);
+      const idsOfB = fromB.body.items.map((item: { _id: string }) => item._id);
+      expect(idsOfB).toContain(ofB);
+      expect(idsOfB).not.toContain(ofA);
+      const idsOfA = fromA.body.items.map((item: { _id: string }) => item._id);
+      expect(idsOfA).toContain(ofA);
+      expect(idsOfA).not.toContain(ofB);
+    });
+
+    it("never reads a practice, history or id from the query", async () => {
+      const { ofA, historyA } = await bothPractices();
+
+      const response = await request(app)
+        .get(`${APPOINTMENTS}/calendar`)
+        .query({
+          from: FROM,
+          to: TO,
+          practiceId: PRACTICE_A,
+          medicalHistoryId: historyA,
+          id: ofA,
+          _id: ofA,
+          "practiceId[$ne]": "x",
+        })
+        .set("Authorization", as.DOCTOR(PRACTICE_B));
+
+      expect(response.status).toBe(200);
+      expect(response.text).not.toContain(ofA);
+      expect(response.text).not.toContain(historyA);
+      expect(response.text).not.toContain(PRACTICE_A);
+    });
+
+    it("answers an empty list when only another practice has appointments in the range", async () => {
+      const history = await createMedicalHistory(PRACTICE_A);
+      await createAppointment(history._id.toString(), { startsAt: "2997-07-03T09:00:00.000Z" });
+
+      const response = await request(app)
+        .get(`${APPOINTMENTS}/calendar`)
+        .query({ from: "2997-07-01T00:00:00.000Z", to: "2997-07-08T00:00:00.000Z" })
+        .set("Authorization", as.GOD(PRACTICE_B));
+
+      expect(response.body).toEqual({
+        from: "2997-07-01T00:00:00.000Z",
+        to: "2997-07-08T00:00:00.000Z",
+        items: [],
+        truncated: false,
+      });
+    });
+  });
+
   describe("DELETE /appointments/:id", () => {
     it("answers 404 for another practice's appointment and deletes nothing", async () => {
       const { appointment } = await practiceAData();
@@ -502,6 +580,7 @@ describe("a token without a practice", () => {
     ["patch", `${APPOINTMENTS}/${id}`],
     ["delete", `${APPOINTMENTS}/${id}`],
     ["post", `${APPOINTMENTS}/${id}/link`],
+    ["get", `${APPOINTMENTS}/calendar`],
   ];
 
   describe.each(["DOCTOR", "GOD"] as const)("of a %s", (role) => {

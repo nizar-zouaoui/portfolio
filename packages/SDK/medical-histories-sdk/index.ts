@@ -286,6 +286,21 @@ export class MedicalHistoriesSDK extends ServerSDK {
     return response.data;
   }
 
+  /**
+   * The practice's appointments that overlap [from, to) (READ on
+   * APPOINTMENTS; at most six weeks): what the Calendar page shows.
+   */
+  async getCalendarAppointments({
+    query,
+  }: {
+    query: AppointmentRouteTypes["/appointments/calendar"]["GET"]["query"];
+  }) {
+    const response = await this.api.get<
+      AppointmentRouteTypes["/appointments/calendar"]["GET"]["response"]
+    >(`${this.baseUrl}/appointments/calendar`, { params: query });
+    return response.data;
+  }
+
   /** Books a free time for the signed-in account. */
   async createBooking({ body }: { body: BookingRouteTypes["/bookings"]["POST"]["body"] }) {
     const response = await this.api.post<BookingRouteTypes["/bookings"]["POST"]["response"]>(

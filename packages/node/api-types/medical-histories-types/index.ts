@@ -2,6 +2,7 @@ export * from "./models/acts";
 export * from "./models/appointments";
 export * from "./models/availability";
 export * from "./models/bookings";
+export * from "./models/calendar";
 export * from "./models/medical-histories";
 export * from "./routes/acts";
 export * from "./routes/appointments";
