@@ -86,6 +86,25 @@ export const expectClinicDashboard = async (page: Page) => {
   await expect(page.getByRole("link", { name: "Acts", exact: true }).first()).toBeVisible();
 };
 
+/**
+ * Opens `path` as a signed-in visitor and expects no way into the dashboard:
+ * no Dashboard button and no "Go to the dashboard" link, once the page has
+ * asked the server for the session's role (GET /api/session) and settled.
+ */
+export const expectNoDashboardEntry = async (page: Page, path: string) => {
+  const asked = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/session" && response.request().method() === "GET"
+  );
+  await page.goto(path);
+  await asked;
+  await page.waitForLoadState("networkidle");
+  // Still signed in (no Login link), yet no way into the dashboard.
+  await expect(page.getByRole("link", { name: "Login" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Go to the dashboard" })).toHaveCount(0);
+};
+
 export const openUserMenu = async (page: Page, username: string) => {
   const label = username.length > 8 ? `${username.slice(0, 3)}...` : username;
   await page.getByRole("button", { name: label, exact: true }).click();
