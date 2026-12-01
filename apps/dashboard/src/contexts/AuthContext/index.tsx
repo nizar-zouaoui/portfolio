@@ -11,7 +11,7 @@ import { AuthMethods } from "@nizar-repo/auth-types";
 import type { SessionClaims } from "@nizar-repo/auth-types/security/claims";
 import { ClassicLoginBodyType, UserData } from "@nizar-repo/authenticator";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { APP_NAME, Loader } from "@nizar-repo/ui";
+import { APP_NAME, forgetWelcome, Loader, shouldWelcome } from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   rememberClaims,
@@ -98,12 +98,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setClaims(res.claims ?? null);
       setUserData(res.userData);
       setIsAuthenticated(true);
-      toast({
-        type: "success",
-        message: `Welcome to ${APP_NAME}`,
-        timer: 2000,
-      });
+      // Once per sign-in, not on every full page load.
+      if (shouldWelcome(res.claims?.userId ?? res.userData?.email))
+        toast({
+          type: "success",
+          message: `Welcome to ${APP_NAME}`,
+          timer: 2000,
+        });
     } else {
+      forgetWelcome();
       setClaims(null);
       setUserData(null);
       setIsAuthenticated(false);
@@ -164,6 +167,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = useCallback(async () => {
     await deleteSession();
+    forgetWelcome();
     setClaims(null);
     setUserData(null);
     setIsAuthenticated(false);

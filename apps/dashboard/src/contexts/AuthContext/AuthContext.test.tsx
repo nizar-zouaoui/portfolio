@@ -3,7 +3,7 @@ import { useContext } from "react";
 import { ToastContext, ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Api from "sdks";
 import { accessTokenExpiresAt, renewSessionOnce, sessionLost } from "sdks/sessionRenewal";
@@ -97,6 +97,7 @@ const setup = () => {
 const state = (id: string) => screen.getByTestId(id).textContent;
 
 beforeEach(() => {
+  window.localStorage.clear();
   vi.mocked(deleteSession).mockResolvedValue(undefined);
 });
 
@@ -161,6 +162,16 @@ describe("AuthProvider session refresh", () => {
     vi.mocked(updateSession).mockResolvedValue(signedIn());
     setup();
     expect(await screen.findByText("Welcome to Dentini")).toBeInTheDocument();
+  });
+
+  it("welcomes once per sign-in, not again on the next page load", async () => {
+    vi.mocked(updateSession).mockResolvedValue(signedIn());
+    setup();
+    expect(await screen.findByText("Welcome to Dentini")).toBeInTheDocument();
+    cleanup();
+    setup();
+    await waitFor(() => expect(state("authenticated")).toBe("true"));
+    expect(screen.queryByText("Welcome to Dentini")).not.toBeInTheDocument();
   });
 
   it("stays signed out and asks to sign in when there is no session", async () => {

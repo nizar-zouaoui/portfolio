@@ -1,5 +1,7 @@
 import { useContext, useState } from "react";
 
+import { forgetWelcome } from "@nizar-repo/ui";
+
 import { AuthContext } from "Contexts/AuthContext";
 import { deleteSession } from "Contexts/AuthContext/sessionHandlers";
 
@@ -24,6 +26,7 @@ const useUserIcon = () => {
     setLoggingOut(true);
     try {
       await deleteSession();
+      forgetWelcome();
     } catch {
       // The request did not go through: the status cookie is still there,
       // so the navbar keeps showing the signed-in controls.
