@@ -1,6 +1,6 @@
-import { FaCalendarAlt } from "react-icons/fa";
 import { RouteObject } from "react-router";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import RequireAccess from "components/RequireAccess";
 
 import { READ_APPOINTMENTS } from "helpers/clinicAccess";
@@ -25,7 +25,7 @@ export const onlineBookingsLinks = [
     main: true,
     pageName: "Online bookings",
     path: "/online-bookings",
-    icon: <FaCalendarAlt />,
+    icon: <SectionIcon.onlineBookings />,
     requires: READ_APPOINTMENTS,
   },
 ] as const;

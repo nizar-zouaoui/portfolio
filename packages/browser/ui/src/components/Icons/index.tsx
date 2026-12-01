@@ -708,11 +708,44 @@ export const InboxIcon = outline(
   "M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4",
 );
 
+export const ClipboardListIcon = outline(
+  "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01",
+);
+
+export const CalendarCheckIcon = outline(
+  "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
+  "M9 16l2 2 4-4",
+);
+
+export const AdjustmentsIcon = outline(
+  "M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4",
+);
+
+export const OfficeBuildingIcon = outline(
+  "M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4",
+);
+
+export const IdentificationIcon = outline(
+  "M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2",
+);
+
+export const UserCircleIcon = outline(
+  "M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+);
+
+export const UserPlusIcon = outline(
+  "M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z",
+);
+
 // Export all icons as default collection
 export const Icons = {
   // User & Account
   User: UserIcon,
   Users: UsersIcon,
+  UserCircle: UserCircleIcon,
+  UserPlus: UserPlusIcon,
+  Identification: IdentificationIcon,
+  OfficeBuilding: OfficeBuildingIcon,
 
   // Navigation
   Home: HomeIcon,
@@ -743,6 +776,7 @@ export const Icons = {
 
   // Date & Time
   Calendar: CalendarIcon,
+  CalendarCheck: CalendarCheckIcon,
   Clock: ClockIcon,
 
   // Loading & State
@@ -763,10 +797,12 @@ export const Icons = {
 
   // Settings
   Cog: CogIcon,
+  Adjustments: AdjustmentsIcon,
 
   // Medical
   Heart: HeartIcon,
   Clipboard: ClipboardIcon,
+  ClipboardList: ClipboardListIcon,
 
   // Document
   Document: DocumentIcon,

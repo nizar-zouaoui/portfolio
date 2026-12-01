@@ -1,5 +1,4 @@
 import { Fragment, useState } from "react";
-import { FaCalendarAlt } from "react-icons/fa";
 import { Link } from "react-router";
 
 import { PracticeOnlineAppointment } from "@nizar-repo/medical-histories-types";
@@ -27,6 +26,7 @@ import {
 import useAccess from "contexts/AuthContext/useAccess";
 import Api from "sdks";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import {
@@ -159,7 +159,7 @@ const OnlineBookings = () => {
         title="Online bookings - Dashboard"
       />
       <PageHeader
-        icon={<FaCalendarAlt />}
+        icon={<SectionIcon.onlineBookings />}
         title="Online bookings"
         description={`${countLabel(data?.totalCount ?? 0, "booking")}${timezone ? ` · times in ${timezone}` : ""}`}
       />

@@ -1,6 +1,6 @@
 import { APP_NAME, PageHeader } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 const DESCRIPTION =
@@ -10,7 +10,7 @@ const AboutUs = () => (
   <div className="content-reading">
     <SEOHelmet title="About Us" description={DESCRIPTION} />
     <PageHeader
-      icon={<Icons.InformationCircle />}
+      icon={<SectionIcon.about />}
       title="About Us"
       description={DESCRIPTION}
     />

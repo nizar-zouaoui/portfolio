@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { FaCalendarCheck } from "react-icons/fa";
 
 import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
 import {
@@ -16,6 +15,7 @@ import {
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
@@ -90,7 +90,7 @@ const BookingSettings = () => {
         title="Booking settings - Dashboard"
       />
       <PageHeader
-        icon={<FaCalendarCheck />}
+        icon={<SectionIcon.bookingSettings />}
         title="Booking settings"
         description="These settings apply to every doctor of your practice."
       />

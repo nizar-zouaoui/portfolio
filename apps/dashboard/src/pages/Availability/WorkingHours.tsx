@@ -1,5 +1,4 @@
 import { FormEvent, useState } from "react";
-import { FaClock } from "react-icons/fa";
 
 import { BOOKING_LIMITS } from "@nizar-repo/medical-histories-types";
 import {
@@ -17,6 +16,7 @@ import {
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
@@ -140,7 +140,7 @@ const WorkingHours = () => {
         title="Working hours - Dashboard"
       />
       <PageHeader
-        icon={<FaClock />}
+        icon={<SectionIcon.workingHours />}
         title="Working hours"
         description="Your weekly hours and the days you are closed."
       />

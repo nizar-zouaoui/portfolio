@@ -1,10 +1,10 @@
 import { FormProvider } from "react-hook-form";
-import { FaClinicMedical } from "react-icons/fa";
 
 import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
@@ -53,7 +53,7 @@ const MyPractice = () => {
     <div className="content-form">
       <SEOHelmet description="Your practice" title="Practice - Dashboard" />
       <PageHeader
-        icon={<FaClinicMedical />}
+        icon={<SectionIcon.practice />}
         title="Practice"
         description="Your practice's name, address and phone number."
       />

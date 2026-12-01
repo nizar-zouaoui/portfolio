@@ -1,6 +1,6 @@
-import { FaUserMd } from "react-icons/fa";
 import { RouteObject } from "react-router";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import RequireAccess from "components/RequireAccess";
 
 import { READ_OWN_PRACTICE } from "helpers/clinicAccess";
@@ -25,7 +25,7 @@ export const publicProfileLinks = [
     main: true,
     pageName: "Public profile",
     path: "/public-profile",
-    icon: <FaUserMd />,
+    icon: <SectionIcon.publicProfile />,
     requires: READ_OWN_PRACTICE,
   },
 ] as const;

@@ -1,6 +1,6 @@
-import { FaEdit } from "react-icons/fa";
-
 import { PageHeader } from "@nizar-repo/ui";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 import useEditAct from "./useEditAct";
 import ActForm from "../Forms/ActForm";
@@ -10,7 +10,7 @@ const EditAct = () => {
   return (
     <div className="content-form">
       <PageHeader
-        icon={<FaEdit />}
+        icon={<SectionIcon.acts />}
         title="Edit act"
         description="Change the act's name, price, duration or description."
       />

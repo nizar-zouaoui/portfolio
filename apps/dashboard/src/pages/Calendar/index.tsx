@@ -1,6 +1,6 @@
-import { FaCalendarWeek } from "react-icons/fa";
 import { RouteObject } from "react-router";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import RequireAccess from "components/RequireAccess";
 
 import { READ_APPOINTMENTS } from "helpers/clinicAccess";
@@ -25,7 +25,7 @@ export const calendarLinks = [
     main: true,
     pageName: "Calendar",
     path: "/calendar",
-    icon: <FaCalendarWeek />,
+    icon: <SectionIcon.calendar />,
     requires: READ_APPOINTMENTS,
   },
 ] as const;

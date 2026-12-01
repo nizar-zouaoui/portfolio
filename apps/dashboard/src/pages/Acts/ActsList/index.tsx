@@ -16,6 +16,7 @@ import {
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 import ShowArchivedSwitch from "components/ShowArchivedSwitch";
 
@@ -71,7 +72,7 @@ const ActsList = () => {
       />
 
       <PageHeader
-        icon={<Icons.Heart />}
+        icon={<SectionIcon.acts />}
         title="Acts"
         description={
           showArchived
@@ -107,7 +108,7 @@ const ActsList = () => {
             cell: (row) => (
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-secondary-100 dark:bg-secondary-900 rounded-full flex items-center justify-center">
-                  <Icons.Heart className="w-5 h-5 text-secondary-600" />
+                  <SectionIcon.acts className="w-5 h-5 text-secondary-600" />
                 </div>
                 <div className="font-semibold text-gray-900 dark:text-white">
                   {row.name}
@@ -202,7 +203,7 @@ const ActsList = () => {
           },
         ]}
         keyExtractor={(item) => item._id.toString()}
-        emptyIcon={<Icons.Clipboard size="lg" />}
+        emptyIcon={<SectionIcon.acts size="lg" />}
         emptyStateMessage={showArchived ? "No archived acts." : "No acts yet."}
         emptyAction={
           showArchived ? undefined : (

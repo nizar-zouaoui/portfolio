@@ -1,7 +1,8 @@
-import { BiSolidEdit } from "react-icons/bi";
 import { RouteObject } from "react-router";
 
 import Api from "sdks";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 import ActsList from "./ActsList";
 import AddAct from "./AddAct";
@@ -40,19 +41,19 @@ export const actsLinks = [
     main: true,
     pageName: "Acts",
     path: "/acts",
-    icon: <BiSolidEdit />,
+    icon: <SectionIcon.acts />,
   },
   {
     main: false,
     pageName: "Create New Act",
     path: "/acts/add",
-    icon: <BiSolidEdit />,
+    icon: <SectionIcon.acts />,
   },
 
   {
     main: false,
     pageName: "Edit Act",
     path: "/acts/edit/:id",
-    icon: <BiSolidEdit />,
+    icon: <SectionIcon.acts />,
   },
 ] as const;

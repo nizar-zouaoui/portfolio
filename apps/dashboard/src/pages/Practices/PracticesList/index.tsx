@@ -1,5 +1,3 @@
-import { FaHospital } from "react-icons/fa";
-
 import {
   PRACTICE_STATUS,
   PracticeRouteTypes,
@@ -13,6 +11,7 @@ import {
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_ALL_PRACTICES } from "helpers/clinicAccess";
@@ -44,7 +43,7 @@ const PracticesList = () => {
         title="All practices - Dashboard"
       />
       <PageHeader
-        icon={<FaHospital />}
+        icon={<SectionIcon.practices />}
         title="All practices"
         description={countLabel(data?.totalCount ?? 0, "practice")}
       />

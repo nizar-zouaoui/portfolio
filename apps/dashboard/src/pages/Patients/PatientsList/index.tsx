@@ -11,6 +11,7 @@ import {
 } from "@nizar-repo/ui";
 import Icons from "@nizar-repo/ui/src/components/Icons";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 import ShowArchivedSwitch from "components/ShowArchivedSwitch";
 
@@ -37,7 +38,7 @@ const PatientsList = () => {
       />
 
       <PageHeader
-        icon={<Icons.Users />}
+        icon={<SectionIcon.patients />}
         title="Patients"
         description={
           showArchived
@@ -144,7 +145,7 @@ const PatientsList = () => {
                   variant="outline"
                   size="sm"
                 >
-                  <Icons.Heart className="w-3 h-3" />
+                  <Icons.Calendar className="w-3 h-3" />
                   Medical History
                 </ButtonLink>
                 {row.archived ? (

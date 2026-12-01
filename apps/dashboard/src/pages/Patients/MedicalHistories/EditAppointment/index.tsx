@@ -1,7 +1,7 @@
-import { FaNotesMedical } from "react-icons/fa";
-
 import { PageHeader } from "@nizar-repo/ui";
 import AppointmentForm from "pages/Patients/Forms/AppointmentForm";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 import useEditAppointment from "./useEditAppointment";
 
@@ -10,7 +10,7 @@ const EditAppointment = () => {
   return (
     <div className="content-form">
       <PageHeader
-        icon={<FaNotesMedical />}
+        icon={<SectionIcon.appointments />}
         title="Edit appointment"
         description="Change the appointment's time, acts, status or payment."
       />

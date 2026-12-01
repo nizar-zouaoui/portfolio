@@ -215,7 +215,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
                 id="procedures-heading"
                 className="subsection-title flex items-center gap-2 text-neutral-700 dark:text-neutral-300"
               >
-                <Icons.Heart className="w-4 h-4 text-neutral-500" />
+                <Icons.ClipboardList className="w-4 h-4 text-neutral-500" />
                 Medical Procedures
               </h3>
 

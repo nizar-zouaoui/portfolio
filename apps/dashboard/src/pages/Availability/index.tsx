@@ -1,6 +1,6 @@
-import { FaCalendarCheck, FaClock } from "react-icons/fa";
 import { RouteObject } from "react-router";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import RequireAccess from "components/RequireAccess";
 
 import { READ_AVAILABILITY } from "helpers/clinicAccess";
@@ -38,14 +38,14 @@ export const availabilityLinks = [
     main: true,
     pageName: "Working hours",
     path: "/working-hours",
-    icon: <FaClock />,
+    icon: <SectionIcon.workingHours />,
     requires: READ_AVAILABILITY,
   },
   {
     main: true,
     pageName: "Booking settings",
     path: "/booking-settings",
-    icon: <FaCalendarCheck />,
+    icon: <SectionIcon.bookingSettings />,
     requires: READ_AVAILABILITY,
   },
 ] as const;

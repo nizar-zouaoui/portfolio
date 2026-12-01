@@ -1,6 +1,5 @@
 import { ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
-import { FaUserMd } from "react-icons/fa";
 import { Link } from "react-router";
 
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
@@ -15,6 +14,7 @@ import {
 } from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
@@ -78,7 +78,7 @@ const ApplicationDetail = () => {
         title="Doctor application - Dashboard"
       />
       <PageHeader
-        icon={<FaUserMd />}
+        icon={<SectionIcon.applications />}
         title="Application"
         description="Approve or reject a dentist's application."
       />

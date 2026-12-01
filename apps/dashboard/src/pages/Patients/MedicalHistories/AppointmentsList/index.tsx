@@ -19,6 +19,7 @@ import {
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_MEDICAL_HISTORIES, WRITE_PATIENTS } from "helpers/clinicAccess";
@@ -54,7 +55,7 @@ const AppointmentsList = () => {
       />
 
       <PageHeader
-        icon={<Icons.Calendar />}
+        icon={<SectionIcon.appointments />}
         title="Appointments"
         description={`${patient.fullName} · ${countLabel(medicalHistory?.totalCount ?? 0, "appointment")}`}
         actions={
@@ -159,7 +160,7 @@ const AppointmentsList = () => {
                     key={`${act.id}-${index}`}
                     className="inline-flex items-center gap-2 px-3 py-2 bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 rounded-lg text-sm"
                   >
-                    <Icons.Heart className="w-3 h-3" />
+                    <Icons.ClipboardList className="w-3 h-3" />
                     {/* The name and price the act was put on the appointment with. */}
                     <span className="font-medium">
                       {act.name ?? "Act no longer available"}

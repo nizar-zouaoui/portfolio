@@ -1,5 +1,4 @@
 import { Controller, FormProvider } from "react-hook-form";
-import { FaUserMd } from "react-icons/fa";
 
 import { DOCTOR_PROFILE_LIMITS } from "@nizar-repo/practices-types";
 import {
@@ -14,6 +13,7 @@ import {
 import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 import TagInput from "components/TagInput";
@@ -74,7 +74,7 @@ const PublicProfile = () => {
         title="Public profile - Dashboard"
       />
       <PageHeader
-        icon={<FaUserMd />}
+        icon={<SectionIcon.publicProfile />}
         title="Public profile"
         description="What patients see about you in the doctor search."
       />

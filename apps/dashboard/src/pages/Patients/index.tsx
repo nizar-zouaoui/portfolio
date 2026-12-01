@@ -1,7 +1,8 @@
 import { RouteObject } from "react-router";
 
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import Api from "sdks";
+
+import { SectionIcon } from "components/Layout/sectionIcons";
 
 import AddPatient from "./AddPatient";
 import EditPatient from "./EditPatient";
@@ -47,20 +48,20 @@ export const patientsLinks = [
     main: true,
     pageName: "Patients",
     path: "/patients",
-    icon: <Icons.Users />,
+    icon: <SectionIcon.patients />,
   },
   {
     main: false,
     pageName: "Create New Patient",
     path: "/patients/add",
-    icon: <Icons.Users />,
+    icon: <SectionIcon.patients />,
   },
 
   {
     main: false,
     pageName: "Edit Patient",
     path: "/patients/edit/:id",
-    icon: <Icons.Users />,
+    icon: <SectionIcon.patients />,
   },
   ...appointmentsLinks,
 ] as const;

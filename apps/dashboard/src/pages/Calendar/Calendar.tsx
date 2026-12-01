@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { FaCalendarWeek } from "react-icons/fa";
 import { Link, useSearchParams } from "react-router";
 
 import { CalendarAppointment } from "@nizar-repo/medical-histories-types";
@@ -23,6 +22,7 @@ import {
 } from "pages/Availability/useAvailability";
 import Api from "sdks";
 
+import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import {
@@ -220,7 +220,7 @@ const Calendar = () => {
         title="Calendar - Dashboard"
       />
       <PageHeader
-        icon={<FaCalendarWeek />}
+        icon={<SectionIcon.calendar />}
         title="Calendar"
         description={
           <>
