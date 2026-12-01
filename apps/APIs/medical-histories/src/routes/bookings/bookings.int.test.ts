@@ -78,7 +78,6 @@ const saveSettings = (overrides: Record<string, unknown> = {}) =>
     .set("Authorization", doctorHeader())
     .send({
       timezone: TZ,
-      slotMinutes: 30,
       horizonDays: 60,
       minNoticeMinutes: 0,
       cancellationDeadlineHours: 24,
@@ -166,15 +165,16 @@ describe("POST /bookings", () => {
     expect(response.body.acts).toEqual([{ name: expect.stringMatching(/^Check-up /), price: 45 }]);
   });
 
-  it("stores the booking with the snapshot, the act copied and the slot units", async () => {
+  it("stores the booking with the snapshot, the act copied and its 5-minute units", async () => {
     const patient = newPatient();
     const longAct = (
       await createAct({ practiceId: practice, bookableOnline: true, durationMinutes: 60, price: 90, name: `Long ${unique()}` })
     )._id.toString();
 
+    // A 60-minute act in 09:00-11:00 local is offered at 08:00 and 09:00 UTC.
     const response = await book(patient, {
       actId: longAct,
-      startsAt: at("08:30"),
+      startsAt: at("09:00"),
       patient: { ...PATIENT, fullName: "  Amira   Ben Salah " },
     });
 
@@ -191,15 +191,16 @@ describe("POST /bookings", () => {
       confirmedPrice: 90,
       paymentStatus: PAYMENT_STATUS.PENDING,
     });
-    expect(stored!.startsAt.toISOString()).toBe(at("08:30"));
-    expect(stored!.endsAt.toISOString()).toBe(at("09:30"));
+    expect(stored!.startsAt.toISOString()).toBe(at("09:00"));
+    expect(stored!.endsAt.toISOString()).toBe(at("10:00"));
     expect(stored!.acts).toEqual([
       expect.objectContaining({ id: longAct, name: expect.stringMatching(/^Long /), price: 90 }),
     ]);
-    expect(stored!.slots!.map((slot) => new Date(slot).toISOString())).toEqual([
-      at("08:30"),
-      at("09:00"),
-    ]);
+    expect(stored!.slots!.map((slot) => new Date(slot).toISOString())).toEqual(
+      Array.from({ length: 12 }, (_, index) =>
+        new Date(new Date(at("09:00")).getTime() + index * 5 * 60_000).toISOString()
+      )
+    );
     expect(stored).not.toHaveProperty("medicalHistoryId");
     expect(stored).not.toHaveProperty("patientNote");
   });
@@ -244,7 +245,7 @@ describe("POST /bookings", () => {
 
   describe("refuses a time that is not free (409, one message)", () => {
     it.each([
-      ["off the slot grid", () => at("08:10")],
+      ["between two offered start times", () => at("08:10")],
       ["outside the working hours", () => at("12:00")],
       ["where the act does not fit before the end of the range", () => at("10:00")],
       ["in the past", () => at("08:00", -1)],
@@ -308,6 +309,19 @@ describe("POST /bookings", () => {
       expectNoLongerAvailable(await book(newPatient(), { startsAt: at("08:30") }));
       expectNoLongerAvailable(await book(newPatient(), { startsAt: at("09:00") }));
       expect((await book(newPatient(), { startsAt: at("09:30") })).status).toBe(201);
+    });
+
+    it("that is not stepped by the act from the range's start or from the end of a booking", async () => {
+      const act60 = (
+        await createAct({ practiceId: practice, bookableOnline: true, durationMinutes: 60 })
+      )._id.toString();
+      // Nothing booked: the 60-minute act starts at 08:00 or 09:00 UTC, not 08:30.
+      expectNoLongerAvailable(await book(newPatient(), { actId: act60, startsAt: at("08:30") }));
+      // A 30-minute booking at 08:00: the 60-minute act now starts at 08:30, not 09:00.
+      expect((await book(newPatient())).status).toBe(201);
+      expect((await publicSlots(2, act60)).body.slots).toEqual([at("08:30")]);
+      expectNoLongerAvailable(await book(newPatient(), { actId: act60, startsAt: at("09:00") }));
+      expect((await book(newPatient(), { actId: act60, startsAt: at("08:30") })).status).toBe(201);
     });
 
     it("when another online booking holds it", async () => {
@@ -524,7 +538,7 @@ describe("POST /bookings", () => {
         paymentStatus: PAYMENT_STATUS.PENDING,
       });
       expect(stored).not.toHaveProperty("notes");
-      expect(stored!.slots).toHaveLength(1);
+      expect(stored!.slots).toHaveLength(6);
     });
   });
 });
@@ -550,14 +564,13 @@ describe("no double booking", () => {
     const act90 = (
       await createAct({ practiceId: practice, bookableOnline: true, durationMinutes: 90 })
     )._id.toString();
-    // Every one of these holds 08:30-09:00 UTC.
+    // Every one of these is offered (the 60- and 90-minute acts at the
+    // range's start) and holds 08:30-09:00 UTC.
     const attempts = [
       { actId: act, startsAt: at("08:30") },
       { actId: act60, startsAt: at("08:00") },
-      { actId: act60, startsAt: at("08:30") },
       { actId: act90, startsAt: at("08:00") },
-      { actId: act90, startsAt: at("08:30") },
-    ].flatMap((attempt) => [attempt, attempt, attempt]);
+    ].flatMap((attempt) => [attempt, attempt, attempt, attempt, attempt]);
 
     const answers = await Promise.all(attempts.map((attempt) => book(newPatient(), attempt)));
 

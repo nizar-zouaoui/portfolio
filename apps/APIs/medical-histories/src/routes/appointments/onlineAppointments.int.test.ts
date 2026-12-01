@@ -56,7 +56,6 @@ const setUpPractice = async (practiceId: string, doctorId: string) => {
   const header = asDoctor(doctorId, practiceId);
   await request(app).put(`${BASE}/booking-settings`).set("Authorization", header).send({
     timezone: TZ,
-    slotMinutes: 30,
     horizonDays: 60,
     minNoticeMinutes: 0,
     cancellationDeadlineHours: 24,
@@ -92,6 +91,14 @@ const book = async (
 
 const patch = (id: string, body: Record<string, unknown>, header = doctorHeader()) =>
   request(app).patch(`${BASE}/appointments/${id}`).set("Authorization", header).send(body);
+/** The 5-minute units from `from` (included) to `to` (excluded), "HH:mm" of day 2. */
+const unitsOf = (from: string, to: string) => {
+  const units: string[] = [];
+  for (let unit = new Date(at(from)).getTime(); unit < new Date(at(to)).getTime(); unit += 5 * 60_000)
+    units.push(new Date(unit).toISOString());
+  return units;
+};
+
 const storedSlots = async (id: string) =>
   ((await Appointments.findById(id).lean())!.slots ?? []).map((slot) => new Date(slot).toISOString());
 
@@ -244,7 +251,7 @@ describe("PATCH /appointments/:id on an online booking", () => {
     expect(response.status).toBe(200);
     const stored = await Appointments.findById(booked.id).lean();
     expect(stored!.endsAt.toISOString()).toBe(at("10:00"));
-    expect(await storedSlots(booked.id)).toEqual([at("09:30")]);
+    expect(await storedSlots(booked.id)).toEqual(unitsOf("09:30", "10:00"));
     // The old time is free again, the new one is not.
     const slots = await request(app)
       .get(`${BASE}/public/doctors/${doctor}/slots`)
@@ -253,12 +260,12 @@ describe("PATCH /appointments/:id on an online booking", () => {
     expect(slots.body.slots).not.toContain(at("09:30"));
   });
 
-  it("counts every grid unit a move off the grid touches", async () => {
+  it("counts every 5-minute unit a move off 5-minute clock times touches", async () => {
     const booked = await book(at("08:00"));
 
-    await patch(booked.id, { startsAt: at("08:40"), endsAt: at("09:10") });
+    await patch(booked.id, { startsAt: at("08:42"), endsAt: at("09:08") });
 
-    expect(await storedSlots(booked.id)).toEqual([at("08:30"), at("09:00")]);
+    expect(await storedSlots(booked.id)).toEqual(unitsOf("08:40", "09:10"));
   });
 
   it("answers 409 and changes nothing when the move collides with another online booking", async () => {
@@ -274,7 +281,7 @@ describe("PATCH /appointments/:id on an online booking", () => {
     }
     const stored = await Appointments.findById(moving.id).lean();
     expect(stored!.startsAt.toISOString()).toBe(at("08:00"));
-    expect(await storedSlots(moving.id)).toEqual([at("08:00")]);
+    expect(await storedSlots(moving.id)).toEqual(unitsOf("08:00", "08:30"));
   });
 
   it("never writes patientUserId, patientSnapshot, source, slots or the practice", async () => {
@@ -303,7 +310,7 @@ describe("PATCH /appointments/:id on an online booking", () => {
       notes: "The doctor's notes",
     });
     expect(after).not.toHaveProperty("cancelledBy");
-    expect(await storedSlots(booked.id)).toEqual([at("08:00")]);
+    expect(await storedSlots(booked.id)).toEqual(unitsOf("08:00", "08:30"));
     // The doctor's notes never reach the patient.
     const seen = await request(app).get(`${BASE}/bookings/mine`).set("Authorization", booked.patient.auth);
     expect(JSON.stringify(seen.body)).not.toContain("doctor's notes");

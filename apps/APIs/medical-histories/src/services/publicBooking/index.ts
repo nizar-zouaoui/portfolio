@@ -40,7 +40,7 @@ export const NOT_AVAILABLE_MESSAGE = "Booking not available";
 const notAvailable = () => createHttpError(404, NOT_AVAILABLE_MESSAGE);
 
 /** The only keys of a public booking answer and of one of its acts. */
-export const PUBLIC_BOOKING_INFO_KEYS = ["timezone", "slotMinutes", "horizonDays", "acts"] as const;
+export const PUBLIC_BOOKING_INFO_KEYS = ["timezone", "horizonDays", "acts"] as const;
 export const PUBLIC_ACT_KEYS = ["id", "name", "durationMinutes", "price"] as const;
 export const PUBLIC_SLOTS_KEYS = ["timezone", "slots"] as const;
 
@@ -82,7 +82,6 @@ export const getPublicBookingInfo = async (doctorId: string): Promise<PublicBook
     .lean();
   return {
     timezone: settings.timezone,
-    slotMinutes: settings.slotMinutes,
     horizonDays: settings.horizonDays,
     acts: acts.map((act) => ({
       id: act._id.toString(),
@@ -160,7 +159,6 @@ export const freeSlotsOf = async (
 
   return computeFreeSlots({
     timezone: settings.timezone,
-    slotMinutes: settings.slotMinutes,
     minNoticeMinutes: settings.minNoticeMinutes,
     horizonDays: settings.horizonDays,
     rules,
@@ -194,8 +192,8 @@ export const getPublicSlots = async (
     });
     return { timezone: doctor.settings.timezone, slots };
   } catch (error) {
-    // Stored data the computation refuses (for example hours left off a new
-    // slot grid by a race): nothing is offered rather than a guess.
+    // Stored data the computation refuses (for example hours stored by
+    // hand off 5-minute clock times): nothing is offered rather than a guess.
     if (error instanceof SlotInputError) {
       logger.warn(`Slots of doctor ${doctorId} not computed: ${error.message}`);
       throw notAvailable();

@@ -15,13 +15,15 @@ import { migrateAppointments } from "helpers/migrateAppointments";
 import { migrateBookingIndex } from "helpers/migrateBookingIndex";
 import { migrateLinkIndex } from "helpers/migrateLinkIndex";
 import { migrateClinicalDataToPractices } from "helpers/migratePractice";
+import { migrateSlotLength } from "helpers/migrateSlotLength";
 
 /**
  * Connects to the database, migrates the stored appointments, places the
  * stored clinical data in a practice, gives existing acts their booking
  * fields, ensures the online booking index and the account link index,
  * gives acts their archive flag and the active-name index, backfills the act
- * names and prices of existing appointments, starts the booking emails job
+ * names and prices of existing appointments, removes the former slot
+ * length and gives upcoming online bookings 5-minute units, starts the booking emails job
  * (email step 4), then listens. The booking email settings are read first.
  * When the settings, the connection or a migration fails, the returned
  * promise rejects and the server never listens.
@@ -51,6 +53,7 @@ export const start = async (): Promise<RunningService> => {
   await migrateLinkIndex();
   await migrateActArchive();
   await migrateActSnapshots();
+  await migrateSlotLength();
 
   const job = createBookingEmailsJob({
     config,

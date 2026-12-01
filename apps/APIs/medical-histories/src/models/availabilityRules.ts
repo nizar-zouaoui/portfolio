@@ -33,7 +33,7 @@ const availabilityRulesSchema = new Schema<
 );
 
 availabilityRulesSchema.index({ doctorId: 1 }, { unique: true });
-/** The slotMinutes check reads every week of a practice. */
+/** Every week of a practice, by practice. */
 availabilityRulesSchema.index({ practiceId: 1 });
 
 const AvailabilityRules = model<LeanAvailabilityRulesDocument, AvailabilityRulesModel>(

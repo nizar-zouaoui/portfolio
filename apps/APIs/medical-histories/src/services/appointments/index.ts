@@ -17,7 +17,6 @@ import Acts from "models/acts";
 import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
 import { isValidObjectId } from "mongoose";
-import { getBookingSettings } from "services/availability";
 import {
   eventMailUpdate,
   isInsideReminderWindow,
@@ -244,7 +243,7 @@ export const ONLINE_COLLISION_MESSAGE =
  * store each act's name and price: an act already on the appointment keeps
  * the stored ones (even archived), an act added now must be active and gets
  * its current ones (resolveActs). On an ONLINE appointment, a
- * new time recomputes `slots` (and `endsAt`) on the practice's grid, and the unique online booking index
+ * new time recomputes `slots` (and `endsAt`) in 5-minute units, and the unique online booking index
  * still applies: a change that would share a slot with another BOOKED online
  * booking of the doctor is a 409 and changes nothing.
  */
@@ -280,14 +279,8 @@ export const updateAppointmentData = async (
     if (update.endsAt!.getTime() <= startsAt.getTime())
       throw endsAtNotAfterStart(data.endsAt);
     if (online) {
-      const settings = await getBookingSettings(practiceId);
       try {
-        update.slots = occupiedSlotStarts(
-          startsAt,
-          update.endsAt!,
-          settings.slotMinutes,
-          settings.timezone
-        );
+        update.slots = occupiedSlotStarts(startsAt, update.endsAt!);
       } catch (error) {
         if (error instanceof SlotInputError) throw endsAtNotAfterStart(data.endsAt, error.message);
         throw error;

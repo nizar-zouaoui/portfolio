@@ -12,10 +12,10 @@
  *    online bookings in the last 24 hours, cancelled ones included (409), so
  *    booking and cancelling in a loop is not a way to flood a mailbox;
  * 4. the free slots of that act on the local date of `startsAt` are computed
- *    again (computeFreeSlots: grid, hours, closed days, notice, horizon,
- *    BOOKED appointments) and `startsAt` must be one of them (409 "This time
+ *    again (computeFreeSlots: hours, start times stepped by the act's
+ *    duration, closed days, notice, horizon, BOOKED appointments) and `startsAt` must be one of them (409 "This time
  *    is no longer available", whatever the reason);
- * 5. the appointment is inserted with the slot-grid units it occupies; the
+ * 5. the appointment is inserted with the 5-minute units it occupies; the
  *    unique partial index ONLINE_BOOKING_SLOTS_INDEX refuses a second BOOKED
  *    online booking of the doctor on any shared unit, so of two racing
  *    bookings only one is stored (the other gets the same 409);
@@ -235,7 +235,7 @@ export const createBooking = async (
   if (!free.includes(startsAt.toISOString())) throw noLongerAvailable();
 
   const endsAt = new Date(start + act.durationMinutes * MINUTE);
-  const slots = occupiedSlotStarts(startsAt, endsAt, settings.slotMinutes, settings.timezone);
+  const slots = occupiedSlotStarts(startsAt, endsAt);
   const note = typeof input.patientNote === "string" ? input.patientNote.trim() : "";
 
   let created;

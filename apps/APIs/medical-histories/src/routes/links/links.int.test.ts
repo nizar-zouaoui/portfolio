@@ -71,7 +71,6 @@ const newPractice = async (): Promise<Practice> => {
   );
   await request(app).put(`${BASE}/booking-settings`).set("Authorization", header).send({
     timezone: TZ,
-    slotMinutes: 30,
     horizonDays: 60,
     minNoticeMinutes: 0,
     cancellationDeadlineHours: 24,

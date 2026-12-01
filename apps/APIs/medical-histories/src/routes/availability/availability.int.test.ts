@@ -18,6 +18,7 @@ import {
   request,
   useTestDatabase,
 } from "test/helpers";
+import { TIME_STEP_MESSAGE } from "validators/availability";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { formatLocalDate, localDateOf, parseLocalDate } from "helpers/slots";
@@ -30,13 +31,11 @@ const SETTINGS_KEYS = [
   "minNoticeMinutes",
   "onlineBookingEnabled",
   "practiceSuspended",
-  "slotMinutes",
   "timezone",
 ];
 
 const settingsBody = (overrides: Record<string, unknown> = {}) => ({
   timezone: "Europe/Berlin",
-  slotMinutes: 30,
   horizonDays: 30,
   minNoticeMinutes: 60,
   cancellationDeadlineHours: 12,
@@ -84,7 +83,6 @@ describe("GET /booking-settings", () => {
     expect(response.body).toEqual(DEFAULT_BOOKING_SETTINGS);
     expect(response.body).toEqual({
       timezone: "Africa/Tunis",
-      slotMinutes: 30,
       horizonDays: 60,
       minNoticeMinutes: 120,
       cancellationDeadlineHours: 24,
@@ -161,9 +159,6 @@ describe("PUT /booking-settings", () => {
     ["timezone", { timezone: "Mars/Olympus" }],
     ["timezone", { timezone: 42 }],
     ["timezone", { timezone: undefined }],
-    ["slotMinutes", { slotMinutes: 25 }],
-    ["slotMinutes", { slotMinutes: "30" }],
-    ["slotMinutes", { slotMinutes: undefined }],
     ["horizonDays", { horizonDays: 0 }],
     ["horizonDays", { horizonDays: 181 }],
     ["horizonDays", { horizonDays: 1.5 }],
@@ -187,8 +182,6 @@ describe("PUT /booking-settings", () => {
       { horizonDays: 180, minNoticeMinutes: 10080, cancellationDeadlineHours: 168 },
     ])
       expect((await putSettings(settingsBody(overrides))).status).toBe(200);
-    for (const slotMinutes of [15, 20, 30, 45, 60])
-      expect((await putSettings(settingsBody({ slotMinutes }))).status).toBe(200);
   });
 
   it("keeps one document when five first saves race", async () => {
@@ -208,63 +201,58 @@ describe("PUT /booking-settings", () => {
   });
 });
 
-describe("the slot length cannot leave stored hours off its grid", () => {
-  it("refuses a slot length that a doctor's hours do not fit, naming them, and changes nothing", async () => {
-    await putSettings(settingsBody({ slotMinutes: 30 }));
-    await putRules([monday("09:30", "12:00"), { weekday: 3, startTime: "14:00", endTime: "16:00" }]);
-
+describe("no slot length any more (the act decides)", () => {
+  it("neither stores nor answers a slotMinutes sent by an older page", async () => {
     const response = await putSettings(settingsBody({ slotMinutes: 60 }));
-
-    expect(response.status).toBe(422);
-    expect(fieldPaths(response.body)).toEqual(["slotMinutes"]);
-    expect(response.body.fields[0].msg).toBe(
-      "Working hours of this practice do not fit 60-minute slots: Monday 09:30-12:00. Change those hours first."
-    );
-    expect((await getSettings()).body.slotMinutes).toBe(30);
-  });
-
-  it("also counts the hours of the practice's other doctors, not another practice's", async () => {
-    await putRules([monday("09:00", "12:00")]);
-    const colleague = newDoctorId();
-    await putRules([monday("08:30", "09:00")], asDoctor(colleague, practice));
-    await putRules([monday("10:30", "11:00")], asDoctor(newDoctorId(), otherPractice));
-
-    const response = await putSettings(settingsBody({ slotMinutes: 60 }));
-
-    expect(response.status).toBe(422);
-    expect(response.body.fields[0].msg).toContain("Monday 08:30-09:00");
-    expect(response.body.fields[0].msg).not.toContain("10:30");
-  });
-
-  it("names at most five ranges and counts the rest", async () => {
-    await putRules(
-      [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({ weekday, startTime: "09:30", endTime: "10:00" }))
-    );
-
-    const response = await putSettings(settingsBody({ slotMinutes: 60 }));
-
-    expect(response.body.fields[0].msg).toMatch(/ and 2 more\. Change those hours first\.$/);
-  });
-
-  it("accepts a slot length every stored range fits (a finer grid)", async () => {
-    await putRules([monday("09:30", "12:00")]);
-
-    const response = await putSettings(settingsBody({ slotMinutes: 15 }));
 
     expect(response.status).toBe(200);
-    expect(response.body.slotMinutes).toBe(15);
+    expect(response.body).not.toHaveProperty("slotMinutes");
+    expect((await getSettings()).body).not.toHaveProperty("slotMinutes");
+    const stored = await BookingSettings.findOne({ practiceId: practice }).lean();
+    expect(stored).not.toHaveProperty("slotMinutes");
   });
 
-  it("then refuses hours off the new grid", async () => {
-    await putSettings(settingsBody({ slotMinutes: 60 }));
+  it("reads a document that still carries slotMinutes without it, and saves over it", async () => {
+    await BookingSettings.collection.insertOne({
+      practiceId: practice,
+      timezone: "Europe/Berlin",
+      slotMinutes: 45,
+      horizonDays: 30,
+      minNoticeMinutes: 60,
+      cancellationDeadlineHours: 12,
+      onlineBookingEnabled: true,
+      practiceSuspended: false,
+    });
 
-    const response = await putRules([monday("09:30", "12:00")]);
+    const read = await getSettings();
+    expect(read.status).toBe(200);
+    expect(Object.keys(read.body).sort()).toEqual(SETTINGS_KEYS);
+    expect(read.body.horizonDays).toBe(30);
+
+    const saved = await putSettings(settingsBody({ horizonDays: 10 }));
+    expect(saved.status).toBe(200);
+    expect(saved.body).not.toHaveProperty("slotMinutes");
+    expect(saved.body.horizonDays).toBe(10);
+  });
+
+  it("accepts working hours on any 5-minute clock time, whatever was saved before", async () => {
+    await putSettings(settingsBody());
+
+    const response = await putRules([monday("08:05", "12:35"), monday("14:10", "17:55")]);
+
+    expect(response.status).toBe(200);
+    expect((await getRules()).body.rules).toEqual([
+      monday("08:05", "12:35"),
+      monday("14:10", "17:55"),
+    ]);
+  });
+
+  it("refuses a time off 5-minute clock times, naming it", async () => {
+    const response = await putRules([monday("09:07", "10:00"), monday("11:00", "12:01")]);
 
     expect(response.status).toBe(422);
-    expect(fieldPaths(response.body)).toEqual(["rules[0].startTime"]);
-    expect(response.body.fields[0].msg).toBe(
-      "Monday 09:30 is not on the 60-minute grid of this practice"
-    );
+    expect(fieldPaths(response.body)).toEqual(["rules[0].startTime", "rules[1].endTime"]);
+    expect(response.body.fields[0].msg).toBe(TIME_STEP_MESSAGE);
   });
 });
 
@@ -340,7 +328,8 @@ describe("GET and PUT /availability/mine", () => {
     ["24:00", [monday("09:00", "24:00")], ["rules[0].endTime"]],
     ["an end before the start", [monday("10:00", "09:00")], ["rules[0].endTime"]],
     ["an empty range", [monday("10:00", "10:00")], ["rules[0].endTime"]],
-    ["a range off the grid", [monday("09:10", "10:00")], ["rules[0].startTime"]],
+    ["a start off 5-minute clock times", [monday("09:08", "10:00")], ["rules[0].startTime"]],
+    ["an end off 5-minute clock times", [monday("09:00", "10:03")], ["rules[0].endTime"]],
     [
       "overlapping ranges",
       [monday("09:00", "11:00"), monday("10:00", "12:00")],

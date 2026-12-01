@@ -1,4 +1,4 @@
-import { ACT_DURATION_LIMITS } from "@nizar-repo/medical-histories-types";
+import { ACT_DURATION_LIMITS, TIME_STEP_MINUTES } from "@nizar-repo/medical-histories-types";
 import { body, param } from "express-validator";
 
 import {
@@ -23,7 +23,10 @@ const actFields = () => [
   body("description", "Invalid Description").isString().bail().trim().notEmpty(),
 ];
 
-/** A whole number of minutes from 5 to 480, as a JSON number or digits. */
+/**
+ * A whole number of minutes from 5 to 480 that is a multiple of 5
+ * (TIME_STEP_MINUTES), as a JSON number or digits.
+ */
 const isDuration = (value: unknown) => {
   const minutes =
     typeof value === "number"
@@ -34,36 +37,49 @@ const isDuration = (value: unknown) => {
   return (
     Number.isInteger(minutes) &&
     minutes >= ACT_DURATION_LIMITS.MIN &&
-    minutes <= ACT_DURATION_LIMITS.MAX
+    minutes <= ACT_DURATION_LIMITS.MAX &&
+    minutes % TIME_STEP_MINUTES === 0
   );
 };
 
-/** The booking fields, optional on create (defaults 30 and false) and update. */
-const bookingFields = () => [
-  body(
-    "durationMinutes",
-    `Duration must be a whole number of minutes from ${ACT_DURATION_LIMITS.MIN} to ${ACT_DURATION_LIMITS.MAX}`
-  )
-    .optional()
+export const DURATION_MESSAGE = `Duration must be a whole number of minutes from ${ACT_DURATION_LIMITS.MIN} to ${ACT_DURATION_LIMITS.MAX}, in steps of ${TIME_STEP_MINUTES}`;
+
+/**
+ * The act's duration: required when an act is created (it decides how long
+ * an appointment for the act lasts and the step between the start times
+ * offered), optional on update.
+ */
+const durationField = ({ required }: { required: boolean }) => {
+  const chain = body("durationMinutes", DURATION_MESSAGE);
+  return (required ? chain.exists({ values: "null" }) : chain.optional())
+    .bail()
     .custom(isDuration)
     .bail()
-    .toInt(),
+    .toInt();
+};
+
+/** Whether patients may book the act online: optional (default false). */
+const bookableField = () =>
   body("bookableOnline", "Bookable online must be true or false")
     .optional()
-    .custom((value) => typeof value === "boolean"),
-];
+    .custom((value) => typeof value === "boolean");
 
 /** Pagination and `archived` ("true" lists the archived acts instead). */
 export const getActDataValidator = archivablePaginationValidator(ACT_SORT_FIELDS);
 
-export const addActDataValidator = [...actFields(), ...bookingFields()];
+export const addActDataValidator = [
+  ...actFields(),
+  durationField({ required: true }),
+  bookableField(),
+];
 
 export const getActDataByIdValidator = [id()];
 
 export const updateActDataValidator = [
   id(),
   ...actFields().map((chain) => chain.optional()),
-  ...bookingFields(),
+  durationField({ required: false }),
+  bookableField(),
 ];
 
 export const deleteActDataValidator = [id()];

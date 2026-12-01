@@ -50,7 +50,6 @@ const saveSettings = (overrides: Record<string, unknown> = {}) =>
     .set("Authorization", doctorHeader())
     .send({
       timezone: TZ,
-      slotMinutes: 30,
       horizonDays: 60,
       minNoticeMinutes: 0,
       cancellationDeadlineHours: 24,
@@ -108,10 +107,9 @@ describe("GET /public/doctors/:doctorId/booking-info", () => {
     expect(Object.keys(response.body).sort()).toEqual([
       "acts",
       "horizonDays",
-      "slotMinutes",
       "timezone",
     ]);
-    expect(response.body).toMatchObject({ timezone: TZ, slotMinutes: 30, horizonDays: 60 });
+    expect(response.body).toMatchObject({ timezone: TZ, horizonDays: 60 });
     expect(response.body.acts).toHaveLength(1);
     expect(Object.keys(response.body.acts[0]).sort()).toEqual([
       "durationMinutes",
@@ -189,7 +187,8 @@ describe("GET /public/doctors/:doctorId/slots", () => {
   it("follows the act's duration", async () => {
     await Acts.updateOne({ _id: act }, { $set: { durationMinutes: 90 } });
 
-    expect((await slots()).body.slots).toEqual(slotsOf(day()).slice(0, 2));
+    // 09:00 to 11:00: 90 minutes fit once, from the range's start.
+    expect((await slots()).body.slots).toEqual(slotsOf(day()).slice(0, 1));
   });
 
   it("is blocked by a BOOKED appointment of the doctor and one without a doctor, not by another doctor's or a cancelled one", async () => {

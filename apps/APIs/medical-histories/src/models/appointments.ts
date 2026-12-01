@@ -118,7 +118,7 @@ export const appointmentsSchema = new Schema<
       required: false,
     },
     cancelledAt: { type: Date, required: false },
-    // The start of every slot-grid unit the appointment occupies (online
+    // The start of every 5-minute unit the appointment occupies (online
     // bookings only); see ONLINE_BOOKING_SLOTS_INDEX.
     slots: { type: [Date], default: undefined },
     // The emails owed about the appointment and the reminder's state (email
@@ -162,7 +162,7 @@ appointmentsSchema.index(APPOINTMENT_SLOT_INDEX);
 
 /**
  * No double booking, without transactions (a standalone MongoDB): a unique
- * index on (doctor, slot-grid unit) over the BOOKED ONLINE appointments only.
+ * index on (doctor, 5-minute unit) over the BOOKED ONLINE appointments only.
  * Two online bookings of one doctor that share a unit cannot both be BOOKED;
  * the second insert (or move, or re-booking) fails with a duplicate key.
  * A cancelled booking leaves the index, so its units are free again.

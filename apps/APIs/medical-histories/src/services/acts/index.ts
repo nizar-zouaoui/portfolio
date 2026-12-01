@@ -1,6 +1,6 @@
 import { handleDuplicateFieldsError } from "@nizar-repo/custom-router/errors";
 import { pick } from "@nizar-repo/custom-router/pick";
-import { IAct } from "@nizar-repo/medical-histories-types";
+import { ACT_DURATION_LIMITS, IAct } from "@nizar-repo/medical-histories-types";
 import { PaginationQuery } from "@nizar-repo/shared-types/PaginationTypes";
 import createHttpError from "http-errors";
 import Acts from "models/acts";
@@ -51,7 +51,13 @@ export const getActsPaginated = async (
 export const getActById = async (practiceId: string, id: string) => {
   const actData = await Acts.findOne({ _id: id, practiceId }).lean();
   if (!actData) throw notFound();
-  return { ...actData, archived: actData.archived === true };
+  return {
+    ...actData,
+    // An act stored before durations existed (until the start-up migration
+    // gives it one) reads as 30 minutes.
+    durationMinutes: actData.durationMinutes ?? ACT_DURATION_LIMITS.DEFAULT,
+    archived: actData.archived === true,
+  };
 };
 
 export const addAct = async (practiceId: string, data: IAct) => {

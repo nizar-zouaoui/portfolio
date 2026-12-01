@@ -5,9 +5,11 @@ import { FlattenMaps, Model, Types } from "mongoose";
  * local clock times of the practice's time zone; dates are local dates.
  */
 
-/** The slot lengths a practice may choose, in minutes. */
-export const SLOT_MINUTES_CHOICES = [15, 20, 30, 45, 60] as const;
-export type SlotMinutes = (typeof SLOT_MINUTES_CHOICES)[number];
+/**
+ * Working hours and act durations are whole multiples of this many minutes
+ * (start and end times on 5-minute clock times: 09:00, 09:05, ...).
+ */
+export const TIME_STEP_MINUTES = 5;
 
 /** Limits of the booking settings and of what depends on them. */
 export const BOOKING_LIMITS = {
@@ -29,7 +31,13 @@ export const BOOKING_LIMITS = {
   PUBLIC_SLOT_DAYS_DEFAULT: 7,
 } as const;
 
-/** Limits of an act's booking fields. */
+/**
+ * Limits of an act's duration: a whole number of minutes, a multiple of
+ * TIME_STEP_MINUTES, required when an act is created. It decides how long an
+ * appointment for the act lasts and the step between the start times
+ * patients are offered. DEFAULT is what an act stored before durations
+ * existed reads as.
+ */
 export const ACT_DURATION_LIMITS = {
   MIN: 5,
   MAX: 480,
@@ -40,7 +48,6 @@ export const ACT_DURATION_LIMITS = {
 export interface IBookingSettingsBody {
   /** An IANA time zone name, for example Africa/Tunis. */
   timezone: string;
-  slotMinutes: SlotMinutes;
   horizonDays: number;
   minNoticeMinutes: number;
   cancellationDeadlineHours: number;
@@ -59,7 +66,6 @@ export interface IBookingSettings extends IBookingSettingsBody {
 /** What a practice has before it saves its own settings. */
 export const DEFAULT_BOOKING_SETTINGS: IBookingSettings = {
   timezone: "Africa/Tunis",
-  slotMinutes: 30,
   horizonDays: 60,
   minNoticeMinutes: 120,
   cancellationDeadlineHours: 24,
@@ -83,9 +89,9 @@ export type BookingSettingsModel = Model<LeanBookingSettingsDocument>;
 export interface IAvailabilityRule {
   /** 0 = Sunday, 1 = Monday ... 6 = Saturday. */
   weekday: number;
-  /** "HH:mm", on the practice's slot grid. */
+  /** "HH:mm", on a 5-minute clock time (TIME_STEP_MINUTES). */
   startTime: string;
-  /** "HH:mm", after `startTime`, on the practice's slot grid. */
+  /** "HH:mm", after `startTime`, on a 5-minute clock time. */
   endTime: string;
 }
 
@@ -135,7 +141,6 @@ export interface PublicBookableAct {
 /** GET /public/doctors/:doctorId/booking-info. */
 export interface PublicBookingInfo {
   timezone: string;
-  slotMinutes: number;
   horizonDays: number;
   acts: PublicBookableAct[];
 }
