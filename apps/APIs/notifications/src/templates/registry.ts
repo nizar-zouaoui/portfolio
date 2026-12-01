@@ -4,8 +4,18 @@
  * against that template's schema when it is queued (validators/emails), and
  * the email is built from the template when it is sent (templates/render).
  *
- * This step registers no template: the first real ones come with the
- * features that send them. Tests register their own.
+ * The production templates are registered by templates/production (imported
+ * by src/app.ts); tests register their own.
+ *
+ * Who may be mailed (criterion C57): every template declares the address it
+ * goes to (`recipient`), enforced by the worker right before the send:
+ * - "confirmed" (the default): the account's address, only once it is
+ *   confirmed; otherwise the email is skipped (ADDRESS_NOT_CONFIRMED);
+ * - "any": the account's address, confirmed or not. Only for the emails
+ *   whose purpose is to confirm that address, or that must reach it for a
+ *   reason the template states in `recipientReason` (required with "any");
+ * - "pending": the account's pending new address (`pendingEmail`), the one
+ *   the email confirms; skipped when there is none (NO_PENDING_ADDRESS).
  */
 import type { TemplateData, TemplateValue } from "@nizar-repo/notifications-sdk/contract";
 import type { ParamSchema } from "express-validator";
@@ -51,9 +61,17 @@ export type TemplateTexts<Data extends TemplateData> = {
 export type EmailLanguage = "en";
 export const DEFAULT_LANGUAGE: EmailLanguage = "en";
 
+/** Which address an email of a template goes to (see the top of this file). */
+export type RecipientPolicy = "confirmed" | "any" | "pending";
+export const RECIPIENT_POLICIES: readonly RecipientPolicy[] = ["confirmed", "any", "pending"];
+
 export type EmailTemplate<Data extends TemplateData = TemplateData> = {
   /** Lower-case letters, digits and hyphens, starting with a letter. */
   name: string;
+  /** The address the email goes to; "confirmed" when absent. */
+  recipient?: RecipientPolicy;
+  /** Why the email goes to an address that may not be confirmed: required with "any". */
+  recipientReason?: string;
   /**
    * The data's fields and their express-validator rules (the same schema
    * format as `checkSchema`), field names without the `data.` prefix. A
@@ -77,6 +95,13 @@ export const registerTemplate = <Data extends TemplateData>(template: EmailTempl
     throw new Error(`Invalid email template name: ${template.name}`);
   if (templates.has(template.name))
     throw new Error(`Email template already registered: ${template.name}`);
+  const policy = template.recipient ?? "confirmed";
+  if (!RECIPIENT_POLICIES.includes(policy))
+    throw new Error(`Email template ${template.name}: unknown recipient policy ${String(policy)}`);
+  if (policy === "any" && !template.recipientReason?.trim())
+    throw new Error(
+      `Email template ${template.name} goes to unconfirmed addresses: it must state why (recipientReason)`
+    );
   templates.set(template.name, template as unknown as EmailTemplate);
   return () => {
     if (templates.get(template.name) === (template as unknown as EmailTemplate))
@@ -87,3 +112,7 @@ export const registerTemplate = <Data extends TemplateData>(template: EmailTempl
 /** The template registered under `name`, if any. */
 export const findTemplate = (name: unknown): EmailTemplate | undefined =>
   typeof name === "string" ? templates.get(name) : undefined;
+
+/** The recipient policy of a template ("confirmed" unless it says otherwise). */
+export const recipientPolicyOf = (template: Pick<EmailTemplate, "recipient">): RecipientPolicy =>
+  template.recipient ?? "confirmed";

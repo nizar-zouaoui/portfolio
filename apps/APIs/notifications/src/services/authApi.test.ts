@@ -10,7 +10,13 @@ vi.mock("helpers/httpJson", () => import("test/httpJsonStub"));
 beforeEach(() => httpStub.reset());
 afterEach(() => vi.unstubAllEnvs());
 
-const CONTACT = { email: "amira@example.test", username: "amira", fullName: "Amira Ben Salah" };
+const CONTACT = {
+  email: "amira@example.test",
+  username: "amira",
+  fullName: "Amira Ben Salah",
+  emailConfirmed: true,
+  pendingEmail: "new@example.test",
+};
 
 describe("authApiBaseUrl", () => {
   it("goes through the gateway on https://localhost:3000 outside production", () => {

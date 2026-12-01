@@ -2,6 +2,9 @@ import { errorHandler, notFoundHandler } from "@nizar-repo/custom-router";
 import express from "express";
 import { baseUrl } from "init";
 import router from "routes";
+// Registers the production email templates (the queue route checks data
+// against them; the worker builds the emails from them).
+import "templates/production";
 
 import logger from "helpers/logger";
 
