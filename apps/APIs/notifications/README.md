@@ -122,7 +122,7 @@ It mints a 60-second service token for the calling service with only `WRITE_ALL`
 | `DATABASE_USER`, `DATABASE_PASSWORD` | yes | MongoDB credentials (root `.env`) | |
 | `PORT` | optional | listen port | `4008` |
 | `JWT_SECRET_KEY` (and `JWT_ISSUER`, `JWT_AUDIENCE`) | yes | verifies service tokens and signs this API's own (root `.env`) | |
-| `BASE_URL` | yes in production | the site's address, the base of every link in an email (root `.env`) | `https://localhost:3000/` |
+| `BASE_URL` | yes in production (`https:` only) | the site's address, the base of every link in an email (root `.env`) | `https://localhost:3000/` |
 | `SMTP_HOST` | yes in production | SMTP server | `127.0.0.1` |
 | `SMTP_PORT` | optional | SMTP port | `1025`; `465` with `SMTP_TLS=tls` |
 | `SMTP_USER`, `SMTP_PASSWORD` | yes in production | SMTP login, both or neither | none (the mail catcher takes none) |
@@ -134,7 +134,7 @@ It mints a 60-second service token for the calling service with only `WRITE_ALL`
 | `EMAIL_RETRY_MAX_DELAY_MS` | optional | longest delay between attempts | `1800000` |
 | `EMAIL_LEASE_MS` | optional | how long a claim holds an email | `120000` |
 
-With `NODE_ENV=production` the API does not start (it never connects or listens, exit code 1) unless `SMTP_HOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` and `BASE_URL` are set and `SMTP_TLS` is not `off`; the message names every missing setting and never a value. Blank variables count as unset. Connection, greeting and socket timeouts: 10 s, 10 s, 30 s.
+With `NODE_ENV=production` the API does not start (it never connects or listens, exit code 1) unless `SMTP_HOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` and `BASE_URL` are set, `BASE_URL` is an `https:` address (the links carry one-time tokens) and `SMTP_TLS` is not `off`; the message names every missing setting and never a value. Blank variables count as unset. Connection, greeting and socket timeouts: 10 s, 10 s, 30 s.
 
 Outside production the defaults send to the local mail catcher of `dev-env/docker-compose.yml` (Mailpit: SMTP `127.0.0.1:1025`, web `http://127.0.0.1:8025`), so `pnpm start` needs nothing more than `make compose-dev` (or `docker compose -f dev-env/docker-compose.yml up -d`).
 

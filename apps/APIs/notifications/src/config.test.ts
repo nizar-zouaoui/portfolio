@@ -121,6 +121,20 @@ describe("in production", () => {
     }
   );
 
+  it.each(["http://dentini.example.test", "HTTP://dentini.example.test/app", "  http://dentini.example.test  "])(
+    "refuses to start in production with the plain http address %j (links carry one-time tokens)",
+    (BASE_URL) => {
+      expect(() => loadConfig({ ...PRODUCTION, BASE_URL })).toThrow("BASE_URL must be an https: address in production");
+    }
+  );
+
+  it("takes an https address in production, and still takes http outside production", () => {
+    expect(loadConfig({ ...PRODUCTION, BASE_URL: "https://dentini.example.test/app" }).linksBaseUrl).toBe(
+      "https://dentini.example.test/app/"
+    );
+    expect(loadConfig({ BASE_URL: "http://localhost:3000" }).linksBaseUrl).toBe("http://localhost:3000/");
+  });
+
   it("refuses to start with TLS off", () => {
     expect(() => loadConfig({ ...PRODUCTION, SMTP_TLS: "off" })).toThrow("TLS is required");
   });

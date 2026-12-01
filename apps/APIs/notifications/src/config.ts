@@ -127,6 +127,10 @@ export const loadConfig = (env: Env = process.env): NotificationsConfig => {
     const problems = missing.map((name) => `${name} is not set`);
     if (read(env, "SMTP_TLS")?.toLowerCase() === "off")
       problems.push("SMTP_TLS=off is not allowed: TLS is required in production");
+    // The links carry one-time tokens (in the fragment): never over plain http.
+    const baseUrl = read(env, "BASE_URL");
+    if (baseUrl !== undefined && /^http:/i.test(baseUrl))
+      problems.push("BASE_URL must be an https: address in production");
     if (problems.length > 0)
       throw new Error(
         `The notifications API does not start in production with incomplete mail settings: ${problems.join("; ")}`
