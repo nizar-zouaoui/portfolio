@@ -16,6 +16,7 @@
 import { Api } from "./support/api";
 import { newAccount, tunisianPhone, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
+import { messagesTo, waitForMessage } from "./support/mail";
 import { answerNextConfirm, toast } from "./support/ui";
 
 const TIME_ZONE = "Africa/Tunis";
@@ -43,6 +44,7 @@ test("the doctor links a booking's account to the patient record, and the patien
   const firstStart = `${tunisDate(2)}T08:00:00.000Z`; // 09:00 in Tunis
   const secondStart = `${tunisDate(3)}T08:30:00.000Z`; // 09:30 in Tunis
 
+  const practiceName = `Clinique ${uniqueWord()}`;
   const { doctorToken, doctorEmail, slug, checkUpId, record } = await test.step(
     "set-up: a bookable doctor, and a patient record with a past visit and a private note",
     async () => {
@@ -51,7 +53,7 @@ test("the doctor links a booking's account to the patient record, and the patien
       const { token: signUpToken } = await anonymous.signUp(account);
       const applicant = await Api.create(signUpToken);
       const application = await applicant.apply({
-        practiceName: `Clinique ${uniqueWord()}`,
+        practiceName,
         address: { city: `Ville${uniqueWord()}` },
         phoneNumber: "+216 71 234 567",
         licenceNumber: "TN-E2E-LINK",
@@ -156,6 +158,21 @@ test("the doctor links a booking's account to the patient record, and the patien
     await expect(doctorPage.getByText("Linked to an online account")).toBeVisible();
     await expect(doctorPage.getByText(/^Account:/)).toContainText(patientAccount.email);
     await expect(doctorPage.getByText(/^Account:/)).toContainText(`linked by ${doctorEmail}`);
+  });
+
+  await test.step("the linked account gets one email naming the practice, with nothing from the record", async () => {
+    const linked = await waitForMessage(patientAccount.email, { subject: /linked your .* account to a patient record/ });
+    expect(linked.Subject).toContain(practiceName);
+    expect(linked.Text).toContain(`${practiceName} linked your`);
+    expect(linked.Text).toMatch(/https?:\/\/[^\s]+\/appointments\s/);
+    expect(linked.Text).toContain("Remove my connection to this practice");
+    for (const secret of [patientName, birthDate, phone, profilePhone, "bruxism"]) {
+      expect(linked.Text).not.toContain(secret);
+      expect(linked.HTML).not.toContain(secret);
+    }
+    expect(
+      (await messagesTo(patientAccount.email)).filter((message) => /linked your/.test(message.Subject))
+    ).toHaveLength(1);
   });
 
   await test.step("the patient's list now also shows the past visit from the record, never the note", async () => {
