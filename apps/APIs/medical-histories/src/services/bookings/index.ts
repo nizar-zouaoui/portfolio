@@ -8,6 +8,9 @@
  * 2. the act must be a bookable act of that practice (the same 404);
  * 3. the account may hold at most ONLINE_BOOKING_LIMITS.MAX_UPCOMING_PER_ACCOUNT
  *    upcoming BOOKED online bookings (409);
+ * 3b. the account may have made at most ONLINE_BOOKING_LIMITS.MAX_MADE_PER_DAY_PER_ACCOUNT
+ *    online bookings in the last 24 hours, cancelled ones included (409), so
+ *    booking and cancelling in a loop is not a way to flood a mailbox;
  * 4. the free slots of that act on the local date of `startsAt` are computed
  *    again (computeFreeSlots: grid, hours, closed days, notice, horizon,
  *    BOOKED appointments) and `startsAt` must be one of them (409 "This time
@@ -16,8 +19,8 @@
  *    unique partial index ONLINE_BOOKING_SLOTS_INDEX refuses a second BOOKED
  *    online booking of the doctor on any shared unit, so of two racing
  *    bookings only one is stored (the other gets the same 409);
- * 6. the per-account limit is counted again after the insert, so racing
- *    bookings of one account can never leave more than the limit stored.
+ * 6. both per-account limits are counted again after the insert, so racing
+ *    bookings of one account can never leave more than a limit stored.
  *
  * Every answer to the patient is built by `toPatientAppointment` from an
  * explicit allow-list (PATIENT_APPOINTMENT_KEYS).
@@ -52,7 +55,7 @@ import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
 import { isValidObjectId, PipelineStage, Types } from "mongoose";
 import { getBookingSettings } from "services/availability";
-import { eventMailUpdate, newAppointmentMail, noticesWritten } from "services/bookingNotices";
+import { newAppointmentMail, noticesWritten, patientCancellationUpdate } from "services/bookingNotices";
 import { fileNewBooking, linkedHistoriesOf } from "services/links";
 import { bookableAct, bookableDoctor, freeSlotsOf } from "services/publicBooking";
 
@@ -62,6 +65,7 @@ import { localDateOf, occupiedSlotStarts, SlotInputError } from "helpers/slots";
 
 export const NO_LONGER_AVAILABLE_MESSAGE = "This time is no longer available";
 export const TOO_MANY_BOOKINGS_MESSAGE = `You already have ${ONLINE_BOOKING_LIMITS.MAX_UPCOMING_PER_ACCOUNT} upcoming online bookings. Cancel one to book another time.`;
+export const TOO_MANY_RECENT_BOOKINGS_MESSAGE = `You have already made ${ONLINE_BOOKING_LIMITS.MAX_MADE_PER_DAY_PER_ACCOUNT} online bookings in the last 24 hours. Please try again later, or call the practice.`;
 export const TOO_LATE_TO_CANCEL_MESSAGE =
   "It is too late to cancel online. Please call the practice.";
 export const NOT_CANCELLABLE_MESSAGE =
@@ -168,6 +172,21 @@ const upcomingCount = (userId: string, now: Date) =>
     startsAt: { $gt: now },
   });
 
+/**
+ * The online bookings an account made in the 24 hours before `now`, whatever
+ * became of them (cancelled ones count). Read through the account's own
+ * index (patientUserId first), so only that account's appointments are
+ * looked at.
+ */
+const madeRecentlyCount = (userId: string, now: Date) =>
+  Appointments.countDocuments({
+    patientUserId: userId,
+    source: APPOINTMENT_SOURCE.ONLINE,
+    createdAt: { $gt: new Date(now.getTime() - DAY) },
+  });
+
+const MAX_MADE = ONLINE_BOOKING_LIMITS.MAX_MADE_PER_DAY_PER_ACCOUNT;
+
 export type BookingInput = {
   doctorId: string;
   actId: string;
@@ -187,6 +206,8 @@ export const createBooking = async (
 
   if ((await upcomingCount(caller.userId, now)) >= ONLINE_BOOKING_LIMITS.MAX_UPCOMING_PER_ACCOUNT)
     throw createHttpError(409, TOO_MANY_BOOKINGS_MESSAGE);
+  if ((await madeRecentlyCount(caller.userId, now)) >= MAX_MADE)
+    throw createHttpError(409, TOO_MANY_RECENT_BOOKINGS_MESSAGE);
 
   // Outside [now - 1 day, now + horizon + 1 day] nothing can be free; this
   // also keeps absurd dates away from the computation.
@@ -255,6 +276,10 @@ export const createBooking = async (
   if ((await upcomingCount(caller.userId, now)) > ONLINE_BOOKING_LIMITS.MAX_UPCOMING_PER_ACCOUNT) {
     await Appointments.deleteOne({ _id: created._id });
     throw createHttpError(409, TOO_MANY_BOOKINGS_MESSAGE);
+  }
+  if ((await madeRecentlyCount(caller.userId, now)) > MAX_MADE) {
+    await Appointments.deleteOne({ _id: created._id });
+    throw createHttpError(409, TOO_MANY_RECENT_BOOKINGS_MESSAGE);
   }
 
   // The booking is final: its notices are due now. Should this write be
@@ -376,24 +401,20 @@ export const cancelMyBooking = async (
     new Date(stored.startsAt).getTime() - settings.cancellationDeadlineHours * HOUR;
   if (now.getTime() > deadline) throw createHttpError(409, TOO_LATE_TO_CANCEL_MESSAGE);
 
-  // The patient's own cancellation email and the doctor's notice, owed in
-  // the same update (email step 4).
-  const mailUpdate = eventMailUpdate(
-    [APPOINTMENT_NOTICE.CANCELLED_PATIENT, APPOINTMENT_NOTICE.CANCELLED_DOCTOR],
-    { now }
-  );
+  // The patient's own cancellation email, and the doctor's notice unless the
+  // doctor was never told of the booking, owed in the same update (email
+  // step 4, services/bookingNotices).
   const cancelled = await Appointments.findOneAndUpdate(
     { ...owned, status: APPOINTMENT_STATUS.BOOKED },
-    {
-      ...mailUpdate,
-      $set: {
-        ...mailUpdate.$set,
+    patientCancellationUpdate({
+      now,
+      cancelledFields: {
         status: APPOINTMENT_STATUS.CANCELLED,
         cancelledBy: CANCELLED_BY.PATIENT,
         cancelledAt: now,
       },
-    },
-    { returnDocument: "after" }
+    }),
+    { returnDocument: "after", updatePipeline: true }
   ).lean();
   if (cancelled) {
     noticesWritten();

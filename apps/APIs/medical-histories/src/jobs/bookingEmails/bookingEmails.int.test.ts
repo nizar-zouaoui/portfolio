@@ -172,21 +172,59 @@ describe("each event marks its notices in its own write", () => {
     expect(mail).not.toHaveProperty("reminderFor");
   });
 
-  it("the patient's cancellation: both cancellation notices, in the same update as the status", async () => {
+  it("the patient's cancellation after the booking notices went out: both cancellation notices, in the same update as the status", async () => {
     const patient = newPatient();
     const id = await book(practice, patient);
+    await job(notificationsApi()).runOnce();
+    expect((await mailOf(id))?.owed).toBeUndefined();
     const update = vi.spyOn(Appointments, "findOneAndUpdate");
 
     expect((await patientCancels(patient, id)).status).toBe(200);
 
     expect(update).toHaveBeenCalledTimes(1);
-    const [, operators] = update.mock.calls[0] as unknown as [unknown, Record<string, Record<string, unknown>>];
-    expect(operators.$set.status).toBe(APPOINTMENT_STATUS.CANCELLED);
-    expect(operators.$addToSet["mail.owed"]).toEqual({ $each: ["cancelled-patient", "cancelled-doctor"] });
-    expect(await mailOf(id)).toMatchObject({
-      owed: ["booked-patient", "booked-doctor", "cancelled-patient", "cancelled-doctor"],
-      version: 2,
+    // One aggregation-pipeline update: the status and the marks together.
+    const [, stages] = update.mock.calls[0] as unknown as [unknown, Record<string, Record<string, unknown>>[]];
+    expect(stages).toHaveLength(1);
+    expect(stages[0].$set.status).toBe(APPOINTMENT_STATUS.CANCELLED);
+    expect(stages[0].$set).toHaveProperty("mail.owed");
+    const mail = await mailOf(id);
+    expect([...(mail?.owed ?? [])].sort()).toEqual(["cancelled-doctor", "cancelled-patient"]);
+    expect(mail?.version).toBe(2);
+    expect(mail?.dueAt).toBeInstanceOf(Date);
+  });
+
+  it("the patient's cancellation while the doctor's new-booking notice is still owed: the doctor is owed nothing", async () => {
+    const patient = newPatient();
+    const id = await book(practice, patient);
+
+    expect((await patientCancels(patient, id)).status).toBe(200);
+
+    const mail = await mailOf(id);
+    expect([...(mail?.owed ?? [])].sort()).toEqual(["booked-patient", "cancelled-patient"]);
+    expect(mail?.version).toBe(2);
+    expect(mail?.dueAt).toBeInstanceOf(Date);
+    expect((await Appointments.findById(id).lean())).toMatchObject({
+      status: APPOINTMENT_STATUS.CANCELLED,
+      cancelledBy: "PATIENT",
     });
+  });
+
+  it("the patient's cancellation while the job holds the appointment: the doctor may be sending the new-booking notice, so the cancellation notice is owed too", async () => {
+    const patient = newPatient();
+    const id = await book(practice, patient);
+    await Appointments.updateOne(
+      { _id: id },
+      { $set: { "mail.leaseOwner": "someone-else", "mail.leaseUntil": new Date(Date.now() + 60_000) } }
+    );
+
+    expect((await patientCancels(patient, id)).status).toBe(200);
+
+    expect([...((await mailOf(id))?.owed ?? [])].sort()).toEqual([
+      "booked-doctor",
+      "booked-patient",
+      "cancelled-doctor",
+      "cancelled-patient",
+    ]);
   });
 
   it("the practice's cancellation: the patient's email only, in the same update", async () => {
@@ -313,20 +351,42 @@ describe("the job", () => {
     expect(api.sent).toHaveLength(2);
   });
 
-  it("sends both cancellation notices after a patient's cancellation, and no booking notice any more", async () => {
+  it("sends both cancellation notices after a patient's cancellation that follows the booking notices", async () => {
     const api = notificationsApi();
     const patient = newPatient();
     const id = await book(practice, patient);
+    await job(api).runOnce();
+    expect(api.sent.map((body) => body.template).sort()).toEqual(["booking-confirmed", "booking-received"]);
     await patientCancels(patient, id);
     const cancelledAt = (await Appointments.findById(id).lean())!.cancelledAt!.toISOString();
 
     await job(api).runOnce();
 
+    const after = api.sent.slice(2);
+    expect(after.map((body) => [body.template, body.to.userId, body.data.cancelledBy]).sort()).toEqual(
+      [
+        ["booking-cancelled", patient.userId, "patient"],
+        ["booking-cancelled-by-patient", practice.doctor, undefined],
+      ].sort()
+    );
+    expect(api.keys().slice(2).sort()).toEqual(
+      [`cancelled-patient:${id}:${cancelledAt}`, `cancelled-doctor:${id}:${cancelledAt}`].sort()
+    );
+    expect((await mailOf(id))?.owed).toBeUndefined();
+  });
+
+  it("sends the doctor nothing, neither the booking notice nor the cancellation notice, when the patient cancelled before the booking notice went out", async () => {
+    const api = notificationsApi();
+    const patient = newPatient();
+    const id = await book(practice, patient);
+    await patientCancels(patient, id);
+
+    await job(api).runOnce();
+
     expect(api.sent.map((body) => [body.template, body.to.userId, body.data.cancelledBy])).toEqual([
       ["booking-cancelled", patient.userId, "patient"],
-      ["booking-cancelled-by-patient", practice.doctor, undefined],
     ]);
-    expect(api.keys()).toEqual([`cancelled-patient:${id}:${cancelledAt}`, `cancelled-doctor:${id}:${cancelledAt}`]);
+    expect(api.sent.some((body) => body.to.userId === practice.doctor)).toBe(false);
     expect((await mailOf(id))?.owed).toBeUndefined();
   });
 

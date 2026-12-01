@@ -56,6 +56,53 @@ export const eventMailUpdate = (
   $inc: { "mail.version": 1 },
 });
 
+/**
+ * The mail part of a patient's own cancellation, as the first stage of an
+ * aggregation-pipeline update, so what is owed is decided in the same write
+ * that records the cancellation, from the marks as they are stored then:
+ * - the patient is owed the cancellation email (as `eventMailUpdate` does);
+ * - the doctor is owed the cancellation notice only when the "new booking"
+ *   notice is NOT still owed. When it is still owed, the doctor never heard
+ *   of the booking, so it is withdrawn and nothing is owed to the doctor.
+ *   While the job holds a lease on the appointment it may be sending that
+ *   notice right now, so then the cancellation notice is owed after all.
+ * The version is raised and the job is due now, as for any event.
+ * `owed` is `mail.owed` as stored; `cancelledFields` are the fields set.
+ */
+export const patientCancellationUpdate = (
+  { now, cancelledFields }: { now: Date; cancelledFields: Record<string, unknown> }
+) => {
+  const stored = { $ifNull: ["$mail.owed", []] };
+  const bookingNoticeStillOwed = {
+    $and: [
+      { $in: [APPOINTMENT_NOTICE.BOOKED_DOCTOR, stored] },
+      { $not: [{ $gt: ["$mail.leaseUntil", now] }] },
+    ],
+  };
+  return [
+    {
+      $set: {
+        ...cancelledFields,
+        "mail.dueAt": now,
+        "mail.version": { $add: [{ $ifNull: ["$mail.version", 0] }, 1] },
+        "mail.owed": {
+          $setUnion: [
+            {
+              $cond: [
+                bookingNoticeStillOwed,
+                { $setDifference: [stored, [APPOINTMENT_NOTICE.BOOKED_DOCTOR]] },
+                stored,
+              ],
+            },
+            [APPOINTMENT_NOTICE.CANCELLED_PATIENT],
+            { $cond: [bookingNoticeStillOwed, [], [APPOINTMENT_NOTICE.CANCELLED_DOCTOR]] },
+          ],
+        },
+      },
+    },
+  ];
+};
+
 /** After the write: the job runs soon (never awaited, never fails the request). */
 export const noticesWritten = () => {
   kickBookingEmails();
