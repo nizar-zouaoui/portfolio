@@ -12,6 +12,7 @@ export type EmailChangeConfirmationData = { token: string; validHours: number };
 
 export const emailChangeConfirmation: EmailTemplate<EmailChangeConfirmationData> = {
   name: "email-change-confirmation",
+  callers: ["auth"],
   recipient: "pending",
   dataSchema: { token: tokenField, validHours: validHoursField },
   texts: {

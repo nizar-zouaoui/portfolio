@@ -1,10 +1,19 @@
 import { IDEMPOTENCY_KEY_PATTERN } from "@nizar-repo/notifications-sdk/contract";
-import { RequestHandler } from "express";
+import { Request, RequestHandler } from "express";
 import { body, checkSchema, ParamSchema, ValidationChain } from "express-validator";
-import { findTemplate } from "templates/registry";
+import { findQueueableTemplate } from "templates/registry";
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
+
+/** `service:<name>` of the verified service token (requireService ran before). */
+const callerOf = (req: Request) => {
+  const userId = (req.res?.locals as { token?: { userId?: unknown } } | undefined)?.token?.userId;
+  return typeof userId === "string" ? userId.slice("service:".length) : undefined;
+};
+
+/** The template named in the body, when the calling service may queue it. */
+const queueableTemplate = (req: Request) => findQueueableTemplate(req.body?.template, callerOf(req));
 
 /**
  * The template's own data schema (express-validator, as `checkSchema`),
@@ -13,7 +22,7 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
  * only runs for a known one.
  */
 const templateData: RequestHandler = async (req, _res, next) => {
-  const template = findTemplate(req.body?.template);
+  const template = queueableTemplate(req);
   if (!template || !isPlainObject(req.body.data)) return next();
   const fields = Object.keys(template.dataSchema);
   const schema: Record<string, ParamSchema> = {};
@@ -36,7 +45,8 @@ export const queueEmailValidator: (ValidationChain | RequestHandler)[] = [
   body("template", "Unknown template")
     .isString()
     .bail()
-    .custom((name: string) => findTemplate(name) !== undefined),
+    // A template the calling service may not queue is answered as an unknown one.
+    .custom((_name: string, { req }) => queueableTemplate(req as Request) !== undefined),
   body("to", "to must be an object with the userId only").custom(
     (value: unknown) => isPlainObject(value) && Object.keys(value).every((key) => key === "userId")
   ),

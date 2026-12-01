@@ -11,6 +11,7 @@ export type PasswordResetData = { token: string; validMinutes: number };
 
 export const passwordReset: EmailTemplate<PasswordResetData> = {
   name: "password-reset",
+  callers: ["auth"],
   recipient: "any",
   recipientReason:
     "Receiving it is what proves the mailbox is the account's (criterion C57 names it as one of the two exceptions): someone who forgot their password may never have confirmed their address.",

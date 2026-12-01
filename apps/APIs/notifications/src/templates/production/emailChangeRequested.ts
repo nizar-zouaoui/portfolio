@@ -13,6 +13,7 @@ export type EmailChangeRequestedData = { maskedNewEmail: string; validHours: num
 
 export const emailChangeRequested: EmailTemplate<EmailChangeRequestedData> = {
   name: "email-change-requested",
+  callers: ["auth"],
   // Only to a confirmed address (C57): an address nobody proved is theirs
   // protects nobody, so the notice is skipped for it.
   recipient: "confirmed",

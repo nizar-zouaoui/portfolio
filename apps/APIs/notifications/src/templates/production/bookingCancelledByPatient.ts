@@ -19,6 +19,7 @@ export type BookingCancelledByPatientData = AppointmentTime & { patientName: str
 
 export const bookingCancelledByPatient: EmailTemplate<BookingCancelledByPatientData> = {
   name: "booking-cancelled-by-patient",
+  callers: ["medical-histories"],
   recipient: "confirmed",
   dataSchema: { startsAt: startsAtField, timeZone: timeZoneField, patientName: patientNameField },
   texts: {

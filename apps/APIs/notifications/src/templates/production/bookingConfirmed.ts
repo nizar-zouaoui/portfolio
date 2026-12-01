@@ -21,6 +21,7 @@ export type BookingConfirmedData = AppointmentTime & AppointmentNames;
 
 export const bookingConfirmed: EmailTemplate<BookingConfirmedData> = {
   name: "booking-confirmed",
+  callers: ["medical-histories"],
   recipient: "confirmed",
   dataSchema: {
     startsAt: startsAtField,

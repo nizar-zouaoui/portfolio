@@ -19,6 +19,7 @@ const UNDO =
 
 export const accountLinked: EmailTemplate<AccountLinkedData> = {
   name: "account-linked",
+  callers: ["medical-histories"],
   recipient: "confirmed",
   dataSchema: { practiceName: optionalNameField },
   texts: {

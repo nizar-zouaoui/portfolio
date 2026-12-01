@@ -16,8 +16,18 @@
  *   reason the template states in `recipientReason` (required with "any");
  * - "pending": the account's pending new address (`pendingEmail`), the one
  *   the email confirms; skipped when there is none (NO_PENDING_ADDRESS).
+ *
+ * Who may queue it: every template declares the services whose tokens may
+ * queue it (`callers`, required, so a new template cannot forget it). POST
+ * /emails answers a service that is not listed exactly as it answers an
+ * unknown template.
  */
-import type { TemplateData, TemplateValue } from "@nizar-repo/notifications-sdk/contract";
+import {
+  EMAIL_CALLER_SERVICES,
+  type EmailCallerService,
+  type TemplateData,
+  type TemplateValue,
+} from "@nizar-repo/notifications-sdk/contract";
 import type { ParamSchema } from "express-validator";
 
 import type { SafeHtml } from "./safeText";
@@ -68,6 +78,11 @@ export const RECIPIENT_POLICIES: readonly RecipientPolicy[] = ["confirmed", "any
 export type EmailTemplate<Data extends TemplateData = TemplateData> = {
   /** Lower-case letters, digits and hyphens, starting with a letter. */
   name: string;
+  /**
+   * The services whose tokens may queue this template (at least one).
+   * Required: a template that names nobody cannot be written.
+   */
+  callers: readonly [EmailCallerService, ...EmailCallerService[]];
   /** The address the email goes to; "confirmed" when absent. */
   recipient?: RecipientPolicy;
   /** Why the email goes to an address that may not be confirmed: required with "any". */
@@ -95,6 +110,12 @@ export const registerTemplate = <Data extends TemplateData>(template: EmailTempl
     throw new Error(`Invalid email template name: ${template.name}`);
   if (templates.has(template.name))
     throw new Error(`Email template already registered: ${template.name}`);
+  if (
+    !Array.isArray(template.callers) ||
+    template.callers.length === 0 ||
+    !template.callers.every((service) => EMAIL_CALLER_SERVICES.includes(service))
+  )
+    throw new Error(`Email template ${template.name}: callers must name at least one known service`);
   const policy = template.recipient ?? "confirmed";
   if (!RECIPIENT_POLICIES.includes(policy))
     throw new Error(`Email template ${template.name}: unknown recipient policy ${String(policy)}`);
@@ -112,6 +133,12 @@ export const registerTemplate = <Data extends TemplateData>(template: EmailTempl
 /** The template registered under `name`, if any. */
 export const findTemplate = (name: unknown): EmailTemplate | undefined =>
   typeof name === "string" ? templates.get(name) : undefined;
+
+/** The template `name` when the calling service may queue it, otherwise nothing (as for an unknown name). */
+export const findQueueableTemplate = (name: unknown, caller: unknown): EmailTemplate | undefined => {
+  const template = findTemplate(name);
+  return template && (template.callers as readonly unknown[]).includes(caller) ? template : undefined;
+};
 
 /** The recipient policy of a template ("confirmed" unless it says otherwise). */
 export const recipientPolicyOf = (template: Pick<EmailTemplate, "recipient">): RecipientPolicy =>

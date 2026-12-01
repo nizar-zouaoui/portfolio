@@ -11,6 +11,7 @@
  */
 import type { UserContact } from "@nizar-repo/auth-types";
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
+import { EMAIL_CALLER_SERVICES } from "@nizar-repo/notifications-sdk/contract";
 import { createServiceToken } from "@nizar-repo/route-protection";
 import { bearer, fakeObjectId } from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
@@ -61,6 +62,7 @@ export const useTestTemplate = (
 ): EmailTemplate<TestData> => {
   const template: EmailTemplate<TestData> = {
     name: `test-${unique()}`,
+    callers: [...EMAIL_CALLER_SERVICES],
     dataSchema: {
       name: { isString: { bail: true }, trim: true, isLength: { options: { min: 1, max: 100 } } },
       code: { isString: { bail: true }, matches: { options: /^\d{6}$/ } },
