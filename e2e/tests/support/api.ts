@@ -8,6 +8,28 @@ import { createHash } from "node:crypto";
 
 import { Account } from "./data";
 import { apiBaseFor } from "../../src/config";
+import { runCollection, toObjectId, withTestServer } from "../../src/db";
+
+/**
+ * Marks an account's address confirmed straight in the run's auth database
+ * (the test database only), as using its confirmation link would. For
+ * set-up where the email round trip is not the point of the test; a
+ * session made before needs a renewal (or a new login) to carry the claim.
+ */
+export const confirmEmailInDatabase = async (userId: string) =>
+  confirmEmailWhere({ _id: toObjectId(userId) }, `account ${userId}`);
+
+/** As confirmEmailInDatabase, for the account with this address (a sign-up made in a browser). */
+export const confirmEmailOfAddress = async (email: string) =>
+  confirmEmailWhere({ email: email.toLowerCase() }, `the account of ${email}`);
+
+const confirmEmailWhere = async (filter: Record<string, unknown>, what: string) =>
+  withTestServer(async (connection) => {
+    const result = await runCollection(connection, "auth", "users").updateOne(filter, {
+      $set: { emailConfirmedAt: new Date() },
+    });
+    expect(result.matchedCount, `${what} in the run's auth database`).toBe(1);
+  });
 
 /**
  * What a browser tab loaded before batch 3a sent as the password: the
@@ -84,6 +106,7 @@ const accessTokenOf = (token: Token) => (typeof token === "string" ? token : tok
 export type TokenPayload = {
   userId: string;
   email: string;
+  emailConfirmed?: boolean;
   role: { name: string; accessResources: { resource: string; accessPrivilege: string }[] };
   practiceId?: string;
 };
@@ -228,8 +251,14 @@ export class Api {
 
   // ------------------------------------------------------------ accounts ---
 
-  /** Signs the account up (the password as typed); its session is `token`. */
-  async signUp(account: Account) {
+  /**
+   * Signs the account up (the password as typed); its session is `token`.
+   * The address is confirmed straight in the test database and the session
+   * renewed (so its token carries the claim), unless `confirmEmail` is
+   * false: booking and applying need a confirmed address, and only the
+   * specs about email confirmation go through the real email round trip.
+   */
+  async signUp(account: Account, { confirmEmail = true }: { confirmEmail?: boolean } = {}) {
     const tokens = await this.ok<SessionTokens>(
       this.post("/auth/auth/classic/sign-up", {
         email: account.email,
@@ -238,7 +267,12 @@ export class Api {
       })
     );
     const token = new Session(tokens, { email: account.email, password: account.password });
-    return { token, userId: decodeToken(token).userId };
+    const { userId } = decodeToken(token);
+    if (confirmEmail) {
+      await confirmEmailInDatabase(userId);
+      await token.renew();
+    }
+    return { token, userId };
   }
 
   /** Logs in with the password as typed: a new session. */

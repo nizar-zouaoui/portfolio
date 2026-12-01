@@ -12,8 +12,11 @@
  * Mail: the notifications API must send to the test mail catcher only
  * (checkMail below): its configuration names the catcher, the catcher
  * answers on its SMTP and HTTP ports, and the API is up on the run's own
- * database (its outbox's indexes are there). The suite sends no email yet;
- * once one exists, the guard should also find a delivered one in the catcher.
+ * database (its outbox's indexes are there). Then a real delivery: the
+ * guard's sign-up makes the auth API queue the confirmation email, and the
+ * guard waits until that email, to its own unique address and with its
+ * confirmation link, has arrived in the test catcher (checkDelivery). A
+ * notifications API sending anywhere else, or not at all, fails the run.
  */
 import mongoose, { Connection } from "mongoose";
 
@@ -30,6 +33,7 @@ import {
 } from "./config";
 import { withTestServer } from "./db";
 import { httpRequest, isPortInUse } from "./http";
+import { confirmationPath, deleteMessagesTo, waitForMessage } from "./mail";
 import { mailConfigurationProblem } from "./stack";
 
 const fail = (message: string): never => {
@@ -112,6 +116,27 @@ const checkMail = async (runId: string) => {
   });
 };
 
+/**
+ * A real delivery to the test catcher: the confirmation email of the guard's
+ * own sign-up, with its link. Only that address's mail is read and deleted.
+ */
+const checkDelivery = async (address: string) => {
+  let message;
+  try {
+    message = await waitForMessage(address, { subject: /Confirm your email address/, timeoutMs: 30_000 });
+  } catch (error) {
+    return fail(
+      `the confirmation email of the guard's sign-up did not reach the test mail catcher: ${(error as Error).message}`
+    );
+  }
+  try {
+    confirmationPath(message);
+  } catch {
+    fail("the confirmation email of the guard's sign-up holds no confirmation link");
+  }
+  await deleteMessagesTo([address]);
+};
+
 export const runIsolationGuard = async (runId: string): Promise<void> => {
   const admin = await adminLogin();
   const auth = { authorization: `Bearer ${admin.accessToken}` };
@@ -161,6 +186,10 @@ export const runIsolationGuard = async (runId: string): Promise<void> => {
   });
   if (practice.status !== 200)
     fail(`guard practice change answered HTTP ${practice.status}: ${practice.body}`);
+
+  // Before the account is deleted below (the worker skips an email to an
+  // account that no longer exists).
+  await checkDelivery(`${marker}@example.test`);
 
   await withTestServer(async (connection) => {
     await expectIn(connection, runId, "auth", userId, "the guard account");
