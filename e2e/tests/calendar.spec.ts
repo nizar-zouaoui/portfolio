@@ -22,7 +22,7 @@ import { expect, test } from "./support/fixtures";
 const TIME_ZONE = "Africa/Tunis";
 const DAY = 24 * 60 * 60 * 1000;
 /** The grid's height of one minute (CalendarGrid's PX_PER_MINUTE). */
-const PX_PER_MINUTE = 1.2;
+const PX_PER_MINUTE = 1.6;
 
 /** The local date in Tunis `offset` days from today, as YYYY-MM-DD. */
 const tunisDate = (offset: number) =>
@@ -143,15 +143,17 @@ test("the calendar shows the practice's appointments by week and day, opens them
 
   await test.step("the week view shows both appointments", async () => {
     await page.goto(`/dashboard/calendar?view=week&date=${date}`);
-    await expect(page.getByRole("button", { name: "Week" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Week", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(practiceBlock).toBeVisible();
     await expect(onlineBlock).toBeVisible();
     await expect(page.getByRole("group", { name: dayName(date) })).toBeVisible();
+    // The welcome notice of a page load (2 seconds) is not part of the picture.
+    await expect(page.getByText("Welcome to Dentini", { exact: true })).toBeHidden({ timeout: 10_000 });
     await page.screenshot({ path: test.info().outputPath("calendar-week.png"), fullPage: true });
   });
 
   await test.step("the day view shows both, and survives a reload", async () => {
-    await page.getByRole("button", { name: "Day" }).click();
+    await page.getByRole("button", { name: "Day", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`view=day&date=${date}`));
     const heading = page.getByRole("heading", { name: `${dayName(date)} ${date.slice(0, 4)}` });
     await expect(heading).toBeVisible();
@@ -159,19 +161,21 @@ test("the calendar shows the practice's appointments by week and day, opens them
     await expect(onlineBlock).toBeVisible();
     await page.reload();
     await expect(heading).toBeVisible();
-    await expect(page.getByRole("button", { name: "Day" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Day", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(onlineBlock).toBeVisible();
+    // The welcome notice of a page load (2 seconds) is not part of the picture.
+    await expect(page.getByText("Welcome to Dentini", { exact: true })).toBeHidden({ timeout: 10_000 });
     await page.screenshot({ path: test.info().outputPath("calendar-day.png"), fullPage: true });
   });
 
   await test.step("Next, Previous and Today move the shown day", async () => {
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`view=day&date=${shiftDate(date, 1)}`));
     await expect(onlineBlock).toHaveCount(0);
-    await page.getByRole("button", { name: "Previous" }).click();
+    await page.getByRole("button", { name: "Previous", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`date=${date}`));
     await expect(onlineBlock).toBeVisible();
-    await page.getByRole("button", { name: "Today" }).click();
+    await page.getByRole("button", { name: "Today", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`view=day&date=${tunisDate(0)}`));
     await page.reload();
     await expect(page.getByRole("heading", { name: new RegExp(`^${dayName(tunisDate(0))} `) })).toBeVisible();
@@ -210,7 +214,7 @@ test("the calendar shows the practice's appointments by week and day, opens them
     const dialog = page.getByRole("dialog", { name: "New appointment" });
     await expect(dialog.getByText(`${dayName(date)} at 11:00`)).toBeVisible();
     await dialog.getByRole("searchbox").fill(recordName);
-    await dialog.getByRole("button", { name: "Search" }).click();
+    await dialog.getByRole("button", { name: "Search", exact: true }).click();
     await dialog.getByRole("button", { name: `Choose ${recordName}` }).click();
 
     await expect(page).toHaveURL(

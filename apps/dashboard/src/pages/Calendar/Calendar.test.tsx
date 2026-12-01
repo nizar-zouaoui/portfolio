@@ -182,7 +182,7 @@ describe("Calendar: the week view", () => {
     open();
 
     const first = await block(/^Appointment, Wednesday 2 December 09:00 to 09:30, Ann Lee, Check-up, Booked$/);
-    expect(within(first).getByText("09:00 to 09:30")).toBeInTheDocument();
+    expect(within(first).getByText("09:00-09:30")).toBeInTheDocument();
     expect(within(first).getByText("Ann Lee")).toBeInTheDocument();
     expect(within(first).getByText("Check-up")).toBeInTheDocument();
     expect(within(first).getByText("Booked")).toBeInTheDocument();

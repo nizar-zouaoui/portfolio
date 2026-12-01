@@ -20,8 +20,11 @@ import { CALENDAR_STATUS_LABELS, STATUS_BLOCK_CLASSES } from "./calendarStatus";
 import { actsOf, blockName, patientNameOf, PatientRecord } from "./calendarText";
 import { clockLabel, dayLabel, shortDayLabel, timeOf } from "./calendarTime";
 
-/** Height of one minute on the grid, in pixels (an hour is 72 px). */
-export const PX_PER_MINUTE = 1.2;
+/**
+ * Height of one minute on the grid, in pixels: an hour is 96 px, so a
+ * 30-minute block holds its three lines (time and status, patient, acts).
+ */
+export const PX_PER_MINUTE = 1.6;
 
 export type GridProps = {
   days: string[];
@@ -193,7 +196,7 @@ const CalendarGrid = ({
                         event.stopPropagation();
                         onOpen(appointment);
                       }}
-                      className={`absolute overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs leading-tight shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:z-10 ${STATUS_BLOCK_CLASSES[appointment.status]}`}
+                      className={`absolute overflow-hidden rounded-md border-l-4 px-1.5 py-px text-left text-[11px] leading-[14px] shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:z-10 ${STATUS_BLOCK_CLASSES[appointment.status]}`}
                       style={{
                         top: `${top}%`,
                         height: `${blockHeight}%`,
@@ -201,12 +204,14 @@ const CalendarGrid = ({
                         width: `calc(${100 / laneCount}% - 4px)`,
                       }}
                     >
-                      <span className="block font-semibold">
-                        {timeOf(start, timeZone)} to {timeOf(end, timeZone)}
+                      <span className="block truncate">
+                        <span className="font-semibold">
+                          {timeOf(start, timeZone)}-{timeOf(end, timeZone)}
+                        </span>{" "}
+                        <span className="italic">{CALENDAR_STATUS_LABELS[appointment.status]}</span>
                       </span>
-                      <span className="block truncate">{patientNameOf(appointment, record)}</span>
+                      <span className="block truncate font-medium">{patientNameOf(appointment, record)}</span>
                       <span className="block truncate">{actsOf(appointment)}</span>
-                      <span className="block truncate italic">{CALENDAR_STATUS_LABELS[appointment.status]}</span>
                     </button>
                   );
                 })}
