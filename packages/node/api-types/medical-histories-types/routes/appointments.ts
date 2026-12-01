@@ -3,8 +3,16 @@ import {
   AppointmentUpdateBody,
   LeanAppointmentDocument,
 } from "../models/appointments";
+import { CalendarAppointments, CalendarQuery } from "../models/calendar";
 
 export type AppointmentRouteTypes = {
+  /** The practice's appointments between two instants (READ on APPOINTMENTS). */
+  "/appointments/calendar": {
+    GET: {
+      query: CalendarQuery;
+      response: CalendarAppointments;
+    };
+  };
   "/appointments/:medicalHistoryId": {
     POST: {
       body: AppointmentCreateBody;

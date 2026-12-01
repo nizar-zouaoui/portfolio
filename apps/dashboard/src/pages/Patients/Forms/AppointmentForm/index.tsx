@@ -20,6 +20,8 @@ import useAppointmentForm, {
 type IAppointmentFormProps = {
   /** The stored appointment when editing. */
   defaultValues?: StoredAppointment;
+  /** A new appointment's proposed start (an ISO date-time), for example from the Calendar. */
+  initialStart?: string | null;
   /** Gets the whole body when creating, only what changed when editing. */
   onSubmit: (body: AddAppointmentType | EditAppointmentType) => void;
   loading: boolean;
@@ -38,6 +40,7 @@ const statusOptions = Object.values(APPOINTMENT_STATUS).map((status) => ({
 
 const AppointmentForm: React.FC<IAppointmentFormProps> = ({
   defaultValues,
+  initialStart,
   onSubmit,
   loading,
   acts,
@@ -52,6 +55,7 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
     actsOptions,
   } = useAppointmentForm({
     defaultValues,
+    initialStart,
     onSubmit,
     acts,
   });

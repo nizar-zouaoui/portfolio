@@ -73,6 +73,7 @@ const AUDITED_GET_ROUTES = [
   "GET /acts/", // list
   "GET /acts/:id",
   "GET /appointments/:id",
+  "GET /appointments/calendar", // the practice's calendar (find and act names, P45)
   "GET /appointments/online", // the practice's online bookings
   "GET /availability/mine", // own working hours
   "GET /availability/mine/exceptions", // own closed days

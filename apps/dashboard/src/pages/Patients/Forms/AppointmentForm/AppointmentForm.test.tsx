@@ -546,3 +546,36 @@ describe("AppointmentForm editing", () => {
     expect(screen.getByRole("button", { name: "Updating..." })).toBeDisabled();
   });
 });
+
+describe("AppointmentForm proposed start (from the Calendar)", () => {
+  it("starts at the given instant, shown in local time, and sends it", async () => {
+    const given = new Date(2999, 4, 6, 14, 30);
+    const { user, onSubmit } = setup({ initialStart: given.toISOString() });
+
+    expect(start()).toHaveValue("2999-05-06T14:30");
+    await addProcedure(user);
+    await chooseAct(user, 1, "Scaling");
+    await fillRest(user);
+    await submit(user);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].startsAt).toEqual(given);
+  });
+
+  it("ignores a start that is not a date", () => {
+    setup({ initialStart: "not-a-date" });
+    expect(start()).not.toHaveValue("");
+    expect(String((start() as HTMLInputElement).value)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:(00|15|30|45)$/);
+  });
+
+  it("still refuses a day in the past", async () => {
+    const { user, onSubmit } = setup({ initialStart: new Date(2001, 0, 1, 10, 0).toISOString() });
+    await addProcedure(user);
+    await chooseAct(user, 1, "Scaling");
+    await fillRest(user);
+    await submit(user);
+
+    expect(await screen.findByText("Appointment date cannot be in the past")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});

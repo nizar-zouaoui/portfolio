@@ -42,6 +42,7 @@ export const createApiMock = () => ({
     getPublicBookingInfo: vi.fn(),
     getPublicSlots: vi.fn(),
     getOnlineAppointments: vi.fn(),
+    getCalendarAppointments: vi.fn(),
     createBooking: vi.fn(),
     getMyBookings: vi.fn(),
     cancelMyBooking: vi.fn(),

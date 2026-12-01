@@ -41,6 +41,8 @@ export type AppointmentFormValues = {
 
 type FormProps = {
   defaultValues?: StoredAppointment;
+  /** A new appointment's proposed start (an ISO date-time, from the URL); ignored when editing. */
+  initialStart?: string | null;
   onSubmit: (body: AddAppointmentType | EditAppointmentType) => void;
   acts: PaginatedResult<LeanActDocument>;
 };
@@ -54,6 +56,16 @@ const nextQuarterHour = (now = new Date()) => {
   const start = new Date(now);
   start.setSeconds(0, 0);
   return addMinutes(start, 15 - (start.getMinutes() % 15));
+};
+
+/**
+ * The start a new appointment proposes: `initialStart` when it is a valid
+ * date-time (the Calendar passes the time that was clicked), else the next
+ * quarter of an hour. The form's own rules still apply to it.
+ */
+export const proposedStart = (initialStart?: string | null, now = new Date()) => {
+  const given = initialStart ? new Date(initialStart) : null;
+  return given && !Number.isNaN(given.getTime()) ? given : nextQuarterHour(now);
 };
 
 /** The form values of a stored appointment. */
@@ -180,20 +192,25 @@ export const computeConfirmedPrice = (
         0
       );
 
-const useAppointmentForm = ({ defaultValues, onSubmit, acts }: FormProps) => {
+const useAppointmentForm = ({
+  defaultValues,
+  initialStart,
+  onSubmit,
+  acts,
+}: FormProps) => {
   const isEdit = !!defaultValues;
   const initialValues = useMemo<AppointmentFormValues>(
     () =>
       defaultValues
         ? toFormValues(defaultValues)
         : {
-            startsAt: toDateTimeInputValue(nextQuarterHour()),
+            startsAt: toDateTimeInputValue(proposedStart(initialStart)),
             duration: String(DEFAULT_APPOINTMENT_MINUTES),
             status: APPOINTMENT_STATUS.BOOKED,
             confirmedPrice: 0,
             acts: [],
           } as unknown as AppointmentFormValues,
-    [defaultValues]
+    [defaultValues, initialStart]
   );
   const initialStartsAt = initialValues.startsAt;
 

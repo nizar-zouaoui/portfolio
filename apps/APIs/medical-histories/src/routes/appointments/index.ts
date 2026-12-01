@@ -3,9 +3,11 @@ import { validateRequest } from "@nizar-repo/custom-router";
 import { protectRoute, requirePractice } from "@nizar-repo/route-protection";
 import * as appointmentsController from "controllers/appointments";
 import * as bookingsController from "controllers/bookings";
+import * as calendarController from "controllers/calendar";
 import { router } from "init";
 import * as appointmentsValidator from "validators/appointments";
 import * as bookingsValidator from "validators/bookings";
+import * as calendarValidator from "validators/calendar";
 
 import { refuseServiceTokens } from "helpers/refuseServiceTokens";
 
@@ -23,6 +25,17 @@ router.get(
   ...bookingsValidator.getOnlineAppointmentsValidator,
   validateRequest,
   bookingsController.getOnlineAppointments
+);
+// The practice's calendar: every appointment of the caller's practice that
+// overlaps [from, to) (at most six weeks), with only what the dashboard's
+// Calendar page shows. Declared before /:id, which would take "calendar".
+router.get(
+  `${BASE_ROUTE}/calendar`,
+  protectRoute(ACCESS_PRIVILEGE.READ, RESOURCE.APPOINTMENTS),
+  requirePractice(),
+  ...calendarValidator.getCalendarValidator,
+  validateRequest,
+  calendarController.getCalendar
 );
 // A member of the practice links the account of an online booking to one of
 // the practice's medical histories: it writes the history (the link) and

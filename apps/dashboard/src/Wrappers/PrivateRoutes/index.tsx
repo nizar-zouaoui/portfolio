@@ -6,6 +6,7 @@ import {
   bookingSettingsRoutes,
   workingHoursRoutes,
 } from "pages/Availability";
+import { calendarLinks, calendarRoutes } from "pages/Calendar";
 import { applicationLinks, applicationsRoutes } from "pages/DoctorApplications";
 import { publicProfileLinks, publicProfileRoutes } from "pages/DoctorProfile";
 import { onlineBookingsLinks, onlineBookingsRoutes } from "pages/OnlineBookings";
@@ -30,11 +31,13 @@ const clinicalRoutes = (hasPractice: boolean): RouteObject[] =>
         { path: "/patients", children: patientRoutes },
         { path: "/acts", children: actsRoutes },
         { path: "/online-bookings", children: onlineBookingsRoutes },
+        { path: "/calendar", children: calendarRoutes },
       ]
     : [
         { path: "/patients/*", element: <NoPractice /> },
         { path: "/acts/*", element: <NoPractice /> },
         { path: "/online-bookings/*", element: <NoPractice /> },
+        { path: "/calendar/*", element: <NoPractice /> },
       ];
 
 /** The pages of an account with clinic access. */
@@ -78,6 +81,7 @@ export const privateLinks = [
   ...patientsLinks,
   ...actsLinks,
   ...onlineBookingsLinks,
+  ...calendarLinks,
   ...practiceLinks,
   ...publicProfileLinks,
   ...availabilityLinks,

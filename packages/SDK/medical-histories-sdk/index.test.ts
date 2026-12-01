@@ -247,6 +247,14 @@ describe("MedicalHistoriesSDK online bookings", () => {
     expect(lastRequest().params).toEqual({ page: 2, limit: 20, status: "BOOKED" });
   });
 
+  it("getCalendarAppointments gets /appointments/calendar with from and to", async () => {
+    const query = { from: "2026-11-30T00:00:00.000Z", to: "2026-12-07T00:00:00.000Z" };
+    await sdk.getCalendarAppointments({ query });
+    expect(lastRequest().method).toBe("get");
+    expect(lastRequest().url).toBe(`${BASE}/appointments/calendar`);
+    expect(lastRequest().params).toEqual(query);
+  });
+
   it("createBooking posts the booking to /bookings", async () => {
     const body = {
       doctorId: "d1",
