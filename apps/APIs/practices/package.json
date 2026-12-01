@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@nizar-repo/custom-router": "workspace:*",
+    "@nizar-repo/notifications-sdk": "workspace:*",
     "@nizar-repo/practices-types": "workspace:*",
     "@nizar-repo/route-protection": "workspace:*",
     "@nizar-repo/shared-types": "workspace:*",

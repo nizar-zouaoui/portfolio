@@ -10,7 +10,7 @@
 import { Api, confirmEmailOfAddress, decodeToken } from "./support/api";
 import { newAccount, tunisianPhone, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { confirmThroughLink, waitForMessage } from "./support/mail";
+import { confirmThroughLink, messagesTo, waitForMessage } from "./support/mail";
 import {
   answerNextConfirm,
   expectClinicDashboard,
@@ -131,6 +131,17 @@ test("a dentist applies, is approved and works in its own new practice", async (
     await expect(adminPage.getByRole("button", { name: "Approve" })).toHaveCount(0);
   });
 
+  await test.step("the approval email reaches the dentist, with the link to the dashboard and nothing else", async () => {
+    const approved = await waitForMessage(dentist.email, { subject: /doctor application was approved/ });
+    expect(approved.Text).toContain("The dashboard is now available to your account.");
+    expect(approved.Text).toMatch(/https?:\/\/[^\s]+\/dashboard\s/);
+    expect(approved.Text).not.toMatch(/token|password/i);
+    // Sent once: the repeat of nothing, and no refusal.
+    expect(
+      (await messagesTo(dentist.email)).filter((message) => /doctor application was/.test(message.Subject))
+    ).toHaveLength(1);
+  });
+
   const {
     items: [application],
   } = await admin.applications({ status: "APPROVED", keyword: practiceName, limit: 100 });
@@ -218,6 +229,17 @@ test("a second dentist is rejected and sees the reason on the application page",
     await adminPage.getByRole("button", { name: "Reject" }).click();
     await expect(toast(adminPage, "Application rejected")).toBeVisible();
     await expect(adminPage.getByText(reason)).toBeVisible();
+  });
+
+  await test.step("the refusal email reaches the dentist, points to the application page and holds no reason", async () => {
+    const refused = await waitForMessage(dentist.email, { subject: /doctor application was not approved/ });
+    // The link stands alone on its line (the layout's footer follows it).
+    expect(refused.Text).toMatch(/^https?:\/\/[^\s]+\/application\s*$/m);
+    expect(refused.Text).not.toContain(reason);
+    expect(refused.HTML).not.toContain(reason);
+    expect(
+      (await messagesTo(dentist.email)).filter((message) => /doctor application was/.test(message.Subject))
+    ).toHaveLength(1);
   });
 
   await test.step("the dentist sees the reason and the form to apply again", async () => {

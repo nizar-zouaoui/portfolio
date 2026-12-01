@@ -27,10 +27,17 @@ export const httpStub = {
   calls: [] as RecordedRequest[],
   failWith: undefined as Error | undefined,
   answer: CONFIRMED,
+  /**
+   * Answers a call by its URL before `failWith` and `answer` count (the auth
+   * API and the practices API share this stand-in): a response, a promise of
+   * one (which may never settle), or nothing to use the default answer.
+   */
+  respond: undefined as ((url: string) => JsonResponse | Promise<JsonResponse> | undefined) | undefined,
   reset() {
     this.calls = [];
     this.failWith = undefined;
     this.answer = CONFIRMED;
+    this.respond = undefined;
   },
 };
 
@@ -39,6 +46,8 @@ export const requestJson = async (
   options: JsonRequestOptions = {}
 ): Promise<JsonResponse> => {
   httpStub.calls.push({ url, options });
+  const answered = httpStub.respond?.(url);
+  if (answered) return answered;
   if (httpStub.failWith) throw httpStub.failWith;
   return httpStub.answer;
 };

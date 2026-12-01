@@ -14,6 +14,8 @@ import { ADDRESS_FIELDS, createPractice } from "services/practices";
 
 import logger from "helpers/logger";
 
+import { queueDecisionEmail } from "./emails";
+
 const { PENDING, APPROVED, REJECTED } = DOCTOR_APPLICATION_STATUS;
 
 /** The fields an applicant writes; everything else comes from the token or the decision. */
@@ -132,7 +134,13 @@ export const rejectApplication = async (
     },
     { returnDocument: "after", runValidators: true }
   ).lean();
-  if (rejected) return rejected;
+  if (rejected) {
+    // The refusal is true now; the email is queued in the background and
+    // only by the call whose conditional update made it (a repeat or a
+    // racing refusal matched nothing and queues nothing).
+    void queueDecisionEmail(rejected, "refused");
+    return rejected;
+  }
   if (!(await DoctorApplications.exists({ _id: id }))) throw notFound();
   throw createHttpError(409, ONLY_PENDING_CAN_BE_REJECTED_MESSAGE);
 };
@@ -222,10 +230,17 @@ export const approveApplication = async (id: string, adminId: string) => {
     throw createHttpError(502, ROLE_NOT_GRANTED_MESSAGE);
   }
 
+  // Only the call that turns roleGranted on queues the email: the approval
+  // is complete (the dashboard works) at exactly this write, a repeat of a
+  // finished approval returned above, and a racing call matches nothing here.
   const granted = await DoctorApplications.findOneAndUpdate(
-    { _id: id, status: APPROVED },
+    { _id: id, status: APPROVED, roleGranted: false },
     { $set: { roleGranted: true, practiceId } },
     { returnDocument: "after" }
   ).lean();
-  return granted ?? (await getApplicationById(id));
+  if (granted) {
+    void queueDecisionEmail(granted, "approved");
+    return granted;
+  }
+  return getApplicationById(id);
 };

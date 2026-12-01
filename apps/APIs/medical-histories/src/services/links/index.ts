@@ -29,6 +29,8 @@ import { isAccountEmailConfirmed } from "services/authApi";
 
 import logger from "helpers/logger";
 
+import { queueAccountLinkedEmail } from "./accountLinkedEmail";
+
 export const LINK_MESSAGES = {
   NOT_ONLINE: "Only an online booking can be linked to a patient record",
   OWN_ACCOUNT: "You cannot link your own account to a patient record",
@@ -172,7 +174,7 @@ export const linkBooking = async (
       throw conflict(LINK_MESSAGES.ACCOUNT_LINKED_TO_OTHER_RECORD);
 
     try {
-      await MedicalHistories.updateOne(
+      const written = await MedicalHistories.updateOne(
         { _id: history._id, practiceId, linkedUserId: { $exists: false } },
         {
           $set: {
@@ -188,6 +190,17 @@ export const linkBooking = async (
           $unset: { unlinkedUserId: "" },
         }
       );
+      // The link is true now. Only the call whose conditional write made it
+      // tells the account (a repeat finds the history already linked and
+      // writes nothing; of two racing calls only one write matches). The
+      // email is queued in the background: the link never waits for it.
+      if (written.modifiedCount === 1)
+        void queueAccountLinkedEmail({
+          medicalHistoryId: history._id.toString(),
+          practiceId,
+          account,
+          linkedAt: now,
+        });
     } catch (error) {
       if (isDuplicateKeyError(error)) throw conflict(LINK_MESSAGES.ACCOUNT_LINKED_TO_OTHER_RECORD);
       throw error;

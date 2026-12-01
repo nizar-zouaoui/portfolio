@@ -286,8 +286,19 @@ describe("the job", () => {
     const api = notificationsApi();
     await book(practice, newPatient());
     await job(api).runOnce();
-    const text = JSON.stringify(api.sent);
-    expect(text).not.toMatch(/45|Tooth|\+216|Check|price|note|phone/i);
+    expect(api.sent).toHaveLength(2);
+    // Only the data is checked, field by field: the ids and times around it
+    // are random and may hold any digits (a "45" in an appointment id).
+    const allowed = ["startsAt", "timeZone", "patientName", "doctorName", "practiceName"];
+    for (const { data } of api.sent) {
+      expect(Object.keys(data).filter((key) => !allowed.includes(key))).toEqual([]);
+      const values = Object.entries(data)
+        .filter(([key]) => key !== "startsAt")
+        .map(([, value]) => String(value))
+        .join("\n");
+      // The price, the note, the phone number and the birth date of the booking.
+      expect(values).not.toMatch(/45|Tooth|ache|\+216|71 123|1990/i);
+    }
   });
 
   it("holds a new booking's notices while the booking is not final", async () => {

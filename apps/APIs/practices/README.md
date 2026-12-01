@@ -52,6 +52,9 @@ A practice owns clinical data; each doctor account belongs to one practice (`pra
 - `@nizar-repo/shared-types` -> [../../../packages/node/shared-types/README.md](../../../packages/node/shared-types/README.md) (pagination, `FIRST_PRACTICE_ID`)
 - `@nizar-repo/auth-types` -> [../../../packages/node/api-types/auth-types/README.md](../../../packages/node/api-types/auth-types/README.md) (`RESOURCE.PRACTICES`, `DOCTOR_APPLICATIONS`, `PRACTICE_MEMBERSHIPS`)
 - `@nizar-repo/logger` -> [../../../packages/node/logger](../../../packages/node/logger)
+- `@nizar-repo/notifications-sdk` -> [../../../packages/SDK/notifications-sdk/README.md](../../../packages/SDK/notifications-sdk/README.md) (the decision emails)
+
+Emails (email step 5, `src/services/doctorApplications/emails.ts`): an approval and a refusal each queue one email to the applicant's account through the notifications API (`doctor-application-approved`, `doctor-application-refused`, no data, never the administrator's reason), in the background and never awaited, so a notifications API that is down or slow never fails or delays the decision. The approval email is queued by the one call whose conditional write turns `roleGranted` on (the dashboard works from that moment), the refusal email by the call whose conditional update turned PENDING into REJECTED; a repeat or a race lost queues nothing. Keys: `doctor-application:<application id>:approved` and `:rejected`.
 
 Called by another service: the medical-histories API's booking emails job reads `GET /practices/:id/email-details` (see Routes).
 
