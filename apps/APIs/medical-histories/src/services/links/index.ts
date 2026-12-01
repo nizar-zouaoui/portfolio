@@ -18,12 +18,16 @@
  * repeating the whole call after a failure at any point finishes the job and
  * changes nothing that is already done.
  */
+import { LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/security/emailConfirmation";
 import { LinkBookingResult, UnlinkResult } from "@nizar-repo/medical-histories-types";
 import { APPOINTMENT_SOURCE } from "@nizar-repo/medical-histories-types/enums";
 import createHttpError from "http-errors";
 import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
 import { isValidObjectId, Types } from "mongoose";
+import { isAccountEmailConfirmed } from "services/authApi";
+
+import logger from "helpers/logger";
 
 export const LINK_MESSAGES = {
   NOT_ONLINE: "Only an online booking can be linked to a patient record",
@@ -34,6 +38,9 @@ export const LINK_MESSAGES = {
     "The account that made this booking is already linked to another patient record of this practice",
   LINK_REMOVED_MEANWHILE:
     "The link was removed while it was being made. Please try again.",
+  ACCOUNT_NOT_CONFIRMED: LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE,
+  CONFIRMATION_UNKNOWN:
+    "Whether this account confirmed its email address cannot be checked right now. Please try again in a moment.",
 } as const;
 
 export const APPOINTMENT_NOT_FOUND = "Appointment not found";
@@ -103,8 +110,10 @@ export const attachToLinkedHistory = async (
  * Order of checks: booking (404), history (404), booking is an online
  * booking with an account (409), the account is not the caller's own (409),
  * booking not in another history (409), history not linked to another
- * account (409), account not linked to another history of the practice
- * (409, also the duplicate key of the unique index when two links race).
+ * account (409), the account's email address is confirmed now, asked of the
+ * auth API (409; 503 when it cannot be asked), account not linked to
+ * another history of the practice (409, also the duplicate key of the
+ * unique index when two links race).
  *
  * The answer reflects the state read after the writes: if the link is not
  * there at the end (removed or replaced meanwhile), it is a 409 and the
@@ -138,6 +147,18 @@ export const linkBooking = async (
     throw conflict(LINK_MESSAGES.BOOKING_IN_OTHER_RECORD);
   if (history.linkedUserId && history.linkedUserId !== account)
     throw conflict(LINK_MESSAGES.RECORD_LINKED_TO_OTHER_ACCOUNT);
+
+  // The account must have confirmed its email address (D38), asked of the
+  // auth API now: the caller's token says nothing about that account. Any
+  // doubt (the auth API down, an unexpected answer) refuses the link.
+  let confirmed: boolean;
+  try {
+    confirmed = await isAccountEmailConfirmed(account);
+  } catch (error) {
+    logger.error(`The email confirmation of account ${account} could not be checked: ${(error as Error).message}`);
+    throw createHttpError(503, LINK_MESSAGES.CONFIRMATION_UNKNOWN);
+  }
+  if (!confirmed) throw conflict(LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE);
 
   if (!history.linkedUserId) {
     // A friendlier early answer; the unique index below is the real guard.

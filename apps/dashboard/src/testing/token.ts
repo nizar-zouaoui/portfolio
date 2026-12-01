@@ -10,6 +10,7 @@ export const makeClaims = (payload: Record<string, unknown>): SessionClaims => (
   username: null,
   role: { name: "USER", accessResources: [] },
   practiceId: null,
+  emailConfirmed: true,
   accessTokenExpiresAt: "2999-01-01T00:00:00.000Z",
   sessionExpiresAt: null,
   ...(payload as Partial<SessionClaims>),

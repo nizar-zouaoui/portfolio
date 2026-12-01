@@ -1,6 +1,10 @@
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { validateRequest } from "@nizar-repo/custom-router";
-import { authenticate, protectRoute } from "@nizar-repo/route-protection";
+import {
+  authenticate,
+  protectRoute,
+  requireConfirmedEmail,
+} from "@nizar-repo/route-protection";
 import * as applicationsController from "controllers/doctorApplications";
 import { router } from "init";
 import * as applicationsValidator from "validators/doctorApplications";
@@ -10,9 +14,13 @@ const BASE_ROUTE = "/applications";
 // The applicant: any signed-in account (a USER has no privilege at all).
 // The account comes from the token only; these routes never take an id.
 // No requirePractice: an applicant has no practice yet.
+// Applying needs a confirmed email address (A32): the token's
+// emailConfirmed claim, else 403 EMAIL_NOT_CONFIRMED_MESSAGE. Reading one's
+// own applications does not.
 router.post(
   `${BASE_ROUTE}/`,
   authenticate(),
+  requireConfirmedEmail(),
   ...applicationsValidator.createApplicationValidator,
   validateRequest,
   applicationsController.createApplication
