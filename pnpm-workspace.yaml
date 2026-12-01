@@ -17,6 +17,20 @@ minimumReleaseAge: 10080
 minimumReleaseAgeStrict: true
 # Fail when the registry does not report a publish time for a package.
 minimumReleaseAgeIgnoreMissingTime: false
+# One reviewed exception to the 7-day rule. REMOVE this entry and the
+# cross-spawn override below after 2026-12-06, when 7.1.2 is 7 days old, and
+# run `pnpm update cross-spawn`.
+# cross-spawn 7.1.2 fixes GHSA-ghv9-86vm-4v8m (command injection on Windows
+# when spawning batch files); it reaches this repo only through eslint. Its
+# code was compared with 7.0.6 on 2026-12-01: only the cmd.exe escaping
+# changed, same publisher, same dependencies, no install script.
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.2
+
+# Pins the reviewed version named above; nothing newer may slip in through
+# the exception.
+overrides:
+  cross-spawn: 7.1.2
 
 # Dependency lifecycle scripts (preinstall/install/postinstall) never run
 # unless the package is set to true here. Listing a package as false records
