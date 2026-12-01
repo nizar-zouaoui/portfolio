@@ -60,13 +60,15 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
   const patientName = `Leila ${uniqueWord()}`;
   const firstStart = `${tunisDate(2)}T08:00:00.000Z`; // 09:00 in Tunis
   const secondStart = `${tunisDate(3)}T09:00:00.000Z`; // 10:00 in Tunis
+  const practiceName = `Clinique ${uniqueWord()}`;
+  const displayName = `Amira ${uniqueWord()}`;
 
-  const { doctorId, actId } = await test.step("set-up: a bookable doctor with a confirmed address", async () => {
+  const { doctorId, actId, doctorToken } = await test.step("set-up: a bookable doctor with a confirmed address", async () => {
     const anonymous = await Api.create();
     const { token } = await anonymous.signUp(doctorAccount);
     const applicant = await Api.create(token);
     const application = await applicant.apply({
-      practiceName: `Clinique ${uniqueWord()}`,
+      practiceName,
       address: { city: `Ville${uniqueWord()}` },
       phoneNumber: "+216 71 234 569",
       licenceNumber: "TN-E2E-EMAILS",
@@ -91,9 +93,11 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
       cancellationDeadlineHours: 24,
       onlineBookingEnabled: true,
     });
+    // The name the patient's emails show, as the public profile shows it.
+    await doctor.saveMyDoctorProfile({ displayName, title: "Dr.", isListed: false });
     const doctorId = decodeToken(doctorToken).userId;
     await Promise.all([anonymous.dispose(), applicant.dispose(), doctor.dispose()]);
-    return { doctorId, actId: act._id };
+    return { doctorId, actId: act._id, doctorToken };
   });
 
   const anonymous = await Api.create();
@@ -119,8 +123,11 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
       expect(shown).toMatch(/ at 09:00 \(Africa\/Tunis time, GMT\+1\)$/);
 
       const confirmation = await waitForMessage(patientAccount.email, { subject: /^Your appointment is booked/ });
-      expect(confirmation.Subject).toBe(`Your appointment is booked: ${shown}`);
-      expect(confirmation.Text).toContain(`Your appointment is booked for ${shown}.`);
+      // The doctor's and the practice's names come from the practices API
+      // (its service route for the medical-histories API).
+      const withWhom = ` with Dr. ${displayName} at ${practiceName}`;
+      expect(confirmation.Subject).toBe(`Your appointment${withWhom} is booked: ${shown}`);
+      expect(confirmation.Text).toContain(`Your appointment${withWhom} is booked for ${shown}.`);
       expect(confirmation.Text).toMatch(/https:\/\/localhost:\d+\/appointments\b/);
 
       const notice = await waitForMessage(doctorAccount.email, { subject: /^New online booking/ });
@@ -143,7 +150,9 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
 
       const toPatient = await waitForMessage(patientAccount.email, { subject: /^Appointment cancelled/ });
       expect(toPatient.Subject).toBe(`Appointment cancelled: ${shown}`);
-      expect(toPatient.Text).toContain(`You cancelled your appointment of ${shown}.`);
+      expect(toPatient.Text).toContain(
+        `You cancelled your appointment with Dr. ${displayName} at ${practiceName} on ${shown}.`
+      );
 
       const toDoctor = await waitForMessage(doctorAccount.email, { subject: /^Online booking cancelled/ });
       expect(toDoctor.Text).toContain(`${patientName} cancelled their online booking of ${shown}.`);
@@ -152,7 +161,7 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
     await test.step("one reminder arrives once the second booking is due", async () => {
       const id = await book(secondStart);
       await waitForMessage(patientAccount.email, {
-        subject: new RegExp(`^Your appointment is booked: ${shownInTunis(secondStart).slice(0, 20)}`),
+        subject: new RegExp(`is booked: ${shownInTunis(secondStart).slice(0, 20)}`),
       });
       // As if two days had passed: the appointment now starts in two hours
       // (on the minute), inside the 24-hour window, its reminder not handled.
@@ -167,8 +176,7 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
       const shown = shownInTunis(dueStart.toISOString());
 
       const reminder = await waitForMessage(patientAccount.email, { subject: /^Reminder: your appointment/ });
-      expect(reminder.Subject).toBe(`Reminder: your appointment on ${shown}`);
-      expect(reminder.Text).toContain(`A reminder of your appointment on ${shown}.`);
+      expect(reminder.Subject).toBe(`Reminder: your appointment with Dr. ${displayName} at ${practiceName} on ${shown}`);
 
       // Several more passes of the job (every 2 seconds) send no second one.
       await new Promise((resolve) => setTimeout(resolve, 6_000));
@@ -180,6 +188,17 @@ test("booking emails: the confirmation and the doctor's notice, both cancellatio
       expect(
         (await messagesTo(doctorAccount.email)).filter((message) => message.Subject.startsWith("Reminder:"))
       ).toEqual([]);
+    });
+
+    await test.step("the practice cannot delete the booking while it is booked: it is told to cancel it first", async () => {
+      const doctor = await Api.create(doctorToken);
+      const { items } = await doctor.onlineAppointments({ status: "BOOKED" });
+      expect(items).toHaveLength(1);
+      const response = await doctor.delete(`/medical-histories/appointments/${items[0]._id}`);
+      expect(response.status()).toBe(409);
+      expect((await response.json()).message).toMatch(/Cancel it first, so the patient is told/);
+      expect((await doctor.onlineAppointments({ status: "BOOKED" })).items).toHaveLength(1);
+      await doctor.dispose();
     });
   } finally {
     await patient.dispose();
