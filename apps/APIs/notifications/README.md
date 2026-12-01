@@ -60,8 +60,10 @@ The worker runs once when kicked and otherwise every `EMAIL_POLL_INTERVAL_MS`. O
 | `email-confirmation` | `any` (its purpose is to confirm that address) | `token` (43 base64url characters), `validHours` (1 to 168) | auth: sign-up, send again, an administrator's change of address |
 | `email-change-confirmation` | `pending` | `token`, `validHours` | auth: a change of address asked for, send again |
 | `email-change-requested` | `confirmed` (C57: a notice to an address nobody proved is theirs protects nobody, so it is skipped for an unconfirmed one) | `maskedNewEmail` (must contain `*`), `validHours` | auth: a change of address asked for |
+| `password-reset` | `any` (receiving it proves the mailbox; C57's second exception) | `token`, `validMinutes` (1 to 1440) | auth: forgot password |
+| `password-changed` | `confirmed` | none | auth: after a password reset (which confirms the address first) |
 
-The links are `/confirm-email#token=...` (`link` with the fragment option). The page they open confirms nothing by itself: the reader presses "Confirm this email address", and the emails say so. Each email says how long its link works and that the reader can ignore it if they did not ask for it; the confirmation email also says to confirm only if the reader created the account.
+The links are `/confirm-email#token=...` and, for the reset, `/reset-password#token=...` (`link` with the fragment option). Only `email-confirmation` and `password-reset` may reach an address that is not confirmed (a test holds the list). The reset email says the link works once, for how many minutes, and that the reader can ignore it and the password stays as it is; the `password-changed` notice says every device was signed out and points to `/forgot-password` (no token) if it was not the reader. The page they open confirms nothing by itself: the reader presses "Confirm this email address", and the emails say so. Each email says how long its link works and that the reader can ignore it if they did not ask for it; the confirmation email also says to confirm only if the reader created the account.
 
 ## Endpoint (Base URL `/api/v1/notifications`)
 
