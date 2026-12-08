@@ -1,3 +1,4 @@
+import { Jsonified } from "@nizar-repo/shared-types/json";
 import {
   PaginatedResult,
   SortDirection,
@@ -23,6 +24,14 @@ export type HistoryAppointmentAct = {
   name?: string;
   price?: number;
 } & Partial<Omit<LeanActDocument, "name" | "price">>;
+
+/** One appointment of a history's list: its acts joined with their act. */
+export type HistoryAppointment = Omit<LeanAppointmentDocument, "acts"> & {
+  acts: HistoryAppointmentAct[];
+};
+
+/** One appointment of a history's list as the API's callers read it (JSON: ids and dates as strings). */
+export type HistoryAppointmentJson = Jsonified<HistoryAppointment>;
 
 export type MedicalHistoryRouteTypes = {
   "/medical-histories/": {
@@ -54,11 +63,9 @@ export type MedicalHistoryRouteTypes = {
        * One page of the history's appointments, and `link`: whether the
        * history is linked to an online account (and since when), else null.
        */
-      response: PaginatedResult<
-        Omit<LeanAppointmentDocument, "acts"> & {
-          acts: HistoryAppointmentAct[];
-        }
-      > & { link: MedicalHistoryLinkState | null };
+      response: PaginatedResult<HistoryAppointment> & {
+        link: MedicalHistoryLinkState | null;
+      };
       params: {
         id: string;
       };

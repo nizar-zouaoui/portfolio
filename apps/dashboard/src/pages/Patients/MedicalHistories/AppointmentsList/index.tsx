@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
+import { HistoryAppointmentJson } from "@nizar-repo/medical-histories-types";
 import {
   AppointmentStatusBadge,
   Button,
@@ -29,7 +29,7 @@ import useAppointmentsList, {
 } from "./useAppointmentsList";
 
 /** "Tue 5 Mar 2030, 10:30": how a row's appointment is named. */
-const appointmentLabel = (startsAt: Date | string) => formatDateTime(startsAt);
+const appointmentLabel = (startsAt: string) => formatDateTime(startsAt);
 
 const AppointmentsList = () => {
   const {
@@ -126,9 +126,7 @@ const AppointmentsList = () => {
         </Notice>
       )}
 
-      <ControlledDataTable<
-        MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"]["items"][number]
-      >
+      <ControlledDataTable<HistoryAppointmentJson>
         columns={[
           {
             title: "Appointment date",
@@ -213,7 +211,7 @@ const AppointmentsList = () => {
                   size="sm"
                   onClick={() =>
                     deleteAppointment(
-                      row._id.toString(),
+                      row._id,
                       appointmentLabel(row.startsAt),
                     )
                   }
@@ -230,7 +228,7 @@ const AppointmentsList = () => {
             ),
           },
         ]}
-        keyExtractor={(item) => item._id.toString()}
+        keyExtractor={(item) => item._id}
         emptyIcon={<Icons.Calendar size="lg" />}
         emptyStateMessage="No appointments for this patient yet."
         showSearch

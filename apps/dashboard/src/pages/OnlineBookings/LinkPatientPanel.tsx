@@ -33,7 +33,7 @@ import {
 type Candidate = {
   _id: string;
   fullName: string;
-  birthDate: string | Date;
+  birthDate: string;
   phoneNumber: string;
   email?: string;
   medicalHistoryId?: string;
@@ -211,7 +211,7 @@ const LinkPatientPanel = ({
 
   const searchResults: Candidate[] = (search.data?.items ?? []).map(
     (patient) => ({
-      _id: patient._id.toString(),
+      _id: patient._id,
       fullName: patient.fullName,
       birthDate: patient.birthDate,
       phoneNumber: patient.phoneNumber,

@@ -1,7 +1,4 @@
-import {
-  PRACTICE_STATUS,
-  PracticeRouteTypes,
-} from "@nizar-repo/practices-types";
+import { PRACTICE_STATUS, PracticeJson } from "@nizar-repo/practices-types";
 import {
   Button,
   ControlledDataTable,
@@ -19,8 +16,7 @@ import { WRITE_ALL_PRACTICES } from "helpers/clinicAccess";
 import usePracticesList from "./usePracticesList";
 import { PracticeStatusBadge } from "../PracticeStatusBadge";
 
-type Practice =
-  PracticeRouteTypes["/practices/"]["GET"]["response"]["items"][number];
+type Practice = PracticeJson;
 
 /** Every practice, for an administrator: name, city, status, suspend or reactivate. */
 const PracticesList = () => {
@@ -106,7 +102,7 @@ const PracticesList = () => {
                           aria-label={`${active ? "Suspend" : "Reactivate"} ${row.name}`}
                           onClick={() =>
                             toggleStatus(
-                              row._id.toString(),
+                              row._id,
                               row.name,
                               row.status,
                             )
@@ -121,7 +117,7 @@ const PracticesList = () => {
                             size="sm"
                             aria-label={`Retry updating online booking of ${row.name}`}
                             onClick={() =>
-                              retryStatus(row._id.toString(), row.status)
+                              retryStatus(row._id, row.status)
                             }
                           >
                             Retry
@@ -134,7 +130,7 @@ const PracticesList = () => {
               ]
             : []),
         ]}
-        keyExtractor={(item) => item._id.toString()}
+        keyExtractor={(item) => item._id}
         showSearch
         data={data}
         isLoading={isLoading}

@@ -163,7 +163,7 @@ const Calendar = () => {
         });
         for (const patient of page.items)
           found.push({
-            _id: patient._id.toString(),
+            _id: patient._id,
             fullName: patient.fullName,
             medicalHistoryId: patient.medicalHistoryId,
             archived: (patient as { archived?: boolean }).archived,

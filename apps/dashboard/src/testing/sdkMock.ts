@@ -1,22 +1,15 @@
-import type { Jsonified } from "@nizar-repo/shared-types/json";
 import type Api from "sdks";
 import { type Mock, vi } from "vitest";
 
 type Sdks = typeof Api;
 
-/**
- * The mock of an SDK method as the dashboard receives it: the APIs answer
- * JSON, so what the mock resolves to has its ids and dates as strings (an
- * SDK's own return type may still name the stored values, ObjectId and Date).
- */
-type JsonMock<Method> = Method extends (
-  ...args: infer Args
-) => Promise<infer Answer>
-  ? Mock<(...args: Args) => Promise<Jsonified<Answer>>>
+/** The mock of an SDK method: same arguments, same answer. */
+type MethodMock<Method> = Method extends (...args: infer Args) => infer Answer
+  ? Mock<(...args: Args) => Answer>
   : never;
 
 type MockedMethods<Sdk, Methods extends keyof Sdk> = {
-  [Method in Methods]: JsonMock<Sdk[Method]>;
+  [Method in Methods]: MethodMock<Sdk[Method]>;
 };
 
 export type ApiMock = {
@@ -87,8 +80,9 @@ export type ApiMock = {
 /**
  * Replacement for the `sdks` module: every SDK method is a Vitest mock, so a
  * test decides what each call resolves to and asserts what it was called with.
- * The mocks are typed by the real SDK methods (same arguments, the answer as
- * JSON), so a test cannot resolve one to something the API never answers.
+ * The mocks are typed by the real SDK methods (same arguments, same answer:
+ * the JSON the API sends), so a test cannot resolve one to something the API
+ * never answers.
  *
  *   vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
  *

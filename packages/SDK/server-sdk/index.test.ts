@@ -1,8 +1,16 @@
 import { AxiosError } from "axios";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import ApiSDK, { CSRF_HEADER_NAME, isApiError, readCsrfCookie } from "./index";
 import ServerSDK from "./sdk";
+
+/** What a route of the dummy API is typed to send: a stored document. */
+type StoredThing = {
+  _id: { toJSON(): string };
+  at: Date;
+  tags?: Date[];
+  note: string | null;
+};
 
 class DummySDK extends ServerSDK {
   token(token: string | null) {
@@ -10,6 +18,10 @@ class DummySDK extends ServerSDK {
   }
   get instance() {
     return this.api;
+  }
+  async getThing() {
+    const { data } = await this.api.get<StoredThing>("/api/v1/things/1");
+    return data;
   }
 }
 
@@ -71,6 +83,34 @@ describe("ServerSDK", () => {
   it("shares the axios instance with the ApiSDK", () => {
     const api = new ApiSDK();
     expect(new DummySDK(api).instance).toBe(api.api);
+  });
+
+  it("types every answer as the JSON the API sends: ids and dates as strings", async () => {
+    const api = new ApiSDK();
+    const sent = {
+      _id: "0123456789abcdef01234567",
+      at: new Date("2030-03-05T10:30:00.000Z"),
+      note: null,
+    };
+    api.api.defaults.adapter = async (config) => ({
+      data: JSON.stringify(sent),
+      status: 200,
+      statusText: "OK",
+      headers: { "content-type": "application/json" },
+      config,
+    });
+    const thing = await new DummySDK(api).getThing();
+    expectTypeOf(thing).toEqualTypeOf<{
+      _id: string;
+      at: string;
+      tags?: string[];
+      note: string | null;
+    }>();
+    expect(thing).toEqual({
+      _id: "0123456789abcdef01234567",
+      at: "2030-03-05T10:30:00.000Z",
+      note: null,
+    });
   });
 
   it("sets the bearer token on the instance shared by every domain SDK", () => {

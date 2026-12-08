@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { AppointmentRouteTypes } from "@nizar-repo/medical-histories-types";
+import {
+  ActJson,
+  AppointmentJson,
+  AppointmentRouteTypes,
+} from "@nizar-repo/medical-histories-types";
 import {
   APPOINTMENT_STATUS,
   DEFAULT_APPOINTMENT_MINUTES,
@@ -18,23 +22,22 @@ export type EditAppointmentType =
   AppointmentRouteTypes["/appointments/:id"]["PATCH"]["body"];
 
 /**
- * An appointment as the API answers it (JSON: dates are strings), as far as
- * the form reads it.
+ * An appointment as the API answers it (JSON: dates are ISO strings), as far
+ * as the form reads it.
  */
 export type StoredAppointment = Pick<
-  AppointmentRouteTypes["/appointments/:id"]["GET"]["response"],
-  "status" | "notes" | "acts" | "confirmedPrice" | "paymentStatus"
-> & { startsAt: Date | string; endsAt: Date | string };
+  AppointmentJson,
+  | "startsAt"
+  | "endsAt"
+  | "status"
+  | "notes"
+  | "acts"
+  | "confirmedPrice"
+  | "paymentStatus"
+>;
 
-/**
- * An act the form offers, as far as the form reads it: the API answers JSON,
- * so the id is a string (the SDK's type still names a Mongo ObjectId).
- */
-export type ActChoice = {
-  _id: { toString(): string };
-  name: string;
-  price: number;
-};
+/** An act the form offers, as the API answers it, as far as the form reads it. */
+export type ActChoice = Pick<ActJson, "_id" | "name" | "price">;
 
 /** The durations the form offers, in minutes. */
 export const DURATION_CHOICES = [15, 30, 45, 60, 90, 120] as const;
@@ -182,10 +185,10 @@ export const actChoices = (
 ) => {
   const options = acts.items.map((act) => ({
     label: `${act.name} - ${formatPrice(act.price)}`,
-    value: act._id.toString(),
+    value: act._id,
   }));
   const prices = new Map(
-    acts.items.map((act) => [act._id.toString(), act.price]),
+    acts.items.map((act) => [act._id, act.price]),
   );
   for (const entry of appointment?.acts ?? []) {
     if (prices.has(entry.id)) continue;

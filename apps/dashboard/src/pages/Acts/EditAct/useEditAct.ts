@@ -1,8 +1,8 @@
 import { useLoaderData, useNavigate } from "react-router";
 
 import {
+  ActJson,
   ActRouteTypes,
-  LeanActDocument,
 } from "@nizar-repo/medical-histories-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +14,7 @@ type EditActType = ActRouteTypes["/acts/:id"]["PATCH"]["body"];
 
 const useEditAct = () => {
   const { act } = useLoaderData() as {
-    act: LeanActDocument;
+    act: ActJson;
   };
 
   const queryClient = useQueryClient();
@@ -27,7 +27,7 @@ const useEditAct = () => {
   } = useMutation({
     mutationFn: async (data: EditActType) => {
       await Api.medicalHistoriesSDK.updateAct({
-        params: { id: act._id.toString() },
+        params: { id: act._id },
         body: data,
       });
     },

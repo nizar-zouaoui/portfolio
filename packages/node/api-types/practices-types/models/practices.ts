@@ -1,3 +1,4 @@
+import { Jsonified } from "@nizar-repo/shared-types/json";
 import {
   PaginatedResult,
   PaginationQuery,
@@ -44,6 +45,9 @@ export type HydratedPracticeDocument = HydratedDocument<IPracticeDocument>;
 export type LeanPracticeDocument = FlattenMaps<IPracticeDocument> & {
   _id: Types.ObjectId;
 };
+
+/** A practice as the API's callers read it (JSON): the id and the dates are strings. */
+export type PracticeJson = Jsonified<LeanPracticeDocument>;
 
 export type PracticeModel = Model<LeanPracticeDocument> &
   PracticesTypeStaticMethods;

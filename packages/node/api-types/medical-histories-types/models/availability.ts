@@ -1,3 +1,4 @@
+import { Jsonified } from "@nizar-repo/shared-types/json";
 import { FlattenMaps, Model, Types } from "mongoose";
 
 /**
@@ -129,6 +130,9 @@ export type LeanAvailabilityExceptionDocument =
     updatedAt?: Date;
   };
 export type AvailabilityExceptionModel = Model<LeanAvailabilityExceptionDocument>;
+
+/** A closed period as the API's callers read it (JSON: id and dates as strings). */
+export type AvailabilityExceptionJson = Jsonified<LeanAvailabilityExceptionDocument>;
 
 /** One act in the public booking information. */
 export interface PublicBookableAct {

@@ -1,6 +1,6 @@
+import type { DoctorProfileJson } from "@nizar-repo/practices-types";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { DoctorProfileJson } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
 import { sdkMock } from "testing/sdkMock";
 import { type Claims, makeClaims } from "testing/token";

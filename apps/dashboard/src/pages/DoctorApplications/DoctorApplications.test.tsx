@@ -1,9 +1,12 @@
-import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
+import {
+  DOCTOR_APPLICATION_STATUS,
+  type DoctorApplicationJson,
+} from "@nizar-repo/practices-types";
 import ApiSDK from "@nizar-repo/server-sdk";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { answerConfirms } from "testing/confirm";
-import { type ApplicationJson, paged } from "testing/fixtures";
+import { paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
 import { sdkMock } from "testing/sdkMock";
 import { type Claims, makeClaims } from "testing/token";
@@ -54,7 +57,7 @@ const tokens = {
   }),
 };
 
-const application = (over: Partial<ApplicationJson> = {}): ApplicationJson => ({
+const application = (over: Partial<DoctorApplicationJson> = {}): DoctorApplicationJson => ({
   _id: APPLICATION_ID,
   userId: "6650bb0000000000000000bb",
   applicantEmail: "dentist@example.com",

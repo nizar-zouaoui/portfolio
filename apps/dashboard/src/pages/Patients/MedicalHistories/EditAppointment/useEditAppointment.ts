@@ -1,9 +1,6 @@
 import { useLoaderData, useNavigate } from "react-router";
 
-import {
-  AppointmentRouteTypes,
-  LeanActDocument,
-} from "@nizar-repo/medical-histories-types";
+import { ActJson, AppointmentJson } from "@nizar-repo/medical-histories-types";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,8 +11,8 @@ import generateApiMessage from "helpers/generateApiMessage";
 
 const useEditAppointment = () => {
   const { appointment, acts } = useLoaderData() as {
-    appointment: AppointmentRouteTypes["/appointments/:id"]["GET"]["response"];
-    acts: PaginatedResult<LeanActDocument>;
+    appointment: AppointmentJson;
+    acts: PaginatedResult<ActJson>;
   };
 
   const queryClient = useQueryClient();
@@ -25,7 +22,7 @@ const useEditAppointment = () => {
     // The form sends only what changed, the start and end as dates.
     mutationFn: async (body: EditAppointmentType) => {
       await Api.medicalHistoriesSDK.updateAppointmentData({
-        params: { id: appointment._id.toString() },
+        params: { id: appointment._id },
         body,
       });
     },

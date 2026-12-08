@@ -1,3 +1,4 @@
+import type { AppointmentJson } from "@nizar-repo/medical-histories-types";
 import {
   APPOINTMENT_STATUS,
   PAYMENT_STATUS,
@@ -5,7 +6,6 @@ import {
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
-  type AppointmentJson,
   localIso,
   makeAct,
   makeAppointment,

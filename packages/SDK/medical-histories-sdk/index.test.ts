@@ -6,7 +6,8 @@ import ApiSDK, {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from "@nizar-repo/server-sdk";
-import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { Jsonified } from "@nizar-repo/server-sdk/json";
+import { beforeEach, describe, expect, expectTypeOf, it, type Mock, vi } from "vitest";
 
 import { MedicalHistoriesSDK } from "./index";
 
@@ -305,5 +306,18 @@ describe("MedicalHistoriesSDK account links", () => {
     await sdk.unlinkMyRecord({ params: { id: "b1" } });
     expect(lastRequest().method).toBe("post");
     expect(lastRequest().url).toBe(`${BASE}/bookings/b1/unlink`);
+  });
+});
+
+/** What each method of an SDK resolves to. */
+type Answers<Sdk> = {
+  [Method in keyof Sdk]: Sdk[Method] extends (...args: never[]) => Promise<infer Answer>
+    ? Answer
+    : never;
+};
+
+describe("MedicalHistoriesSDK answer types", () => {
+  it("every method answers JSON (ids and dates as strings): its answer is its own JSON form", () => {
+    expectTypeOf<Answers<MedicalHistoriesSDK>>().toEqualTypeOf<Jsonified<Answers<MedicalHistoriesSDK>>>();
   });
 });

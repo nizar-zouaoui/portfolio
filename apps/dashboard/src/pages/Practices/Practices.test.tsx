@@ -1,8 +1,8 @@
-import { PRACTICE_STATUS } from "@nizar-repo/practices-types";
+import { PRACTICE_STATUS, type PracticeJson } from "@nizar-repo/practices-types";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { answerConfirms } from "testing/confirm";
-import { paged, type PracticeJson } from "testing/fixtures";
+import { paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
 import { sdkMock } from "testing/sdkMock";
 import { type Claims, makeClaims } from "testing/token";

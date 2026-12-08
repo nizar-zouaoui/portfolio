@@ -257,7 +257,7 @@ const OnlineBookings = () => {
                               <>
                                 Patient record:{" "}
                                 <Link
-                                  to={`/patients/${record._id.toString()}/medical-histories`}
+                                  to={`/patients/${record._id}/medical-histories`}
                                   className="text-primary-600 dark:text-primary-300 font-medium"
                                 >
                                   {record.fullName}

@@ -316,7 +316,7 @@ const WorkingHours = () => {
           ) : (
             <ul aria-label="Closed days" className="space-y-2 mb-6">
               {closed.exceptions.map((entry) => {
-                const id = entry._id.toString();
+                const id = entry._id;
                 const period =
                   entry.fromDate === entry.toDate
                     ? showDate(entry.fromDate)

@@ -1,3 +1,4 @@
+import { Jsonified } from "@nizar-repo/shared-types/json";
 import {
   PaginatedResult,
   PaginationQuery,
@@ -41,6 +42,9 @@ export type HydratedActDocument = HydratedDocument<IActDocument>;
 export type LeanActDocument = FlattenMaps<IActDocument> & {
   _id: Types.ObjectId;
 };
+
+/** An act as the API's callers read it (JSON): the id and `archivedAt` are strings. */
+export type ActJson = Jsonified<LeanActDocument>;
 
 export type ActModel = Model<LeanActDocument> & ActsTypeStaticMethods;
 

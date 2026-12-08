@@ -1,39 +1,24 @@
 import type {
-  HistoryAppointmentAct,
-  LeanActDocument,
-  LeanAppointmentDocument,
+  ActJson,
+  AppointmentJson,
+  AvailabilityExceptionJson,
+  HistoryAppointmentJson,
+  MedicalHistoryLinkState,
 } from "@nizar-repo/medical-histories-types";
-import type { LeanAvailabilityExceptionDocument, MedicalHistoryLinkState } from "@nizar-repo/medical-histories-types";
 import {
   APPOINTMENT_SOURCE,
   APPOINTMENT_STATUS,
   PAYMENT_STATUS,
 } from "@nizar-repo/medical-histories-types/enums";
 import type { PatientJson } from "@nizar-repo/patients-types";
-import type {
-  LeanDoctorApplicationDocument,
-  LeanDoctorProfileDocument,
-  LeanPracticeDocument,
-} from "@nizar-repo/practices-types";
-import type { Jsonified } from "@nizar-repo/shared-types/json";
 import type { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 
 /*
  * Complete, typed objects shaped like what the APIs answer: JSON, so ids and
- * dates are strings (Jsonified<...>). Each builder takes the fields a test
- * wants to differ.
+ * dates are strings (the api-types packages' XJson types, which are what the
+ * SDK methods resolve to). Each builder takes the fields a test wants to
+ * differ.
  */
-
-export type ActJson = Jsonified<LeanActDocument>;
-export type AvailabilityExceptionJson = Jsonified<LeanAvailabilityExceptionDocument>;
-export type ApplicationJson = Jsonified<LeanDoctorApplicationDocument>;
-export type DoctorProfileJson = Jsonified<LeanDoctorProfileDocument>;
-export type PracticeJson = Jsonified<LeanPracticeDocument>;
-export type AppointmentJson = Jsonified<LeanAppointmentDocument>;
-/** An appointment as a medical history's page lists it (acts with their act's fields). */
-export type HistoryAppointmentJson = Jsonified<
-  Omit<LeanAppointmentDocument, "acts"> & { acts: HistoryAppointmentAct[] }
->;
 
 export const paged = <T>(
   items: T[],

@@ -6,7 +6,8 @@ import ApiSDK, {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from "@nizar-repo/server-sdk";
-import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { Jsonified } from "@nizar-repo/server-sdk/json";
+import { beforeEach, describe, expect, expectTypeOf, it, type Mock, vi } from "vitest";
 
 import { PracticesSDK } from "./index";
 
@@ -202,5 +203,18 @@ describe("PracticesSDK doctor profiles", () => {
   it("searchPublicDoctors sends no Authorization header on an SDK without a token", async () => {
     await sdk.searchPublicDoctors({ query: {} });
     expect(lastRequest().headers.Authorization).toBeUndefined();
+  });
+});
+
+/** What each method of an SDK resolves to. */
+type Answers<Sdk> = {
+  [Method in keyof Sdk]: Sdk[Method] extends (...args: never[]) => Promise<infer Answer>
+    ? Answer
+    : never;
+};
+
+describe("PracticesSDK answer types", () => {
+  it("every method answers JSON (ids and dates as strings): its answer is its own JSON form", () => {
+    expectTypeOf<Answers<PracticesSDK>>().toEqualTypeOf<Jsonified<Answers<PracticesSDK>>>();
   });
 });

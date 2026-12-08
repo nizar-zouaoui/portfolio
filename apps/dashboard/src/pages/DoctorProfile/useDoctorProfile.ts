@@ -2,8 +2,8 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import {
+  DoctorProfileJson,
   DoctorProfileMineBody,
-  LeanDoctorProfileDocument,
 } from "@nizar-repo/practices-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +34,7 @@ export const PROFILE_FIELDS = [
 ] as const satisfies readonly (keyof DoctorProfileFormValues)[];
 
 export const toFormValues = (
-  profile?: LeanDoctorProfileDocument,
+  profile?: DoctorProfileJson,
 ): DoctorProfileFormValues => ({
   displayName: profile?.displayName ?? "",
   title: profile?.title ?? "",

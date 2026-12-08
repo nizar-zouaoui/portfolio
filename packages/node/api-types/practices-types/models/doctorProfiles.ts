@@ -1,3 +1,4 @@
+import { Jsonified } from "@nizar-repo/shared-types/json";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import { FlattenMaps, HydratedDocument, Model, Types } from "mongoose";
 
@@ -62,6 +63,9 @@ export type HydratedDoctorProfileDocument =
 export type LeanDoctorProfileDocument = FlattenMaps<IDoctorProfileDocument> & {
   _id: Types.ObjectId;
 };
+
+/** A doctor profile as the API's callers read it (JSON): the id and the dates are strings. */
+export type DoctorProfileJson = Jsonified<LeanDoctorProfileDocument>;
 export type DoctorProfileModel = Model<LeanDoctorProfileDocument>;
 
 /**

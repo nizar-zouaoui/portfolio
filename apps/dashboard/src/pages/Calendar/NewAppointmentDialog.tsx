@@ -48,7 +48,7 @@ const NewAppointmentDialog = ({
     refetchOnWindowFocus: false,
   });
   const patients = (search.data?.items ?? []).map((patient) => ({
-    _id: patient._id.toString(),
+    _id: patient._id,
     fullName: patient.fullName,
     medicalHistoryId: patient.medicalHistoryId,
   }));

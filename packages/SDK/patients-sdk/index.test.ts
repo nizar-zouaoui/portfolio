@@ -2,7 +2,8 @@ import ApiSDK, {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from "@nizar-repo/server-sdk";
-import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { Jsonified } from "@nizar-repo/server-sdk/json";
+import { beforeEach, describe, expect, expectTypeOf, it, type Mock, vi } from "vitest";
 
 import { PatientsSDK } from "./index";
 
@@ -146,5 +147,18 @@ describe("PatientsSDK", () => {
     api.setBearerToken("tok");
     await withToken.getPatientDataById({ params: { id: "p1" } });
     expect(lastRequest().headers.Authorization).toBe("Bearer tok");
+  });
+});
+
+/** What each method of an SDK resolves to. */
+type Answers<Sdk> = {
+  [Method in keyof Sdk]: Sdk[Method] extends (...args: never[]) => Promise<infer Answer>
+    ? Answer
+    : never;
+};
+
+describe("PatientsSDK answer types", () => {
+  it("every method answers JSON (ids and dates as strings): its answer is its own JSON form", () => {
+    expectTypeOf<Answers<PatientsSDK>>().toEqualTypeOf<Jsonified<Answers<PatientsSDK>>>();
   });
 });
