@@ -13,8 +13,7 @@ import { beginEmailLinkRequest, beginLoginAttempt } from "helpers/rateLimit";
 
 type Locals = { token: TokenPayloadType };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const callerOf = (res: Response<any, Locals>) => ({
+const callerOf = <Body>(res: Response<Body, Locals>) => ({
   userId: res.locals.token.userId,
   roleName: res.locals.token.role.name,
 });

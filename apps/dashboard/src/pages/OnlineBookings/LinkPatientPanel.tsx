@@ -213,7 +213,7 @@ const LinkPatientPanel = ({
     (patient) => ({
       _id: patient._id.toString(),
       fullName: patient.fullName,
-      birthDate: patient.birthDate as unknown as string,
+      birthDate: patient.birthDate,
       phoneNumber: patient.phoneNumber,
       email: patient.email,
       medicalHistoryId: patient.medicalHistoryId,

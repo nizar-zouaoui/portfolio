@@ -1,6 +1,7 @@
 import { PatientRouteTypes } from "@nizar-repo/patients-types";
 import ApiSDK from "@nizar-repo/server-sdk";
 import ServerSDK from "@nizar-repo/server-sdk/sdk";
+import { Jsonified } from "@nizar-repo/shared-types/json";
 
 const isClientRequest = typeof window !== "undefined";
 
@@ -25,8 +26,9 @@ export class PatientsSDK extends ServerSDK {
   }: {
     query: PatientRouteTypes["/patients/"]["GET"]["query"];
   }) {
+    // Answered as JSON: ids and dates arrive as strings.
     const response = await this.api.get<
-      PatientRouteTypes["/patients/"]["GET"]["response"]
+      Jsonified<PatientRouteTypes["/patients/"]["GET"]["response"]>
     >(`${this.baseUrl}/patients`, { params: query });
     return response.data;
   }
@@ -48,8 +50,9 @@ export class PatientsSDK extends ServerSDK {
   }: {
     params: PatientRouteTypes["/patients/:id"]["GET"]["params"];
   }) {
+    // Answered as JSON: ids and dates arrive as strings.
     const response = await this.api.get<
-      PatientRouteTypes["/patients/:id"]["GET"]["response"]
+      Jsonified<PatientRouteTypes["/patients/:id"]["GET"]["response"]>
     >(`${this.baseUrl}/patients/${params.id}`);
     return response.data;
   }

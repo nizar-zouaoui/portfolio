@@ -47,7 +47,12 @@ import {
 } from "./secureJWT";
 import { TokenPayloadType } from "./tokenPayloadType";
 
-type AnyRequest = Request<any, any, any, any>;
+/**
+ * What reading the token and checking CSRF use of a request: its headers and
+ * method. Every Express `Request`, whatever its params, body and query
+ * types, is one.
+ */
+export type TokenRequest = Pick<Request, "headers" | "method">;
 
 /** The one message of every refused CSRF check. */
 export const CSRF_REFUSED_MESSAGE = "Request refused: cross-site request check failed";
@@ -55,7 +60,7 @@ export const CSRF_REFUSED_MESSAGE = "Request refused: cross-site request check f
 export type TokenSource = "header" | "cookie";
 
 /** The request's access token and where it came from; 401 when there is none or it is malformed. */
-export const requestToken = (req: AnyRequest): { token: string; source: TokenSource } => {
+export const requestToken = (req: TokenRequest): { token: string; source: TokenSource } => {
   if (req.headers.authorization !== undefined)
     return { token: validateAuthHeader(req.headers.authorization), source: "header" };
 
@@ -73,7 +78,7 @@ const refuse = () => createError(403, CSRF_REFUSED_MESSAGE);
  * top of this file). Resolves when it passes; rejects with the 403 otherwise.
  */
 export const checkCsrf = async (
-  req: AnyRequest,
+  req: TokenRequest,
   payload: TokenPayloadType,
   env: Record<string, string | undefined> = process.env
 ): Promise<void> => {
@@ -90,7 +95,7 @@ export const checkCsrf = async (
  * cookie (401 when missing or invalid), then, for a cookie and a method that
  * may change state, the CSRF check (403).
  */
-export const authenticateRequest = async (req: AnyRequest): Promise<TokenPayloadType> => {
+export const authenticateRequest = async (req: TokenRequest): Promise<TokenPayloadType> => {
   const { token, source } = requestToken(req);
   const payload = verifyAccessToken(token);
   if (source === "cookie" && !isSafeMethod(req.method)) await checkCsrf(req, payload);

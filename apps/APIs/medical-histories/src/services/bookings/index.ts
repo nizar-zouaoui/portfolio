@@ -53,7 +53,7 @@ import { paginationStages } from "@nizar-repo/shared-types/pagination";
 import createHttpError from "http-errors";
 import Appointments from "models/appointments";
 import MedicalHistories from "models/medical-histories";
-import { isValidObjectId, PipelineStage, Types } from "mongoose";
+import { isValidObjectId, PipelineStage } from "mongoose";
 import { getBookingSettings } from "services/availability";
 import { newAppointmentMail, noticesWritten, patientCancellationUpdate } from "services/bookingNotices";
 import { fileNewBooking, linkedHistoriesOf } from "services/links";
@@ -450,12 +450,24 @@ export const PRACTICE_ONLINE_KEYS = [
   "medicalHistoryId",
 ] as const;
 
+/** An online booking as the practice list's aggregate reads it: stored values (an ObjectId id, dates). */
+type StoredOnlineAppointment = Pick<
+  LeanAppointmentDocument,
+  (typeof PRACTICE_ONLINE_KEYS)[number] | "patientUserId"
+>;
+type StoredOnlineAppointmentsPage = Omit<PracticeOnlineAppointmentsPage, "items"> & {
+  items: StoredOnlineAppointment[];
+};
+
+/** A stored date as the answer carries it (the ISO string JSON writes for a Date). */
+const isoOrAbsent = (value: Date | undefined) => value?.toISOString();
+
 export const getPracticeOnlineAppointments = async (
   practiceId: string,
   { page, limit, status }: { page: number; limit: number; status?: string },
   now: Date = new Date()
 ): Promise<PracticeOnlineAppointmentsPage> => {
-  const [result] = await Appointments.aggregate<PracticeOnlineAppointmentsPage>([
+  const [result] = await Appointments.aggregate<StoredOnlineAppointmentsPage>([
     {
       $match: {
         practiceId,
@@ -474,9 +486,7 @@ export const getPracticeOnlineAppointments = async (
     },
     ...(paginationStages(page, limit) as PipelineStage[]),
   ]);
-  const rows = (result?.items ?? []) as unknown as (PracticeOnlineAppointment & {
-    patientUserId?: string;
-  })[];
+  const rows = result?.items ?? [];
   const historyIds = [
     ...new Set(
       rows
@@ -491,14 +501,20 @@ export const getPracticeOnlineAppointments = async (
   );
   // Stored act names and prices; the current ones only for legacy entries.
   const withActs = await withLegacyActValues(rows.map((row) => ({ ...row, practiceId })));
-  const items = withActs.map(({ patientUserId, practiceId: _practiceId, ...item }) => ({
-    ...item,
-    _id: (item._id as unknown as Types.ObjectId).toString(),
-    linked:
-      typeof item.medicalHistoryId === "string" &&
-      typeof patientUserId === "string" &&
-      linkedTo.get(item.medicalHistoryId) === patientUserId,
-  })) as PracticeOnlineAppointment[];
+  const items = withActs.map(
+    ({ patientUserId, practiceId: _practiceId, ...item }): PracticeOnlineAppointment => ({
+      ...item,
+      _id: item._id.toString(),
+      startsAt: item.startsAt.toISOString(),
+      endsAt: item.endsAt.toISOString(),
+      cancelledAt: isoOrAbsent(item.cancelledAt),
+      createdAt: isoOrAbsent(item.createdAt),
+      linked:
+        typeof item.medicalHistoryId === "string" &&
+        typeof patientUserId === "string" &&
+        linkedTo.get(item.medicalHistoryId) === patientUserId,
+    })
+  );
   return {
     items,
     totalCount: result?.totalCount ?? 0,

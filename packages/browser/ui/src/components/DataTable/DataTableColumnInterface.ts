@@ -20,7 +20,7 @@ export type KeyOfNestedObject<T, D extends number = 3> = [D] extends [never]
     ? T extends Date
       ? ""
       : {
-          [K in keyof T]: T[K] extends Array<any>
+          [K in keyof T]: T[K] extends Array<unknown>
             ? K extends string
               ? `${K}`
               : ""

@@ -106,11 +106,11 @@ export const findClassicAuth = async (
   const normalised = normaliseEmail(typed);
   if (typed !== normalised) {
     // The raw collection: the schema would lower-case a Mongoose filter.
-    const exact = await Auth.collection.findOne(
+    const exact = await Auth.collection.findOne<ClassicAuth>(
       { email: typed, authMethod: AuthMethods.CLASSIC },
       { projection: { password: 1, userId: 1 } }
     );
-    if (exact) return exact as unknown as ClassicAuth;
+    if (exact) return exact;
   }
   return Auth.findOne(
     { email: normalised, authMethod: AuthMethods.CLASSIC },

@@ -37,4 +37,13 @@ const RateLimit = model<IRateLimitCounter>(
   "ratelimits"
 );
 
+/**
+ * The counters' collection in the raw driver, typed with their string `_id`
+ * (the model's own `collection` is typed for ObjectId ids). The rate-limit
+ * helpers use it for update pipelines, which Mongoose 9 refuses. It is the
+ * very collection object of the model: the connection keeps one per name.
+ */
+export const rateLimitCounters = () =>
+  RateLimit.db.collection<IRateLimitCounter>(RateLimit.collection.collectionName);
+
 export default RateLimit;

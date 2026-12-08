@@ -3,39 +3,64 @@ import {
   Control,
   Controller,
   FieldError,
+  FieldPathByValue,
   FieldValues,
   get,
-  Path,
+  PathValue,
   RegisterOptions,
   useFormContext,
 } from "react-hook-form";
 
 import { ISelectOption } from "../Select";
 
-interface IMultiSelect<TFieldValues extends FieldValues> {
-  name: Path<TFieldValues>;
+/** The paths of a form whose value is a list of option values. */
+type ListPath<TFieldValues extends FieldValues> = FieldPathByValue<
+  TFieldValues,
+  string[]
+>;
+
+interface IMultiSelect<
+  TFieldValues extends FieldValues,
+  TName extends ListPath<TFieldValues> = ListPath<TFieldValues>,
+> {
+  name: TName;
   label?: string;
   placeholder?: string;
   options: ISelectOption[];
   control: Control<TFieldValues>;
   rules?: Omit<
-    RegisterOptions<TFieldValues, Path<TFieldValues>>,
+    RegisterOptions<TFieldValues, TName>,
     "setValueAs" | "disabled" | "valueAsNumber" | "valueAsDate"
   >;
-  defaultValue?: string[];
+  defaultValue?: PathValue<TFieldValues, TName>;
   size?: "sm" | "md" | "lg";
 }
 
-const MultiSelect = <TFieldValues extends FieldValues>({
+/**
+ * No option selected. `name` only accepts paths whose value is a `string[]`,
+ * so the field's value type is `string[]` or a narrower list type; TypeScript
+ * cannot prove for a generic form that an empty list is one, so this one
+ * assertion narrows `string[]` to it (an empty list fits every list type but
+ * a fixed-length tuple, which a multi-select field never is).
+ */
+const noSelection = <TFieldValues extends FieldValues, TName extends ListPath<TFieldValues>>() => {
+  const empty: string[] = [];
+  return empty as PathValue<TFieldValues, TName>;
+};
+
+const MultiSelect = <
+  TFieldValues extends FieldValues,
+  TName extends ListPath<TFieldValues> = ListPath<TFieldValues>,
+>({
   name,
   label,
   placeholder = "Select values",
   options,
   control,
   rules,
-  defaultValue = [],
+  defaultValue = noSelection<TFieldValues, TName>(),
   size = "md",
-}: IMultiSelect<TFieldValues>) => {
+}: IMultiSelect<TFieldValues, TName>) => {
   const {
     formState: { errors },
   } = useFormContext<TFieldValues>();
@@ -118,7 +143,6 @@ const MultiSelect = <TFieldValues extends FieldValues>({
         <Controller
           name={name}
           control={control}
-          // @ts-expect-error -- a string[] default is not assignable to PathValue<TFieldValues, Path<TFieldValues>> for a generic form (TS2322).
           defaultValue={defaultValue}
           rules={rules}
           render={({ field }) => {

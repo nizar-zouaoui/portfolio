@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   Control,
+  DefaultValues,
   FieldValues,
   FormProvider,
   useForm,
@@ -11,7 +12,7 @@ import { render, type RenderResult } from "@testing-library/react";
 import { vi } from "vitest";
 
 type Options<T extends FieldValues> = {
-  defaultValues?: Partial<T>;
+  defaultValues?: DefaultValues<T>;
   onSubmit?: (values: T) => void;
 };
 
@@ -25,7 +26,7 @@ export const renderInForm = <T extends FieldValues = FieldValues>(
 ): RenderResult & { submitted: (values: T) => void } => {
   const submitted = onSubmit ?? vi.fn();
   const Harness = () => {
-    const form = useForm<T>({ defaultValues: defaultValues as never });
+    const form = useForm<T>({ defaultValues });
     return (
       <FormProvider {...form}>
         <form onSubmit={form.handleSubmit((values) => submitted(values))}>

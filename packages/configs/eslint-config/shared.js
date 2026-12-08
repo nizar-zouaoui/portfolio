@@ -99,17 +99,16 @@ export const turboEnv = {
 
 /**
  * typescript-eslint adjustments, applied to TypeScript files.
- * Each one keeps the finding visible (warning) or narrows the rule; none
- * turns a rule off.
+ * Each one makes a rule stricter, keeps its finding visible (warning) or
+ * narrows it; none turns a rule off.
  */
 export const typescriptAdjustments = {
   name: "@nizar-repo/typescript-adjustments",
   files: ["**/*.{ts,tsx,mts,cts}"],
   rules: {
-    // Warning: `any` is used in real request/response and Mongoose logic in
-    // the APIs and shared packages (about 100 places). Typing each one is a
-    // refactor with behavioural risk, not a lint migration.
-    "@typescript-eslint/no-explicit-any": "warn",
+    // Error: the code has no explicit `any` left, production and tests; a
+    // value whose type is not known is `unknown` and narrowed by a check.
+    "@typescript-eslint/no-explicit-any": "error",
     // The model packages declare `interface IXDocument extends IX {}` on
     // purpose (a named document type to extend later); allow an empty
     // interface that extends exactly one type. Empty `{}` types stay errors.

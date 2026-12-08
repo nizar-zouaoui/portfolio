@@ -8,8 +8,7 @@ type Locals = { token: TokenPayloadType };
 type Routes = AvailabilityRouteTypes;
 
 /** The doctor is always the caller: the account id of the verified token. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const callerDoctorId = (res: Response<any, Locals>) => res.locals.token.userId;
+const callerDoctorId = <Body>(res: Response<Body, Locals>) => res.locals.token.userId;
 
 export const getBookingSettings = async (
   _: Request,

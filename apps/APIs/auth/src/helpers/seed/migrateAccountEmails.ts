@@ -21,13 +21,23 @@
  */
 import Auth from "models/auth";
 import User from "models/users";
+import { Types } from "mongoose";
 
 import { normaliseEmail } from "helpers/email";
 import logger from "helpers/logger";
 
-type RawCollection = typeof User.collection;
+/** What the migration reads of a user or an auth (auths also carry `userId`). */
+type Stored = { _id: Types.ObjectId; email: string; userId?: string };
 
-type Stored = { _id: unknown; email: string; userId?: string };
+/**
+ * A model's collection in the raw driver, typed with what the migration reads
+ * of it. It is the model's own collection object (the connection keeps one
+ * per name).
+ */
+const rawCollection = ({ db, collection }: Pick<typeof User, "db" | "collection">) =>
+  db.collection<Stored>(collection.collectionName);
+
+type RawCollection = ReturnType<typeof rawCollection>;
 
 export interface EmailCollision {
   collection: "users" | "auths";
@@ -50,12 +60,12 @@ const MAYBE_NOT_NORMALISED = /[^a-z0-9@._+-]/;
 
 const findUnnormalised = async (collection: RawCollection) =>
   (
-    (await collection
+    await collection
       .find(
         { email: { $type: "string", $regex: MAYBE_NOT_NORMALISED } },
         { projection: { email: 1, userId: 1 } }
       )
-      .toArray()) as unknown as Stored[]
+      .toArray()
   ).filter(({ email }) => normaliseEmail(email) !== email);
 
 /** Groups the unnormalised documents by target email and finds the collisions. */
@@ -71,9 +81,9 @@ const plan = async (
   const changes: { document: Stored; target: string }[] = [];
   const collisions: (EmailCollision & { documents: Stored[] })[] = [];
   for (const [target, documents] of byTarget) {
-    const holders = (await collection
-      .find({ email: target }, { projection: { _id: 1 } })
-      .toArray()) as unknown as Stored[];
+    const holders = await collection
+      .find<Pick<Stored, "_id">>({ email: target }, { projection: { _id: 1 } })
+      .toArray();
     if (documents.length > 1 || holders.length > 0)
       collisions.push({
         collection: name,
@@ -86,8 +96,8 @@ const plan = async (
 };
 
 export const migrateAccountEmails = async (): Promise<EmailMigrationResult> => {
-  const users = await plan(User.collection, "users");
-  const auths = await plan(Auth.collection, "auths");
+  const users = await plan(rawCollection(User), "users");
+  const auths = await plan(rawCollection(Auth), "auths");
 
   // Accounts that stay as they are: the user of a colliding user or auth.
   const frozenUserIds = new Set<string>([
@@ -119,7 +129,7 @@ export const migrateAccountEmails = async (): Promise<EmailMigrationResult> => {
       try {
         // Filtered on the old value: a concurrent change wins.
         const { modifiedCount } = await collection.updateOne(
-          { _id: document._id as never, email: document.email },
+          { _id: document._id, email: document.email },
           { $set: { email: target } }
         );
         changed += modifiedCount;
@@ -135,10 +145,10 @@ export const migrateAccountEmails = async (): Promise<EmailMigrationResult> => {
   };
 
   const result: EmailMigrationResult = {
-    users: await apply(User.collection, "users", users.changes, ({ _id }) =>
+    users: await apply(rawCollection(User), "users", users.changes, ({ _id }) =>
       String(_id)
     ),
-    auths: await apply(Auth.collection, "auths", auths.changes, ({ userId }) =>
+    auths: await apply(rawCollection(Auth), "auths", auths.changes, ({ userId }) =>
       String(userId)
     ),
     collisions,

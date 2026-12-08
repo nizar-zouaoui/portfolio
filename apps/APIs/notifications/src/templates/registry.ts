@@ -60,11 +60,18 @@ export type LinkParts = {
  * text (the subject is made a single line when sent); `html` is the body
  * inside the shared layout, built with the `html` tag so every data value is
  * escaped.
+ *
+ * Written as methods on purpose: TypeScript compares a method's parameters
+ * both ways, so an `EmailTemplate<Data>` of any template is an
+ * `EmailTemplate` (of `TemplateData`) and the registry holds them all in one
+ * map. What makes that safe is a run-time check, not the compiler: an
+ * email's data is checked against its template's `dataSchema` when it is
+ * queued (validators/emails), before any of these is called with it.
  */
 export type TemplateTexts<Data extends TemplateData> = {
-  subject: (data: Data, context: RenderContext) => string;
-  text: (data: Data, context: RenderContext) => string;
-  html: (data: Data, context: RenderContext) => SafeHtml;
+  subject(data: Data, context: RenderContext): string;
+  text(data: Data, context: RenderContext): string;
+  html(data: Data, context: RenderContext): SafeHtml;
 };
 
 /** The languages emails are written in. English only for now (A28). */
@@ -123,10 +130,9 @@ export const registerTemplate = <Data extends TemplateData>(template: EmailTempl
     throw new Error(
       `Email template ${template.name} goes to unconfirmed addresses: it must state why (recipientReason)`
     );
-  templates.set(template.name, template as unknown as EmailTemplate);
+  templates.set(template.name, template);
   return () => {
-    if (templates.get(template.name) === (template as unknown as EmailTemplate))
-      templates.delete(template.name);
+    if (templates.get(template.name) === template) templates.delete(template.name);
   };
 };
 

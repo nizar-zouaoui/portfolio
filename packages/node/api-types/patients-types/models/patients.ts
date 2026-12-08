@@ -1,3 +1,4 @@
+import { Jsonified } from "@nizar-repo/shared-types/json";
 import {
   PaginatedResult,
   PaginationQuery,
@@ -32,6 +33,12 @@ export type HydratedPatientDocument = HydratedDocument<IPatientDocument>;
 export type LeanPatientDocument = FlattenMaps<IPatientDocument> & {
   _id: Types.ObjectId;
 };
+
+/**
+ * A patient as the API's callers read it (JSON): the id, `birthDate` and
+ * `archivedAt` are strings (ISO date-times for the dates).
+ */
+export type PatientJson = Jsonified<LeanPatientDocument>;
 
 /** Extra exact filters of a patient list. */
 export type PatientListFilter = {
