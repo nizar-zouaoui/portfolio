@@ -50,6 +50,7 @@ No local scripts defined in this directory.
   - `/api/v1/practices` -> `http://host.docker.internal:4007` (added with the practices API: rebuild the development gateway image, `dev-env-web-1`, after pulling it, or `/api/v1/practices` is answered by the Next app instead)
   - `/api/v1/practices/public` -> `http://host.docker.internal:4007`, rate limited (see [Rate limit on the public doctor routes](#rate-limit-on-the-public-doctor-routes))
   - `/api/v1/medical-histories/public` -> `http://host.docker.internal:4006`, rate limited (see [Rate limit on the public booking routes](#rate-limit-on-the-public-booking-routes))
+  - `~* ^/api/session/?$` and `~* ^/api/(session/(sign-up|everywhere)|password/(forgot|reset)|email/(confirm|resend)|profile/email)/?$` -> `http://host.docker.internal:3001` (the Next server's sign-in, sign-up, password and email routes), rate limited per address (see [Rate limit on the sign-in, sign-up, password and email routes](#rate-limit-on-the-sign-in-sign-up-password-and-email-routes)); everything else under `/api/` still goes through `/`. A refusal by any `limit_req` answers `429` with `{"message":"Too many attempts. Try again in a minute."}` as JSON and `Retry-After: 60` (named location `@too_many_attempts`); a 429 the apps send themselves is proxied unchanged
   - `/dashboard` -> `https://host.docker.internal:3002`
   - `/_next/webpack-hmr` -> `http://host.docker.internal:3001/_next/webpack-hmr`
   - `/` -> `http://host.docker.internal:3001`
@@ -97,6 +98,31 @@ location /api/v1/medical-histories/public {
 - **Only these paths:** the longest prefix wins, so the rest of `/api/v1/medical-histories` (clinical routes, with a token) is not limited by it.
 - **Who counts as one address:** as for the doctor search above.
 - **After pulling this change:** rebuild the development gateway image (`cd dev-env && docker compose build web && docker compose up -d --no-deps web`). Until then the old config serves these paths through the general `/api/v1/medical-histories` location, unlimited; everything still works.
+
+## Rate limit on the sign-in, sign-up, password and email routes
+
+Browsers never call the auth API's login routes (the gateway answers 404, see above): they call the Next server's own routes through the gateway. A coarse limit per client address stops a flood of them before it reaches Node, where every login or sign-up costs a scrypt hash:
+
+```nginx
+map $request_method $auth_attempt_key { POST $binary_remote_addr; DELETE $binary_remote_addr; default ""; }
+limit_req_zone $auth_attempt_key zone=auth_attempts:10m rate=2r/s;      # http level, top of conf.d/default.conf
+location ~* ^/api/(session/(sign-up|everywhere)|password/(forgot|reset)|email/(confirm|resend)|profile/email)/?$ {
+    limit_req zone=auth_attempts burst=100 nodelay;
+    limit_req_status 429;
+    proxy_pass http://next_client;
+}
+```
+
+- **Routes and methods:** `POST /api/session` (login), `POST /api/session/sign-up`, `DELETE /api/session` (sign out), `POST /api/session/everywhere`, `POST /api/password/forgot`, `POST /api/password/reset`, `POST /api/email/confirm`, `POST /api/email/resend`, `POST` and `DELETE /api/profile/email`. They share one bucket per address. Only `POST` and `DELETE` are counted: the `map` gives an empty key to every other method and Nginx does not count a request with an empty key, so `GET /api/session` (read on every public page), page loads and `HEAD`/`OPTIONS` are never limited. Paths match like the 404 block: case-insensitive, with or without a trailing slash, on the decoded, slash-merged path.
+- **Numbers:** 2 requests per second on average (120 a minute) and bursts of 100 answered at once (`nodelay`), then **429**. The auth API's own limits are far lower (5 failed logins per email and 30 per address in 15 minutes, 10 sign-ups an hour), so a person never meets this one; it only stops a flood. A bucket that is used up is full again after 50 seconds.
+- **Why the burst is 100:** every browser request of the end-to-end suite arrives from one address, the gateway's. The whole run makes about 75 such requests (sign-in, sign-up, password and email calls of 22 spec files, `rate-limit.spec.ts`'s six quick logins included), so even if all of them arrived at the same instant they fit in the burst, and a retried test (one local retry) is covered by the refill. No spec trips the limit on purpose. See [../e2e/README.md](../e2e/README.md).
+- **`PUT /api/session` (session renewal)** is not in that bucket: every page of the signed-in area renews once, and a 401 retry renews again. It has a generous zone of its own, `session_renewal` (20 per second, bursts of 100), that only stops a flood: a renewal costs a cookie check and a refresh-token lookup, no password hash, and the auth API limits the failed ones itself (60 in 15 minutes per address).
+- **The refusal:** `429`, `Content-Type: application/json`, `Retry-After: 60` and `{"message":"Too many attempts. Try again in a minute."}`, in the wording of the auth API's own 429, so the login, sign-up, password and email forms show the message as they show the app's. `h5bp/errors/custom_errors.conf` only maps 500, 502, 503 and 504, so it does not replace this body. The same answer now also replaces Nginx's plain 429 page on the two public-API rate limits above.
+- **The app keeps its limits:** Nginx cannot see the email in a body or whether a login failed, so it cannot do what the auth API does (per email, only failed logins, cleared by a password reset). These numbers sit well above them: the app's answer comes first for wrong passwords.
+- **Who counts as one address:** the address that connects to the gateway (on Docker Desktop every browser of the machine arrives from one Docker address; behind a corporate or clinic network, everyone behind it shares one). 2 per second and bursts of 100 leave room for a clinic's staff signing in together.
+- **Check it by hand:** run a throwaway container of the gateway image with this folder mounted read-only (`docker run -d --name p58-nginx-check --add-host host.docker.internal:127.0.0.1 -p 38443:443 -v <this folder>:/etc/nginx:ro dentini-dev-gateway:local`) and `curl -sk -X POST -d '{}' -o /dev/null -w '%{http_code}
+' <130 times https://localhost:38443/api/session>` in one command (one connection): the first 100 or so answer `502` (no upstream; the app's own answer with one), the rest `429`, while `GET /api/session` and `GET /` stay `502`/200. Remove it with `docker rm -f p58-nginx-check`.
+- **After pulling this change:** rebuild the development gateway image (`cd dev-env && docker compose build web && docker compose up -d --no-deps web`); until you do, the old config serves these routes through `/`, unlimited, and everything still works. The e2e suite builds its gateway from this folder, so it uses the new config.
 
 ## Production: HTTPS only, with HSTS
 

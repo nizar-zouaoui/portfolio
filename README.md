@@ -94,7 +94,7 @@ The notifications API (port 4008) has no gateway route: only the other APIs call
 5. Backend authorization:
    - protected API routes call `protectRoute(...)` from `@nizar-repo/route-protection`
    - the JWT secret, issuer, audience and expiry are read from env
-   - login and sign-up are rate limited per email and client address (429 with `Retry-After`), account emails are case-insensitive, and the APIs answer CORS only for `CORS_ORIGINS`; see [apps/APIs/auth/README.md](apps/APIs/auth/README.md#rate-limits)
+   - login and sign-up are rate limited per email and client address (429 with `Retry-After`), and the Nginx gateway adds a coarse per-address limit on the sign-in, sign-up, password and email routes (rebuild the development gateway image `dev-env-web-1` after pulling a change to `nginx/`; see [nginx/README.md](nginx/README.md#rate-limit-on-the-sign-in-sign-up-password-and-email-routes)), account emails are case-insensitive, and the APIs answer CORS only for `CORS_ORIGINS`; see [apps/APIs/auth/README.md](apps/APIs/auth/README.md#rate-limits)
 
 ### Data Layer
 
