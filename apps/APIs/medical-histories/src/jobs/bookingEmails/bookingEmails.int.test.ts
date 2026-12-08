@@ -142,6 +142,39 @@ const mailOf = async (id: string) => (await Appointments.findById(id).select("+m
 
 let practice: Practice;
 
+// What the spies on Appointments saw, read for what the tests assert.
+type Operators = Record<string, Record<string, unknown>>;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+/** An update document made of operators ($set, $addToSet...), each with its fields. */
+const operatorsOf = (update: unknown): Operators => {
+  if (!isRecord(update)) throw new Error("expected an update document");
+  const operators: Operators = {};
+  for (const [name, fields] of Object.entries(update)) {
+    if (!isRecord(fields)) throw new Error(`expected the fields of ${name}`);
+    operators[name] = fields;
+  }
+  return operators;
+};
+/** An aggregation-pipeline update: a list of stages, each made of operators. */
+const stagesOf = (update: unknown): Operators[] => {
+  if (!Array.isArray(update)) throw new Error("expected an update pipeline");
+  return update.map(operatorsOf);
+};
+/** The status and the owed notices of the appointment that was inserted. */
+const insertedOf = (document: unknown) => {
+  if (!isRecord(document) || !isRecord(document.mail) || !Array.isArray(document.mail.owed))
+    throw new Error("expected an appointment with its owed notices");
+  const owed: unknown[] = document.mail.owed;
+  return { status: document.status, owed };
+};
+/** The update argument of the last call of a spy on findOneAndUpdate. */
+const lastUpdateOf = (spy: { mock: { calls: { 1?: unknown }[] } }) => {
+  const call = spy.mock.calls.at(-1);
+  if (!call) throw new Error("findOneAndUpdate was not called");
+  return call[1];
+};
+
 beforeEach(async () => {
   clock = undefined;
   practice = await newPractice();
@@ -162,9 +195,9 @@ describe("each event marks its notices in its own write", () => {
     const id = await book(practice, patient);
 
     expect(create).toHaveBeenCalledTimes(1);
-    const inserted = create.mock.calls[0][0] as unknown as { mail: { owed: string[] }; status: string };
+    const inserted = insertedOf(create.mock.calls[0][0]);
     expect(inserted.status).toBe(APPOINTMENT_STATUS.BOOKED);
-    expect(inserted.mail.owed).toEqual([APPOINTMENT_NOTICE.BOOKED_PATIENT, APPOINTMENT_NOTICE.BOOKED_DOCTOR]);
+    expect(inserted.owed).toEqual([APPOINTMENT_NOTICE.BOOKED_PATIENT, APPOINTMENT_NOTICE.BOOKED_DOCTOR]);
     const mail = await mailOf(id);
     expect(mail).toMatchObject({ owed: ["booked-patient", "booked-doctor"], version: 1 });
     expect(mail?.dueAt!.getTime()).toBeLessThanOrEqual(Date.now());
@@ -182,7 +215,7 @@ describe("each event marks its notices in its own write", () => {
 
     expect(update).toHaveBeenCalledTimes(1);
     // One aggregation-pipeline update: the status and the marks together.
-    const [, stages] = update.mock.calls[0] as unknown as [unknown, Record<string, Record<string, unknown>>[]];
+    const stages = stagesOf(lastUpdateOf(update));
     expect(stages).toHaveLength(1);
     expect(stages[0].$set.status).toBe(APPOINTMENT_STATUS.CANCELLED);
     expect(stages[0].$set).toHaveProperty("mail.owed");
@@ -232,7 +265,7 @@ describe("each event marks its notices in its own write", () => {
 
     expect((await practiceChanges(practice, id, { status: APPOINTMENT_STATUS.CANCELLED })).status).toBe(200);
 
-    const [, operators] = update.mock.calls.at(-1) as unknown as [unknown, Record<string, Record<string, unknown>>];
+    const operators = operatorsOf(lastUpdateOf(update));
     expect(operators.$set.status).toBe(APPOINTMENT_STATUS.CANCELLED);
     expect(operators.$addToSet["mail.owed"]).toEqual({ $each: ["cancelled-patient"] });
     expect((await mailOf(id))?.owed).not.toContain("cancelled-doctor");
@@ -244,7 +277,7 @@ describe("each event marks its notices in its own write", () => {
 
     expect((await practiceChanges(practice, id, { startsAt: at("10:00") })).status).toBe(200);
 
-    const [, operators] = update.mock.calls.at(-1) as unknown as [unknown, Record<string, Record<string, unknown>>];
+    const operators = operatorsOf(lastUpdateOf(update));
     expect(operators.$set.startsAt).toEqual(new Date(at("10:00")));
     expect(operators.$addToSet["mail.owed"]).toEqual({ $each: ["moved-patient"] });
   });

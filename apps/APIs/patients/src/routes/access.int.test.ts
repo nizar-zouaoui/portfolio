@@ -2,9 +2,8 @@
  * Authentication and authorisation of every patients API route, plus the
  * JSON shape of errors that do not come from a handler.
  */
-import {
-  createServiceToken,
-} from "@nizar-repo/route-protection";
+import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
+import { createServiceToken } from "@nizar-repo/route-protection";
 import {
   bearer,
   fakeObjectId,
@@ -71,7 +70,7 @@ describe.each(routes)("%s %s", (method, path, allowed) => {
         "Authorization",
         bearer(
           createServiceToken("patients", [
-            { accessPrivilege: "WRITE" as never, resource: "MEDICAL_HISTORIES" as never },
+            { accessPrivilege: ACCESS_PRIVILEGE.WRITE, resource: RESOURCE.MEDICAL_HISTORIES },
           ])
         )
       )

@@ -106,6 +106,19 @@ const link = (practice: Practice, bookingId: string, medicalHistoryId: unknown, 
     .send({ medicalHistoryId });
 const unlinkByPractice = (practice: Practice, historyId: string, header = practice.header) =>
   request(app).delete(`${BASE}/medical-histories/${historyId}/link`).set("Authorization", header);
+/**
+ * The same query, but `before` runs first when it executes: the other
+ * request that gets in between two steps of the route under test.
+ */
+const runningFirst = <R, Q extends { exec: () => Promise<R> }>(query: Q, before: () => Promise<unknown>) => {
+  const exec = query.exec.bind(query);
+  return Object.assign(query, {
+    exec: async () => {
+      await before();
+      return exec();
+    },
+  });
+};
 const unlinkByPatient = (account: Account, appointmentId: string) =>
   request(app).post(`${BASE}/bookings/${appointmentId}/unlink`).set("Authorization", account.auth);
 const mine = (account: Account) =>
@@ -809,9 +822,10 @@ describe("round 2: own account, who linked, and races", () => {
       const booking = await book(account, practice, at("08:00"));
       const { historyId } = await recordWithPastVisit(practice);
       const original = Appointments.updateMany.bind(Appointments);
-      const spy = vi.spyOn(Appointments, "updateMany").mockImplementationOnce(((filter: never, update: never) =>
+      const spy = vi.spyOn(Appointments, "updateMany").mockImplementationOnce((filter, update) =>
         // The practice unlinks right before the attach.
-        unlinkByPractice(practice, historyId).then(() => original(filter, update))) as never);
+        runningFirst(original(filter, update), () => unlinkByPractice(practice, historyId))
+      );
 
       const response = await link(practice, booking, historyId);
       spy.mockRestore();
@@ -828,8 +842,9 @@ describe("round 2: own account, who linked, and races", () => {
       const { historyId } = await recordWithPastVisit(practice);
       expect((await link(practice, booking, historyId)).status).toBe(200);
       const original = MedicalHistories.exists.bind(MedicalHistories);
-      const spy = vi.spyOn(MedicalHistories, "exists").mockImplementationOnce(((filter: never) =>
-        unlinkByPractice(practice, historyId).then(() => original(filter))) as never);
+      const spy = vi.spyOn(MedicalHistories, "exists").mockImplementationOnce((filter) =>
+        runningFirst(original(filter), () => unlinkByPractice(practice, historyId))
+      );
 
       const response = await link(practice, booking, historyId);
       spy.mockRestore();
@@ -842,8 +857,9 @@ describe("round 2: own account, who linked, and races", () => {
       const { historyId } = await recordWithPastVisit(practice);
       await link(practice, await book(account, practice, at("08:00")), historyId);
       const original = Appointments.updateMany.bind(Appointments);
-      const spy = vi.spyOn(Appointments, "updateMany").mockImplementationOnce(((filter: never, update: never) =>
-        unlinkByPractice(practice, historyId).then(() => original(filter, update))) as never);
+      const spy = vi.spyOn(Appointments, "updateMany").mockImplementationOnce((filter, update) =>
+        runningFirst(original(filter, update), () => unlinkByPractice(practice, historyId))
+      );
 
       const later = await book(account, practice, at("09:00", 3));
       spy.mockRestore();
@@ -857,11 +873,12 @@ describe("round 2: own account, who linked, and races", () => {
       const { historyId } = await recordWithPastVisit(practice);
       await link(practice, await book(first, practice, at("08:00")), historyId);
       const original = MedicalHistories.updateOne.bind(MedicalHistories);
-      const spy = vi.spyOn(MedicalHistories, "updateOne").mockImplementationOnce(((filter: never, update: never) =>
+      const spy = vi.spyOn(MedicalHistories, "updateOne").mockImplementationOnce((filter, update) =>
         // Another request unlinked the first account and linked the second.
-        original({ _id: historyId }, { $set: { linkedUserId: second.userId, linkedAt: new Date() } }).then(() =>
-          original(filter, update)
-        )) as never);
+        runningFirst(original(filter, update), () =>
+          original({ _id: historyId }, { $set: { linkedUserId: second.userId, linkedAt: new Date() } })
+        )
+      );
 
       const response = await unlinkByPractice(practice, historyId);
       spy.mockRestore();

@@ -4,7 +4,7 @@ import {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from "@nizar-repo/server-sdk";
-import axios, { AxiosError, AxiosHeaders } from "axios";
+import axios, { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import {
@@ -36,7 +36,7 @@ const QUEUED = {
  */
 const defaultAdapter = axios.defaults.adapter;
 let adapter: Mock<AxiosAdapter>;
-let answer: (config: InternalAxiosRequestConfig) => Promise<unknown>;
+let answer: (config: InternalAxiosRequestConfig) => Promise<AxiosResponse>;
 const lastRequest = () =>
   adapter.mock.calls[adapter.mock.calls.length - 1][0] as InternalAxiosRequestConfig;
 
@@ -49,7 +49,7 @@ const respond = (status: number, data: unknown) => async (config: InternalAxiosR
 
 beforeEach(() => {
   answer = respond(201, QUEUED);
-  adapter = vi.fn<AxiosAdapter>(async (config) => (await answer(config)) as never);
+  adapter = vi.fn<AxiosAdapter>((config) => answer(config));
   // The ApiSDK queueEmail creates copies axios's defaults when it is made.
   axios.defaults.adapter = adapter;
 });

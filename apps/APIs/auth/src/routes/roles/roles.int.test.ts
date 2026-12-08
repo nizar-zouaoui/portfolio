@@ -1,4 +1,4 @@
-import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
+import { ACCESS_PRIVILEGE, IRole, RESOURCE } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { fakeObjectId } from "@nizar-repo/route-protection/testing";
 import Role from "models/roles";
@@ -89,9 +89,9 @@ describe("POST /roles", () => {
         createdAt: "2000-01-01",
       });
 
-    const role = await Role.findOne({ name }).lean();
+    const role = await Role.findOne({ name }).lean<IRole & { createdAt: Date }>();
     expect(role!.accessResources[0]).not.toHaveProperty("extra");
-    expect(new Date((role as unknown as { createdAt: string }).createdAt).getFullYear()).not.toBe(2000);
+    expect(new Date(role!.createdAt).getFullYear()).not.toBe(2000);
   });
 
   it("answers 400 naming name when it is taken", async () => {

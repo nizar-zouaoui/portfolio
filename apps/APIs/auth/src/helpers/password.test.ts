@@ -1,4 +1,4 @@
-import { createHash, scrypt, ScryptOptions } from "node:crypto";
+import { BinaryLike, createHash, scrypt, ScryptOptions } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 // Spies that keep the real implementation, so calls can be inspected.
@@ -24,7 +24,16 @@ const digest = (text: string) =>
 const FAST = { N: 1024, r: 8, p: 1 };
 
 const scryptCalls = () =>
-  vi.mocked(scrypt).mock.calls as unknown as [string, Buffer, number, ScryptOptions][];
+  vi
+    .mocked(scrypt)
+    .mock.calls.map(
+      ([password, salt, keyLength, options]): [BinaryLike, BinaryLike, number, ScryptOptions] => [
+        password,
+        salt,
+        keyLength,
+        options,
+      ]
+    );
 
 describe("browserDigest", () => {
   it("is the SHA-256 hex digest of the UTF-8 password, as the browsers computed it", () => {

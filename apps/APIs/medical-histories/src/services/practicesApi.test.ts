@@ -4,8 +4,7 @@
  * (per practice and doctor, never shared across practices).
  */
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
-import { validateTokenSecure } from "@nizar-repo/route-protection/secureJWT";
-import { fakeObjectId } from "@nizar-repo/route-protection/testing";
+import { claimsOf, fakeObjectId } from "@nizar-repo/route-protection/testing";
 import { httpStub } from "test/httpJsonStub";
 import { describe, expect, it, vi } from "vitest";
 
@@ -32,12 +31,7 @@ describe("fetchEmailNames", () => {
     );
     expect(call.options.timeoutMs).toBe(PRACTICES_API_TIMEOUT_MS);
     expect(PRACTICES_API_TIMEOUT_MS).toBeLessThanOrEqual(5_000);
-    const payload = validateTokenSecure(call.options.headers!.Authorization) as unknown as {
-      role: { name: string; accessResources: unknown[] };
-      sub?: string;
-      exp: number;
-      iat: number;
-    };
+    const payload = claimsOf(call.options.headers!.Authorization);
     expect(payload.role.accessResources).toEqual([
       { accessPrivilege: ACCESS_PRIVILEGE.READ_ALL, resource: RESOURCE.PRACTICE_EMAIL_DETAILS },
     ]);

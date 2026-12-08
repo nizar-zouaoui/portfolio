@@ -1,18 +1,41 @@
 import app from "app";
 import { createBookingEmailsJob } from "jobs/bookingEmails";
 import { setActiveBookingEmailsJob } from "jobs/bookingEmails/active";
-import { connect } from "mongoose";
+import mongoose, { connect } from "mongoose";
+import { createServer } from "node:http";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { ArchiveIndexResult } from "helpers/archiveIndex";
 import { migrateActArchive } from "helpers/migrateActArchive";
-import { migrateActBookingFields } from "helpers/migrateActBooking";
-import { migrateActSnapshots } from "helpers/migrateActSnapshots";
-import { migrateAppointments } from "helpers/migrateAppointments";
-import { migrateBookingIndex } from "helpers/migrateBookingIndex";
-import { migrateLinkIndex } from "helpers/migrateLinkIndex";
-import { migrateClinicalDataToPractices } from "helpers/migratePractice";
-import { migrateSlotLength } from "helpers/migrateSlotLength";
+import {
+  type ActBookingMigrationResult,
+  migrateActBookingFields,
+} from "helpers/migrateActBooking";
+import {
+  type ActSnapshotMigrationResult,
+  migrateActSnapshots,
+} from "helpers/migrateActSnapshots";
+import {
+  type AppointmentMigrationResult,
+  migrateAppointments,
+} from "helpers/migrateAppointments";
+import {
+  type BookingIndexMigrationResult,
+  migrateBookingIndex,
+} from "helpers/migrateBookingIndex";
+import {
+  type LinkIndexMigrationResult,
+  migrateLinkIndex,
+} from "helpers/migrateLinkIndex";
+import {
+  type ClinicalPracticeMigrationResult,
+  migrateClinicalDataToPractices,
+} from "helpers/migratePractice";
+import {
+  migrateSlotLength,
+  type SlotLengthMigrationResult,
+} from "helpers/migrateSlotLength";
 
 vi.mock("mongoose", async (importOriginal) => ({
   ...(await importOriginal<typeof import("mongoose")>()),
@@ -57,9 +80,46 @@ vi.mock("jobs/bookingEmails/active", () => ({
 }));
 
 const order: string[] = [];
-vi.mocked(connect).mockImplementation((async () => {
+vi.mocked(connect).mockImplementation(async () => {
   order.push("connect");
-}) as never);
+  return mongoose;
+});
+
+// What each migration answers: nothing was changed.
+const appointmentsMigrated: AppointmentMigrationResult = {
+  historiesUnlisted: 0,
+  linked: 0,
+  listedTwice: 0,
+  listedMissing: 0,
+  datesConverted: 0,
+  statusesSet: 0,
+  sourcesSet: 0,
+  orphans: 0,
+};
+const noIndexReplaced = { created: false, dropped: 0 };
+const practicesMigrated: ClinicalPracticeMigrationResult = {
+  actsPlaced: 0,
+  appointmentsPlaced: 0,
+  medicalHistoriesPlaced: 0,
+  actNameIndex: noIndexReplaced,
+  appointmentHistoryIndex: noIndexReplaced,
+};
+const actBookingMigrated: ActBookingMigrationResult = { durationsSet: 0, bookableFlagsSet: 0 };
+const bookingIndexMigrated: BookingIndexMigrationResult = noIndexReplaced;
+const linkIndexMigrated: LinkIndexMigrationResult = noIndexReplaced;
+const actArchiveMigrated: ArchiveIndexResult = { flagged: 0, created: false, dropped: 0 };
+const actSnapshotsMigrated: ActSnapshotMigrationResult = {
+  appointmentsUpdated: 0,
+  entriesFilled: 0,
+  entriesWithoutAct: 0,
+};
+const slotLengthMigrated: SlotLengthMigrationResult = {
+  settingsCleared: 0,
+  bookingsReunited: 0,
+  bookingsLeft: 0,
+};
+// A real server that never listens: what app.listen answers.
+const idleServer = createServer();
 
 afterEach(() => {
   order.length = 0;
@@ -83,39 +143,40 @@ describe("start", () => {
   it("migrates the appointments, then the practices, then the acts, then the booking index, then the link index, then the act archive flags, then the act snapshots, then the slot length, after connecting, and listens only then", async () => {
     vi.mocked(migrateAppointments).mockImplementation(async () => {
       order.push("migrate appointments");
-      return {} as never;
+      return appointmentsMigrated;
     });
     vi.mocked(migrateClinicalDataToPractices).mockImplementation(async () => {
       order.push("migrate practices");
-      return {} as never;
+      return practicesMigrated;
     });
     vi.mocked(migrateActBookingFields).mockImplementation(async () => {
       order.push("migrate acts");
-      return {} as never;
+      return actBookingMigrated;
     });
     vi.mocked(migrateBookingIndex).mockImplementation(async () => {
       order.push("booking index");
-      return {} as never;
+      return bookingIndexMigrated;
     });
     vi.mocked(migrateLinkIndex).mockImplementation(async () => {
       order.push("link index");
-      return {} as never;
+      return linkIndexMigrated;
     });
     vi.mocked(migrateActArchive).mockImplementation(async () => {
       order.push("act archive");
-      return {} as never;
+      return actArchiveMigrated;
     });
     vi.mocked(migrateActSnapshots).mockImplementation(async () => {
       order.push("act snapshots");
-      return {} as never;
+      return actSnapshotsMigrated;
     });
     vi.mocked(migrateSlotLength).mockImplementation(async () => {
       order.push("slot length");
-      return {} as never;
+      return slotLengthMigrated;
     });
-    vi.mocked(app.listen).mockImplementation((() => {
+    vi.mocked(app.listen).mockImplementation(() => {
       order.push("listen");
-    }) as never);
+      return idleServer;
+    });
     job.start.mockImplementation(() => {
       order.push("booking emails job");
     });
@@ -150,8 +211,12 @@ describe("start", () => {
   });
 
   it("stops the job, then the listener, when asked", async () => {
-    const close = vi.fn((done: () => void) => done());
-    vi.mocked(app.listen).mockReturnValue({ close } as never);
+    const server = createServer();
+    const close = vi.spyOn(server, "close").mockImplementation((done) => {
+      done?.();
+      return server;
+    });
+    vi.mocked(app.listen).mockReturnValue(server);
     const running = await start();
 
     await running.stop();

@@ -42,6 +42,18 @@ const CALENDAR = `${BASE}/appointments/calendar`;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
+/** How many documents the query examined, read from its "executionStats" explain (typed as a document list by Mongoose). */
+const docsExamined = (plan: unknown): number => {
+  const stats = typeof plan === "object" && plan !== null && "executionStats" in plan ? plan.executionStats : undefined;
+  if (
+    typeof stats !== "object" ||
+    stats === null ||
+    !("totalDocsExamined" in stats) ||
+    typeof stats.totalDocsExamined !== "number"
+  )
+    throw new Error("the explain has no executionStats.totalDocsExamined");
+  return stats.totalDocsExamined;
+};
 /** Every test reads its own month of year 2998, so they never see each other's data. */
 const month = (index: number) => `2998-${String(index).padStart(2, "0")}`;
 
@@ -322,8 +334,7 @@ describe("GET /appointments/calendar: range bound and limits", () => {
 
     expect(response.body.items).toHaveLength(3);
     expect(response.body.truncated).toBe(false);
-    const stats = (plan as unknown as { executionStats: { totalDocsExamined: number } }).executionStats;
-    expect(stats.totalDocsExamined).toBeLessThan(20);
+    expect(docsExamined(plan)).toBeLessThan(20);
   });
 
   it("answers another practice's online booking to nobody: it is not in this practice's calendar", async () => {

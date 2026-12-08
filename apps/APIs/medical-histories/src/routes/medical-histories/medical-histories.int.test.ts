@@ -1,3 +1,4 @@
+import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import {
   APPOINTMENT_SOURCE,
   APPOINTMENT_STATUS,
@@ -46,7 +47,7 @@ describe("POST /medical-histories", () => {
   it("accepts the service token the patients API sends, in the practice it carries", async () => {
     const token = createServiceToken(
       "patients",
-      [{ accessPrivilege: "WRITE" as never, resource: "MEDICAL_HISTORIES" as never }],
+      [{ accessPrivilege: ACCESS_PRIVILEGE.WRITE, resource: RESOURCE.MEDICAL_HISTORIES }],
       { practiceId: PRACTICE_B }
     );
 
@@ -62,7 +63,7 @@ describe("POST /medical-histories", () => {
 
   it("answers 403 No practice to a service token minted without a practice", async () => {
     const token = createServiceToken("patients", [
-      { accessPrivilege: "WRITE" as never, resource: "MEDICAL_HISTORIES" as never },
+      { accessPrivilege: ACCESS_PRIVILEGE.WRITE, resource: RESOURCE.MEDICAL_HISTORIES },
     ]);
 
     const response = await request(app)

@@ -182,7 +182,7 @@ describe("AuthSDK requests", () => {
   });
 
   it("createUser posts the user to /users", async () => {
-    const body = { email: "a@b.co", username: "ann" } as never;
+    const body = { email: "a@b.co", username: "ann" };
     await sdk.createUser({ body });
     expect(lastRequest().method).toBe("post");
     expect(lastRequest().url).toBe(`${BASE}/users`);
@@ -196,7 +196,7 @@ describe("AuthSDK requests", () => {
   });
 
   it("editUser patches /users/:id with the body", async () => {
-    await sdk.editUser({ params: { id: "u1" }, body: { username: "bob" } as never });
+    await sdk.editUser({ params: { id: "u1" }, body: { username: "bob" } });
     expect(lastRequest().method).toBe("patch");
     expect(lastRequest().url).toBe(`${BASE}/users/u1`);
     expect(bodyOf(lastRequest())).toEqual({ username: "bob" });
@@ -215,7 +215,7 @@ describe("AuthSDK requests", () => {
   });
 
   it("editMe patches /users/me with the body", async () => {
-    await sdk.editMe({ body: { username: "bob" } as never });
+    await sdk.editMe({ body: { username: "bob" } });
     expect(lastRequest().method).toBe("patch");
     expect(lastRequest().url).toBe(`${BASE}/users/me`);
     expect(bodyOf(lastRequest())).toEqual({ username: "bob" });

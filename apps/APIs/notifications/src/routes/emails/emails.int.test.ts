@@ -343,10 +343,19 @@ describe("idempotency", () => {
   });
 });
 
+/** A worker that only counts its kicks. */
+const workerKicking = (kick: EmailWorker["kick"]): EmailWorker => ({
+  id: "test",
+  start: () => undefined,
+  kick,
+  stop: async () => undefined,
+  runOnce: async () => 0,
+});
+
 describe("the worker", () => {
   it("is kicked when an email is queued, so delivery is immediate", async () => {
     const kick = vi.fn();
-    setActiveWorker({ kick } as unknown as EmailWorker);
+    setActiveWorker(workerKicking(kick));
 
     await queue(validBody());
 
@@ -357,7 +366,7 @@ describe("the worker", () => {
     const body = validBody();
     await queue(body);
     const kick = vi.fn();
-    setActiveWorker({ kick } as unknown as EmailWorker);
+    setActiveWorker(workerKicking(kick));
 
     await queue(body);
 

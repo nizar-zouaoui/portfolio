@@ -19,6 +19,7 @@ import Session from "models/sessions";
 import User from "models/users";
 import mongoose from "mongoose";
 import { createHash } from "node:crypto";
+import { setImmediate as setImmediatePromise } from "node:timers/promises";
 import * as emailLinksServices from "services/emailLinks";
 import * as passwordResetServices from "services/passwordReset";
 import {
@@ -176,10 +177,17 @@ describe("POST /auth/password/forgot", () => {
     const account = await createAccount();
     const userId = account.user._id.toString();
     const deferred: (() => void)[] = [];
-    vi.spyOn(globalThis, "setImmediate").mockImplementation(((callback: () => void) => {
-      deferred.push(callback);
-      return undefined;
-    }) as unknown as typeof setImmediate);
+    // A real handle for the stand-in to answer, cleared before it can run.
+    const handle = setImmediate(() => undefined);
+    clearImmediate(handle);
+    const standIn: typeof setImmediate = Object.assign(
+      (callback: () => void) => {
+        deferred.push(callback);
+        return handle;
+      },
+      { __promisify__: setImmediatePromise }
+    );
+    vi.spyOn(globalThis, "setImmediate").mockImplementation(standIn);
 
     await passwordResetServices.requestPasswordReset(account.email);
     await settle();

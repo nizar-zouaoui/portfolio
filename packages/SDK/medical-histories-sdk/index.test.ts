@@ -1,3 +1,7 @@
+import {
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import ApiSDK, {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
@@ -20,11 +24,11 @@ const bodyOf = () => JSON.parse(lastRequest().data as string);
 const appointment = {
   startsAt: new Date("2026-01-02T10:00:00.000Z"),
   endsAt: new Date("2026-01-02T10:45:00.000Z"),
-  status: "BOOKED" as never,
+  status: APPOINTMENT_STATUS.BOOKED,
   notes: "n",
   acts: [{ id: "a1", teeth: "11" }],
   confirmedPrice: 80,
-  paymentStatus: "PAID" as never,
+  paymentStatus: PAYMENT_STATUS.PAID,
 };
 
 beforeEach(() => {
@@ -241,7 +245,7 @@ describe("MedicalHistoriesSDK working hours and booking settings", () => {
 
 describe("MedicalHistoriesSDK online bookings", () => {
   it("getOnlineAppointments gets /appointments/online with the query", async () => {
-    await sdk.getOnlineAppointments({ query: { page: 2, limit: 20, status: "BOOKED" as never } });
+    await sdk.getOnlineAppointments({ query: { page: 2, limit: 20, status: APPOINTMENT_STATUS.BOOKED } });
     expect(lastRequest().method).toBe("get");
     expect(lastRequest().url).toBe(`${BASE}/appointments/online`);
     expect(lastRequest().params).toEqual({ page: 2, limit: 20, status: "BOOKED" });

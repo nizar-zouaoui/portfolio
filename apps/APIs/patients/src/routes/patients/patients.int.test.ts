@@ -1,6 +1,5 @@
 import { SERVICE_ROLE_NAME } from "@nizar-repo/route-protection";
-import { validateTokenSecure } from "@nizar-repo/route-protection/secureJWT";
-import { fakeObjectId } from "@nizar-repo/route-protection/testing";
+import { claimsOf, fakeObjectId } from "@nizar-repo/route-protection/testing";
 import Patients from "models/patients";
 import {
   app,
@@ -57,7 +56,7 @@ describe("POST /patients", () => {
       .set("Authorization", as.DOCTOR())
       .send(newPatient());
 
-    const payload = validateTokenSecure(sdkStub.calls[0].authorization);
+    const payload = claimsOf(sdkStub.calls[0].authorization);
     expect(payload).toMatchObject({
       userId: "service:patients",
       // The caller's practice, so the history is created in it.
@@ -69,8 +68,7 @@ describe("POST /patients", () => {
         ],
       },
     });
-    const lifetime = (payload as unknown as { exp: number; iat: number });
-    expect(lifetime.exp - lifetime.iat).toBe(60);
+    expect(payload.exp - payload.iat).toBe(60);
   });
 
   it("mints a new service token for every call, at the time of the call", async () => {
@@ -88,7 +86,7 @@ describe("POST /patients", () => {
     const [first, second] = sdkStub.calls.map((call) => call.authorization);
     expect(first).not.toBe(second);
     // The second call, 25 hours later, still gets a token valid right now.
-    const secondPayload = validateTokenSecure(second) as unknown as { iat: number };
+    const secondPayload = claimsOf(second);
     expect(secondPayload.iat).toBe(start.getTime() / 1000 + 25 * 60 * 60);
   });
 

@@ -75,8 +75,14 @@ describe("addressFor (who may be mailed, C57)", () => {
   });
 
   it("confirmed: anything but an explicit true is unconfirmed", () => {
-    for (const value of [undefined, "true", 1, null])
-      expect(addressFor("confirmed", { ...base, emailConfirmed: value as unknown as boolean }).ok).toBe(false);
+    for (const value of [undefined, "true", 1, null]) {
+      // Reflect.apply takes untyped arguments: the contact comes from another API's JSON.
+      const answer: unknown = Reflect.apply(addressFor, undefined, [
+        "confirmed",
+        { ...base, emailConfirmed: value },
+      ]);
+      expect(answer).toMatchObject({ ok: false });
+    }
   });
 
   it("confirmed: never the pending address", () => {

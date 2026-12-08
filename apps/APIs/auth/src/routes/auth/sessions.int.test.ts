@@ -111,8 +111,8 @@ const captureOutput = async (run: () => Promise<unknown>) => {
     lines.push(args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg) ?? String(arg))).join(" "));
     return true;
   };
-  vi.spyOn(process.stdout, "write").mockImplementation(keep as never);
-  vi.spyOn(process.stderr, "write").mockImplementation(keep as never);
+  vi.spyOn(process.stdout, "write").mockImplementation(keep);
+  vi.spyOn(process.stderr, "write").mockImplementation(keep);
   for (const level of ["log", "info", "warn", "error", "debug"] as const)
     vi.spyOn(console, level).mockImplementation(keep);
   try {

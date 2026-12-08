@@ -751,7 +751,7 @@ describe("POST /applications/:id/approve", () => {
     const { application } = await pendingApplication();
     const spy = vi
       .spyOn(Practices, "create")
-      .mockRejectedValueOnce(new Error("database unavailable") as never);
+      .mockRejectedValueOnce(new Error("database unavailable"));
 
     const response = await approve(application._id);
     spy.mockRestore();
