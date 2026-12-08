@@ -1,8 +1,8 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { makeAct, paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import actRoutes from ".";
@@ -16,15 +16,15 @@ import {
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const addAct = vi.mocked(Api.medicalHistoriesSDK.addAct);
-const updateAct = vi.mocked(Api.medicalHistoriesSDK.updateAct);
-const getActById = vi.mocked(Api.medicalHistoriesSDK.getActById);
+const addAct = sdkMock.medicalHistoriesSDK.addAct;
+const updateAct = sdkMock.medicalHistoriesSDK.updateAct;
+const getActById = sdkMock.medicalHistoriesSDK.getActById;
 
 const DESCRIPTION = "Removal of plaque and tartar from all the teeth.";
 
 const open = (path: string) => {
-  vi.mocked(Api.medicalHistoriesSDK.getActsPaginated).mockResolvedValue(
-    paged([]) as never,
+  sdkMock.medicalHistoriesSDK.getActsPaginated.mockResolvedValue(
+    paged([]),
   );
   return renderRoutes(
     [
@@ -89,7 +89,7 @@ describe("act form: duration and Bookable online", () => {
   });
 
   it("sends the duration, and leaves Bookable online to the API's default when untouched", async () => {
-    addAct.mockResolvedValue("OK" as never);
+    addAct.mockResolvedValue("OK");
     const user = userEvent.setup();
     open("/acts/add");
 
@@ -103,7 +103,7 @@ describe("act form: duration and Bookable online", () => {
   });
 
   it("sends a chosen duration as a number and the switch as a boolean", async () => {
-    addAct.mockResolvedValue("OK" as never);
+    addAct.mockResolvedValue("OK");
     const user = userEvent.setup();
     open("/acts/add");
 
@@ -140,8 +140,8 @@ describe("act form: duration and Bookable online", () => {
 
   it("shows the stored values when editing and sends only what changed", async () => {
     const act = makeAct({ durationMinutes: 60, bookableOnline: true });
-    getActById.mockResolvedValue(act as never);
-    updateAct.mockResolvedValue("OK" as never);
+    getActById.mockResolvedValue(act);
+    updateAct.mockResolvedValue("OK");
     const user = userEvent.setup();
     open(`/acts/edit/${act._id}`);
 

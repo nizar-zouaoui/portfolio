@@ -1,23 +1,23 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { makePatient, paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import patientRoutes from ".";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const addPatientData = vi.mocked(Api.patientsSDK.addPatientData);
-const updatePatientData = vi.mocked(Api.patientsSDK.updatePatientData);
-const getPatientDataById = vi.mocked(Api.patientsSDK.getPatientDataById);
+const addPatientData = sdkMock.patientsSDK.addPatientData;
+const updatePatientData = sdkMock.patientsSDK.updatePatientData;
+const getPatientDataById = sdkMock.patientsSDK.getPatientDataById;
 
 const patient = makePatient();
 
 const open = (path: string) => {
-  vi.mocked(Api.patientsSDK.getPatientData).mockResolvedValue(
-    paged([patient]) as never,
+  sdkMock.patientsSDK.getPatientData.mockResolvedValue(
+    paged([patient]),
   );
   return renderRoutes(
     [
@@ -42,7 +42,7 @@ afterEach(() => vi.clearAllMocks());
 
 describe("AddPatient", () => {
   it("posts the patient with the birth date as a Date and shows a toast", async () => {
-    addPatientData.mockResolvedValue("created" as never);
+    addPatientData.mockResolvedValue("created");
     const user = userEvent.setup();
     open("/patients/add");
     await type(user, /Full name/, "Ann O'Brien");
@@ -79,7 +79,7 @@ describe("AddPatient", () => {
 
 describe("EditPatient", () => {
   const openEdit = async () => {
-    getPatientDataById.mockResolvedValue(patient as never);
+    getPatientDataById.mockResolvedValue(patient);
     const view = open(`/patients/edit/${patient._id}`);
     await screen.findByLabelText(/Full name/);
     return view;
@@ -99,7 +99,7 @@ describe("EditPatient", () => {
   });
 
   it("sends only the changed field", async () => {
-    updatePatientData.mockResolvedValue("updated" as never);
+    updatePatientData.mockResolvedValue("updated");
     const user = userEvent.setup();
     await openEdit();
     await type(user, /Phone number/, "98765432");
@@ -112,7 +112,7 @@ describe("EditPatient", () => {
   });
 
   it("sends a changed birth date as a Date, not as text", async () => {
-    updatePatientData.mockResolvedValue("updated" as never);
+    updatePatientData.mockResolvedValue("updated");
     const user = userEvent.setup();
     await openEdit();
     await type(user, /Birth date/, "1991-06-02");
@@ -124,7 +124,7 @@ describe("EditPatient", () => {
   });
 
   it("shows a toast after saving", async () => {
-    updatePatientData.mockResolvedValue("updated" as never);
+    updatePatientData.mockResolvedValue("updated");
     const user = userEvent.setup();
     await openEdit();
     await type(user, /Full name/, "Ann Smith");

@@ -1,9 +1,20 @@
 import { LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/security/emailConfirmation";
+import type {
+  LinkBookingResult,
+  PracticeOnlineAppointment,
+} from "@nizar-repo/medical-histories-types";
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
+import type { PatientMatch } from "@nizar-repo/patients-types";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { answerConfirms } from "testing/confirm";
+import { makePatient, paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -24,8 +35,8 @@ vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 // userEvent in a busy full run takes seconds; keep far from the 5 s default.
 vi.setConfig({ testTimeout: 20_000 });
 
-const histories = vi.mocked(Api.medicalHistoriesSDK);
-const patients = vi.mocked(Api.patientsSDK);
+const histories = sdkMock.medicalHistoriesSDK;
+const patients = sdkMock.patientsSDK;
 
 const PRACTICE_ID = "000000000000000000000001";
 const access = (...entries: [string, string][]) =>
@@ -62,28 +73,22 @@ const SNAPSHOT = {
 const BOOKING_ID = "65f0000000000000000000b1";
 const HISTORY_ID = "65f0000000000000000000c1";
 
-const booking = (over: Record<string, unknown> = {}) => ({
+const booking = (
+  over: Partial<PracticeOnlineAppointment> = {},
+): PracticeOnlineAppointment => ({
   _id: BOOKING_ID,
   startsAt: "2026-12-02T08:30:00.000Z",
   endsAt: "2026-12-02T09:00:00.000Z",
-  status: "BOOKED",
-  source: "ONLINE",
+  status: APPOINTMENT_STATUS.BOOKED,
+  source: APPOINTMENT_SOURCE.ONLINE,
   acts: [{ id: "a1", name: "Check-up", price: 45 }],
   confirmedPrice: 45,
-  paymentStatus: "PENDING",
+  paymentStatus: PAYMENT_STATUS.PENDING,
   patientSnapshot: SNAPSHOT,
   linked: false,
   ...over,
 });
-const page = (items: unknown[]) => ({
-  items,
-  totalCount: items.length,
-  totalPages: 1,
-  currentPage: 1,
-  hasNextPage: false,
-  hasPreviousPage: false,
-});
-const match = (over: Record<string, unknown> = {}) => ({
+const match = (over: Partial<PatientMatch> = {}): PatientMatch => ({
   _id: "65f0000000000000000000p1",
   fullName: "Ann Lee",
   birthDate: "1990-04-17T00:00:00.000Z",
@@ -104,6 +109,11 @@ const duplicate = () =>
     message: "Duplicate keys",
     fields: [{ path: "fullName", msg: "Duplicate" }],
   });
+const linked = (): LinkBookingResult => ({
+  medicalHistoryId: HISTORY_ID,
+  linkedAt: "2026-12-02T09:00:00.000Z",
+  attachedAppointments: 1,
+});
 const conflict = (message: string) => apiError(409, { message });
 
 const open = (token = linker) =>
@@ -135,7 +145,7 @@ afterEach(() => {
 describe("Online bookings: linking a booking to a patient", () => {
   it(`shows "${NOT_IN_RECORD}" and offers the link to an account that may link`, async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
 
     open();
@@ -148,7 +158,7 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("offers no link to an account that may only read", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
 
     open(reader);
@@ -161,7 +171,7 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("shows the possible matches with the matching fields marked, and links one after a confirmation naming both sides", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
     patients.getPatientMatches.mockResolvedValue([
       match(),
@@ -171,12 +181,11 @@ describe("Online bookings: linking a booking to a patient", () => {
         medicalHistoryId: "65f0000000000000000000c2",
         matchedFields: ["birthDate", "phoneNumber"],
       }),
-    ] as never);
+    ]);
     histories.linkBooking.mockResolvedValue({
-      medicalHistoryId: HISTORY_ID,
+      ...linked(),
       linkedAt: "x",
-      attachedAppointments: 1,
-    } as never);
+    });
     const confirm = answerConfirms(false, true);
     const user = userEvent.setup();
     open();
@@ -211,9 +220,9 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("shows the booking account's email and says the booking details are not verified", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
-    patients.getPatientMatches.mockResolvedValue([] as never);
+    patients.getPatientMatches.mockResolvedValue([]);
     const user = userEvent.setup();
     open();
 
@@ -231,9 +240,9 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("shows the refusal to link the doctor's own account", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
-    patients.getPatientMatches.mockResolvedValue([match()] as never);
+    patients.getPatientMatches.mockResolvedValue([match()]);
     histories.linkBooking.mockRejectedValue(
       conflict("You cannot link your own account to a patient record"),
     );
@@ -253,9 +262,9 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("shows the server's message when the booking's account has not confirmed its email address", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
-    patients.getPatientMatches.mockResolvedValue([match()] as never);
+    patients.getPatientMatches.mockResolvedValue([match()]);
     histories.linkBooking.mockRejectedValue(
       conflict(LINKED_ACCOUNT_NOT_CONFIRMED_MESSAGE),
     );
@@ -275,21 +284,22 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("searches the practice's patients and links a result", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
-    patients.getPatientMatches.mockResolvedValue([] as never);
+    patients.getPatientMatches.mockResolvedValue([]);
     patients.getPatientData.mockResolvedValue(
-      page([
-        {
+      paged([
+        makePatient({
           _id: "65f0000000000000000000p9",
           fullName: "Ann Lee-Smith",
           birthDate: "1991-01-02T00:00:00.000Z",
           phoneNumber: "20111222",
           medicalHistoryId: "65f0000000000000000000c9",
-        },
-      ]) as never,
+          email: undefined,
+        }),
+      ]),
     );
-    histories.linkBooking.mockResolvedValue({} as never);
+    histories.linkBooking.mockResolvedValue(linked());
     const confirm = answerConfirms(true);
     const user = userEvent.setup();
     open();
@@ -328,9 +338,9 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("shows a refusal of the link (409) in the panel", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
-    patients.getPatientMatches.mockResolvedValue([match()] as never);
+    patients.getPatientMatches.mockResolvedValue([match()]);
     histories.linkBooking.mockRejectedValue(
       conflict("This patient record is linked to another online account"),
     );
@@ -350,13 +360,13 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("creates a new patient from the booking, finds it and links it", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
     patients.getPatientMatches
-      .mockResolvedValueOnce([] as never)
-      .mockResolvedValueOnce([match({ phoneNumber: "71 123 456" })] as never);
-    patients.addPatientData.mockResolvedValue("OK" as never);
-    histories.linkBooking.mockResolvedValue({} as never);
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([match({ phoneNumber: "71 123 456" })]);
+    patients.addPatientData.mockResolvedValue("OK");
+    histories.linkBooking.mockResolvedValue(linked());
     const confirm = answerConfirms(true);
     const user = userEvent.setup();
     open();
@@ -387,17 +397,17 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("after a failed link, repeating the creation does not create a second patient: the existing one is found and linked", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
     patients.getPatientMatches.mockResolvedValue([
       match({ phoneNumber: "71 123 456" }),
-    ] as never);
+    ]);
     patients.addPatientData
-      .mockResolvedValueOnce("OK" as never)
+      .mockResolvedValueOnce("OK")
       .mockRejectedValueOnce(duplicate());
     histories.linkBooking
       .mockRejectedValueOnce(new Error("Network Error"))
-      .mockResolvedValueOnce({} as never);
+      .mockResolvedValueOnce(linked());
     answerConfirms(true);
     const user = userEvent.setup();
     open();
@@ -423,9 +433,9 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("shows the patients API's refusal of the new patient and links nothing", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking()]) as never,
+      paged([booking()]),
     );
-    patients.getPatientMatches.mockResolvedValue([] as never);
+    patients.getPatientMatches.mockResolvedValue([]);
     patients.addPatientData.mockRejectedValue(
       apiError(422, {
         message: "Validation failed",
@@ -451,18 +461,19 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("shows a linked booking with the patient's name, leading to the patient's appointments", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking({ linked: true, medicalHistoryId: HISTORY_ID })]) as never,
+      paged([booking({ linked: true, medicalHistoryId: HISTORY_ID })]),
     );
     patients.getPatientData.mockResolvedValue(
-      page([
-        {
+      paged([
+        makePatient({
           _id: "65f0000000000000000000p1",
           fullName: "Ann Lee (record)",
           birthDate: "1990-04-17T00:00:00.000Z",
           phoneNumber: "71123456",
           medicalHistoryId: HISTORY_ID,
-        },
-      ]) as never,
+          email: undefined,
+        }),
+      ]),
     );
     const user = userEvent.setup();
     open();
@@ -489,9 +500,9 @@ describe("Online bookings: linking a booking to a patient", () => {
 
   it("says when a booking sits in a record whose account link was removed, and offers the link again", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
-      page([booking({ linked: false, medicalHistoryId: HISTORY_ID })]) as never,
+      paged([booking({ linked: false, medicalHistoryId: HISTORY_ID })]),
     );
-    patients.getPatientData.mockResolvedValue(page([]) as never);
+    patients.getPatientData.mockResolvedValue(paged([]));
 
     open();
 
@@ -517,19 +528,19 @@ describe("linking helpers", () => {
     const created = patientFromSnapshot(SNAPSHOT);
     expect(
       findCreatedPatient(
-        [match({ phoneNumber: "71 123 456" })] as never,
+        [match({ phoneNumber: "71 123 456" })],
         created,
       ),
     ).toBeDefined();
     expect(
       findCreatedPatient(
-        [match({ phoneNumber: "71123457" })] as never,
+        [match({ phoneNumber: "71123457" })],
         created,
       ),
     ).toBeUndefined();
     expect(
       findCreatedPatient(
-        [match({ fullName: "ann lee", phoneNumber: "71 123 456" })] as never,
+        [match({ fullName: "ann lee", phoneNumber: "71 123 456" })],
         created,
       ),
     ).toBeUndefined();

@@ -25,12 +25,14 @@ import {
 import { validateTokenSecure } from "./secureJWT";
 import {
   bearer,
+  claimsOf,
   invalidAuthorizationHeaders,
   payloadForRole,
   TEST_PRACTICE_A,
   TEST_PRACTICE_B,
   tokenForRole,
   tokenInPractice,
+  tokenWithClaims,
   useTestJwtSecret,
 } from "./testing";
 
@@ -219,9 +221,7 @@ describe("createServiceToken", () => {
   });
 
   it("lives 60 seconds", () => {
-    const payload = validateTokenSecure(
-      bearer(createServiceToken("patients", grants))
-    ) as unknown as { iat: number; exp: number };
+    const payload = claimsOf(bearer(createServiceToken("patients", grants)));
 
     expect(payload.exp - payload.iat).toBe(60);
   });
@@ -230,9 +230,7 @@ describe("createServiceToken", () => {
     "lives 60 seconds whatever ACCESS_TOKEN_LIFETIME_SECONDS says (%s)",
     (lifetime) => {
       process.env.ACCESS_TOKEN_LIFETIME_SECONDS = lifetime;
-      const payload = validateTokenSecure(
-        bearer(createServiceToken("patients", grants))
-      ) as unknown as { iat: number; exp: number; sid?: string };
+      const payload = claimsOf(bearer(createServiceToken("patients", grants)));
 
       expect(payload.exp - payload.iat).toBe(60);
       expect(payload).not.toHaveProperty("sid");
@@ -276,17 +274,18 @@ describe("createServiceToken", () => {
   });
 
   it("keeps its 60-second life and its grants when it carries a practice", () => {
-    const payload = validateTokenSecure(
+    const payload = claimsOf(
       bearer(createServiceToken("patients", grants, { practiceId: TEST_PRACTICE_A }))
-    ) as unknown as { iat: number; exp: number; role: { accessResources: unknown } };
+    );
 
     expect(payload.exp - payload.iat).toBe(60);
     expect(payload.role.accessResources).toEqual(grants);
   });
 
   it.each(["", 42, null])("refuses the practiceId %j", (practiceId) => {
+    // Reflect.apply takes untyped arguments: a JavaScript caller can pass anything.
     expect(() =>
-      createServiceToken("patients", grants, { practiceId: practiceId as never })
+      Reflect.apply(createServiceToken, undefined, ["patients", grants, { practiceId }])
     ).toThrow("Invalid practiceId");
   });
 
@@ -500,13 +499,13 @@ describe("requireService", () => {
 
 describe("callerPracticeId", () => {
   it("throws 403 No practice when requirePractice did not run", () => {
-    const res = { locals: {} } as unknown as express.Response;
+    const res = { locals: {} };
 
     expect(() => callerPracticeId(res)).toThrow(NO_PRACTICE_MESSAGE);
   });
 
   it("answers the stored practice", () => {
-    const res = { locals: { practiceId: TEST_PRACTICE_A } } as unknown as express.Response;
+    const res = { locals: { practiceId: TEST_PRACTICE_A } };
 
     expect(callerPracticeId(res)).toBe(TEST_PRACTICE_A);
   });
@@ -551,11 +550,14 @@ describe("requireConfirmedEmail", () => {
   it.each([
     ["false", { emailConfirmed: false }],
     ["absent (a token from before email confirmation)", {}],
-    ["a truthy non-boolean", { emailConfirmed: "true" as unknown as boolean }],
+    ["a truthy non-boolean", { emailConfirmed: "true" }],
   ])("answers 403 with the fixed message when the claim is %s", async (_name, overrides) => {
     const response = await request(gated())
       .post("/")
-      .set("Authorization", bearer(tokenForRole(userRole, overrides)));
+      .set(
+        "Authorization",
+        bearer(tokenWithClaims({ ...payloadForRole(userRole), ...overrides }))
+      );
 
     expect(response.status).toBe(403);
     expect(response.body.message).toBe(EMAIL_NOT_CONFIRMED_MESSAGE);

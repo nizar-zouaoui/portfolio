@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import {
-  AppointmentRouteTypes,
-  LeanActDocument,
-} from "@nizar-repo/medical-histories-types";
+import { AppointmentRouteTypes } from "@nizar-repo/medical-histories-types";
 import {
   APPOINTMENT_STATUS,
   DEFAULT_APPOINTMENT_MINUTES,
@@ -20,9 +17,24 @@ export type AddAppointmentType =
 export type EditAppointmentType =
   AppointmentRouteTypes["/appointments/:id"]["PATCH"]["body"];
 
-/** An appointment as the API answers it (JSON: dates are strings). */
-export type StoredAppointment =
-  AppointmentRouteTypes["/appointments/:id"]["GET"]["response"];
+/**
+ * An appointment as the API answers it (JSON: dates are strings), as far as
+ * the form reads it.
+ */
+export type StoredAppointment = Pick<
+  AppointmentRouteTypes["/appointments/:id"]["GET"]["response"],
+  "status" | "notes" | "acts" | "confirmedPrice" | "paymentStatus"
+> & { startsAt: Date | string; endsAt: Date | string };
+
+/**
+ * An act the form offers, as far as the form reads it: the API answers JSON,
+ * so the id is a string (the SDK's type still names a Mongo ObjectId).
+ */
+export type ActChoice = {
+  _id: { toString(): string };
+  name: string;
+  price: number;
+};
 
 /** The durations the form offers, in minutes. */
 export const DURATION_CHOICES = [15, 30, 45, 60, 90, 120] as const;
@@ -53,7 +65,7 @@ type FormProps = {
   /** A new appointment's proposed start (an ISO date-time, from the URL); ignored when editing. */
   initialStart?: string | null;
   onSubmit: (body: AddAppointmentType | EditAppointmentType) => void;
-  acts: PaginatedResult<LeanActDocument>;
+  acts: PaginatedResult<ActChoice>;
 };
 
 /** A date as a datetime-local input shows it, in local time. */
@@ -165,7 +177,7 @@ export const ARCHIVED_ACT_SUFFIX = "(archived)";
  * prices are those the total is proposed from.
  */
 export const actChoices = (
-  acts: PaginatedResult<LeanActDocument>,
+  acts: PaginatedResult<ActChoice>,
   appointment?: StoredAppointment,
 ) => {
   const options = acts.items.map((act) => ({

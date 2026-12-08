@@ -13,6 +13,7 @@ import {
 } from "./secureJWT";
 import {
   bearer,
+  claimsOf,
   expiredToken,
   payloadForRole,
   TEST_JWT_SECRET,
@@ -115,11 +116,7 @@ describe("createAccessToken", () => {
 
     const { token, expiresAt } = createAccessToken({ ...payload, sid: "session-1" });
 
-    const decoded = validateTokenSecure(bearer(token)) as unknown as {
-      iat: number;
-      exp: number;
-      sid: string;
-    };
+    const decoded = claimsOf(bearer(token));
     expect(decoded.exp - decoded.iat).toBe(120);
     expect(decoded.sid).toBe("session-1");
     expect(expiresAt.getTime()).toBe(decoded.exp * 1000);
@@ -128,10 +125,7 @@ describe("createAccessToken", () => {
 
   it("lives 15 minutes by default", () => {
     const { token } = createAccessToken(payload);
-    const decoded = validateTokenSecure(bearer(token)) as unknown as {
-      iat: number;
-      exp: number;
-    };
+    const decoded = claimsOf(bearer(token));
     expect(decoded.exp - decoded.iat).toBe(15 * 60);
   });
 });
@@ -171,7 +165,7 @@ describe("createSecureToken and validateTokenSecure", () => {
       iss: "medical-app",
       aud: "medical-app-users",
     });
-    const { iat, exp } = decoded as unknown as { iat: number; exp: number };
+    const { iat, exp } = claimsOf(bearer(createSecureToken(payload)));
     expect(exp - iat).toBe(15 * 60);
   });
 
@@ -183,9 +177,7 @@ describe("createSecureToken and validateTokenSecure", () => {
   });
 
   it("honours an explicit lifetime", () => {
-    const decoded = validateTokenSecure(
-      bearer(createSecureToken(payload, { expiresIn: "60s" }))
-    ) as unknown as { iat: number; exp: number };
+    const decoded = claimsOf(bearer(createSecureToken(payload, { expiresIn: "60s" })));
 
     expect(decoded.exp - decoded.iat).toBe(60);
   });

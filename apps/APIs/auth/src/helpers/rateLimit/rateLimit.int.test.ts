@@ -1,4 +1,4 @@
-import RateLimit from "models/rateLimits";
+import RateLimit, { rateLimitCounters } from "models/rateLimits";
 import { unique, uniqueAddress, useTestDatabase } from "test/helpers";
 import { describe, expect, it } from "vitest";
 
@@ -52,8 +52,8 @@ describe("the counter collection", () => {
     const address = uniqueAddress();
     await failLogins(1, address, email);
 
-    const stored = await RateLimit.collection
-      .find({ _id: { $in: [emailKey(email, address), addressKey(address)] as never[] } })
+    const stored = await rateLimitCounters()
+      .find({ _id: { $in: [emailKey(email, address), addressKey(address)] } })
       .toArray();
     expect(stored).toHaveLength(2);
     const byKey = new Map(stored.map((counter) => [String(counter._id), counter]));

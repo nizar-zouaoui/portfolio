@@ -1,6 +1,5 @@
 import { FormProvider, useFieldArray } from "react-hook-form";
 
-import { LeanActDocument } from "@nizar-repo/medical-histories-types";
 import {
   APPOINTMENT_STATUS,
   PAYMENT_STATUS,
@@ -21,6 +20,7 @@ import { format } from "date-fns";
 
 import { appointmentStatusLabel, durationLabel } from "./labels";
 import useAppointmentForm, {
+  ActChoice,
   AddAppointmentType,
   EditAppointmentType,
   StoredAppointment,
@@ -34,7 +34,7 @@ type IAppointmentFormProps = {
   /** Gets the whole body when creating, only what changed when editing. */
   onSubmit: (body: AddAppointmentType | EditAppointmentType) => void;
   loading: boolean;
-  acts: PaginatedResult<LeanActDocument>;
+  acts: PaginatedResult<ActChoice>;
 };
 
 const paymentStatusOptions = Object.values(PAYMENT_STATUS).map((status) => ({

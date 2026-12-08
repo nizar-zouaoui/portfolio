@@ -48,9 +48,9 @@ const fail = (message: string): never => {
 const findById = async (connection: Connection, database: string, id: string) => {
   const db = connection.useDb(database).db!;
   for (const { name } of await db.listCollections({}, { nameOnly: true }).toArray()) {
-    const ids: unknown[] = [id];
+    const ids: (string | mongoose.Types.ObjectId)[] = [id];
     if (mongoose.isValidObjectId(id)) ids.push(new mongoose.Types.ObjectId(id));
-    const found = await db.collection(name).findOne({ _id: { $in: ids as never[] } });
+    const found = await db.collection<{ _id: string | mongoose.Types.ObjectId }>(name).findOne({ _id: { $in: ids } });
     if (found) return { collection: name, document: found };
   }
   return undefined;

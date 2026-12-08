@@ -1,9 +1,10 @@
 import app from "app";
 import Emails from "models/emails";
-import { connect } from "mongoose";
+import mongoose, { connect } from "mongoose";
+import { createServer } from "node:http";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createEmailWorker } from "worker";
+import { createEmailWorker, type EmailWorker } from "worker";
 
 vi.mock("mongoose", async (importOriginal) => ({
   ...(await importOriginal<typeof import("mongoose")>()),
@@ -13,18 +14,32 @@ vi.mock("app", () => ({ default: { listen: vi.fn() } }));
 vi.mock("models/emails", () => ({ default: { init: vi.fn() } }));
 vi.mock("worker", () => ({ createEmailWorker: vi.fn() }));
 
+// Model.init() answers a document in the types (the model at run time): the
+// mocked one answers a real, empty document of the same model.
+const emptyEmail = async () => {
+  const { default: RealEmails } = await vi.importActual<typeof import("models/emails")>("models/emails");
+  return new RealEmails();
+};
+
 const order: string[] = [];
 const worker = {
-  start: vi.fn(() => order.push("worker")),
-  stop: vi.fn(async () => undefined),
-};
-vi.mocked(connect).mockImplementation((async () => {
+  id: "test",
+  start: vi.fn<EmailWorker["start"]>(() => {
+    order.push("worker");
+  }),
+  kick: vi.fn<EmailWorker["kick"]>(),
+  stop: vi.fn<EmailWorker["stop"]>(async () => undefined),
+  runOnce: vi.fn<EmailWorker["runOnce"]>(async () => 0),
+} satisfies EmailWorker;
+vi.mocked(connect).mockImplementation(async () => {
   order.push("connect");
-}) as never);
-vi.mocked(Emails.init).mockImplementation((async () => {
+  return mongoose;
+});
+vi.mocked(Emails.init).mockImplementation(async () => {
   order.push("indexes");
-}) as never);
-vi.mocked(createEmailWorker).mockImplementation(() => worker as never);
+  return emptyEmail();
+});
+vi.mocked(createEmailWorker).mockImplementation(() => worker);
 
 afterEach(() => {
   order.length = 0;
@@ -36,10 +51,15 @@ afterEach(() => {
 
 describe("start", () => {
   it("connects, builds the outbox's indexes and starts the worker before it listens", async () => {
-    vi.mocked(app.listen).mockImplementation((() => {
+    const server = createServer();
+    vi.spyOn(server, "close").mockImplementation((done) => {
+      done?.();
+      return server;
+    });
+    vi.mocked(app.listen).mockImplementation(() => {
       order.push("listen");
-      return { close: (done: () => void) => done() };
-    }) as never);
+      return server;
+    });
 
     const service = await start();
 

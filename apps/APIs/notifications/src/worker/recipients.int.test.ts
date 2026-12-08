@@ -131,12 +131,11 @@ describe("the recipient policy", () => {
     expect(() =>
       registerTemplate({ ...confirmedOnly, name: `test-noreason-${unique()}`, recipient: "any" })
     ).toThrow(/recipientReason/);
+    // Reflect.apply takes untyped arguments: a template written in JavaScript can say anything.
     expect(() =>
-      registerTemplate({
-        ...confirmedOnly,
-        name: `test-badpolicy-${unique()}`,
-        recipient: "everyone" as never,
-      })
+      Reflect.apply(registerTemplate, undefined, [
+        { ...confirmedOnly, name: `test-badpolicy-${unique()}`, recipient: "everyone" },
+      ])
     ).toThrow(/recipient policy/);
   });
 });

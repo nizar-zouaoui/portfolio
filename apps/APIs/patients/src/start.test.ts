@@ -1,10 +1,15 @@
 import app from "app";
-import { connect } from "mongoose";
+import mongoose, { connect } from "mongoose";
+import { createServer } from "node:http";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { ArchiveIndexResult } from "helpers/archiveIndex";
 import { migratePatientArchive } from "helpers/migratePatientArchive";
-import { migratePatientsToPractices } from "helpers/migratePractice";
+import {
+  migratePatientsToPractices,
+  type PatientPracticeMigrationResult,
+} from "helpers/migratePractice";
 
 vi.mock("mongoose", async (importOriginal) => ({
   ...(await importOriginal<typeof import("mongoose")>()),
@@ -19,9 +24,19 @@ vi.mock("helpers/migratePatientArchive", () => ({
 vi.mock("app", () => ({ default: { listen: vi.fn() } }));
 
 const order: string[] = [];
-vi.mocked(connect).mockImplementation((async () => {
+vi.mocked(connect).mockImplementation(async () => {
   order.push("connect");
-}) as never);
+  return mongoose;
+});
+
+// What each migration answers: nothing was changed.
+const patientsMigrated: PatientPracticeMigrationResult = {
+  patientsPlaced: 0,
+  identityIndex: { created: false, dropped: 0 },
+};
+const archiveMigrated: ArchiveIndexResult = { flagged: 0, created: false, dropped: 0 };
+// A real server that never listens: what app.listen answers.
+const idleServer = createServer();
 
 afterEach(() => {
   order.length = 0;
@@ -34,15 +49,16 @@ describe("start", () => {
   it("migrates the practices, then the archive flags, after connecting, and listens only then", async () => {
     vi.mocked(migratePatientsToPractices).mockImplementation(async () => {
       order.push("migrate");
-      return {} as never;
+      return patientsMigrated;
     });
     vi.mocked(migratePatientArchive).mockImplementation(async () => {
       order.push("archive");
-      return {} as never;
+      return archiveMigrated;
     });
-    vi.mocked(app.listen).mockImplementation((() => {
+    vi.mocked(app.listen).mockImplementation(() => {
       order.push("listen");
-    }) as never);
+      return idleServer;
+    });
 
     await start();
 

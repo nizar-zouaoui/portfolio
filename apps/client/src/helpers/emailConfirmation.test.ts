@@ -17,13 +17,13 @@ afterEach(() => {
 
 describe("confirmEmail", () => {
   it("posts the token in the body, never in the address, without a Referer", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ purpose: "email-change" }), { status: 200 }));
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ purpose: "email-change" }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await confirmEmail(TOKEN);
 
     expect(result).toEqual({ ok: true, value: { purpose: "email-change" } });
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(EMAIL_CONFIRM_ROUTE);
     expect(url).not.toContain(TOKEN);
     expect(init.method).toBe("POST");

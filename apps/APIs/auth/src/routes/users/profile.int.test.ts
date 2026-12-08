@@ -172,7 +172,7 @@ describe("the profile is never part of a token", () => {
 
     expect([login.status, refresh.status]).toEqual([200, 200]);
     for (const token of [login.body.accessToken, refresh.body.accessToken]) {
-      const payload = validateTokenSecure(bearer(token)) as unknown as Record<string, unknown>;
+      const payload = validateTokenSecure(bearer(token));
       for (const key of PROFILE_KEYS) expect(payload).not.toHaveProperty(key);
       const text = JSON.stringify(payload);
       expect(text).not.toContain(PROFILE.fullName);

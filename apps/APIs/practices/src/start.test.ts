@@ -1,7 +1,8 @@
 import app from "app";
 import DoctorApplications from "models/doctorApplications";
 import DoctorProfiles from "models/doctorProfiles";
-import { connect } from "mongoose";
+import mongoose, { connect } from "mongoose";
+import { createServer } from "node:http";
 import { start } from "start";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,9 +20,24 @@ vi.mock("models/doctorApplications", () => ({ default: { init: vi.fn() } }));
 vi.mock("models/doctorProfiles", () => ({ default: { init: vi.fn() } }));
 
 const order: string[] = [];
-vi.mocked(connect).mockImplementation((async () => {
+vi.mocked(connect).mockImplementation(async () => {
   order.push("connect");
-}) as never);
+  return mongoose;
+});
+// Model.init() answers a document in the types (the model at run time): the
+// mocked ones answer a real, empty document of the same model.
+const emptyApplication = async () => {
+  const { default: Real } =
+    await vi.importActual<typeof import("models/doctorApplications")>("models/doctorApplications");
+  return new Real();
+};
+const emptyProfile = async () => {
+  const { default: Real } =
+    await vi.importActual<typeof import("models/doctorProfiles")>("models/doctorProfiles");
+  return new Real();
+};
+// A real server that never listens: what app.listen answers.
+const idleServer = createServer();
 
 afterEach(() => {
   order.length = 0;
@@ -35,15 +51,18 @@ describe("start", () => {
       order.push("first practice");
       return "created";
     });
-    vi.mocked(DoctorApplications.init).mockImplementation((async () => {
+    vi.mocked(DoctorApplications.init).mockImplementation(async () => {
       order.push("application indexes");
-    }) as never);
-    vi.mocked(DoctorProfiles.init).mockImplementation((async () => {
+      return emptyApplication();
+    });
+    vi.mocked(DoctorProfiles.init).mockImplementation(async () => {
       order.push("profile indexes");
-    }) as never);
-    vi.mocked(app.listen).mockImplementation((() => {
+      return emptyProfile();
+    });
+    vi.mocked(app.listen).mockImplementation(() => {
       order.push("listen");
-    }) as never);
+      return idleServer;
+    });
 
     await start();
 

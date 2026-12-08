@@ -109,6 +109,28 @@ export const typescriptAdjustments = {
     // Error: the code has no explicit `any` left, production and tests; a
     // value whose type is not known is `unknown` and narrowed by a check.
     "@typescript-eslint/no-explicit-any": "error",
+    // Error: no forced cast either. `x as never` and `x as unknown as T`
+    // tell the compiler to stop checking; give the value its real type, or
+    // build a complete value of the type (tests use typed builders).
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: "TSAsExpression[typeAnnotation.type='TSNeverKeyword']",
+        message:
+          "No `as never`: give the value its real type instead of switching the check off.",
+      },
+      {
+        selector:
+          "TSAsExpression > TSAsExpression[typeAnnotation.type=/^TS(Unknown|Any)Keyword$/]",
+        message:
+          "No `as unknown as T`: give the value its real type, or build a complete value of T.",
+      },
+    ],
+    // Error: no comment that silences the compiler.
+    "@typescript-eslint/ban-ts-comment": [
+      "error",
+      { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true },
+    ],
     // The model packages declare `interface IXDocument extends IX {}` on
     // purpose (a named document type to extend later); allow an empty
     // interface that extends exactly one type. Empty `{}` types stay errors.

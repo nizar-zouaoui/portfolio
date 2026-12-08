@@ -1,6 +1,11 @@
+import {
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  type AppointmentJson,
   localIso,
   makeAct,
   makeAppointment,
@@ -16,7 +21,7 @@ vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
 const scaling = makeAct({ _id: "a1", name: "Scaling", price: 80 });
 const filling = makeAct({ _id: "a2", name: "Filling", price: 120.5 });
-const acts = paged([scaling, filling]) as never;
+const acts = paged([scaling, filling]);
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -440,15 +445,15 @@ describe("AppointmentForm editing", () => {
   const stored = makeAppointment({
     startsAt,
     endsAt: plusMinutes(startsAt, 45),
-    status: "COMPLETED",
+    status: APPOINTMENT_STATUS.COMPLETED,
     notes: "Previous visit notes",
     confirmedPrice: 70,
-    paymentStatus: "PAID",
-    acts: [{ _id: "x1", id: "a2", teeth: "11" }],
-  }) as never;
+    paymentStatus: PAYMENT_STATUS.PAID,
+    acts: [{ id: "a2", teeth: "11" }],
+  });
 
-  const setupEdit = (over: Record<string, unknown> = {}) =>
-    setup({ defaultValues: { ...(stored as object), ...over } as never });
+  const setupEdit = (over: Partial<AppointmentJson> = {}) =>
+    setup({ defaultValues: { ...stored, ...over } });
 
   it("shows the stored appointment", () => {
     setupEdit();

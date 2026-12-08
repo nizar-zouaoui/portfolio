@@ -21,10 +21,11 @@ const parseJsonPart = (value: string): unknown =>
  * object payload with a numeric `exp`, and (unless `allowExpired`) that `exp`
  * in the future. Never throws. `allowExpired` is for reading the session id
  * of a session whose access token just expired (the CSRF check); it never
- * makes a token usable.
+ * makes a token usable. `token` is `unknown` because the function checks it
+ * itself: anything that is not a string is simply not a token.
  */
 export async function verifiedJwtPayload(
-  token: string,
+  token: unknown,
   secret: string,
   { allowExpired = false }: { allowExpired?: boolean } = {}
 ): Promise<Record<string, unknown> | null> {
@@ -74,7 +75,7 @@ export async function verifiedJwtPayload(
  * signature for `secret`, and a numeric `exp` that is still in the
  * future. Never throws: anything malformed is simply not valid.
  */
-async function verifyJwt(token: string, secret: string): Promise<boolean> {
+async function verifyJwt(token: unknown, secret: string): Promise<boolean> {
   return (await verifiedJwtPayload(token, secret)) !== null;
 }
 export default verifyJwt;

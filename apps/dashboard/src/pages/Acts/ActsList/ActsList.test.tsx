@@ -2,10 +2,10 @@ import { Route, Routes } from "react-router";
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { answerConfirms } from "testing/confirm";
 import { makeAct, paged } from "testing/fixtures";
 import { renderWithProviders } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { archiveActConfirmation } from "helpers/archive";
@@ -30,15 +30,15 @@ const crown = makeAct({
   durationMinutes: 90,
 });
 
-const getActsPaginated = vi.mocked(Api.medicalHistoriesSDK.getActsPaginated);
-const deleteActData = vi.mocked(Api.medicalHistoriesSDK.deleteActData);
-const restoreAct = vi.mocked(Api.medicalHistoriesSDK.restoreAct);
+const getActsPaginated = sdkMock.medicalHistoriesSDK.getActsPaginated;
+const deleteActData = sdkMock.medicalHistoriesSDK.deleteActData;
+const restoreAct = sdkMock.medicalHistoriesSDK.restoreAct;
 
 const lastQuery = () =>
   getActsPaginated.mock.calls[getActsPaginated.mock.calls.length - 1][0].query;
 
 const setup = async (data = paged([scaling, crown], { totalCount: 30 })) => {
-  getActsPaginated.mockResolvedValue(data as never);
+  getActsPaginated.mockResolvedValue(data);
   const user = userEvent.setup({ delay: null });
   const view = renderWithProviders(
     <Routes>
@@ -211,7 +211,7 @@ describe("ActsList archive", () => {
 
   it("archives the act once confirmed, then reloads the list", async () => {
     answerConfirms(true);
-    deleteActData.mockResolvedValue("OK" as never);
+    deleteActData.mockResolvedValue("OK");
     const { user } = await setup();
     await user.click(archiveButton("Scaling"));
     await waitFor(() =>
@@ -237,7 +237,7 @@ describe("ActsList show archived", () => {
 
   it("lists the archived acts when the switch is on, from the first page", async () => {
     const { user } = await setup();
-    getActsPaginated.mockResolvedValue(paged([archivedScaling]) as never);
+    getActsPaginated.mockResolvedValue(paged([archivedScaling]));
     await user.click(screen.getByRole("switch", { name: "Show archived" }));
     await waitFor(() =>
       expect(lastQuery()).toMatchObject({ archived: "true", page: 1 }),
@@ -267,7 +267,7 @@ describe("ActsList show archived", () => {
   });
 
   it("opens on the archived acts when the address says so", async () => {
-    getActsPaginated.mockResolvedValue(paged([archivedScaling]) as never);
+    getActsPaginated.mockResolvedValue(paged([archivedScaling]));
     renderWithProviders(
       <Routes>
         <Route path="/acts" element={<ActsList />} />
@@ -280,7 +280,7 @@ describe("ActsList show archived", () => {
   });
 
   it("restores an act and reloads the list", async () => {
-    restoreAct.mockResolvedValue("OK" as never);
+    restoreAct.mockResolvedValue("OK");
     const { user } = await setup(paged([archivedScaling]));
     await user.click(screen.getByRole("button", { name: /Restore/ }));
     await waitFor(() =>

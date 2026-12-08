@@ -60,13 +60,16 @@ describe("createPractice", () => {
     const name = `Race ${unique()}`;
     const base = name.toLowerCase().replace(" ", "-");
     // The first lookup sees no slug taken; then another create takes the base.
+    const original = Practices.find.bind(Practices);
     const find = vi.spyOn(Practices, "find");
-    find.mockImplementationOnce((() => ({
-      lean: async () => {
-        await insertPractice({ name, slug: base });
-        return [];
-      },
-    })) as never);
+    find.mockImplementationOnce((filter, projection) =>
+      Object.assign(original(filter, projection), {
+        lean: async () => {
+          await insertPractice({ name, slug: base });
+          return [];
+        },
+      })
+    );
 
     const practice = await createPractice({ name });
 

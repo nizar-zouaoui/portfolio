@@ -56,9 +56,7 @@ describe("ApiSDK", () => {
   it("registers no response interceptor", () => {
     const sdk = new ApiSDK();
     // axios keeps its handlers in a private list
-    const handlers = (
-      sdk.api.interceptors.response as unknown as { handlers: unknown[] }
-    ).handlers;
+    const handlers: unknown = Reflect.get(sdk.api.interceptors.response, "handlers");
     expect(handlers).toHaveLength(0);
   });
 });

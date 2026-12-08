@@ -129,8 +129,9 @@ describe("registry", () => {
     ["a service that does not exist", ["billing"]],
     ["a list that is not a list", "auth"],
   ])("refuses a template whose callers are %s", (_case, callers) => {
+    // Reflect.apply takes untyped arguments: a template written in JavaScript can say anything.
     expect(() =>
-      registerTemplate({ ...template, name: "registry-callers", callers } as unknown as EmailTemplate<Data>)
+      Reflect.apply(registerTemplate, undefined, [{ ...template, name: "registry-callers", callers }])
     ).toThrow("callers must name at least one known service");
     expect(findTemplate("registry-callers")).toBeUndefined();
   });

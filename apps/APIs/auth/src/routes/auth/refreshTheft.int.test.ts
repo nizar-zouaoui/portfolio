@@ -125,9 +125,8 @@ describe("a stolen refresh token (M1)", () => {
     const { sessionId, refreshToken: first } = await loggedIn();
     const second = await rotate(sessionId, first);
     await rotate(sessionId, second);
-    const warn = vi.fn();
     const logger = (await import("helpers/logger")).default;
-    vi.spyOn(logger, "warn").mockImplementation(warn as never);
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => logger);
 
     await refreshWith(first);
 

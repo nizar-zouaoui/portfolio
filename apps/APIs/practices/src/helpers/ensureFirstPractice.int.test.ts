@@ -70,15 +70,21 @@ describe("ensureFirstPractice", () => {
 
   it("treats a duplicate first-practice id from another instance as done", async () => {
     // The other instance inserts between this one's emptiness check and insert.
+    const original = Practices.exists.bind(Practices);
     const exists = vi.spyOn(Practices, "exists");
-    exists.mockImplementationOnce((async () => {
-      await Practices.create({
-        _id: FIRST_PRACTICE_ID,
-        name: FIRST_PRACTICE_NAME,
-        slug: "first-practice",
-      });
-      return null;
-    }) as never);
+    exists.mockImplementationOnce((filter) =>
+      Object.assign(original(filter), {
+        // The query's own result is replaced: the emptiness check sees no practice.
+        exec: async () => {
+          await Practices.create({
+            _id: FIRST_PRACTICE_ID,
+            name: FIRST_PRACTICE_NAME,
+            slug: "first-practice",
+          });
+          return null;
+        },
+      })
+    );
     const info = vi.spyOn(logger, "info").mockImplementation(() => undefined);
 
     const result = await ensureFirstPractice();
@@ -92,7 +98,7 @@ describe("ensureFirstPractice", () => {
   it("rethrows any other database error", async () => {
     const create = vi
       .spyOn(Practices, "create")
-      .mockRejectedValueOnce(new Error("disk full") as never);
+      .mockRejectedValueOnce(new Error("disk full"));
 
     await expect(ensureFirstPractice()).rejects.toThrow("disk full");
 

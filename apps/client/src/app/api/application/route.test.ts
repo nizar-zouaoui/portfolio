@@ -39,7 +39,7 @@ const SECRET = "client-test-secret-0123456789abcdef";
 
 const signedIn = async (payload: Record<string, unknown> = { userId: "u1", role: { name: "USER", accessResources: [] } }) => {
   const token = await signToken({ secret: SECRET, payload });
-  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }) as never);
+  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }));
   return token;
 };
 
@@ -54,7 +54,7 @@ const apiError = async (status: number, data: unknown): Promise<unknown> => {
         status,
         headers: { "Content-Type": "application/json" },
       }),
-  } as never;
+  };
   return api.api.get("http://gateway.test/api").catch((error: unknown) => error);
 };
 
@@ -88,7 +88,7 @@ afterEach(() => {
 
 describe("GET /api/application", () => {
   it("answers 401 without a session and calls nothing", async () => {
-    vi.mocked(cookies).mockResolvedValue(new FakeCookieStore() as never);
+    vi.mocked(cookies).mockResolvedValue(new FakeCookieStore());
 
     const response = await get();
 
@@ -98,7 +98,7 @@ describe("GET /api/application", () => {
 
   it("answers 401 for a token with a bad signature", async () => {
     const token = await signToken({ secret: "another-secret-0123456789abcdef0123" });
-    vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }) as never);
+    vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }));
 
     expect((await get()).status).toBe(401);
     expect(calls).toHaveLength(0);
@@ -161,7 +161,7 @@ describe("GET /api/application", () => {
 
 describe("POST /api/application", () => {
   it("answers 401 without a session and sends nothing", async () => {
-    vi.mocked(cookies).mockResolvedValue(new FakeCookieStore() as never);
+    vi.mocked(cookies).mockResolvedValue(new FakeCookieStore());
 
     expect((await post(body)).status).toBe(401);
     expect(calls).toHaveLength(0);

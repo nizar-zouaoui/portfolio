@@ -9,8 +9,14 @@
 import { IRole } from "@nizar-repo/auth-types";
 import { ACCESS_TOKEN_COOKIE } from "@nizar-repo/auth-types/security/cookies";
 import { csrfTokenFor } from "@nizar-repo/auth-types/security/csrf";
+import { decode, sign } from "jsonwebtoken";
 
-import { createSecureToken } from "./secureJWT";
+import {
+  createSecureToken,
+  validateAuthHeader,
+  validateJWTConfig,
+  validateTokenSecure,
+} from "./secureJWT";
 import { TokenPayloadType } from "./tokenPayloadType";
 
 /** A test-only secret (at least 32 characters); protects nothing. */
@@ -91,6 +97,38 @@ export const tokenWithWrongSignature = (payload: TokenPayloadType) => {
 };
 
 export const bearer = (token: string) => `Bearer ${token}`;
+
+/**
+ * A token signed like a real one (secret, issuer, audience, algorithm,
+ * lifetime) but with any claims, for tests of what the APIs do with a token
+ * whose claims are not the ones the auth API writes.
+ */
+export const tokenWithClaims = (claims: object): string => {
+  const config = validateJWTConfig();
+  return sign(claims, config.secret, {
+    expiresIn: config.expiresIn,
+    issuer: config.issuer,
+    audience: config.audience,
+    algorithm: "HS256",
+  });
+};
+
+/**
+ * The verified payload of an `Authorization: Bearer` header with the `iat`
+ * and `exp` claims that `validateTokenSecure` leaves out of its type.
+ */
+export const claimsOf = (
+  authorization: string | undefined
+): TokenPayloadType & { iat: number; exp: number } => {
+  const payload = validateTokenSecure(authorization);
+  const claims = decode(validateAuthHeader(authorization));
+  if (claims === null || typeof claims === "string")
+    throw new Error("The token has no claims");
+  const { iat, exp } = claims;
+  if (iat === undefined || exp === undefined)
+    throw new Error("The token has no iat or exp claim");
+  return { ...payload, iat, exp };
+};
 
 /**
  * Every route an Express 5 app answers, as "METHOD path" (the path as the

@@ -1,8 +1,19 @@
+import {
+  CANCELLED_BY,
+  type IBookingSettings,
+  type PracticeOnlineAppointment,
+} from "@nizar-repo/medical-histories-types";
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { answerConfirms } from "testing/confirm";
+import { paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +22,7 @@ import { formatBirthDate, formatBookingTime } from "./bookingFormat";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const sdk = vi.mocked(Api.medicalHistoriesSDK);
+const sdk = sdkMock.medicalHistoriesSDK;
 
 const PRACTICE_ID = "000000000000000000000001";
 const access = (...entries: [string, string][]) =>
@@ -48,17 +59,19 @@ const tokens = {
   }),
 };
 
-const booking = (over: Record<string, unknown> = {}) => ({
+const booking = (
+  over: Partial<PracticeOnlineAppointment> = {},
+): PracticeOnlineAppointment => ({
   _id: "65f0000000000000000000b1",
   startsAt: "2026-12-02T08:30:00.000Z",
   endsAt: "2026-12-02T09:00:00.000Z",
-  status: "BOOKED",
-  source: "ONLINE",
+  status: APPOINTMENT_STATUS.BOOKED,
+  source: APPOINTMENT_SOURCE.ONLINE,
   doctorId: "u2",
   reasonActId: "a1",
   acts: [{ id: "a1", name: "Check-up", price: 45 }],
   confirmedPrice: 45,
-  paymentStatus: "PENDING",
+  paymentStatus: PAYMENT_STATUS.PENDING,
   patientSnapshot: {
     fullName: "Ann Lee",
     birthDate: "1990-04-17",
@@ -66,20 +79,11 @@ const booking = (over: Record<string, unknown> = {}) => ({
     email: "ann@example.com",
   },
   patientNote: "Tooth ache",
+  linked: false,
   ...over,
 });
 
-const page = (items: unknown[], over: Record<string, unknown> = {}) => ({
-  items,
-  totalCount: items.length,
-  totalPages: 1,
-  currentPage: 1,
-  hasNextPage: false,
-  hasPreviousPage: false,
-  ...over,
-});
-
-const settings = {
+const settings: IBookingSettings = {
   timezone: "Africa/Tunis",
   horizonDays: 60,
   minNoticeMinutes: 120,
@@ -111,16 +115,16 @@ describe("Online bookings", () => {
   });
 
   it("lists the bookings with time in the practice's zone, reason, patient name, birth date, phone, note and status", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings as never);
+    sdk.getBookingSettings.mockResolvedValue(settings);
     sdk.getOnlineAppointments.mockResolvedValue(
-      page([
+      paged([
         booking(),
         booking({
           _id: "65f0000000000000000000b2",
-          status: "CANCELLED",
-          cancelledBy: "PATIENT",
+          status: APPOINTMENT_STATUS.CANCELLED,
+          cancelledBy: CANCELLED_BY.PATIENT,
         }),
-      ]) as never,
+      ]),
     );
 
     open();
@@ -146,8 +150,8 @@ describe("Online bookings", () => {
   });
 
   it("filters by status", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings as never);
-    sdk.getOnlineAppointments.mockResolvedValue(page([booking()]) as never);
+    sdk.getBookingSettings.mockResolvedValue(settings);
+    sdk.getOnlineAppointments.mockResolvedValue(paged([booking()]));
     const user = userEvent.setup();
     open();
     await screen.findByText("Ann Lee");
@@ -165,9 +169,9 @@ describe("Online bookings", () => {
   });
 
   it("cancels a booking after the confirmation, and not without it", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings as never);
-    sdk.getOnlineAppointments.mockResolvedValue(page([booking()]) as never);
-    sdk.updateAppointmentData.mockResolvedValue("OK" as never);
+    sdk.getBookingSettings.mockResolvedValue(settings);
+    sdk.getOnlineAppointments.mockResolvedValue(paged([booking()]));
+    sdk.updateAppointmentData.mockResolvedValue("OK");
     const confirm = answerConfirms(false, true);
     const user = userEvent.setup();
     open();
@@ -194,7 +198,7 @@ describe("Online bookings", () => {
   });
 
   it("offers no Cancel without WRITE on APPOINTMENTS, and shows times in the browser's zone without the settings", async () => {
-    sdk.getOnlineAppointments.mockResolvedValue(page([booking()]) as never);
+    sdk.getOnlineAppointments.mockResolvedValue(paged([booking()]));
 
     open(tokens.reader);
 
@@ -206,8 +210,8 @@ describe("Online bookings", () => {
   });
 
   it("says when there are none", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings as never);
-    sdk.getOnlineAppointments.mockResolvedValue(page([]) as never);
+    sdk.getBookingSettings.mockResolvedValue(settings);
+    sdk.getOnlineAppointments.mockResolvedValue(paged([]));
 
     open();
 

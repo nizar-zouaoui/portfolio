@@ -4,7 +4,7 @@
  */
 import { IRole } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
-import { queueEmail } from "@nizar-repo/notifications-sdk";
+import { queueEmail, type QueueEmailBody } from "@nizar-repo/notifications-sdk";
 import { createSecureToken } from "@nizar-repo/route-protection/secureJWT";
 import { bearer } from "@nizar-repo/route-protection/testing";
 import { connectTestDatabase, dropTestDatabase } from "@nizar-repo/test-utils";
@@ -21,7 +21,7 @@ import { randomUUID } from "node:crypto";
 import { createSession } from "services/sessions";
 import { findUserWithRole } from "services/users";
 import request from "supertest";
-import { afterAll, beforeAll, type Mock, vi } from "vitest";
+import { afterAll, beforeAll, vi } from "vitest";
 
 import {
   browserDigest,
@@ -179,19 +179,11 @@ export const refreshWith = (refreshToken: unknown, address?: string) => {
 
 // ------------------------------------------------------------------ email ---
 
-type QueuedBody = {
-  template: string;
-  to: { userId: string };
-  data: Record<string, string | number>;
-  idempotencyKey: string;
-  notAfter?: string;
-};
-
 /** queueEmail as test/setup.ts replaced it (a recorder; nothing leaves the process). */
-export const queueEmailMock = () => queueEmail as unknown as Mock<(service: string, body: QueuedBody) => Promise<unknown>>;
+export const queueEmailMock = () => vi.mocked(queueEmail);
 
 /** Every email queued so far for `userId` (optionally of one template), oldest first. */
-export const queuedEmails = (userId: string, template?: string): QueuedBody[] =>
+export const queuedEmails = (userId: string, template?: string): QueueEmailBody[] =>
   queueEmailMock()
     .mock.calls.map(([, body]) => body)
     .filter((body) => body.to.userId === userId && (!template || body.template === template));

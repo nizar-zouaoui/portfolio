@@ -1,7 +1,20 @@
+import type {
+  CalendarAppointment,
+  IBookingSettings,
+} from "@nizar-repo/medical-histories-types";
+import {
+  APPOINTMENT_SOURCE,
+  APPOINTMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
+import {
+  makeAvailabilityException,
+  makePatient,
+  paged,
+} from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { makeClaims } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { privateLinks } from "Wrappers/PrivateRoutes";
@@ -11,8 +24,8 @@ import { PX_PER_MINUTE } from "./CalendarGrid";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const sdk = vi.mocked(Api.medicalHistoriesSDK);
-const patients = vi.mocked(Api.patientsSDK);
+const sdk = sdkMock.medicalHistoriesSDK;
+const patients = sdkMock.patientsSDK;
 
 const PRACTICE_ID = "000000000000000000000001";
 const access = (...entries: [string, string][]) =>
@@ -41,7 +54,7 @@ const reader = makeClaims({
 
 // Tokyo (UTC+9, no clock change): never the test machine's zone.
 const ZONE = "Asia/Tokyo";
-const settings = {
+const settings: IBookingSettings = {
   timezone: ZONE,
   horizonDays: 60,
   minNoticeMinutes: 120,
@@ -50,12 +63,14 @@ const settings = {
   practiceSuspended: false,
 };
 
-const appointment = (over: Record<string, unknown> = {}) => ({
+const appointment = (
+  over: Partial<CalendarAppointment> = {},
+): CalendarAppointment => ({
   _id: "65f0000000000000000000a1",
   startsAt: "2026-12-02T00:00:00.000Z", // Wednesday 09:00 in Tokyo
   endsAt: "2026-12-02T00:30:00.000Z",
-  status: "BOOKED",
-  source: "PRACTICE",
+  status: APPOINTMENT_STATUS.BOOKED,
+  source: APPOINTMENT_SOURCE.PRACTICE,
   doctorId: "u2",
   medicalHistoryId: "65f00000000000000000aa01",
   acts: [{ id: "a1", name: "Check-up" }],
@@ -69,7 +84,7 @@ const online = appointment({
   _id: "65f0000000000000000000b1",
   startsAt: "2026-12-02T00:15:00.000Z", // 09:15 to 09:45: overlaps the first
   endsAt: "2026-12-02T00:45:00.000Z",
-  source: "ONLINE",
+  source: APPOINTMENT_SOURCE.ONLINE,
   medicalHistoryId: null,
   acts: [{ id: "a2", name: "Cleaning" }],
   patientName: "Leila Mansouri",
@@ -79,27 +94,19 @@ const cancelled = appointment({
   _id: "65f0000000000000000000c1",
   startsAt: "2026-12-03T01:00:00.000Z", // Thursday 10:00
   endsAt: "2026-12-03T01:30:00.000Z",
-  status: "CANCELLED",
+  status: APPOINTMENT_STATUS.CANCELLED,
 });
 const completed = appointment({
   _id: "65f0000000000000000000d1",
   startsAt: "2026-11-30T02:00:00.000Z", // Monday 11:00
   endsAt: "2026-11-30T02:30:00.000Z",
-  status: "COMPLETED",
+  status: APPOINTMENT_STATUS.COMPLETED,
 });
 
-const record = {
+const record = makePatient({
   _id: "65f0000000000000000000e1",
   fullName: "Ann Lee",
   medicalHistoryId: "65f00000000000000000aa01",
-};
-const page = (items: unknown[]) => ({
-  items,
-  totalCount: items.length,
-  totalPages: 1,
-  currentPage: 1,
-  hasNextPage: false,
-  hasPreviousPage: false,
 });
 
 const open = (route = "/calendar?view=week&date=2026-12-02", claims = doctor) =>
@@ -132,38 +139,33 @@ beforeEach(() => {
   // Now: Tuesday 1 December 2026, 19:00 in Tokyo.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-01T10:00:00.000Z"));
-  sdk.getBookingSettings.mockResolvedValue(settings as never);
+  sdk.getBookingSettings.mockResolvedValue(settings);
   sdk.getMyAvailability.mockResolvedValue({
     rules: [
       { weekday: 1, startTime: "09:00", endTime: "12:00" },
       { weekday: 3, startTime: "09:00", endTime: "12:00" },
       { weekday: 3, startTime: "14:00", endTime: "17:00" },
     ],
-  } as never);
+  });
   sdk.getMyAvailabilityExceptions.mockResolvedValue([
-    {
+    makeAvailabilityException({
       _id: "x1",
       fromDate: "2026-12-04",
       toDate: "2026-12-04",
       reason: "Training",
-    },
-  ] as never);
+    }),
+  ]);
   sdk.getCalendarAppointments.mockResolvedValue({
     from: "",
     to: "",
     items: [practiceMade, online, cancelled, completed],
     truncated: false,
-  } as never);
-  patients.getPatientData.mockImplementation((async ({
-    query,
-  }: {
-    query: Record<string, unknown>;
-  }) =>
+  });
+  patients.getPatientData.mockImplementation(async ({ query }) =>
     query.medicalHistoryIds
-      ? page([record])
-      : page(
-          String(query.keyword).startsWith("Ann") ? [record] : [],
-        )) as never);
+      ? paged([record])
+      : paged(String(query.keyword).startsWith("Ann") ? [record] : []),
+  );
 });
 
 afterEach(() => {

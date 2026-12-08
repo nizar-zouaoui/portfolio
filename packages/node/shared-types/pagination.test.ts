@@ -17,34 +17,38 @@ describe("sortStage", () => {
   });
 });
 
+/** The $facet stage (the first) and the $project stage (the second) of a page. */
+const facetOf = (stages: ReturnType<typeof paginationStages>) => {
+  const facet = stages[0].$facet;
+  if (facet === undefined) throw new Error("The first stage is not a $facet");
+  return facet;
+};
+const projectOf = (stages: ReturnType<typeof paginationStages>) => {
+  const project = stages[1].$project;
+  if (project === undefined) throw new Error("The second stage is not a $project");
+  return project;
+};
+
 describe("paginationStages", () => {
   it("skips the earlier pages and limits the page size", () => {
-    const [facet] = paginationStages(3, 20) as unknown as [
-      { $facet: { items: unknown[] } },
-    ];
+    const facet = facetOf(paginationStages(3, 20));
 
-    expect(facet.$facet.items).toEqual([{ $skip: 40 }, { $limit: 20 }]);
+    expect(facet.items).toEqual([{ $skip: 40 }, { $limit: 20 }]);
   });
 
   it("defaults the count to 0 so an empty match has zeros, not nulls", () => {
-    const [, project] = paginationStages(1, 10) as unknown as [
-      unknown,
-      { $project: Record<string, unknown> },
-    ];
+    const project = projectOf(paginationStages(1, 10));
 
-    expect(project.$project.totalCount).toEqual({
+    expect(project.totalCount).toEqual({
       $ifNull: [{ $arrayElemAt: ["$totalCount.count", 0] }, 0],
     });
-    expect(project.$project.hasPreviousPage).toEqual({ $literal: false });
+    expect(project.hasPreviousPage).toEqual({ $literal: false });
   });
 
   it("marks a later page as having a previous page", () => {
-    const [, project] = paginationStages(2, 10) as unknown as [
-      unknown,
-      { $project: Record<string, unknown> },
-    ];
+    const project = projectOf(paginationStages(2, 10));
 
-    expect(project.$project.hasPreviousPage).toEqual({ $literal: true });
+    expect(project.hasPreviousPage).toEqual({ $literal: true });
   });
 });
 
