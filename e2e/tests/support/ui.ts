@@ -115,7 +115,7 @@ export const expectClinicDashboard = async (page: Page) => {
 
 /**
  * Opens `path` as a signed-in visitor and expects no way into the dashboard:
- * no Dashboard button and no "Go to the dashboard" link, once the page has
+ * no Dashboard item in the account menu and no "Go to the dashboard" link, once the page has
  * asked the server for the session's role (GET /api/session) and settled.
  */
 export const expectNoDashboardEntry = async (page: Page, path: string) => {
@@ -133,12 +133,31 @@ export const expectNoDashboardEntry = async (page: Page, path: string) => {
       .getByRole("navigation")
       .getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);
+  // The menu holds the account's links, so open it before looking for one.
+  await openAccountMenu(page);
   await expect(
     page.getByRole("link", { name: "Dashboard", exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Go to the dashboard" }),
   ).toHaveCount(0);
+};
+
+/**
+ * The patient site's account menu (every page, signed in): Find a dentist,
+ * My appointments, Profile, My application and Dashboard when they apply,
+ * then Sign out. Its button is named by the username, or "Account" until the
+ * server has told the page the name, so it is found by its disclosure
+ * attributes instead. Opens the menu when it is closed; the links it holds
+ * are then reachable by role and name, and following one closes it again.
+ */
+export const openAccountMenu = async (page: Page) => {
+  const button = page
+    .getByRole("navigation")
+    .locator("button[aria-controls][aria-expanded]");
+  if ((await button.getAttribute("aria-expanded")) !== "true")
+    await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
 };
 
 /** The navbar's user menu: its button is named by the whole username. */

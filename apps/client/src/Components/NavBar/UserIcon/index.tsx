@@ -1,51 +1,73 @@
 "use client";
 import React from "react";
 
-import { Button, ButtonLink, UserMenu } from "@nizar-repo/ui";
+import { ButtonLink, type IUserMenuItem, UserMenu } from "@nizar-repo/ui";
 
 import Link from "next/link";
 
-import useDashboardEntry from "hooks/useDashboardEntry";
+import { useSessionView } from "hooks/useDashboardEntry";
 
 import useUserIcon from "./useUserIcon";
+import useApplicationLink from "../useApplicationLink";
+
+/** What the button shows until the account's name is known: never a wrong name. */
+export const NEUTRAL_NAME = "Account";
+
+type MenuLink = { key: string; label: string; href: string };
+
+/** The menu's links in order; the last item of the menu, "Sign out", follows them. */
+export const menuLinks = ({
+  application,
+  dashboard,
+}: {
+  application: boolean;
+  dashboard: boolean;
+}): MenuLink[] => [
+  { key: "doctors", label: "Find a dentist", href: "/doctors" },
+  { key: "appointments", label: "My appointments", href: "/appointments" },
+  { key: "profile", label: "Profile", href: "/profile" },
+  ...(application
+    ? [{ key: "application", label: "My application", href: "/application" }]
+    : []),
+  ...(dashboard ? [{ key: "dashboard", label: "Dashboard", href: "/dashboard" }] : []),
+];
 
 const UserIcon: React.FC = () => {
-  const showDashboard = useDashboardEntry() === "allowed";
+  // One question to the server (GET /api/session, once per sign-in on pages
+  // without an AuthProvider) answers both the dashboard entry and the name.
+  const { entry, username, email } = useSessionView();
   const { userData, handleLogout, hasSession, loggingOut } = useUserIcon();
-  return userData ? (
+  const showApplication = useApplicationLink(hasSession);
+
+  if (!userData && !hasSession)
+    return (
+      <ButtonLink as={Link} href="/login" size="sm">
+        Sign in
+      </ButtonLink>
+    );
+
+  const items: IUserMenuItem[] = menuLinks({
+    application: showApplication,
+    dashboard: entry === "allowed",
+  }).map(({ key, label, href }) => ({
+    key,
+    render: (props) => (
+      <Link href={href} {...props}>
+        {label}
+      </Link>
+    ),
+  }));
+
+  return (
     <UserMenu
-      username={userData.username || "User"}
-      email={userData.email}
+      username={userData?.username || username || NEUTRAL_NAME}
+      email={userData?.email ?? email ?? undefined}
+      items={items}
       loggingOut={loggingOut}
       onLogout={() => {
         void handleLogout();
       }}
     />
-  ) : hasSession ? (
-    // Signed in, but this page has no user data: offer to log out, and link
-    // to the dashboard when the account's role opens it (not for a patient,
-    // nor a dentist whose application is not approved yet).
-    <div className="flex items-center gap-2">
-      {showDashboard && (
-        <ButtonLink as={Link} href="/dashboard" size="sm">
-          Dashboard
-        </ButtonLink>
-      )}
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={loggingOut}
-        onClick={() => {
-          void handleLogout();
-        }}
-      >
-        Sign out
-      </Button>
-    </div>
-  ) : (
-    <ButtonLink as={Link} href="/login" size="sm">
-      Sign in
-    </ButtonLink>
   );
 };
 

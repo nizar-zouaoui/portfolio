@@ -20,6 +20,7 @@ import {
   sessionCookieWrites,
   tokenExpiry,
   tokenPayload,
+  USERNAME_COOKIE,
 } from "./cookies";
 import { SESSION_STATUS, UpdateSessionReturnType } from "./SessionTypes";
 import { createAuthApi } from "../authApi.server";
@@ -30,7 +31,8 @@ import verifyJwt, { verifiedJwtPayload } from "../verify-jwt";
 type Tokens = Pick<
   SessionTokens,
   "accessToken" | "accessTokenExpiresAt" | "refreshToken" | "refreshTokenExpiresAt"
->;
+> &
+  Partial<Pick<SessionTokens, "username">>;
 
 type CookieStore = { get(name: string): { value: string } | undefined };
 
@@ -220,9 +222,10 @@ export const sessionToken = async (): Promise<string | null> => {
  * GET /api/session: what browser code may know, without any side effect
  * (no renewal). `claims` come from a valid access cookie; when it expired
  * but a refresh cookie exists, the session is there (`authenticated`) and
- * the page renews it with PUT to learn the claims. `username` and
- * `sessionExpiresAt` are null here (they are not in the token): PUT and the
- * sign-in routes answer them.
+ * the page renews it with PUT to learn the claims. `username` is the one the
+ * server kept at login or renewal (the httpOnly USERNAME_COOKIE, read only
+ * next to a valid access token), null when none was kept; `sessionExpiresAt`
+ * is null here (not in the token): PUT and the sign-in routes answer it.
  */
 export const currentSession = async (): Promise<{
   authenticated: boolean;
@@ -232,7 +235,8 @@ export const currentSession = async (): Promise<{
   const secret = jwtSecret();
   const token = await sessionCookie(store, ACCESS_COOKIE);
   const payload = token && secret ? await verifiedJwtPayload(token, secret) : null;
-  const claims = payload ? claimsFromPayload(payload) : null;
+  const username = payload ? await sessionCookie(store, USERNAME_COOKIE) : undefined;
+  const claims = payload ? claimsFromPayload(payload, { username }) : null;
   return {
     authenticated: Boolean(claims || (await sessionCookie(store, REFRESH_COOKIE))),
     claims,

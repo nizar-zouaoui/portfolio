@@ -139,6 +139,7 @@ const TOKENS = {
   accessTokenExpiresAt: "2030-01-01T00:15:00.000Z",
   refreshToken: "0123456789abcdef01234567.secret",
   refreshTokenExpiresAt: "2030-01-31T00:00:00.000Z",
+  username: "ann",
 };
 const CSRF = "c".repeat(43);
 
@@ -180,6 +181,7 @@ describe("the session cookies", () => {
       ["__Host-CSRF_TOKEN", CSRF],
       ["__Host-AUTH_STATUS", "authenticated"],
       ["__Host-AUTH_REFRESH", TOKENS.refreshToken],
+      ["__Host-AUTH_USERNAME", "ann"],
       ["AUTH_SESSION", ""],
       ["AUTH_REFRESH", ""],
       ["CSRF_TOKEN", ""],
@@ -189,12 +191,12 @@ describe("the session cookies", () => {
     expect(writes.find((write) => write.name === "API_TOKEN")!.options.expires.getTime()).toBe(0);
   });
 
-  it("keep both tokens from scripts; only the CSRF token and the status are readable", () => {
+  it("keep both tokens and the username from scripts; only the CSRF token and the status are readable", () => {
     const flags = Object.fromEntries(
       sessionCookieWrites(TOKENS, CSRF).map(({ name, options }) => [name, options])
     );
 
-    for (const name of ["__Host-AUTH_SESSION", "__Host-AUTH_REFRESH"])
+    for (const name of ["__Host-AUTH_SESSION", "__Host-AUTH_REFRESH", "__Host-AUTH_USERNAME"])
       expect(flags[name]).toMatchObject({ httpOnly: true, secure: true, sameSite: "lax", path: "/" });
     for (const name of ["__Host-CSRF_TOKEN", "__Host-AUTH_STATUS"])
       expect(flags[name]).toMatchObject({ httpOnly: false, secure: true, sameSite: "lax", path: "/" });
@@ -212,7 +214,17 @@ describe("the session cookies", () => {
       "__Host-CSRF_TOKEN": TOKENS.refreshTokenExpiresAt,
       "__Host-AUTH_STATUS": TOKENS.refreshTokenExpiresAt,
       "__Host-AUTH_REFRESH": TOKENS.refreshTokenExpiresAt,
+      "__Host-AUTH_USERNAME": TOKENS.refreshTokenExpiresAt,
     });
+  });
+
+  it("delete a username left by an earlier session when the auth API answered none", () => {
+    const write = sessionCookieWrites({ ...TOKENS, username: undefined }, CSRF).find(
+      ({ name }) => name === "__Host-AUTH_USERNAME"
+    );
+
+    expect(write).toMatchObject({ value: "", options: { httpOnly: true } });
+    expect(write!.options.expires.getTime()).toBe(0);
   });
 
   it("leave the refresh cookie alone when a renewal did not rotate", () => {
@@ -303,6 +315,7 @@ describe("signIn (POST /api/session and /api/session/sign-up)", () => {
       "__Host-CSRF_TOKEN",
       "__Host-AUTH_STATUS",
       "__Host-AUTH_REFRESH",
+      "__Host-AUTH_USERNAME",
       "AUTH_SESSION",
       "AUTH_REFRESH",
       "CSRF_TOKEN",
@@ -395,6 +408,26 @@ describe("claims", () => {
     expect(JSON.stringify(session)).not.toContain(token.split(".")[1]);
     expect(JSON.stringify(session)).not.toContain("session-id-not-answered");
     expect(authApi.refresh).toEqual([]);
+  });
+
+  it("currentSession answers the username the server kept at login, next to a valid access cookie only", async () => {
+    const payload = {
+      userId: "u1",
+      email: "ann@example.com",
+      role: { name: "USER", accessResources: [] },
+    };
+    const token = await signToken({ secret: SECRET, exp: nowSeconds() + 600, payload });
+    useStore(new FakeCookieStore({ "__Host-AUTH_SESSION": token, "__Host-AUTH_USERNAME": "ann" }));
+    expect((await currentSession()).claims?.username).toBe("ann");
+
+    // No kept name: null, never a guess.
+    useStore(new FakeCookieStore({ "__Host-AUTH_SESSION": token }));
+    expect((await currentSession()).claims?.username).toBeNull();
+
+    // A forged access cookie gives no claims, so the name is not answered either.
+    const forged = await signToken({ secret: "another", exp: nowSeconds() + 600, payload });
+    useStore(new FakeCookieStore({ "__Host-AUTH_SESSION": forged, "__Host-AUTH_USERNAME": "ann" }));
+    expect(await currentSession()).toEqual({ authenticated: false, claims: null });
   });
 
   it("currentSession: an expired or forged access cookie gives no claims; a refresh cookie still means a session", async () => {
@@ -634,6 +667,7 @@ describe("resolveProxySession (the proxy)", () => {
       ["__Host-CSRF_TOKEN", await csrfTokenFor(SECRET, TEST_SESSION_ID)],
       ["__Host-AUTH_STATUS", "authenticated"],
       ["__Host-AUTH_REFRESH", "rotated-refresh-1"],
+      ["__Host-AUTH_USERNAME", expect.any(String)],
       ["AUTH_SESSION", ""],
       ["AUTH_REFRESH", ""],
       ["CSRF_TOKEN", ""],

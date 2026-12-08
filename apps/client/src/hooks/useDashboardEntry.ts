@@ -42,8 +42,15 @@ const askServerForClaims = async (): Promise<SessionClaims | null> => {
  * asked once per sign-in. Every renewal (SESSION_RENEWED_EVENT: a 401 retry,
  * the application page's "Open the dashboard") replaces them, so a role that
  * changed appears without signing out. A failed question offers nothing.
+ * `useSessionView` is the same single question with the username too, for the
+ * navbar's name button: one request answers both.
  */
-const useDashboardEntry = (): DashboardEntry => {
+export const useSessionView = (): {
+  entry: DashboardEntry;
+  /** The account's username when known, else null (never a guess). */
+  username: string | null;
+  email: string | null;
+} => {
   const hasSession = useAuthStatus();
   const contextClaims = useSessionClaims();
   // False while rendering on the server and hydrating, true after.
@@ -80,11 +87,16 @@ const useDashboardEntry = (): DashboardEntry => {
     return () => window.removeEventListener(SESSION_RENEWED_EVENT, onRenewed);
   }, []);
 
-  if (!checked) return "unknown";
-  if (!hasSession) return "signed-out";
   const claims = contextClaims ?? asked;
-  if (!claims) return "unknown";
-  return claimsOpenDashboard(claims) ? "allowed" : "refused";
+  const username = claims?.username ?? null;
+  const email = claims?.email ?? null;
+  if (!checked) return { entry: "unknown", username: null, email: null };
+  if (!hasSession) return { entry: "signed-out", username: null, email: null };
+  if (!claims) return { entry: "unknown", username, email };
+  return { entry: claimsOpenDashboard(claims) ? "allowed" : "refused", username, email };
 };
+
+/** Only the dashboard part of `useSessionView`. */
+const useDashboardEntry = (): DashboardEntry => useSessionView().entry;
 
 export default useDashboardEntry;

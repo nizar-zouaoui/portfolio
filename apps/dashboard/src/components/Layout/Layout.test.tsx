@@ -256,6 +256,15 @@ describe("UserIcon", () => {
     expect(screen.queryByText("a@b.co")).not.toBeInTheDocument();
   });
 
+  it("keeps the dashboard's menu free of page links: the email and Sign out only", async () => {
+    renderWithProviders(<UserIcon />, {
+      auth: { userData: { email: "a@b.co", username: "ann" } },
+    });
+    await userEvent.click(screen.getByRole("button", { name: /ann/ }));
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+
   it("names its button with the whole username (the ellipsis is drawn by CSS only)", () => {
     renderWithProviders(<UserIcon />, {
       auth: { userData: { email: "a@b.co", username: "averylongusername" } },

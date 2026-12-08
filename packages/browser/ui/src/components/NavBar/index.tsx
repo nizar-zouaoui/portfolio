@@ -34,17 +34,17 @@ const NavBar: React.FC<INavBar> = ({
     <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4">
       <div className="flex min-w-0 shrink-0 items-center gap-2">
         {menuButton}
-        <div className="flex items-center gap-2 text-gray-800 dark:text-gray-100">
+        <div className="flex items-center gap-0 text-gray-800 dark:text-gray-100">
           <Icons.Home size="lg" />
           {home}
         </div>
       </div>
 
-      <div className="flex min-w-0 items-center gap-8">
+      <div className="flex min-w-0 items-center gap-4">
         {links && (
-          <div className="hidden items-center gap-6 md:flex">{links}</div>
+          <div className="hidden items-center gap-1 md:flex">{links}</div>
         )}
-        <div className="flex min-w-0 items-center gap-4">
+        <div className="flex min-w-0 items-center gap-2">
           {controls}
           {themeSwitch}
         </div>
@@ -52,7 +52,7 @@ const NavBar: React.FC<INavBar> = ({
     </div>
 
     {links && mobileLinks && (
-      <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-neutral-200 py-3 md:hidden dark:border-neutral-700">
+      <div className="flex flex-wrap gap-1 border-t border-neutral-200 py-2 md:hidden dark:border-neutral-700">
         {links}
       </div>
     )}
@@ -83,7 +83,7 @@ export const NavMenuButton: React.FC<IMenuButton> = ({
     aria-expanded={open}
     aria-controls={controls}
     aria-label={open ? "Close the menu" : "Open the menu"}
-    className="nav-control -ml-2 rounded-lg p-2 md:hidden"
+    className="nav-control -ml-2 p-2 md:hidden"
   >
     {open ? <Icons.Close size="lg" /> : <Icons.Menu size="lg" />}
   </button>

@@ -14,6 +14,7 @@ import { confirmThroughLink, messagesTo, waitForMessage } from "./support/mail";
 import {
   answerNextConfirm,
   expectClinicDashboard,
+  openAccountMenu,
   rowWith,
   searchList,
   signUpAsDentistThroughClient,
@@ -113,7 +114,8 @@ test("a dentist applies, is approved and works in its own new practice", async (
 
   await test.step("the client's navbar links to the application page", async () => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "My application" }).first()).toBeVisible();
+    await openAccountMenu(page);
+    await expect(page.getByRole("link", { name: "My application" })).toBeVisible();
   });
 
   await test.step("the administrator approves it in the dashboard", async () => {

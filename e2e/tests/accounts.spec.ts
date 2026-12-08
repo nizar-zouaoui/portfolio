@@ -9,6 +9,7 @@ import {
   expectClinicDashboard,
   expectNoDashboardEntry,
   logoutFromDashboard,
+  openAccountMenu,
   signInThroughClient,
   signInThroughDashboard,
   signUpThroughClient,
@@ -102,10 +103,11 @@ test.describe("sign-up and access", () => {
       // A renewal right after the login does not rotate the refresh token,
       // so PUT leaves __Host-AUTH_REFRESH as it is. The unprefixed names and
       // API_TOKEN are the deletions of the cookies of earlier versions.
+      // __Host-AUTH_USERNAME is the name the navbar shows (every session write).
       expect(cookies.map((c) => c.value.split("=")[0]).sort()).toEqual(
         method === "post"
-          ? [...LEGACY, "__Host-AUTH_REFRESH", "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-CSRF_TOKEN"]
-          : [...LEGACY, "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-CSRF_TOKEN"]
+          ? [...LEGACY, "__Host-AUTH_REFRESH", "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-AUTH_USERNAME", "__Host-CSRF_TOKEN"]
+          : [...LEGACY, "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-AUTH_USERNAME", "__Host-CSRF_TOKEN"]
       );
       expect(cookies.find((c) => c.value.startsWith("API_TOKEN="))!.value).toMatch(/^API_TOKEN=;/);
     }
@@ -183,6 +185,7 @@ test.describe("sessions shared by both apps", () => {
   }) => {
     await signInThroughClient(page, doctor.email, doctor.password);
     await expect(page).toHaveURL("/");
+    await openAccountMenu(page);
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "Dashboard", exact: true }).click();
@@ -211,6 +214,7 @@ test.describe("sessions shared by both apps", () => {
   }) => {
     await signInThroughClient(page, doctor.email, doctor.password);
     await expect(page).toHaveURL("/");
+    await openAccountMenu(page);
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Sign out" }).click();
@@ -233,6 +237,7 @@ test.describe("sessions shared by both apps", () => {
     await signInThroughDashboard(page, doctor.email, doctor.password);
     await expectClinicDashboard(page);
     await page.goto("/about-us");
+    await openAccountMenu(page);
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
   });
 });
@@ -269,7 +274,7 @@ test.describe("redirects", () => {
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
-  test("the client navbar shows Dashboard on public pages only to a signed-in doctor", async ({
+  test("the client navbar shows Dashboard in the account menu on public pages only to a signed-in doctor", async ({
     page,
     doctor,
     signIn,
@@ -281,6 +286,7 @@ test.describe("redirects", () => {
     await signIn(doctor.token);
     for (const path of ["/", "/about-us"]) {
       await page.goto(path);
+      await openAccountMenu(page);
       await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
       await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
     }
@@ -304,6 +310,7 @@ test.describe("redirects", () => {
       const other = await newContext();
       await signIn(doctor.token, other.context);
       await other.page.goto("/");
+      await openAccountMenu(other.page);
       await expect(other.page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute(
         "href",
         "/dashboard"

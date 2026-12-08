@@ -3,9 +3,29 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import Button from "../Button";
 import Icons from "../Icons";
 
+/** What an app puts on the router link of a menu item. */
+export interface IUserMenuLinkProps {
+  className: string;
+  /** Closes the menu: the link calls it when followed. */
+  onClick: () => void;
+}
+
+const USER_MENU_ITEM_CLASS = "nav-menu-item";
+
+export interface IUserMenuItem {
+  key: string;
+  /**
+   * The item as the app's own router link (each app has its own `Link`),
+   * e.g. `(props) => <Link href="/profile" {...props}>Profile</Link>`.
+   */
+  render: (props: IUserMenuLinkProps) => React.ReactNode;
+}
+
 export interface IUserMenu {
   username: string;
   email?: string;
+  /** Links before "Sign out", in order; following one closes the menu. */
+  items?: IUserMenuItem[];
   onLogout: () => void;
   /** While a sign-out is on its way. */
   loggingOut?: boolean;
@@ -14,13 +34,17 @@ export interface IUserMenu {
 /**
  * The signed-in account's menu in both navbars: a button with the user icon
  * and the username (cut with an ellipsis only when it does not fit), and a
- * panel with the full username, the address and "Sign out". The panel is
+ * panel with the full username, the address, the app's links (`items`, real
+ * links in a list, each reachable with Tab) and "Sign out". It is a plain
+ * disclosure (`aria-expanded`, `aria-controls`). Following a link closes it;
+ * Escape closes it and returns focus to the button. The panel is
  * `min(20rem, 100vw - 2rem)` wide, wraps long addresses, sits above notices
  * and the page, and closes on Escape and on a click outside.
  */
 const UserMenu: React.FC<IUserMenu> = ({
   username,
   email,
+  items = [],
   onLogout,
   loggingOut = false,
 }) => {
@@ -81,6 +105,21 @@ const UserMenu: React.FC<IUserMenu> = ({
             </p>
           )}
           <hr className="my-3 border-neutral-200 dark:border-neutral-700" />
+          {items.length > 0 && (
+            <>
+              <ul className="mb-3 flex flex-col gap-1">
+                {items.map(({ key, render }) => (
+                  <li key={key}>
+                    {render({
+                      className: USER_MENU_ITEM_CLASS,
+                      onClick: () => setOpen(false),
+                    })}
+                  </li>
+                ))}
+              </ul>
+              <hr className="mb-3 border-neutral-200 dark:border-neutral-700" />
+            </>
+          )}
           <Button
             className="w-full"
             disabled={loggingOut}

@@ -43,7 +43,11 @@ export { default as NavBar, NavMenuButton } from "./src/components/NavBar";
 export { default as Notice, type NoticeTone } from "./src/components/Notice";
 export { default as PageHeader } from "./src/components/PageHeader";
 export { default as SegmentedControl } from "./src/components/SegmentedControl";
-export { default as UserMenu } from "./src/components/UserMenu";
+export {
+  type IUserMenuItem,
+  type IUserMenuLinkProps,
+  default as UserMenu,
+} from "./src/components/UserMenu";
 export { default as DarkModeProvider } from "./src/DarkModeProvider";
 export { default as DarkMode } from "./src/DarkModeProvider/DarkMode";
 export { useDarkMode } from "./src/DarkModeProvider/useDarkMode";

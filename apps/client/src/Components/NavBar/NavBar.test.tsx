@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthContext } from "Contexts/AuthContext";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +34,10 @@ const withAuth = (value: AuthValue, children: ReactNode) => (
   <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 );
 
+const openMenu = () => userEvent.click(screen.getByRole("button", { expanded: false }));
+const menuItems = () =>
+  within(screen.getByRole("list")).getAllByRole("link").map((link) => link.textContent);
+
 afterEach(() => {
   setStatusCookie(false);
   vi.useRealTimers();
@@ -50,11 +54,16 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
   });
 
-  it("offers Sign out instead of Sign in to a signed-in visitor", () => {
+  it("offers the account menu instead of Sign in to a signed-in visitor", async () => {
     setStatusCookie(true);
     render(<Navbar />);
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    // The name is not known yet: a neutral label, never a wrong name.
+    expect(screen.getByRole("button", { name: "Account" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    // The old bare buttons are gone: Sign out is inside the menu.
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+    await openMenu();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("lets a signed-in visitor log out, and then offers Login again", async () => {
@@ -70,6 +79,7 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<Navbar />);
 
+    await openMenu();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(
@@ -83,6 +93,7 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Account" })).not.toBeInTheDocument();
   });
 
   it("keeps the signed-in controls when the logout request fails", async () => {
@@ -95,10 +106,14 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     );
     render(<Navbar />);
 
+    await openMenu();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
+    // The menu closes on the click; the session is still there, so the
+    // signed-in controls stay and Sign out is offered again.
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    await openMenu();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
   });
 
   it("offers no Sign out to a visitor without a session", () => {
@@ -114,7 +129,8 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
   it("still links to the home page and the about page", () => {
@@ -137,20 +153,55 @@ describe("Navbar on a public page (no AuthProvider)", () => {
     );
   });
 
-  it("links a signed-in account to My appointments and Profile, and nobody else", () => {
+  it("offers My appointments and Profile to nobody who is signed out", () => {
     render(<Navbar />);
     expect(screen.queryByRole("link", { name: "My appointments" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
   });
 
-  it("shows My appointments and Profile once signed in", () => {
+  it("keeps only Home and About us in the bar once signed in; the rest is in the menu", async () => {
     setStatusCookie(true);
     render(<Navbar />);
-    for (const link of screen.getAllByRole("link", { name: "My appointments" }))
-      expect(link).toHaveAttribute("href", "/appointments");
-    for (const link of screen.getAllByRole("link", { name: "Profile" }))
-      expect(link).toHaveAttribute("href", "/profile");
-    expect(screen.getAllByRole("link", { name: "My appointments" }).length).toBeGreaterThan(0);
+    // Each bar link is rendered twice (the bar and the phones' second row).
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Home", // the brand
+      "Home",
+      "About us",
+      "Home",
+      "About us",
+    ]);
+    expect(screen.queryByRole("link", { name: "Find a dentist" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "My appointments" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
+
+    await openMenu();
+    expect(menuItems()).toEqual(["Find a dentist", "My appointments", "Profile"]);
+    expect(screen.getByRole("link", { name: "Find a dentist" })).toHaveAttribute("href", "/doctors");
+    expect(screen.getByRole("link", { name: "My appointments" })).toHaveAttribute("href", "/appointments");
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+  });
+
+  it("keeps Home, Find a dentist and About us in the bar of a signed-out visitor", () => {
+    render(<Navbar />);
+    const barLinks = screen
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter((text) => text !== "Sign in");
+    expect(barLinks).toEqual(["Home", "Home", "Find a dentist", "About us", "Home", "Find a dentist", "About us"]);
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+  });
+
+  it("closes the menu when a link of it is followed, and on Escape (focus back on the button)", async () => {
+    setStatusCookie(true);
+    render(<Navbar />);
+    await openMenu();
+    await userEvent.click(screen.getByRole("link", { name: "Profile" }));
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+
+    await openMenu();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Account" })).toHaveFocus();
   });
 
   it("has a theme toggle", () => {
@@ -168,18 +219,12 @@ describe("Navbar inside the AuthProvider", () => {
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
-  it("prefers the user menu to the Dashboard link", () => {
-    setStatusCookie(true);
-    render(withAuth(signedInValue(), <Navbar />));
-    expect(screen.getByRole("button", { name: /ann/ })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
-  });
-
-  it("opens a menu with the email and logs out", async () => {
+  it("opens a menu with the email and the account's links, and logs out", async () => {
     const logout = vi.fn();
     render(withAuth(signedInValue({ logout }), <Navbar />));
     await userEvent.click(screen.getByRole("button", { name: /ann/ }));
     expect(screen.getByText("ann@example.com")).toBeInTheDocument();
+    expect(menuItems()).toEqual(["Find a dentist", "My appointments", "Profile"]);
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(logout).toHaveBeenCalledOnce();
     expect(screen.queryByText("ann@example.com")).not.toBeInTheDocument();
@@ -244,7 +289,7 @@ const serverSession = (role: Role | null, { expired = false } = {}) =>
     return new Response(JSON.stringify({ applications: [], hasDashboardAccess: false }));
   });
 
-describe("Dashboard button by role", () => {
+describe("Dashboard item of the menu, by role", () => {
   const dashboard = () => screen.queryByRole("link", { name: "Dashboard" });
 
   it("is hidden from an account that signed up as a patient", async () => {
@@ -253,7 +298,8 @@ describe("Dashboard button by role", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<Navbar />);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/session", expect.anything()));
-    expect(await screen.findByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    await openMenu();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(dashboard()).not.toBeInTheDocument();
   });
 
@@ -274,16 +320,21 @@ describe("Dashboard button by role", () => {
     setStatusCookie(true);
     vi.stubGlobal("fetch", serverSession(role));
     render(<Navbar />);
+    await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+    await openMenu();
     expect(await screen.findByRole("link", { name: "Dashboard" })).toHaveAttribute(
       "href",
       "/dashboard"
     );
+    // Dashboard comes after the account's pages and before Sign out.
+    expect(menuItems()).toEqual(["Find a dentist", "My appointments", "Profile", "Dashboard"]);
   });
 
   it("asks for a renewal when the access token has expired, and follows the renewed role", async () => {
     setStatusCookie(true);
     vi.stubGlobal("fetch", serverSession(DOCTOR, { expired: true }));
     render(<Navbar />);
+    await openMenu();
     expect(await screen.findByRole("link", { name: "Dashboard" })).toBeInTheDocument();
   });
 
@@ -291,7 +342,8 @@ describe("Dashboard button by role", () => {
     setStatusCookie(true);
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     render(<Navbar />);
-    expect(await screen.findByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    await openMenu();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(dashboard()).not.toBeInTheDocument();
   });
 
@@ -300,6 +352,7 @@ describe("Dashboard button by role", () => {
     vi.stubGlobal("fetch", serverSession(PATIENT));
     render(<Navbar />);
     await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+    await openMenu();
     expect(dashboard()).not.toBeInTheDocument();
 
     act(() => {
@@ -317,7 +370,79 @@ describe("Dashboard button by role", () => {
   });
 });
 
-describe("Navbar link to the application page", () => {
+describe("The name on a public page", () => {
+  const sessionCalls = (fetchMock: ReturnType<typeof serverSession>) =>
+    fetchMock.mock.calls.filter(([url]) => url === "/api/session");
+
+  it("is the username the server knows, from the one session request that also decides the Dashboard item", async () => {
+    setStatusCookie(true);
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/session" && init?.method === "GET")
+        return new Response(
+          JSON.stringify({
+            authenticated: true,
+            claims: { ...claimsOf(DOCTOR), username: "dr-ann" },
+          })
+        );
+      return new Response(JSON.stringify({ applications: [], hasDashboardAccess: true }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navbar />);
+
+    expect(await screen.findByRole("button", { name: "dr-ann" })).toBeInTheDocument();
+    await openMenu();
+    expect(await screen.findByText("ann@example.com")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    // One request, not one for the name and one for the dashboard.
+    expect(sessionCalls(fetchMock)).toHaveLength(1);
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/session", expect.objectContaining({ method: "PUT" }));
+  });
+
+  it("stays a neutral label while the server does not know it (claims without a username)", async () => {
+    setStatusCookie(true);
+    const fetchMock = serverSession(PATIENT);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Navbar />);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/session", expect.anything()));
+
+    expect(await screen.findByRole("button", { name: "Account" })).toBeInTheDocument();
+  });
+
+  it("follows a renewal that brings the username", async () => {
+    setStatusCookie(true);
+    vi.stubGlobal("fetch", serverSession(PATIENT));
+    render(<Navbar />);
+    expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(SESSION_RENEWED_EVENT, {
+          detail: { claims: { ...claimsOf(PATIENT), username: "ann" } },
+        })
+      );
+    });
+
+    expect(await screen.findByRole("button", { name: "ann" })).toBeInTheDocument();
+  });
+
+  it("is never a wrong name: a failed question keeps the neutral label", async () => {
+    setStatusCookie(true);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    render(<Navbar />);
+    expect(await screen.findByRole("button", { name: "Account" })).toBeInTheDocument();
+  });
+
+  it("makes no session request without a session", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Navbar />);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("Menu item for the application page", () => {
   const answer = (body: unknown, status = 200) =>
     vi.fn(async (_url: string) => new Response(JSON.stringify(body), { status }));
   const application = { _id: "a1", status: "PENDING", roleGranted: false };
@@ -329,9 +454,14 @@ describe("Navbar link to the application page", () => {
 
     render(<Navbar />);
 
-    const links = await screen.findAllByRole("link", { name: "My application" });
-    expect(links[0]).toHaveAttribute("href", "/application");
-    expect(fetchMock).toHaveBeenCalledWith("/api/application", expect.anything());
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/application", expect.anything()));
+    await openMenu();
+    expect(await screen.findByRole("link", { name: "My application" })).toHaveAttribute(
+      "href",
+      "/application"
+    );
+    // After Profile, before Sign out.
+    expect(menuItems()).toEqual(["Find a dentist", "My appointments", "Profile", "My application"]);
   });
 
   it("hides it from an account without an application (a patient)", async () => {

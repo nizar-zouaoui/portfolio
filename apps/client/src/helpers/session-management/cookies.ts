@@ -9,6 +9,7 @@
  * | `__Host-AUTH_REFRESH` | the refresh token        | no         | with the session (30 days, slides) |
  * | `__Host-CSRF_TOKEN`   | the session's CSRF token | yes        | with the session (30 days, slides) |
  * | `__Host-AUTH_STATUS`  | "authenticated"          | yes        | with the session (30 days, slides) |
+ * | `__Host-AUTH_USERNAME`| the account's username   | no         | with the session (30 days, slides) |
  *
  * The `__Host-` prefix: browsers accept them only Secure, with Path=/ and
  * no Domain, from this host over HTTPS, so nobody else can plant one.
@@ -32,6 +33,15 @@ export const ACCESS_COOKIE = ACCESS_TOKEN_COOKIE;
 export const STATUS_COOKIE = AUTH_STATUS_COOKIE;
 export const REFRESH_COOKIE = REFRESH_TOKEN_COOKIE;
 export const CSRF_COOKIE = CSRF_TOKEN_COOKIE;
+/**
+ * The account's username, for display only (the navbar's name button on
+ * pages without an AuthProvider). The access token does not carry it; the
+ * auth API answers it at login, sign-up and renewal, and the Next server
+ * keeps it here (httpOnly: only GET /api/session reads it, and only next to
+ * a valid access token). Written with every session write, deleted with the
+ * other session cookies.
+ */
+export const USERNAME_COOKIE = "__Host-AUTH_USERNAME";
 
 /**
  * Cookies earlier versions set and this one only deletes: the unprefixed
@@ -47,6 +57,7 @@ export const SESSION_COOKIES = [
   CSRF_COOKIE,
   STATUS_COOKIE,
   REFRESH_COOKIE,
+  USERNAME_COOKIE,
   ...LEGACY_COOKIES,
 ] as const;
 
@@ -127,7 +138,7 @@ export const sessionCookieWrites = (
   tokens: Pick<
     SessionTokens,
     "accessToken" | "accessTokenExpiresAt" | "refreshToken" | "refreshTokenExpiresAt"
-  >,
+  > & { username?: string | null },
   csrfToken: string
 ): CookieWrite[] => {
   const accessExpires = date(
@@ -146,6 +157,13 @@ export const sessionCookieWrites = (
       value: tokens.refreshToken,
       options: options(true, sessionExpires),
     });
+  // The name only when the auth API answered one; otherwise a name left by
+  // an earlier session is deleted, so a wrong name is never shown.
+  writes.push(
+    tokens.username
+      ? { name: USERNAME_COOKIE, value: tokens.username, options: options(true, sessionExpires) }
+      : { name: USERNAME_COOKIE, value: "", options: options(true, new Date(0)) }
+  );
   for (const name of LEGACY_COOKIES)
     writes.push({ name, value: "", options: options(false, new Date(0)) });
   return writes;
