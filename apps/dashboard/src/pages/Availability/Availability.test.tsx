@@ -125,8 +125,10 @@ describe("Working hours page: the week", () => {
     openHours();
 
     const monday = await screen.findByRole("group", { name: "Monday" });
+    // The loaded hours reach the week one render after the page appears
+    // (every day reads "Closed" until then), so wait for the first range.
     expect(
-      within(monday).getByRole("combobox", { name: "Monday range 1 start" }),
+      await within(monday).findByRole("combobox", { name: "Monday range 1 start" }),
     ).toHaveValue("08:00");
     expect(
       within(monday).getByRole("combobox", { name: "Monday range 1 end" }),
