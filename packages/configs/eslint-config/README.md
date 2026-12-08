@@ -27,7 +27,8 @@ and declares `eslint` and `@nizar-repo/eslint-config` as dev dependencies. The p
 ## Rule choices
 
 - Import order (`simple-import-sort`) and unused imports/variables (`unused-imports`, `_`-prefixed names allowed) are errors; `eslint --fix` resolves them.
-- Kept visible as warnings, each with a comment in `shared.js`: `@typescript-eslint/no-explicit-any`, `turbo/no-undeclared-env-vars`, the React Compiler rules `react-hooks/set-state-in-effect`, `refs` and `static-components`, and the JSX a11y rules whose fix is a markup change (`label-has-associated-control`, `click-events-have-key-events`, `no-static-element-interactions`, `no-noninteractive-element-interactions`, `role-has-required-aria-props`).
+- An error, with a comment in `shared.js`: `@typescript-eslint/no-explicit-any` (no explicit `any` anywhere, no disable comment for it).
+- Kept visible as warnings, each with a comment in `shared.js`: `turbo/no-undeclared-env-vars`, the React Compiler rules `react-hooks/set-state-in-effect`, `refs` and `static-components`, and the JSX a11y rules whose fix is a markup change (`label-has-associated-control`, `click-events-have-key-events`, `no-static-element-interactions`, `no-noninteractive-element-interactions`, `role-has-required-aria-props`).
 - `@typescript-eslint/no-empty-object-type` allows an empty interface that extends one type (the model packages' `IXDocument` pattern).
 - Build output, caches and `next-env.d.ts` are ignored.
 

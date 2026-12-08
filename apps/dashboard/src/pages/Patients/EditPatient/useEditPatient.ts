@@ -1,6 +1,6 @@
 import { useLoaderData, useNavigate } from "react-router";
 
-import { LeanPatientDocument } from "@nizar-repo/patients-types";
+import { PatientJson } from "@nizar-repo/patients-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
@@ -11,7 +11,7 @@ import { EditPatientType } from "../Forms/PatientForm/usePatientForm";
 
 const useEditPatient = () => {
   const { patient } = useLoaderData() as {
-    patient: LeanPatientDocument;
+    patient: PatientJson;
   };
 
   const queryClient = useQueryClient();

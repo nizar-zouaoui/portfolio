@@ -40,6 +40,14 @@ export type AppointmentFormValues = {
   paymentStatus: PAYMENT_STATUS;
 };
 
+/**
+ * What the form starts with: a stored appointment's values, or for a new one
+ * everything but the payment status, which the user picks.
+ */
+type InitialFormValues = Omit<AppointmentFormValues, "paymentStatus"> & {
+  paymentStatus?: PAYMENT_STATUS;
+};
+
 type FormProps = {
   defaultValues?: StoredAppointment;
   /** A new appointment's proposed start (an ISO date-time, from the URL); ignored when editing. */
@@ -205,17 +213,17 @@ const useAppointmentForm = ({
   acts,
 }: FormProps) => {
   const isEdit = !!defaultValues;
-  const initialValues = useMemo<AppointmentFormValues>(
+  const initialValues = useMemo<InitialFormValues>(
     () =>
       defaultValues
         ? toFormValues(defaultValues)
-        : ({
+        : {
             startsAt: toDateTimeInputValue(proposedStart(initialStart)),
             duration: String(DEFAULT_APPOINTMENT_MINUTES),
             status: APPOINTMENT_STATUS.BOOKED,
             confirmedPrice: 0,
             acts: [],
-          } as unknown as AppointmentFormValues),
+          },
     [defaultValues, initialStart],
   );
   const initialStartsAt = initialValues.startsAt;

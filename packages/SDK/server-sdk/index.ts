@@ -94,18 +94,20 @@ export default class ApiSDK {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const isApiError = <T = unknown, D = any>(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  error: any
+/**
+ * Whether a caught value is an error from the API transport. `T` is the
+ * response body the caller expects and `D` the request body it sent; neither
+ * is checked at run time, so both default to `unknown`.
+ */
+export const isApiError = <T = unknown, D = unknown>(
+  error: unknown
 ): error is AxiosError<T, D> => {
   if (error instanceof AxiosError) return true;
 
   return false;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type ServerError<T = unknown, D = any> = AxiosError<T, D>;
+export type ServerError<T = unknown, D = unknown> = AxiosError<T, D>;
 
 // Re-exported so the domain SDKs' tests can stub the transport (an axios
 // adapter) without declaring axios themselves.

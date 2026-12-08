@@ -63,7 +63,7 @@
  * not: 429 `{ message: "Too many attempts. Try again in N minutes.", ... }`
  * with `Retry-After` in seconds.
  */
-import RateLimit from "models/rateLimits";
+import { rateLimitCounters } from "models/rateLimits";
 import { createHash } from "node:crypto";
 
 import { normaliseEmail } from "helpers/email";
@@ -236,16 +236,16 @@ export const increment = async (
   for (let attempt = 0; ; attempt += 1) {
     try {
       // The raw driver: Mongoose 9 refuses update pipelines by default.
-      const counter = await RateLimit.collection.findOneAndUpdate(
-        { _id: key as never },
+      const counter = await rateLimitCounters().findOneAndUpdate(
+        { _id: key },
         update,
         { upsert: true, returnDocument: "after" }
       );
       if (!counter) throw new Error("rate limit counter was not written");
       return {
         key,
-        count: counter.count as number,
-        expiresAt: counter.expiresAt as Date,
+        count: counter.count,
+        expiresAt: counter.expiresAt,
       };
     } catch (error) {
       // Two first attempts at the same moment: one upsert loses on _id and
@@ -259,23 +259,23 @@ export const increment = async (
 
 /** Gives back one count of the window `count` was taken in (not a newer one). */
 export const giveBack = async ({ key, expiresAt }: Count) => {
-  await RateLimit.collection.updateOne(
-    { _id: key as never, expiresAt, count: { $gt: 0 } },
+  await rateLimitCounters().updateOne(
+    { _id: key, expiresAt, count: { $gt: 0 } },
     { $inc: { count: -1 } }
   );
 };
 
 export const resetCounter = async (key: string) => {
-  await RateLimit.collection.deleteOne({ _id: key as never });
+  await rateLimitCounters().deleteOne({ _id: key });
 };
 
 /** The counter's count in its current window (0 when none). For tests and diagnostics. */
 export const currentCount = async (key: string, now: Date = new Date()) => {
-  const counter = await RateLimit.collection.findOne({
-    _id: key as never,
+  const counter = await rateLimitCounters().findOne({
+    _id: key,
     expiresAt: { $gt: now },
   });
-  return (counter?.count as number | undefined) ?? 0;
+  return counter?.count ?? 0;
 };
 
 export const retryAfterSeconds = (expiresAt: Date, now: Date = new Date()) =>
@@ -328,7 +328,7 @@ export const failedLoginsGroup = (email: string) =>
  * found; they end with their window (15 minutes by default).
  */
 export const clearFailedLoginsOf = async (email: string) => {
-  await RateLimit.collection.deleteMany({ group: failedLoginsGroup(email) });
+  await rateLimitCounters().deleteMany({ group: failedLoginsGroup(email) });
 };
 
 export type LoginOutcome = "succeeded" | "failed" | "cancelled";

@@ -13,8 +13,7 @@ type Routes = BookingRouteTypes;
  * The account is always the verified token's: its id and email. Nothing in
  * the body or path names the patient.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const caller = (res: Response<any, Locals>) => ({
+const caller = <Body>(res: Response<Body, Locals>) => ({
   userId: res.locals.token.userId,
   email: res.locals.token.email,
 });

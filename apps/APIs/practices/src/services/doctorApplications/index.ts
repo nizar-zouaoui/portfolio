@@ -52,14 +52,20 @@ export type Applicant = { userId: string; email: string; practiceId?: string };
 /** Service tokens have the subject `service:<name>`, never an account id. */
 const isServiceSubject = (userId: string) => userId.startsWith("service:");
 
-/** The address parts the applicant sent, without empty optional parts. */
-const cleanAddress = (address: DoctorApplicationCreateBody["address"]) => {
-  const parts = pick(address ?? {}, ADDRESS_FIELDS) as Record<string, unknown>;
-  return Object.fromEntries(
-    Object.entries(parts).filter(
-      ([, value]) => typeof value === "string" && value !== ""
-    )
-  ) as unknown as DoctorApplicationCreateBody["address"];
+/**
+ * The address parts the applicant sent, without empty or non-text parts. The
+ * city is required by the route's validator and by the schema, not here, so
+ * the result may lack it.
+ */
+const cleanAddress = (
+  address: DoctorApplicationCreateBody["address"] | undefined
+): Partial<DoctorApplicationCreateBody["address"]> => {
+  const cleaned: Partial<DoctorApplicationCreateBody["address"]> = {};
+  for (const part of ADDRESS_FIELDS) {
+    const value: unknown = address?.[part];
+    if (typeof value === "string" && value !== "") cleaned[part] = value;
+  }
+  return cleaned;
 };
 
 /**
@@ -90,7 +96,7 @@ export const createApplication = async (
       status: PENDING,
       roleGranted: false,
     });
-    return application.toObject() as unknown as LeanDoctorApplicationDocument;
+    return application.toObject();
   } catch (error) {
     if (isDuplicateKey(error, "userId"))
       throw createHttpError(409, ALREADY_PENDING_MESSAGE);

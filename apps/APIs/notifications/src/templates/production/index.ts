@@ -17,7 +17,7 @@ import { emailChangeRequested } from "./emailChangeRequested";
 import { emailConfirmation } from "./emailConfirmation";
 import { passwordChanged } from "./passwordChanged";
 import { passwordReset } from "./passwordReset";
-import { EmailTemplate, findTemplate, registerTemplate, TemplateData } from "../registry";
+import { EmailTemplate, findTemplate, registerTemplate } from "../registry";
 
 export {
   accountLinked,
@@ -36,7 +36,7 @@ export {
   passwordReset,
 };
 
-export const PRODUCTION_TEMPLATES = [
+export const PRODUCTION_TEMPLATES: EmailTemplate[] = [
   emailConfirmation,
   emailChangeConfirmation,
   emailChangeRequested,
@@ -53,7 +53,7 @@ export const PRODUCTION_TEMPLATES = [
   doctorApplicationApproved,
   doctorApplicationRefused,
   accountLinked,
-] as unknown as EmailTemplate<TemplateData>[];
+];
 
 for (const template of PRODUCTION_TEMPLATES)
   if (!findTemplate(template.name)) registerTemplate(template);

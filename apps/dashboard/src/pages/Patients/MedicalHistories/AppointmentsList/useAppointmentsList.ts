@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 
 import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
-import { LeanPatientDocument } from "@nizar-repo/patients-types";
+import { PatientJson } from "@nizar-repo/patients-types";
 import {
   PaginationQuery,
   SortDirection,
@@ -54,7 +54,7 @@ const useAppointmentsList = () => {
 
   const { medicalHistory, patient } = useLoaderData() as {
     medicalHistory: MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"];
-    patient: LeanPatientDocument;
+    patient: PatientJson;
   };
 
   // The list comes from the route loader: revalidating runs it again.

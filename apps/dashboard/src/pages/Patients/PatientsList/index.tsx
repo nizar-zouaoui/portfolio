@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { PatientRouteTypes } from "@nizar-repo/patients-types";
+import { PatientJson } from "@nizar-repo/patients-types";
 import {
   Button,
   ButtonLink,
@@ -65,9 +65,7 @@ const PatientsList = () => {
         )}
       </div>
 
-      <ControlledDataTable<
-        PatientRouteTypes["/patients/"]["GET"]["response"]["items"][number]
-      >
+      <ControlledDataTable<PatientJson>
         columns={[
           {
             title: "Patient name",
@@ -123,7 +121,7 @@ const PatientsList = () => {
                   <div className="flex items-center gap-2 text-sm">
                     <Icons.Calendar className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     <span className="text-gray-900 dark:text-white">
-                      {formatBirthDate(row.birthDate as unknown as string)}
+                      {formatBirthDate(row.birthDate)}
                     </span>
                   </div>
                   <div className="text-xs text-gray-600 dark:text-gray-400">

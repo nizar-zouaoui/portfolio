@@ -38,7 +38,8 @@ interface IInput<TFieldValues extends FieldValues> {
   spellCheck?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
-  onChange?: (value: TFieldValues[Path<TFieldValues>]) => void;
+  /** Called with the field's text after each change (an input's value is always a string). */
+  onChange?: (value: string) => void;
   disabled?: boolean;
   size?: "sm" | "md" | "lg";
   variant?: "default" | "filled" | "outlined";
@@ -179,7 +180,7 @@ const Input = <TFieldValues extends FieldValues>({
               value={field.value ?? ""}
               onChange={(e) => {
                 field.onChange(e);
-                onChange?.(e.target.value as any);
+                onChange?.(e.target.value);
               }}
               onFocus={() => {
                 setIsFocused(true);

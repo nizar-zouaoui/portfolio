@@ -1,10 +1,10 @@
 import { ACCESS_PRIVILEGE, RESOURCE } from "@nizar-repo/auth-types";
 import { DEFAULT_ROLES_NAMES } from "@nizar-repo/auth-types/enums/defaultRoles";
 import { EMAIL_NOT_CONFIRMED_MESSAGE } from "@nizar-repo/auth-types/security/emailConfirmation";
-import { NextFunction, Request, Response } from "express";
+import { NextFunction } from "express";
 import createError from "http-errors";
 
-import { authenticateRequest } from "./requestToken";
+import { authenticateRequest, TokenRequest } from "./requestToken";
 import { createSecureToken, SERVICE_ROLE_NAME } from "./secureJWT";
 import { IAccessResource, IRole, TokenPayloadType } from "./tokenPayloadType";
 
@@ -16,8 +16,16 @@ export {
 export { SERVICE_ROLE_NAME };
 export { EMAIL_NOT_CONFIRMED_MESSAGE };
 
-type AnyRequest = Request<any, any, any, any>;
-type AnyResponse = Response<any>;
+/**
+ * What these middlewares use of a response: its `locals`, where
+ * `authenticate`/`protectRoute` keep the verified token and
+ * `requirePractice` the caller's practice id. Every Express `Response` whose
+ * locals do not give these two names another type is one, whatever its body
+ * type.
+ */
+export type LocalsResponse = {
+  locals: { token?: TokenPayloadType; practiceId?: string };
+};
 
 /**
  * Requires a valid access token and nothing else; the decoded payload is
@@ -29,7 +37,7 @@ type AnyResponse = Response<any>;
  * change state must pass the CSRF check (see requestToken.ts).
  */
 export const authenticate =
-  () => async (req: AnyRequest, res: AnyResponse, next: NextFunction) => {
+  () => async (req: TokenRequest, res: LocalsResponse, next: NextFunction) => {
     try {
       res.locals.token = await authenticateRequest(req);
       return next();
@@ -45,7 +53,7 @@ export const authenticate =
  */
 export const protectRoute =
   (accessPrivilege: ACCESS_PRIVILEGE, resource: RESOURCE) =>
-  async (req: AnyRequest, res: AnyResponse, next: NextFunction) => {
+  async (req: TokenRequest, res: LocalsResponse, next: NextFunction) => {
     try {
       const decodedToken = await authenticateRequest(req);
 
@@ -135,8 +143,8 @@ export const isServiceToken = (
  */
 export const requireService = (serviceName: string, ...otherServiceNames: string[]) => {
   const allowed = [serviceName, ...otherServiceNames];
-  return (_req: AnyRequest, res: AnyResponse, next: NextFunction) => {
-    const token = res.locals.token as TokenPayloadType | undefined;
+  return (_req: TokenRequest, res: LocalsResponse, next: NextFunction) => {
+    const { token } = res.locals;
     if (!token) return next(createError(401, "Authorization header is required"));
     if (!allowed.some((name) => isServiceToken(token, name)))
       return next(createError(403, SERVICE_ONLY_MESSAGE));
@@ -158,8 +166,8 @@ export const requireService = (serviceName: string, ...otherServiceNames: string
  * session once when it meets this refusal, then tries again.
  */
 export const requireConfirmedEmail =
-  () => (_req: AnyRequest, res: AnyResponse, next: NextFunction) => {
-    const token = res.locals.token as TokenPayloadType | undefined;
+  () => (_req: TokenRequest, res: LocalsResponse, next: NextFunction) => {
+    const { token } = res.locals;
     if (!token) return next(createError(401, "Authorization header is required"));
     if (token.emailConfirmed !== true) return next(createError(403, EMAIL_NOT_CONFIRMED_MESSAGE));
     return next();
@@ -178,8 +186,8 @@ export const NO_PRACTICE_MESSAGE = "No practice";
  * token, never from the path, the query or the body. GOD is no exception.
  */
 export const requirePractice =
-  () => (_req: AnyRequest, res: AnyResponse, next: NextFunction) => {
-    const token = res.locals.token as TokenPayloadType | undefined;
+  () => (_req: TokenRequest, res: LocalsResponse, next: NextFunction) => {
+    const { token } = res.locals;
     if (!token) return next(createError(401, "Authorization header is required"));
     const { practiceId } = token;
     if (typeof practiceId !== "string" || practiceId.length === 0)
@@ -193,7 +201,7 @@ export const requirePractice =
  * practice" when it is missing, so a handler mounted without
  * `requirePractice` can never run unscoped.
  */
-export const callerPracticeId = (res: AnyResponse): string => {
+export const callerPracticeId = (res: LocalsResponse): string => {
   const practiceId: unknown = res.locals.practiceId;
   if (typeof practiceId !== "string" || practiceId.length === 0)
     throw createError(403, NO_PRACTICE_MESSAGE);

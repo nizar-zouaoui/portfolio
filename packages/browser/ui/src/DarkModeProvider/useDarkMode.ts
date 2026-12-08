@@ -7,6 +7,17 @@ import {
 } from "react";
 
 type ITheme = "dark" | "light" | "system";
+
+declare global {
+  interface Window {
+    /**
+     * Applies and stores the preferred theme. Defined by the theme script
+     * each app runs before its first paint (the client's ThemeScript, the
+     * dashboard's public/static/theme.js); absent when that script did not run.
+     */
+    __setPreferredTheme?: (theme: ITheme) => void;
+  }
+}
 export const DarkModeContext = createContext<{
   theme: ITheme;
   changeTheme: (newTheme: ITheme) => void;
@@ -59,9 +70,9 @@ export const useDarkMode = () => {
     if (
       typeof window !== "undefined" &&
       window &&
-      typeof (window as any).__setPreferredTheme === "function"
+      typeof window.__setPreferredTheme === "function"
     ) {
-      (window as any).__setPreferredTheme(newTheme);
+      window.__setPreferredTheme(newTheme);
     }
   }, [changeTheme, theme]);
 

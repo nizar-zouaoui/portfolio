@@ -2,11 +2,15 @@
  * Safe object property access utilities
  */
 
+/** Whether a value is an object whose properties can be read by name. */
+const isIndexable = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
 /**
  * Safely gets a value from an object using a dot-notation path
  * Prevents prototype pollution and unsafe property access
  */
-export function safeGetValueByPath(obj: any, path: string): any {
+export function safeGetValueByPath(obj: unknown, path: string): unknown {
   if (!obj || typeof obj !== "object" || !path || typeof path !== "string") {
     return undefined;
   }
@@ -26,10 +30,9 @@ export function safeGetValueByPath(obj: any, path: string): any {
     !key.includes("__"); // Avoid dunder methods
   if (!keys.every(isSafeKey)) return undefined;
 
-  return keys.reduce((current, key) => {
+  return keys.reduce<unknown>((current, key) => {
     if (
-      current &&
-      typeof current === "object" &&
+      isIndexable(current) &&
       Object.prototype.hasOwnProperty.call(current, key)
     ) {
       return current[key];
@@ -44,7 +47,7 @@ export function safeGetValueByPath(obj: any, path: string): any {
  * Strings are returned unchanged: React escapes text when it renders it, so
  * escaping here as well would show `O'Brien` as `O&#x27;Brien`.
  */
-export function safeRenderContent(value: any): string {
+export function safeRenderContent(value: unknown): string {
   if (value === null || value === undefined) {
     return "";
   }
