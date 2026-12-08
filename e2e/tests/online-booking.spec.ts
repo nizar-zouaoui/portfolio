@@ -21,7 +21,7 @@
 import { Api, confirmEmailOfAddress, decodeToken } from "./support/api";
 import { newAccount, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { passwordField } from "./support/ui";
+import { openAccountMenu, passwordField } from "./support/ui";
 
 const TIME_ZONE = "Africa/Tunis";
 const DAY = 24 * 60 * 60 * 1000;
@@ -202,7 +202,12 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
   });
 
   await test.step("the appointment is in My appointments, with the doctor's name", async () => {
-    await page.getByRole("link", { name: "My appointments" }).last().click();
+    // The menu's link: the confirmation on the page has one of the same name.
+    await openAccountMenu(page);
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: "My appointments" })
+      .click();
     await expect(page).toHaveURL(/\/appointments$/);
     const card = page.getByRole("article", {
       name: `Appointment with Dr. ${displayName}`,

@@ -157,7 +157,7 @@ describe("POST /api/session (login with credentials)", () => {
     expect((store as unknown as FakeCookieStore).get("__Host-AUTH_SESSION")!.value).toBe(accessFor(`for-${LOGIN.email}`));
   });
 
-  it("sets exactly the four session cookies with their flags and deletes API_TOKEN", async () => {
+  it("sets exactly the five session cookies with their flags and deletes API_TOKEN", async () => {
     const req = call("POST", { body: LOGIN, headers: ORIGIN });
     const store = (await cookies()) as unknown as FakeCookieStore;
 
@@ -168,6 +168,7 @@ describe("POST /api/session (login with credentials)", () => {
       ["__Host-CSRF_TOKEN", false],
       ["__Host-AUTH_STATUS", false],
       ["__Host-AUTH_REFRESH", true],
+      ["__Host-AUTH_USERNAME", true],
       ["AUTH_SESSION", false],
       ["AUTH_REFRESH", false],
       ["CSRF_TOKEN", false],
@@ -266,6 +267,7 @@ describe("POST /api/session/sign-up", () => {
       "__Host-CSRF_TOKEN",
       "__Host-AUTH_STATUS",
       "__Host-AUTH_REFRESH",
+      "__Host-AUTH_USERNAME",
       "AUTH_SESSION",
       "AUTH_REFRESH",
       "CSRF_TOKEN",
@@ -393,6 +395,7 @@ describe("DELETE /api/session (logout)", () => {
       "__Host-CSRF_TOKEN",
       "__Host-AUTH_STATUS",
       "__Host-AUTH_REFRESH",
+      "__Host-AUTH_USERNAME",
       "AUTH_SESSION",
       "AUTH_REFRESH",
       "CSRF_TOKEN",

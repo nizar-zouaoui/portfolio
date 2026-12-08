@@ -13,7 +13,7 @@ const DarkMode = () => {
         onClick={toggleDarkMode}
         aria-label="Toggle color theme"
         title={`Theme: ${theme}`}
-        className="mr-3 flex h-10 w-10 cursor-pointer rounded-full text-sm focus:ring-4 md:mr-0 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+        className="nav-control mr-3 flex h-10 w-10 cursor-pointer p-0 text-sm md:mr-0"
       >
         {(() => {
           switch (theme) {

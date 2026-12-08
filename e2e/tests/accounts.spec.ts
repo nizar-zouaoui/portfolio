@@ -9,6 +9,7 @@ import {
   expectClinicDashboard,
   expectNoDashboardEntry,
   logoutFromDashboard,
+  openAccountMenu,
   signInThroughClient,
   signInThroughDashboard,
   signUpThroughClient,
@@ -183,6 +184,7 @@ test.describe("sessions shared by both apps", () => {
   }) => {
     await signInThroughClient(page, doctor.email, doctor.password);
     await expect(page).toHaveURL("/");
+    await openAccountMenu(page);
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "Dashboard", exact: true }).click();
@@ -211,6 +213,7 @@ test.describe("sessions shared by both apps", () => {
   }) => {
     await signInThroughClient(page, doctor.email, doctor.password);
     await expect(page).toHaveURL("/");
+    await openAccountMenu(page);
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Sign out" }).click();
@@ -233,6 +236,7 @@ test.describe("sessions shared by both apps", () => {
     await signInThroughDashboard(page, doctor.email, doctor.password);
     await expectClinicDashboard(page);
     await page.goto("/about-us");
+    await openAccountMenu(page);
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
   });
 });
@@ -269,7 +273,7 @@ test.describe("redirects", () => {
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
-  test("the client navbar shows Dashboard on public pages only to a signed-in doctor", async ({
+  test("the client navbar shows Dashboard in the account menu on public pages only to a signed-in doctor", async ({
     page,
     doctor,
     signIn,
@@ -281,6 +285,7 @@ test.describe("redirects", () => {
     await signIn(doctor.token);
     for (const path of ["/", "/about-us"]) {
       await page.goto(path);
+      await openAccountMenu(page);
       await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
       await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
     }
@@ -304,6 +309,7 @@ test.describe("redirects", () => {
       const other = await newContext();
       await signIn(doctor.token, other.context);
       await other.page.goto("/");
+      await openAccountMenu(other.page);
       await expect(other.page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute(
         "href",
         "/dashboard"
