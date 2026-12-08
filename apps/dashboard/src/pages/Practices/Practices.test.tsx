@@ -119,8 +119,11 @@ describe("Practice page (own practice)", () => {
     expect(screen.getByText(/Web name:/)).toBeInTheDocument();
     expect(screen.queryByText(/^Address:/)).not.toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByLabelText(/Practice name/)).toHaveValue(
-      "First practice",
+    // The form takes its values one render after the heading shows.
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Practice name/)).toHaveValue(
+        "First practice",
+      ),
     );
     expect(screen.getByLabelText(/City/)).toHaveValue("Tunis");
     expect(screen.getByLabelText(/Street/)).toHaveValue("");
