@@ -1,9 +1,10 @@
+import { PRACTICE_STATUS } from "@nizar-repo/practices-types";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { answerConfirms } from "testing/confirm";
-import { paged } from "testing/fixtures";
+import { paged, type PracticeJson } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { type Claims, makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,10 +13,10 @@ import { toUpdateBody } from "./MyPractice/useMyPractice";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const getMyPractice = vi.mocked(Api.practicesSDK.getMyPractice);
-const updateMyPractice = vi.mocked(Api.practicesSDK.updateMyPractice);
-const getPracticesPaginated = vi.mocked(Api.practicesSDK.getPracticesPaginated);
-const updatePracticeStatus = vi.mocked(Api.practicesSDK.updatePracticeStatus);
+const getMyPractice = sdkMock.practicesSDK.getMyPractice;
+const updateMyPractice = sdkMock.practicesSDK.updateMyPractice;
+const getPracticesPaginated = sdkMock.practicesSDK.getPracticesPaginated;
+const updatePracticeStatus = sdkMock.practicesSDK.updatePracticeStatus;
 
 const PRACTICE_ID = "000000000000000000000001";
 
@@ -69,11 +70,11 @@ const tokens = {
   }),
 };
 
-const practice = (over: Record<string, unknown> = {}) => ({
+const practice = (over: Partial<PracticeJson> = {}): PracticeJson => ({
   _id: PRACTICE_ID,
   name: "First practice",
   slug: "first-practice",
-  status: "ACTIVE",
+  status: PRACTICE_STATUS.ACTIVE,
   address: { city: "Tunis" },
   phoneNumber: "71 000 000",
   createdAt: "2026-11-30T10:00:00.000Z",
@@ -106,7 +107,7 @@ afterEach(() => {
 
 describe("Practice page (own practice)", () => {
   it("shows the practice's name, slug, status and fields", async () => {
-    getMyPractice.mockResolvedValue(practice() as never);
+    getMyPractice.mockResolvedValue(practice());
 
     openMine(tokens.doctor);
 
@@ -127,8 +128,8 @@ describe("Practice page (own practice)", () => {
   });
 
   it("saves name, address and phone through PATCH /practices/mine", async () => {
-    getMyPractice.mockResolvedValue(practice() as never);
-    updateMyPractice.mockResolvedValue("OK" as never);
+    getMyPractice.mockResolvedValue(practice());
+    updateMyPractice.mockResolvedValue("OK");
     const user = userEvent.setup();
     openMine(tokens.doctor);
     const name = await screen.findByLabelText(/Practice name/);
@@ -158,7 +159,7 @@ describe("Practice page (own practice)", () => {
   });
 
   it("does not send an empty name", async () => {
-    getMyPractice.mockResolvedValue(practice() as never);
+    getMyPractice.mockResolvedValue(practice());
     const user = userEvent.setup();
     openMine(tokens.doctor);
     const name = await screen.findByLabelText(/Practice name/);
@@ -174,7 +175,7 @@ describe("Practice page (own practice)", () => {
   });
 
   it("shows the API's error in a toast", async () => {
-    getMyPractice.mockResolvedValue(practice() as never);
+    getMyPractice.mockResolvedValue(practice());
     updateMyPractice.mockRejectedValue(
       Object.assign(new Error("422"), {
         isAxiosError: true,
@@ -191,7 +192,7 @@ describe("Practice page (own practice)", () => {
   });
 
   it("is read-only for a member with READ but not WRITE", async () => {
-    getMyPractice.mockResolvedValue(practice() as never);
+    getMyPractice.mockResolvedValue(practice());
 
     openMine(tokens.reader);
 
@@ -227,12 +228,12 @@ describe("Practices page (admin list)", () => {
     _id: "a00000000000000000000002",
     name: "Smile Street",
     slug: "smile-street",
-    status: "SUSPENDED",
+    status: PRACTICE_STATUS.SUSPENDED,
     address: { city: "Sfax" },
   });
 
   it("is headed All practices", async () => {
-    getPracticesPaginated.mockResolvedValue(paged([]) as never);
+    getPracticesPaginated.mockResolvedValue(paged([]));
 
     openList(tokens.god);
 
@@ -243,7 +244,7 @@ describe("Practices page (admin list)", () => {
 
   it("lists name, city and status of every practice", async () => {
     getPracticesPaginated.mockResolvedValue(
-      paged([practice(), smile]) as never,
+      paged([practice(), smile]),
     );
 
     openList(tokens.god);
@@ -259,7 +260,7 @@ describe("Practices page (admin list)", () => {
   });
 
   it("asks for the first page, newest first, by default", async () => {
-    getPracticesPaginated.mockResolvedValue(paged([]) as never);
+    getPracticesPaginated.mockResolvedValue(paged([]));
 
     openList(tokens.god);
 
@@ -277,8 +278,8 @@ describe("Practices page (admin list)", () => {
   });
 
   it("suspends an active practice after confirmation", async () => {
-    getPracticesPaginated.mockResolvedValue(paged([practice()]) as never);
-    updatePracticeStatus.mockResolvedValue("OK" as never);
+    getPracticesPaginated.mockResolvedValue(paged([practice()]));
+    updatePracticeStatus.mockResolvedValue("OK");
     const confirm = answerConfirms(true);
     const user = userEvent.setup();
     openList(tokens.god);
@@ -298,7 +299,7 @@ describe("Practices page (admin list)", () => {
   });
 
   it("does not suspend when the confirmation is refused", async () => {
-    getPracticesPaginated.mockResolvedValue(paged([practice()]) as never);
+    getPracticesPaginated.mockResolvedValue(paged([practice()]));
     answerConfirms(false);
     const user = userEvent.setup();
     openList(tokens.god);
@@ -311,8 +312,8 @@ describe("Practices page (admin list)", () => {
   });
 
   it("reactivates a suspended practice", async () => {
-    getPracticesPaginated.mockResolvedValue(paged([smile]) as never);
-    updatePracticeStatus.mockResolvedValue("OK" as never);
+    getPracticesPaginated.mockResolvedValue(paged([smile]));
+    updatePracticeStatus.mockResolvedValue("OK");
     const user = userEvent.setup();
     openList(tokens.god);
 
@@ -332,11 +333,14 @@ describe("Practices page (admin list)", () => {
   it("shows when online booking was not updated and retries the same status", async () => {
     getPracticesPaginated.mockResolvedValue(
       paged([
-        practice({ status: "SUSPENDED", onlineBookingSynced: false }),
+        practice({
+          status: PRACTICE_STATUS.SUSPENDED,
+          onlineBookingSynced: false,
+        }),
         smile,
-      ]) as never,
+      ]),
     );
-    updatePracticeStatus.mockResolvedValue("OK" as never);
+    updatePracticeStatus.mockResolvedValue("OK");
     const user = userEvent.setup();
     openList(tokens.god);
 
@@ -363,7 +367,7 @@ describe("Practices page (admin list)", () => {
   });
 
   it("offers no status action with READ_ALL but not WRITE_ALL", async () => {
-    getPracticesPaginated.mockResolvedValue(paged([practice()]) as never);
+    getPracticesPaginated.mockResolvedValue(paged([practice()]));
 
     openList(tokens.listOnly);
 

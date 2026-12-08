@@ -1,16 +1,21 @@
+import {
+  APPOINTMENT_STATUS,
+  PAYMENT_STATUS,
+} from "@nizar-repo/medical-histories-types/enums";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { answerConfirms } from "testing/confirm";
 import {
+  historyPage,
   localIso,
   makeAct,
-  makeAppointment,
+  makeHistoryAppointment,
   makePatient,
   paged,
   plusMinutes,
 } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { type Claims, makeClaims } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,8 +34,8 @@ vi.mock("@nizar-repo/server-sdk", async (importOriginal) => ({
     (error as { isAxiosError?: unknown } | null)?.isAxiosError === true,
 }));
 
-const medical = vi.mocked(Api.medicalHistoriesSDK);
-const patients = vi.mocked(Api.patientsSDK);
+const medical = sdkMock.medicalHistoriesSDK;
+const patients = sdkMock.patientsSDK;
 
 const patient = makePatient({
   _id: "p1",
@@ -40,23 +45,23 @@ const patient = makePatient({
 const scaling = makeAct({ _id: "a1", name: "Scaling", price: 80 });
 const filling = makeAct({ _id: "a2", name: "Filling", price: 120.5 });
 
-const paid = makeAppointment({
+const paid = makeHistoryAppointment({
   _id: "ap1",
   startsAt: localIso(2030, 3, 5, 12, 0),
   endsAt: localIso(2030, 3, 5, 12, 45),
-  status: "COMPLETED",
-  paymentStatus: "PAID",
+  status: APPOINTMENT_STATUS.COMPLETED,
+  paymentStatus: PAYMENT_STATUS.PAID,
   acts: [
     { _id: "x1", id: "a1", name: "Scaling", teeth: "11" },
     { _id: "x2", id: "a2", name: "Filling" },
   ],
 });
-const pending = makeAppointment({
+const pending = makeHistoryAppointment({
   _id: "ap2",
   startsAt: localIso(2030, 4, 10, 9, 15),
   endsAt: localIso(2030, 4, 10, 9, 45),
-  status: "NO_SHOW",
-  paymentStatus: "PENDING",
+  status: APPOINTMENT_STATUS.NO_SHOW,
+  paymentStatus: PAYMENT_STATUS.PENDING,
   acts: [{ _id: "x3", id: "a1", name: "Scaling" }],
 });
 
@@ -72,23 +77,23 @@ const open = (path: string) =>
   });
 
 beforeEach(() => {
-  patients.getPatientDataById.mockResolvedValue(patient as never);
+  patients.getPatientDataById.mockResolvedValue(patient);
   medical.getMedicalHistoryDataById.mockResolvedValue(
-    paged([paid, pending], { totalCount: 12 }) as never,
+    historyPage([paid, pending], { totalCount: 12 }),
   );
   medical.getActsPaginated.mockResolvedValue(
-    paged([scaling, filling]) as never,
+    paged([scaling, filling]),
   );
   medical.getAppointmentDataById.mockResolvedValue(
-    makeAppointment({
+    makeHistoryAppointment({
       _id: "ap1",
       startsAt: STORED_START,
       endsAt: plusMinutes(STORED_START, 30),
       notes: "Previous visit notes",
       confirmedPrice: 70,
-      paymentStatus: "PAID",
+      paymentStatus: PAYMENT_STATUS.PAID,
       acts: [{ _id: "x1", id: "a2", teeth: "11" }],
-    }) as never,
+    }),
   );
 });
 
@@ -199,7 +204,7 @@ describe("AppointmentsList delete", () => {
 
   it("deletes the appointment once confirmed", async () => {
     answerConfirms(true);
-    medical.deleteAppointmentData.mockResolvedValue("deleted" as never);
+    medical.deleteAppointmentData.mockResolvedValue("deleted");
     open(LIST);
     await screen.findByRole("table");
     await userEvent.click(deleteButton("Wed 10 Apr 2030"));
@@ -215,12 +220,12 @@ describe("AppointmentsList delete", () => {
 
   it("reloads the list after a delete and stays on the page", async () => {
     answerConfirms(true);
-    medical.deleteAppointmentData.mockResolvedValue("deleted" as never);
+    medical.deleteAppointmentData.mockResolvedValue("deleted");
     const { router } = open(LIST);
     await screen.findByRole("table");
     const before = medical.getMedicalHistoryDataById.mock.calls.length;
     medical.getMedicalHistoryDataById.mockResolvedValue(
-      paged([paid], { totalCount: 11 }) as never,
+      historyPage([paid], { totalCount: 11 }),
     );
 
     await userEvent.click(deleteButton("Wed 10 Apr 2030"));
@@ -280,7 +285,7 @@ describe("AddAppointment", () => {
   });
 
   it("creates the appointment with a single act id, a total, the times and a status", async () => {
-    medical.addAppointmentData.mockResolvedValue("created" as never);
+    medical.addAppointmentData.mockResolvedValue("created");
     const user = userEvent.setup();
     open(ADD);
     await screen.findByRole("heading", { level: 1, name: "New appointment" });
@@ -375,7 +380,7 @@ describe("EditAppointment", () => {
   });
 
   it("sends only what changed, with the start and end as Dates when the start changed", async () => {
-    medical.updateAppointmentData.mockResolvedValue("updated" as never);
+    medical.updateAppointmentData.mockResolvedValue("updated");
     const user = userEvent.setup();
     await openEdit();
     await user.clear(screen.getByLabelText(/Appointment start/));
@@ -398,7 +403,7 @@ describe("EditAppointment", () => {
   });
 
   it("sends only the status when only the status changed", async () => {
-    medical.updateAppointmentData.mockResolvedValue("updated" as never);
+    medical.updateAppointmentData.mockResolvedValue("updated");
     const user = userEvent.setup();
     await openEdit();
     await user.selectOptions(
@@ -415,7 +420,7 @@ describe("EditAppointment", () => {
   });
 
   it("sends no times when only the notes changed", async () => {
-    medical.updateAppointmentData.mockResolvedValue("updated" as never);
+    medical.updateAppointmentData.mockResolvedValue("updated");
     const user = userEvent.setup();
     await openEdit();
     await user.type(screen.getByLabelText(/Appointment notes/), "!");
@@ -462,13 +467,13 @@ describe("AppointmentsList account link", () => {
         accountEmail: "ann@example.com",
         linkedByEmail: "doctor@example.com",
       },
-    } as never);
+    });
 
   it("says nothing about a link when the record is not linked", async () => {
     medical.getMedicalHistoryDataById.mockResolvedValue({
       ...paged([paid]),
       link: null,
-    } as never);
+    });
     openAs(withWrite);
     await screen.findByRole("table");
 
@@ -497,7 +502,7 @@ describe("AppointmentsList account link", () => {
 
   it("says so when the record was linked again meanwhile", async () => {
     linked();
-    medical.unlinkMedicalHistory.mockResolvedValue({ linked: true } as never);
+    medical.unlinkMedicalHistory.mockResolvedValue({ linked: true });
     answerConfirms(true);
     const user = userEvent.setup();
     openAs(withWrite);
@@ -509,7 +514,7 @@ describe("AppointmentsList account link", () => {
 
   it("unlinks after the confirmation, and not without it, then reloads the page", async () => {
     linked();
-    medical.unlinkMedicalHistory.mockResolvedValue({ linked: false } as never);
+    medical.unlinkMedicalHistory.mockResolvedValue({ linked: false });
     const confirm = answerConfirms(false, true);
     const user = userEvent.setup();
     openAs(withWrite);
@@ -520,7 +525,7 @@ describe("AppointmentsList account link", () => {
     medical.getMedicalHistoryDataById.mockResolvedValue({
       ...paged([paid]),
       link: null,
-    } as never);
+    });
     await user.click(unlink);
 
     expect(confirm).toHaveBeenLastCalledWith(UNLINK_CONFIRMATION);
@@ -546,8 +551,9 @@ describe("AppointmentsList account link", () => {
 describe("stored act names and prices (build step 6b)", () => {
   it("lists each act with the name and price stored on the appointment", async () => {
     medical.getMedicalHistoryDataById.mockResolvedValue(
-      paged([
-        makeAppointment({
+      historyPage([
+
+        makeHistoryAppointment({
           _id: "ap9",
           startsAt: localIso(2030, 6, 1, 9, 0),
           endsAt: localIso(2030, 6, 1, 9, 30),
@@ -562,7 +568,7 @@ describe("stored act names and prices (build step 6b)", () => {
             { id: "gone" },
           ],
         }),
-      ]) as never,
+      ]),
     );
     open(LIST);
     await screen.findByRole("table");
@@ -596,7 +602,7 @@ describe("an archived patient's appointments page", () => {
     });
 
   beforeEach(() => {
-    patients.getPatientDataById.mockResolvedValue(archivedPatient as never);
+    patients.getPatientDataById.mockResolvedValue(archivedPatient);
     medical.getMedicalHistoryDataById.mockResolvedValue({
       ...paged([paid]),
       link: {
@@ -604,7 +610,7 @@ describe("an archived patient's appointments page", () => {
         accountEmail: "ann@example.com",
         linkedByEmail: "doctor@example.com",
       },
-    } as never);
+    });
   });
 
   it("stays reachable, says the patient is archived, and keeps the link information and Unlink", async () => {
@@ -620,7 +626,7 @@ describe("an archived patient's appointments page", () => {
   });
 
   it("unlinks an archived patient's record after the confirmation", async () => {
-    medical.unlinkMedicalHistory.mockResolvedValue({ linked: false } as never);
+    medical.unlinkMedicalHistory.mockResolvedValue({ linked: false });
     const confirm = answerConfirms(true);
     const user = userEvent.setup();
     openAs(withWrite);
@@ -642,9 +648,9 @@ describe("an archived patient's appointments page", () => {
       patients.getPatientDataById.mockResolvedValue({
         ...patient,
         archived: false,
-      } as never);
+      });
       return "OK";
-    }) as never);
+    }));
     const user = userEvent.setup();
     openAs(withWrite);
 
@@ -694,7 +700,7 @@ describe("an archived patient's appointments page", () => {
   });
 
   it("says nothing about archiving for an active patient", async () => {
-    patients.getPatientDataById.mockResolvedValue(patient as never);
+    patients.getPatientDataById.mockResolvedValue(patient);
     openAs(withWrite);
     await screen.findByRole("table");
     expect(
@@ -706,19 +712,19 @@ describe("an archived patient's appointments page", () => {
 describe("EditAppointment with an archived act", () => {
   beforeEach(() => {
     // Only Scaling is still active; Whitening was archived after the appointment.
-    medical.getActsPaginated.mockResolvedValue(paged([scaling]) as never);
+    medical.getActsPaginated.mockResolvedValue(paged([scaling]));
     medical.getAppointmentDataById.mockResolvedValue(
-      makeAppointment({
+      makeHistoryAppointment({
         _id: "ap1",
         startsAt: STORED_START,
         endsAt: plusMinutes(STORED_START, 30),
         notes: "Previous visit notes",
         confirmedPrice: 95,
-        paymentStatus: "PAID",
+        paymentStatus: PAYMENT_STATUS.PAID,
         acts: [
           { _id: "x1", id: "a9", teeth: "11", name: "Whitening", price: 95 },
         ],
-      }) as never,
+      }),
     );
   });
 
@@ -759,7 +765,7 @@ describe("EditAppointment with an archived act", () => {
   });
 
   it("saves without sending the acts when they did not change, so the archived act is kept", async () => {
-    medical.updateAppointmentData.mockResolvedValue("OK" as never);
+    medical.updateAppointmentData.mockResolvedValue("OK");
     const user = userEvent.setup();
     await openEdit();
     await user.type(screen.getByLabelText(/Appointment notes/), "!");
@@ -773,7 +779,7 @@ describe("EditAppointment with an archived act", () => {
   });
 
   it("sends the archived act's id again when another act is added, and proposes the stored price for it", async () => {
-    medical.updateAppointmentData.mockResolvedValue("OK" as never);
+    medical.updateAppointmentData.mockResolvedValue("OK");
     const user = userEvent.setup();
     await openEdit();
     await user.click(

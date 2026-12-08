@@ -1,8 +1,16 @@
+import type {
+  IAvailabilityRule,
+  IBookingSettings,
+} from "@nizar-repo/medical-histories-types";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { answerConfirms } from "testing/confirm";
+import {
+  type AvailabilityExceptionJson,
+  makeAvailabilityException,
+} from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -28,7 +36,7 @@ import {
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const sdk = vi.mocked(Api.medicalHistoriesSDK);
+const sdk = sdkMock.medicalHistoriesSDK;
 
 const PRACTICE_ID = "000000000000000000000001";
 const access = (...entries: [string, string][]) =>
@@ -74,7 +82,7 @@ const tokens = {
   }),
 };
 
-const settings = (over: Record<string, unknown> = {}) => ({
+const settings = (over: Partial<IBookingSettings> = {}): IBookingSettings => ({
   timezone: "Africa/Tunis",
   horizonDays: 60,
   minNoticeMinutes: 120,
@@ -106,11 +114,11 @@ const openSettings = (token = tokens.doctor) =>
 
 const loadHours = ({
   rules = [{ weekday: 1, startTime: "08:00", endTime: "12:00" }],
-  exceptions = [] as unknown[],
-} = {}) => {
-  sdk.getBookingSettings.mockResolvedValue(settings() as never);
-  sdk.getMyAvailability.mockResolvedValue({ rules } as never);
-  sdk.getMyAvailabilityExceptions.mockResolvedValue(exceptions as never);
+  exceptions = [],
+}: { rules?: IAvailabilityRule[]; exceptions?: AvailabilityExceptionJson[] } = {}) => {
+  sdk.getBookingSettings.mockResolvedValue(settings());
+  sdk.getMyAvailability.mockResolvedValue({ rules });
+  sdk.getMyAvailabilityExceptions.mockResolvedValue(exceptions);
 };
 
 afterEach(() => {
@@ -169,7 +177,7 @@ describe("Working hours page: the week", () => {
       rules: [{ weekday: 1, startTime: "08:05", endTime: "12:35" }],
     });
     sdk.saveMyAvailability.mockImplementation(
-      async ({ body }) => body as never,
+      async ({ body }) => body,
     );
     const user = userEvent.setup();
     openHours();
@@ -201,7 +209,7 @@ describe("Working hours page: the week", () => {
   it("adds a range, changes it and saves the whole week", async () => {
     loadHours();
     sdk.saveMyAvailability.mockImplementation(
-      async ({ body }) => body as never,
+      async ({ body }) => body,
     );
     const user = userEvent.setup();
     openHours();
@@ -233,7 +241,7 @@ describe("Working hours page: the week", () => {
 
   it("removes a range and saves an empty week", async () => {
     loadHours();
-    sdk.saveMyAvailability.mockResolvedValue({ rules: [] } as never);
+    sdk.saveMyAvailability.mockResolvedValue({ rules: [] });
     const user = userEvent.setup();
     openHours();
 
@@ -351,11 +359,11 @@ describe("Working hours page: the week", () => {
   });
 
   it("says so when the hours cannot be loaded", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings() as never);
+    sdk.getBookingSettings.mockResolvedValue(settings());
     sdk.getMyAvailability.mockRejectedValue(
       axiosError(500, { message: "boom" }),
     );
-    sdk.getMyAvailabilityExceptions.mockResolvedValue([] as never);
+    sdk.getMyAvailabilityExceptions.mockResolvedValue([]);
 
     openHours();
 
@@ -367,13 +375,17 @@ describe("Working hours page: the week", () => {
 
 describe("Working hours page: closed days", () => {
   const closed = [
-    {
+    makeAvailabilityException({
       _id: "e1",
       fromDate: "2027-01-04",
       toDate: "2027-01-08",
       reason: "Conference",
-    },
-    { _id: "e2", fromDate: "2027-02-01", toDate: "2027-02-01" },
+    }),
+    makeAvailabilityException({
+      _id: "e2",
+      fromDate: "2027-02-01",
+      toDate: "2027-02-01",
+    }),
   ];
 
   it("lists the closed periods with their reason", async () => {
@@ -391,7 +403,9 @@ describe("Working hours page: closed days", () => {
 
   it("adds a closed period with a reason", async () => {
     loadHours();
-    sdk.addAvailabilityException.mockResolvedValue({ _id: "e3" } as never);
+    sdk.addAvailabilityException.mockResolvedValue(
+      makeAvailabilityException({ _id: "e3" }),
+    );
     const user = userEvent.setup();
     openHours();
 
@@ -451,7 +465,7 @@ describe("Working hours page: closed days", () => {
 
   it("removes a closed period after confirmation, and not without it", async () => {
     loadHours({ exceptions: closed });
-    sdk.deleteAvailabilityException.mockResolvedValue("OK" as never);
+    sdk.deleteAvailabilityException.mockResolvedValue("OK");
     const confirm = answerConfirms(false, true);
     const user = userEvent.setup();
     openHours();
@@ -476,7 +490,7 @@ describe("Working hours page: closed days", () => {
 
 describe("Booking settings page", () => {
   it("shows the settings, a grouped time zone list and what the switch does", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings() as never);
+    sdk.getBookingSettings.mockResolvedValue(settings());
 
     openSettings();
 
@@ -514,9 +528,9 @@ describe("Booking settings page", () => {
   });
 
   it("saves every field with numbers and shows a toast", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings() as never);
+    sdk.getBookingSettings.mockResolvedValue(settings());
     sdk.saveBookingSettings.mockImplementation(
-      async ({ body }) => ({ ...body, practiceSuspended: false }) as never,
+      async ({ body }) => ({ ...body, practiceSuspended: false }),
     );
     const user = userEvent.setup();
     openSettings();
@@ -552,7 +566,7 @@ describe("Booking settings page", () => {
   });
 
   it("refuses a value out of range without calling the API", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings() as never);
+    sdk.getBookingSettings.mockResolvedValue(settings());
     const user = userEvent.setup();
     openSettings();
 
@@ -574,7 +588,7 @@ describe("Booking settings page", () => {
   });
 
   it("shows the API's refusal on its field", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings() as never);
+    sdk.getBookingSettings.mockResolvedValue(settings());
     const message =
       "How far ahead must be a whole number of days from 1 to 180";
     sdk.saveBookingSettings.mockRejectedValue(
@@ -595,7 +609,7 @@ describe("Booking settings page", () => {
 
   it("tells a suspended practice that online booking stays off", async () => {
     sdk.getBookingSettings.mockResolvedValue(
-      settings({ practiceSuspended: true }) as never,
+      settings({ practiceSuspended: true }),
     );
 
     openSettings();
@@ -606,7 +620,7 @@ describe("Booking settings page", () => {
   });
 
   it("is read-only without WRITE on AVAILABILITY", async () => {
-    sdk.getBookingSettings.mockResolvedValue(settings() as never);
+    sdk.getBookingSettings.mockResolvedValue(settings());
 
     openSettings(tokens.reader);
 
@@ -740,11 +754,9 @@ describe("helpers", () => {
   });
 
   it("toSettingsBody turns the form's texts into numbers", () => {
-    expect(
-      toSettingsBody(
-        toSettingsFormValues(settings({ slotMinutes: 20 }) as never),
-      ),
-    ).toEqual({
+    // An answer that still carries a field the settings no longer have.
+    const answer = { ...settings(), slotMinutes: 20 };
+    expect(toSettingsBody(toSettingsFormValues(answer))).toEqual({
       timezone: "Africa/Tunis",
       horizonDays: 60,
       minNoticeMinutes: 120,

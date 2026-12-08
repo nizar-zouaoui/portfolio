@@ -1,24 +1,24 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { makeAct, paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import actRoutes from ".";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const addAct = vi.mocked(Api.medicalHistoriesSDK.addAct);
-const updateAct = vi.mocked(Api.medicalHistoriesSDK.updateAct);
-const getActById = vi.mocked(Api.medicalHistoriesSDK.getActById);
+const addAct = sdkMock.medicalHistoriesSDK.addAct;
+const updateAct = sdkMock.medicalHistoriesSDK.updateAct;
+const getActById = sdkMock.medicalHistoriesSDK.getActById;
 
 const act = makeAct();
 const DESCRIPTION = "Removal of plaque and tartar from all the teeth.";
 
 const open = (path: string) => {
-  vi.mocked(Api.medicalHistoriesSDK.getActsPaginated).mockResolvedValue(
-    paged([act]) as never,
+  sdkMock.medicalHistoriesSDK.getActsPaginated.mockResolvedValue(
+    paged([act]),
   );
   return renderRoutes(
     [
@@ -50,7 +50,7 @@ afterEach(() => vi.clearAllMocks());
 
 describe("AddAct", () => {
   it("posts the act and shows a toast", async () => {
-    addAct.mockResolvedValue("created" as never);
+    addAct.mockResolvedValue("created");
     const user = userEvent.setup();
     open("/acts/add");
     await fillValid(user);
@@ -117,7 +117,7 @@ describe("AddAct", () => {
 
 describe("EditAct", () => {
   const openEdit = async () => {
-    getActById.mockResolvedValue(act as never);
+    getActById.mockResolvedValue(act);
     open(`/acts/edit/${act._id}`);
     await screen.findByLabelText(/Procedure name/);
   };
@@ -133,7 +133,7 @@ describe("EditAct", () => {
   });
 
   it("sends only the changed field", async () => {
-    updateAct.mockResolvedValue("updated" as never);
+    updateAct.mockResolvedValue("updated");
     const user = userEvent.setup();
     await openEdit();
     await type(user, /Procedure cost/, "95");

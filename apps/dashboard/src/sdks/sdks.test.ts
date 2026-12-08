@@ -8,13 +8,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Api from ".";
 import { accessTokenExpiresAt, rememberClaims, setSessionLostListener } from "./sessionRenewal";
 
-type Config = { url?: string; method?: string; headers?: { get?: (name: string) => unknown } };
+/** The request adapter axios takes: what the test serves the API with. */
+type Adapter = Extract<
+  Exclude<NonNullable<typeof Api.mainApi.api.defaults.adapter>, readonly unknown[]>,
+  (...args: never[]) => unknown
+>;
+type Config = Parameters<Adapter>[0];
 const header = (config: Config, name: string) => config.headers?.get?.(name) as string | undefined;
 
 /** The API, as the browser reaches it with its cookie: 401 while `expired()` says so. */
 const serveApi = (expired: () => boolean = () => false) => {
   const seen: { method?: string; authorization?: string; csrf?: string }[] = [];
-  Api.mainApi.api.defaults.adapter = vi.fn(async (config: Config) => {
+  const adapter: Adapter = async (config) => {
     seen.push({
       method: config.method,
       authorization: header(config, "Authorization"),
@@ -26,7 +31,8 @@ const serveApi = (expired: () => boolean = () => false) => {
         response: { status: 401, data: { message: "Authorization header is required" } },
       });
     return { data: { ok: true }, status: 200, statusText: "OK", headers: {}, config };
-  }) as never;
+  };
+  Api.mainApi.api.defaults.adapter = vi.fn(adapter);
   return seen;
 };
 
@@ -43,7 +49,7 @@ const claims = (accessTokenExpiresAt: string) => ({
 
 /** PUT /api/session: renews (or not); the cookie jar gets a new CSRF value when `csrf` is given. */
 const renewal = (answer: { ok: boolean; body: unknown }, csrf?: string) => {
-  const fetchMock = vi.fn(async () => {
+  const fetchMock = vi.fn(async (_input: string, _init?: RequestInit) => {
     if (csrf) document.cookie = `__Host-CSRF_TOKEN=${csrf}; path=/; Secure`;
     return { ok: answer.ok, json: async () => answer.body } as Response;
   });
@@ -124,10 +130,10 @@ describe("a 401 from an API (the access token expired)", () => {
 
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/session");
-    expect(init.method).toBe("PUT");
-    expect((init.headers as Record<string, string>)[CSRF_HEADER]).toBe("first-csrf");
+    expect(init?.method).toBe("PUT");
+    expect((init?.headers as Record<string, string>)[CSRF_HEADER]).toBe("first-csrf");
     expect(seen.map((call) => call.csrf)).toEqual(["first-csrf", "second-csrf"]);
     expect(lost).not.toHaveBeenCalled();
   });

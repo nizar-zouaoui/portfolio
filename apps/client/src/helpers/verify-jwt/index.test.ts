@@ -100,7 +100,7 @@ describe("verifyJwt", () => {
   });
 
   it("returns false for a token that is not a string", async () => {
-    await expect(verifyJwt(undefined as never, SECRET)).resolves.toBe(false);
+    await expect(verifyJwt(undefined, SECRET)).resolves.toBe(false);
   });
 
   it("returns false when the secret is empty", async () => {

@@ -52,7 +52,7 @@ const apiError = async (status: number, data: unknown): Promise<unknown> => {
         status,
         headers: { "Content-Type": "application/json" },
       }),
-  } as never;
+  };
   return api.api.get("http://gateway.test/api").catch((error: unknown) => error);
 };
 
@@ -72,10 +72,10 @@ const COMPLETE = {
 
 const signedIn = async () => {
   const token = await signToken({ secret: SECRET, payload: { userId: "u1" } });
-  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }) as never);
+  vi.mocked(cookies).mockResolvedValue(new FakeCookieStore({ "__Host-AUTH_SESSION": token }));
   return token;
 };
-const signedOut = () => vi.mocked(cookies).mockResolvedValue(new FakeCookieStore() as never);
+const signedOut = () => vi.mocked(cookies).mockResolvedValue(new FakeCookieStore());
 
 const jsonRequest = (url: string, method: string, body?: unknown) =>
   new Request(url, {

@@ -7,18 +7,17 @@ import DarkModeProvider from "./index";
 import { useDarkMode } from "./useDarkMode";
 
 const setPreferredTheme = vi.fn();
-type ThemeWindow = { __setPreferredTheme?: unknown };
 
 const ThemeName = () => <p data-testid="theme">{useDarkMode().theme}</p>;
 
 beforeEach(() => {
   window.localStorage.clear();
-  (window as unknown as ThemeWindow).__setPreferredTheme = setPreferredTheme;
+  window.__setPreferredTheme = setPreferredTheme;
 });
 
 afterEach(() => {
   setPreferredTheme.mockReset();
-  delete (window as unknown as ThemeWindow).__setPreferredTheme;
+  delete window.__setPreferredTheme;
   window.localStorage.clear();
 });
 
@@ -119,7 +118,7 @@ describe("DarkMode toggle", () => {
   });
 
   it("still switches when the page script is missing", async () => {
-    delete (window as unknown as ThemeWindow).__setPreferredTheme;
+    delete window.__setPreferredTheme;
     renderToggle();
     await userEvent.click(
       screen.getByRole("button", { name: "Toggle color theme" })

@@ -42,7 +42,7 @@ vi.mock("@nizar-repo/server-sdk", async (importOriginal) => {
           status,
           headers: { "Content-Type": "application/json" },
         }),
-    } as never;
+    };
     return api.api.get("http://gateway.test/api").catch((error: unknown) => error);
   };
   return { ...actual, default: FakeApiSDK };

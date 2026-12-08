@@ -1,10 +1,11 @@
+import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
 import ApiSDK from "@nizar-repo/server-sdk";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { answerConfirms } from "testing/confirm";
-import { paged } from "testing/fixtures";
+import { type ApplicationJson, paged } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { type Claims, makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,11 +16,11 @@ import { displayStatusLabel } from "./applicationStatus";
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
 const getApplicationsPaginated = vi.mocked(
-  Api.practicesSDK.getApplicationsPaginated,
+  sdkMock.practicesSDK.getApplicationsPaginated,
 );
-const getApplicationById = vi.mocked(Api.practicesSDK.getApplicationById);
-const approveApplication = vi.mocked(Api.practicesSDK.approveApplication);
-const rejectApplication = vi.mocked(Api.practicesSDK.rejectApplication);
+const getApplicationById = sdkMock.practicesSDK.getApplicationById;
+const approveApplication = sdkMock.practicesSDK.approveApplication;
+const rejectApplication = sdkMock.practicesSDK.rejectApplication;
 
 const APPLICATION_ID = "6650aa0000000000000000aa";
 
@@ -53,11 +54,11 @@ const tokens = {
   }),
 };
 
-const application = (over: Record<string, unknown> = {}) => ({
+const application = (over: Partial<ApplicationJson> = {}): ApplicationJson => ({
   _id: APPLICATION_ID,
   userId: "6650bb0000000000000000bb",
   applicantEmail: "dentist@example.com",
-  status: "PENDING",
+  status: DOCTOR_APPLICATION_STATUS.PENDING,
   practiceName: "Smile Street",
   address: {
     street: "1 Rue de Rome",
@@ -88,7 +89,7 @@ const httpError = (status: number, message: string): Promise<unknown> => {
           headers: { "Content-Type": "application/json" },
         },
       ),
-  } as never;
+  };
   return api.api
     .get("http://gateway.test/api")
     .catch((error: unknown) => error);
@@ -110,12 +111,12 @@ const openDetail = (token: Claims) =>
 const approvedFromNowOn = () =>
   approveApplication.mockImplementation(async () => {
     const approved = application({
-      status: "APPROVED",
+      status: DOCTOR_APPLICATION_STATUS.APPROVED,
       roleGranted: true,
       practiceId: APPLICATION_ID,
     });
-    getApplicationById.mockResolvedValue(approved as never);
-    return approved as never;
+    getApplicationById.mockResolvedValue(approved);
+    return approved;
   });
 
 afterEach(() => {
@@ -125,7 +126,7 @@ afterEach(() => {
 
 describe("Doctor applications list", () => {
   it("shows applicant email, practice, city, status and submitted date", async () => {
-    getApplicationsPaginated.mockResolvedValue(paged([application()]) as never);
+    getApplicationsPaginated.mockResolvedValue(paged([application()]));
 
     openList(tokens.god);
 
@@ -142,7 +143,7 @@ describe("Doctor applications list", () => {
   });
 
   it("asks for pending applications by default", async () => {
-    getApplicationsPaginated.mockResolvedValue(paged([]) as never);
+    getApplicationsPaginated.mockResolvedValue(paged([]));
 
     openList(tokens.god);
 
@@ -154,7 +155,7 @@ describe("Doctor applications list", () => {
   });
 
   it("filters by another status, and by none with All", async () => {
-    getApplicationsPaginated.mockResolvedValue(paged([]) as never);
+    getApplicationsPaginated.mockResolvedValue(paged([]));
     const user = userEvent.setup();
     openList(tokens.god);
     await waitFor(() => expect(getApplicationsPaginated).toHaveBeenCalled());
@@ -176,7 +177,7 @@ describe("Doctor applications list", () => {
   });
 
   it("starts from the status in the address", async () => {
-    getApplicationsPaginated.mockResolvedValue(paged([]) as never);
+    getApplicationsPaginated.mockResolvedValue(paged([]));
 
     openList(tokens.god, "/applications?status=APPROVED");
 
@@ -188,7 +189,10 @@ describe("Doctor applications list", () => {
 
   it("shows an approval whose role was not granted as its own state", async () => {
     getApplicationsPaginated.mockResolvedValue(
-      paged([application({ status: "APPROVED", roleGranted: false })]) as never,
+      paged([application({
+          status: DOCTOR_APPLICATION_STATUS.APPROVED,
+          roleGranted: false,
+        })]),
     );
 
     openList(tokens.god);
@@ -210,7 +214,7 @@ describe("Doctor applications list", () => {
 
 describe("Doctor application detail", () => {
   it("shows every field", async () => {
-    getApplicationById.mockResolvedValue(application() as never);
+    getApplicationById.mockResolvedValue(application());
 
     openDetail(tokens.god);
 
@@ -237,7 +241,7 @@ describe("Doctor application detail", () => {
   });
 
   it("approves after confirmation and shows the result", async () => {
-    getApplicationById.mockResolvedValue(application() as never);
+    getApplicationById.mockResolvedValue(application());
     approvedFromNowOn();
     const confirm = answerConfirms(true);
     const user = userEvent.setup();
@@ -263,7 +267,7 @@ describe("Doctor application detail", () => {
   });
 
   it("does not approve when the confirmation is refused", async () => {
-    getApplicationById.mockResolvedValue(application() as never);
+    getApplicationById.mockResolvedValue(application());
     answerConfirms(false);
     const user = userEvent.setup();
     openDetail(tokens.god);
@@ -274,7 +278,7 @@ describe("Doctor application detail", () => {
   });
 
   it("shows the API's message when the role could not be granted", async () => {
-    getApplicationById.mockResolvedValue(application() as never);
+    getApplicationById.mockResolvedValue(application());
     approveApplication.mockRejectedValue(
       await httpError(
         502,
@@ -297,7 +301,7 @@ describe("Doctor application detail", () => {
   });
 
   it("asks for a reason before rejecting", async () => {
-    getApplicationById.mockResolvedValue(application() as never);
+    getApplicationById.mockResolvedValue(application());
     const user = userEvent.setup();
     openDetail(tokens.god);
 
@@ -310,14 +314,14 @@ describe("Doctor application detail", () => {
   });
 
   it("rejects with the trimmed reason", async () => {
-    getApplicationById.mockResolvedValue(application() as never);
+    getApplicationById.mockResolvedValue(application());
     rejectApplication.mockImplementation(async () => {
       const rejected = application({
-        status: "REJECTED",
+        status: DOCTOR_APPLICATION_STATUS.REJECTED,
         rejectionReason: "Licence not found",
       });
-      getApplicationById.mockResolvedValue(rejected as never);
-      return rejected as never;
+      getApplicationById.mockResolvedValue(rejected);
+      return rejected;
     });
     const user = userEvent.setup();
     openDetail(tokens.god);
@@ -342,12 +346,12 @@ describe("Doctor application detail", () => {
   it("shows approved, role not granted, with a Retry button that approves again", async () => {
     getApplicationById.mockResolvedValue(
       application({
-        status: "APPROVED",
+        status: DOCTOR_APPLICATION_STATUS.APPROVED,
         roleGranted: false,
         practiceId: APPLICATION_ID,
         decidedBy: "u1",
         decidedAt: "2026-11-30T11:00:00.000Z",
-      }) as never,
+      }),
     );
     approvedFromNowOn();
     const confirm = answerConfirms(false);
@@ -384,9 +388,9 @@ describe("Doctor application detail", () => {
   it("shows the reason of a rejected application and no action", async () => {
     getApplicationById.mockResolvedValue(
       application({
-        status: "REJECTED",
+        status: DOCTOR_APPLICATION_STATUS.REJECTED,
         rejectionReason: "Licence expired",
-      }) as never,
+      }),
     );
 
     openDetail(tokens.god);
@@ -401,7 +405,7 @@ describe("Doctor application detail", () => {
   });
 
   it("offers no decision without WRITE_ALL", async () => {
-    getApplicationById.mockResolvedValue(application() as never);
+    getApplicationById.mockResolvedValue(application());
 
     openDetail(tokens.reader);
 
@@ -438,14 +442,20 @@ describe("helpers", () => {
   });
 
   it("labels each state", () => {
-    expect(displayStatusLabel({ status: "PENDING" as never })).toBe("Pending");
+    expect(displayStatusLabel({ status: DOCTOR_APPLICATION_STATUS.PENDING })).toBe("Pending");
     expect(
-      displayStatusLabel({ status: "APPROVED" as never, roleGranted: true }),
+      displayStatusLabel({
+        status: DOCTOR_APPLICATION_STATUS.APPROVED,
+        roleGranted: true,
+      }),
     ).toBe("Approved");
     expect(
-      displayStatusLabel({ status: "APPROVED" as never, roleGranted: false }),
+      displayStatusLabel({
+        status: DOCTOR_APPLICATION_STATUS.APPROVED,
+        roleGranted: false,
+      }),
     ).toBe("Approved, role not granted");
-    expect(displayStatusLabel({ status: "REJECTED" as never })).toBe(
+    expect(displayStatusLabel({ status: DOCTOR_APPLICATION_STATUS.REJECTED })).toBe(
       "Rejected",
     );
   });

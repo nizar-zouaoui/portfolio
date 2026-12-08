@@ -74,12 +74,12 @@ describe("the browser's CSRF header", () => {
 
   it("goes with the shared renewal (PUT /api/session)", async () => {
     setCsrf(CSRF);
-    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ sessionStatus: "SESSION_UPDATED" }) }));
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ sessionStatus: "SESSION_UPDATED" }));
     vi.stubGlobal("fetch", fetchMock);
 
     await renewSessionOnce();
 
-    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [, init] = fetchMock.mock.calls[0];
     expect(new Headers(init.headers).get("X-CSRF-Token")).toBe(CSRF);
   });
 });

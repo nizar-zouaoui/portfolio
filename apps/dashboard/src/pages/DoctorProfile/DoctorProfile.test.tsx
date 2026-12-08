@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
+import type { DoctorProfileJson } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { type Claims, makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,8 +14,8 @@ import { apiFieldErrors, toFormValues, toSaveBody } from "./useDoctorProfile";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const getMyDoctorProfile = vi.mocked(Api.practicesSDK.getMyDoctorProfile);
-const saveMyDoctorProfile = vi.mocked(Api.practicesSDK.saveMyDoctorProfile);
+const getMyDoctorProfile = sdkMock.practicesSDK.getMyDoctorProfile;
+const saveMyDoctorProfile = sdkMock.practicesSDK.saveMyDoctorProfile;
 
 const PRACTICE_ID = "000000000000000000000001";
 
@@ -60,7 +61,7 @@ const tokens = {
   }),
 };
 
-const profile = (over: Record<string, unknown> = {}) => ({
+const profile = (over: Partial<DoctorProfileJson> = {}): DoctorProfileJson => ({
   _id: "p1",
   userId: "u2",
   practiceId: PRACTICE_ID,
@@ -95,7 +96,7 @@ afterEach(() => {
 
 describe("Public profile page", () => {
   it("shows the saved profile, its public web address and the listing switch", async () => {
-    getMyDoctorProfile.mockResolvedValue(profile() as never);
+    getMyDoctorProfile.mockResolvedValue(profile());
 
     open(tokens.doctor);
 
@@ -166,7 +167,7 @@ describe("Public profile page", () => {
         displayName: "Karim Haddad",
         slug: "karim-haddad",
         isListed: true,
-      }) as never,
+      }),
     );
     const user = userEvent.setup();
     open(tokens.doctor);
@@ -211,9 +212,9 @@ describe("Public profile page", () => {
 
   it("removes a speciality with its Remove button", async () => {
     getMyDoctorProfile.mockResolvedValue(
-      profile({ specialities: ["Orthodontics", "Implants"] }) as never,
+      profile({ specialities: ["Orthodontics", "Implants"] }),
     );
-    saveMyDoctorProfile.mockResolvedValue(profile() as never);
+    saveMyDoctorProfile.mockResolvedValue(profile());
     const user = userEvent.setup();
     open(tokens.doctor);
 
@@ -243,7 +244,7 @@ describe("Public profile page", () => {
   });
 
   it("shows the API's validation errors on their fields", async () => {
-    getMyDoctorProfile.mockResolvedValue(profile() as never);
+    getMyDoctorProfile.mockResolvedValue(profile());
     saveMyDoctorProfile.mockRejectedValue(
       axiosError(422, {
         message:
@@ -282,7 +283,7 @@ describe("Public profile page", () => {
   });
 
   it("is read-only for a member with READ but not WRITE", async () => {
-    getMyDoctorProfile.mockResolvedValue(profile() as never);
+    getMyDoctorProfile.mockResolvedValue(profile());
 
     open(tokens.reader);
 

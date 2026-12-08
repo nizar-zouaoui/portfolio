@@ -1,13 +1,14 @@
 import { useContext } from "react";
 
+import { ACCESS_PRIVILEGE, AuthMethods, RESOURCE } from "@nizar-repo/auth-types";
 import { ToastContext, ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { accessTokenExpiresAt, renewSessionOnce, sessionLost } from "sdks/sessionRenewal";
 import { makeQueryClient } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { DOCTOR_PAYLOAD, makeClaims, USER_PAYLOAD } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,17 +19,24 @@ import {
   LoginError,
   SESSION_STATUS,
   updateSession,
+  type UpdateSessionResult,
 } from "./session-management";
 import useAccess from "./useAccess";
 import useAuth from "./useAuth";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
+// updateSession as a mock that may also answer nothing: AuthProvider copes
+// with an empty answer although updateSession's own type never gives one.
+const updateSessionAnswer = vi.hoisted(() =>
+  vi.fn<() => Promise<UpdateSessionResult | null>>(),
+);
+
 vi.mock("./session-management", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   login: vi.fn(),
   deleteSession: vi.fn(),
-  updateSession: vi.fn(),
+  updateSession: updateSessionAnswer,
 }));
 
 const TOO_MANY = "Too many attempts. Try again in 15 minutes.";
@@ -56,12 +64,12 @@ const Probe = () => {
       <p data-testid="email">{auth.userData?.email ?? "none"}</p>
       <p data-testid="practice">{practiceId ?? "none"}</p>
       <p data-testid="can-read-acts">
-        {String(can({ privilege: "READ_ALL" as never, resource: "ACTS" as never }))}
+        {String(can({ privilege: ACCESS_PRIVILEGE.READ_ALL, resource: RESOURCE.ACTS }))}
       </p>
       <button
         onClick={() =>
           auth.login({
-            authMethod: "CLASSIC" as never,
+            authMethod: AuthMethods.CLASSIC,
             data: { email: "doctor@example.com", password: "secret" },
           })
         }
@@ -147,7 +155,7 @@ describe("AuthProvider session refresh", () => {
     await waitFor(() => expect(state("authenticated")).toBe("true"));
     // The leftover readable token is not used for anything.
     expect(state("access")).toBe("false");
-    expect(Api.mainApi.setBearerToken).not.toHaveBeenCalled();
+    expect(sdkMock.mainApi.setBearerToken).not.toHaveBeenCalled();
     document.cookie = "API_TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
   });
 
@@ -183,7 +191,8 @@ describe("AuthProvider session refresh", () => {
   });
 
   it("stays signed out when the session answer is empty", async () => {
-    vi.mocked(updateSession).mockResolvedValue(null as never);
+    // A body the type does not allow (updateSession answers a status itself).
+    updateSessionAnswer.mockResolvedValue(null);
     setup();
     await waitFor(() => expect(state("authenticated")).toBe("false"));
     expect(state("email")).toBe("none");
@@ -230,7 +239,7 @@ describe("AuthProvider login", () => {
     await user.click(screen.getByRole("button", { name: "login" }));
     await waitFor(() => expect(login).toHaveBeenCalled());
     expect(vi.mocked(login).mock.calls[0][0]).toEqual({ email: "doctor@example.com", password: "secret" });
-    expect(Api.authSDK.classicSignIn).not.toHaveBeenCalled();
+    expect(sdkMock.authSDK.classicSignIn).not.toHaveBeenCalled();
     expect(digest).not.toHaveBeenCalled();
   });
 
@@ -316,7 +325,7 @@ describe("AuthProvider when the session ends", () => {
 
   it("treats a renewal the auth API could not answer as signed out, without ending the session", async () => {
     vi.mocked(updateSession).mockResolvedValue({
-      sessionStatus: "SESSION_UNAVAILABLE" as never,
+      sessionStatus: SESSION_STATUS.SESSION_UNAVAILABLE,
       userData: null,
     });
     setup();

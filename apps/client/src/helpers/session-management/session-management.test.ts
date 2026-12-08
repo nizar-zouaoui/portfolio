@@ -130,7 +130,7 @@ const NOW = new Date("2030-01-01T00:00:00.000Z");
 const nowSeconds = () => Math.floor(NOW.getTime() / 1000);
 
 const useStore = (store: FakeCookieStore) => {
-  vi.mocked(cookies).mockResolvedValue(store as never);
+  vi.mocked(cookies).mockResolvedValue(store);
   return store;
 };
 
@@ -147,7 +147,7 @@ const CSRF = "c".repeat(43);
 const useRequestHeaders = (forwardedFor?: string) =>
   vi
     .mocked(headers)
-    .mockResolvedValue(new Headers(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}) as never);
+    .mockResolvedValue(new Headers(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -544,8 +544,8 @@ describe("updateSession (PUT /api/session)", () => {
     const first = new FakeCookieStore({ "__Host-AUTH_REFRESH": "of-ann" });
     const second = new FakeCookieStore({ "__Host-AUTH_REFRESH": "of-bob" });
     vi.mocked(cookies)
-      .mockResolvedValueOnce(first as never)
-      .mockResolvedValueOnce(second as never);
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(second);
 
     await Promise.all([updateSession(), updateSession()]);
 
@@ -804,7 +804,7 @@ describe("signOutEverywhere when the access token has expired (P29 round 2)", ()
 
 describe("two cookies of one name on the Next server (P29 round 2)", () => {
   const withRawCookies = (cookie: string) =>
-    vi.mocked(headers).mockResolvedValue(new Headers({ cookie }) as never);
+    vi.mocked(headers).mockResolvedValue(new Headers({ cookie }));
 
   it("sessionToken fails closed: no token, nothing renewed", async () => {
     const token = await signToken({ secret: SECRET, exp: nowSeconds() + 600 });

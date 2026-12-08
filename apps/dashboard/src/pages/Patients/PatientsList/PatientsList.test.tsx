@@ -2,10 +2,10 @@ import { Route, Routes } from "react-router";
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Api from "sdks";
 import { answerConfirms } from "testing/confirm";
 import { makePatient, paged } from "testing/fixtures";
 import { renderWithProviders } from "testing/render";
+import { sdkMock } from "testing/sdkMock";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { archivePatientConfirmation } from "helpers/archive";
@@ -28,15 +28,15 @@ const bob = makePatient({
   birthDate: "1985-01-01T00:00:00.000Z",
 });
 
-const getPatientData = vi.mocked(Api.patientsSDK.getPatientData);
-const deletePatientData = vi.mocked(Api.patientsSDK.deletePatientData);
-const restorePatient = vi.mocked(Api.patientsSDK.restorePatient);
+const getPatientData = sdkMock.patientsSDK.getPatientData;
+const deletePatientData = sdkMock.patientsSDK.deletePatientData;
+const restorePatient = sdkMock.patientsSDK.restorePatient;
 
 const lastQuery = () =>
   getPatientData.mock.calls[getPatientData.mock.calls.length - 1][0].query;
 
 const setup = async (data = paged([ann, bob], { totalCount: 42 })) => {
-  getPatientData.mockResolvedValue(data as never);
+  getPatientData.mockResolvedValue(data);
   const user = userEvent.setup({ delay: null });
   const view = renderWithProviders(
     <Routes>
@@ -106,7 +106,7 @@ describe("PatientsList", () => {
   });
 
   it("shows 0 patients for an empty result", async () => {
-    getPatientData.mockResolvedValue(paged([], { totalCount: 0 }) as never);
+    getPatientData.mockResolvedValue(paged([], { totalCount: 0 }));
     renderWithProviders(<PatientsList />, { route: "/patients" });
     expect(await screen.findByText("0 patients")).toBeInTheDocument();
   });
@@ -195,7 +195,7 @@ describe("PatientsList archive", () => {
 
   it("archives the patient once confirmed, then reloads the list", async () => {
     answerConfirms(true);
-    deletePatientData.mockResolvedValue("OK" as never);
+    deletePatientData.mockResolvedValue("OK");
     const { user } = await setup();
     await user.click(archiveButton("Bob & <Co>"));
     await waitFor(() =>
@@ -223,7 +223,7 @@ describe("PatientsList show archived", () => {
 
   it("lists the archived patients when the switch is on, with their medical history and Restore", async () => {
     const { user } = await setup();
-    getPatientData.mockResolvedValue(paged([archivedAnn]) as never);
+    getPatientData.mockResolvedValue(paged([archivedAnn]));
     await user.click(screen.getByRole("switch", { name: "Show archived" }));
     await waitFor(() =>
       expect(lastQuery()).toMatchObject({ archived: "true", page: 1 }),
@@ -242,7 +242,7 @@ describe("PatientsList show archived", () => {
   });
 
   it("restores a patient and reloads the list", async () => {
-    restorePatient.mockResolvedValue("OK" as never);
+    restorePatient.mockResolvedValue("OK");
     const { user } = await setup(paged([archivedAnn]));
     await user.click(screen.getByRole("button", { name: /Restore/ }));
     await waitFor(() =>

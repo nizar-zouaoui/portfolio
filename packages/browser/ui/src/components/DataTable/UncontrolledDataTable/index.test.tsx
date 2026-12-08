@@ -1,6 +1,7 @@
 import {
   PaginatedResult,
   PaginationQuery,
+  SortDirection,
 } from "@nizar-repo/shared-types/PaginationTypes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -92,7 +93,7 @@ describe("UncontrolledDataTable", () => {
       .fn()
       .mockResolvedValue(result([{ id: "1", name: "Ann" }]));
     renderTable(fetchFunction, {
-      initialQuery: { page: 3, limit: 10, "sort-field": "createdAt", "sort-direction": "desc" as never },
+      initialQuery: { page: 3, limit: 10, "sort-field": "createdAt", "sort-direction": SortDirection.desc },
     });
     await userEvent.click(await screen.findByRole("button", { name: "Name" }));
     await waitFor(() =>

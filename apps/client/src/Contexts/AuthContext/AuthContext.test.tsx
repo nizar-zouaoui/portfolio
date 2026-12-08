@@ -1,5 +1,6 @@
 import { useContext } from "react";
 
+import { AuthMethods } from "@nizar-repo/auth-types";
 import {
   ToastContext,
   ToastProvider,
@@ -11,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { saveDraft, sendApplication } from "helpers/applicationClient";
+import type { DoctorApplication } from "helpers/applications";
 import { EMAIL_NOT_CONFIRMED_MESSAGE } from "helpers/emailConfirmation";
 import { SESSION_STATUS } from "helpers/session-management/SessionTypes";
 
@@ -59,6 +61,17 @@ const APPLICATION = {
   licenceNumber: "TN-1",
 };
 
+/** What the application route answers once it stored the application. */
+const SENT: DoctorApplication = {
+  ...APPLICATION,
+  _id: "65f0000000000000000000b1",
+  userId: "0000000000000000000000a1",
+  applicantEmail: "dan@example.com",
+  status: "PENDING",
+  roleGranted: false,
+  createdAt: "2026-12-01T08:00:00.000Z",
+};
+
 vi.mock("./sessionHandlers", () => ({
   login: vi.fn(),
   signUp: vi.fn(),
@@ -97,7 +110,7 @@ const Probe = () => {
       <button
         onClick={() =>
           auth.login({
-            authMethod: "CLASSIC" as never,
+            authMethod: AuthMethods.CLASSIC,
             data: { email: "ann@example.com", password: "Secret1!" },
           })
         }
@@ -160,7 +173,7 @@ const email = () => screen.getByTestId("email").textContent;
 
 beforeEach(() => {
   window.localStorage.clear();
-  vi.mocked(deleteSession).mockResolvedValue(undefined as never);
+  vi.mocked(deleteSession).mockResolvedValue(new Response(null, { status: 204 }));
 });
 
 afterEach(() => {
@@ -350,7 +363,7 @@ describe("AuthProvider sign-up as a dentist", () => {
   });
 
   it("creates the same account: the sign-up call never gets the application", async () => {
-    vi.mocked(sendApplication).mockResolvedValue({ ok: true, application: {} as never });
+    vi.mocked(sendApplication).mockResolvedValue({ ok: true, application: SENT });
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
     await waitFor(() => expect(signUp).toHaveBeenCalled());
@@ -359,7 +372,7 @@ describe("AuthProvider sign-up as a dentist", () => {
   });
 
   it("sends the application after the session exists, then opens the application page", async () => {
-    vi.mocked(sendApplication).mockResolvedValue({ ok: true, application: {} as never });
+    vi.mocked(sendApplication).mockResolvedValue({ ok: true, application: SENT });
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/application"));

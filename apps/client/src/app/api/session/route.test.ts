@@ -80,10 +80,18 @@ const SITE = "https://localhost:3000";
 const REFRESH = `${TEST_SESSION_ID}.0.${"A".repeat(43)}.${"M".repeat(43)}`;
 let CSRF = "";
 
+let prepared: FakeCookieStore | undefined;
 const prepareStore = (values: Record<string, string> = {}) => {
   const store = new FakeCookieStore(values);
-  vi.mocked(cookies).mockResolvedValue(store as never);
+  vi.mocked(cookies).mockResolvedValue(store);
+  prepared = store;
   return store;
+};
+
+/** The store the last request of this test was prepared with. */
+const preparedStore = () => {
+  if (!prepared) throw new Error("no request was prepared in this test");
+  return prepared;
 };
 
 const cookieHeader = (values: Record<string, string>) =>
@@ -122,12 +130,13 @@ beforeEach(async () => {
   CSRF = await csrfTokenFor(SECRET, TEST_SESSION_ID);
   auth.calls.length = 0;
   auth.answer = "ok";
-  vi.mocked(headers).mockResolvedValue(new Headers({ "x-forwarded-for": "6.6.6.6, 198.51.100.20" }) as never);
+  vi.mocked(headers).mockResolvedValue(new Headers({ "x-forwarded-for": "6.6.6.6, 198.51.100.20" }));
 });
 
 afterEach(() => {
   vi.mocked(cookies).mockReset();
   vi.mocked(headers).mockReset();
+  prepared = undefined;
   delete process.env.JWT_SECRET_KEY;
   delete process.env.CORS_ORIGINS;
 });
@@ -137,7 +146,7 @@ const LOGIN = { email: "ann@example.test", password: "typed password" };
 describe("POST /api/session (login with credentials)", () => {
   it("asks the auth API from the server with the browser's address and answers no token", async () => {
     const req = call("POST", { body: LOGIN, headers: ORIGIN });
-    const store = await cookies();
+    const store = preparedStore();
 
     const response = await POST(req);
     const text = await response.text();
@@ -154,12 +163,12 @@ describe("POST /api/session (login with credentials)", () => {
     expect(text).not.toContain(accessFor(`for-${LOGIN.email}`).split(".")[1]);
     expect(text).not.toContain("R".repeat(43));
     expect(text).not.toContain("typed password");
-    expect((store as unknown as FakeCookieStore).get("__Host-AUTH_SESSION")!.value).toBe(accessFor(`for-${LOGIN.email}`));
+    expect(store.get("__Host-AUTH_SESSION")!.value).toBe(accessFor(`for-${LOGIN.email}`));
   });
 
   it("sets exactly the five session cookies with their flags and deletes API_TOKEN", async () => {
     const req = call("POST", { body: LOGIN, headers: ORIGIN });
-    const store = (await cookies()) as unknown as FakeCookieStore;
+    const store = preparedStore();
 
     await POST(req);
 
@@ -189,7 +198,7 @@ describe("POST /api/session (login with credentials)", () => {
       body: { token: accessFor("forged"), refreshToken: REFRESH },
       headers: ORIGIN,
     });
-    const store = (await cookies()) as unknown as FakeCookieStore;
+    const store = preparedStore();
 
     const response = await POST(req);
 
@@ -205,7 +214,7 @@ describe("POST /api/session (login with credentials)", () => {
     ["with Sec-Fetch-Site: same-site", { ...ORIGIN, "Sec-Fetch-Site": "same-site" }],
   ])("is refused %s (login CSRF), before asking the auth API", async (_case, extra) => {
     const req = call("POST", { body: LOGIN, headers: extra });
-    const store = (await cookies()) as unknown as FakeCookieStore;
+    const store = preparedStore();
 
     const response = await POST(req);
 
@@ -229,7 +238,7 @@ describe("POST /api/session (login with credentials)", () => {
 
     auth.answer = 429;
     req = call("POST", { body: LOGIN, headers: ORIGIN });
-    const store = (await cookies()) as unknown as FakeCookieStore;
+    const store = preparedStore();
     response = await POST(req);
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBe("840");
@@ -253,7 +262,7 @@ describe("POST /api/session/sign-up", () => {
 
   it("signs up from the server, sets the cookies and answers 201 without a token", async () => {
     const req = call("POST", { path: "/api/session/sign-up", body: ACCOUNT, headers: ORIGIN });
-    const store = (await cookies()) as unknown as FakeCookieStore;
+    const store = preparedStore();
 
     const response = await SIGN_UP(req);
     const text = await response.text();
@@ -305,7 +314,7 @@ describe("GET /api/session (claims)", () => {
       },
     });
     const req = call("GET", { cookies: { "__Host-AUTH_SESSION": token, "__Host-AUTH_REFRESH": REFRESH } });
-    const store = (await cookies()) as unknown as FakeCookieStore;
+    const store = preparedStore();
 
     const response = await GET(req);
     const text = await response.text();
@@ -372,7 +381,7 @@ describe("PUT /api/session (renewal)", () => {
 describe("DELETE /api/session (logout)", () => {
   it("is refused without the CSRF header: the session stays", async () => {
     const req = call("DELETE", { cookies: { "__Host-AUTH_REFRESH": REFRESH }, headers: ORIGIN });
-    const store = (await cookies()) as unknown as FakeCookieStore;
+    const store = preparedStore();
 
     expect((await DELETE(req)).status).toBe(403);
     expect(store.deleted).toEqual([]);
@@ -384,7 +393,7 @@ describe("DELETE /api/session (logout)", () => {
       cookies: { "__Host-AUTH_REFRESH": REFRESH, API_TOKEN: "old", "__Host-CSRF_TOKEN": CSRF },
       headers: { ...ORIGIN, "X-CSRF-Token": CSRF },
     });
-    const store = (await cookies()) as unknown as FakeCookieStore;
+    const store = preparedStore();
 
     const response = await DELETE(req);
 
