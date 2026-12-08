@@ -1,5 +1,5 @@
 /**
- * Cross-cutting behaviour: the colour theme, keyboard use of the login form
+ * Cross-cutting behaviour: the colour theme, the site icon, keyboard use of the login form
  * and error toasts. Uncaught page errors and console errors are checked on
  * every page of every test by the `consoleErrors` fixture.
  */
@@ -105,6 +105,17 @@ for (const app of [
     await app.signedIn(page);
   });
 }
+
+test("a signed-out visitor gets the site icon, not the login page", async ({ page }) => {
+  await page.goto("/");
+  const href = await page.locator('link[rel="icon"]').first().getAttribute("href");
+  expect(href).toMatch(/^\/icon\.svg/);
+
+  const response = await page.request.get(href ?? "", { maxRedirects: 0 });
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("image/svg+xml");
+});
 
 test("a refused login shows the server's message in a toast and keeps the form usable", async ({
   page,

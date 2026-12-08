@@ -113,6 +113,10 @@ export async function proxy(req: NextRequest) {
   }
 }
 
+// The proxy stays out of the way of Next's own static files and of the site
+// icon (src/app/icon.svg, served as /icon.svg): a signed-out browser asks
+// for the icon on every page, and a redirect to the login page would leave
+// the tab without one.
 export const config = {
-  matcher: ["/", "/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/", "/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"],
 };

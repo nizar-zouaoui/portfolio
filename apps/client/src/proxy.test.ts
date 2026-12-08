@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NextRequest } from "next/server";
 
-import { authPaths, proxy, publicPaths, publicPrefixes } from "./proxy";
+import { authPaths, config, proxy, publicPaths, publicPrefixes } from "./proxy";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
@@ -101,6 +101,20 @@ describe("proxy paths", () => {
     ]);
     expect(publicPrefixes).toEqual(["/doctors/"]);
     expect(authPaths).toEqual(["/login", "/sign-up"]);
+  });
+
+  /** Whether the proxy runs for a path, by the patterns of its matcher. */
+  const runsFor = (pathname: string) =>
+    config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(pathname));
+
+  it("stays out of the way of the site icon and of Next's static files", () => {
+    for (const pathname of ["/icon.svg", "/favicon.ico", "/_next/static/chunks/main.js", "/_next/image"])
+      expect(runsFor(pathname), pathname).toBe(false);
+  });
+
+  it("runs for every page and route, also ones named like the icon", () => {
+    for (const pathname of ["/", "/login", "/profile", "/doctors/a-practice", "/api/session", "/icons", "/icon", "/api/icon.svg"])
+      expect(runsFor(pathname), pathname).toBe(true);
   });
 });
 
