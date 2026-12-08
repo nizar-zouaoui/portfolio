@@ -103,10 +103,11 @@ test.describe("sign-up and access", () => {
       // A renewal right after the login does not rotate the refresh token,
       // so PUT leaves __Host-AUTH_REFRESH as it is. The unprefixed names and
       // API_TOKEN are the deletions of the cookies of earlier versions.
+      // __Host-AUTH_USERNAME is the name the navbar shows (every session write).
       expect(cookies.map((c) => c.value.split("=")[0]).sort()).toEqual(
         method === "post"
-          ? [...LEGACY, "__Host-AUTH_REFRESH", "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-CSRF_TOKEN"]
-          : [...LEGACY, "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-CSRF_TOKEN"]
+          ? [...LEGACY, "__Host-AUTH_REFRESH", "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-AUTH_USERNAME", "__Host-CSRF_TOKEN"]
+          : [...LEGACY, "__Host-AUTH_SESSION", "__Host-AUTH_STATUS", "__Host-AUTH_USERNAME", "__Host-CSRF_TOKEN"]
       );
       expect(cookies.find((c) => c.value.startsWith("API_TOKEN="))!.value).toMatch(/^API_TOKEN=;/);
     }
