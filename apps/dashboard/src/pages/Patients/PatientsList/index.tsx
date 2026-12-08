@@ -151,7 +151,7 @@ const PatientsList = () => {
                     disabled={isBusy}
                     variant="outline"
                     size="sm"
-                    onClick={() => restorePatient(row._id.toString())}
+                    onClick={() => restorePatient(row._id)}
                     className="flex items-center gap-1"
                   >
                     {isBusy ? (
@@ -177,7 +177,7 @@ const PatientsList = () => {
                       variant="error-outline"
                       size="sm"
                       onClick={() =>
-                        archivePatient(row._id.toString(), row.fullName)
+                        archivePatient(row._id, row.fullName)
                       }
                       className="flex items-center gap-1"
                     >
@@ -194,7 +194,7 @@ const PatientsList = () => {
             ),
           },
         ]}
-        keyExtractor={(item) => item._id.toString()}
+        keyExtractor={(item) => item._id}
         emptyIcon={<Icons.Users size="lg" />}
         emptyStateMessage={
           showArchived ? "No archived patients." : "No patients yet."

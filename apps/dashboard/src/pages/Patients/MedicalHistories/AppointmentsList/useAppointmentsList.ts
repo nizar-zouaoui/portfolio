@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 
-import { MedicalHistoryRouteTypes } from "@nizar-repo/medical-histories-types";
 import { PatientJson } from "@nizar-repo/patients-types";
 import {
   PaginationQuery,
@@ -53,7 +52,9 @@ const useAppointmentsList = () => {
   }, [query, setSearchParams]);
 
   const { medicalHistory, patient } = useLoaderData() as {
-    medicalHistory: MedicalHistoryRouteTypes["/medical-histories/:id"]["GET"]["response"];
+    medicalHistory: Awaited<
+      ReturnType<typeof Api.medicalHistoriesSDK.getMedicalHistoryDataById>
+    >;
     patient: PatientJson;
   };
 
@@ -129,7 +130,7 @@ const useAppointmentsList = () => {
     useMutation({
       mutationFn: () =>
         Api.patientsSDK.restorePatient({
-          params: { id: patient._id.toString() },
+          params: { id: patient._id },
         }),
       onSuccess: () => {
         revalidator.revalidate();

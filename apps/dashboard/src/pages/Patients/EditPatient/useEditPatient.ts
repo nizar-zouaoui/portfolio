@@ -24,7 +24,7 @@ const useEditPatient = () => {
         ? { ...data, birthDate: new Date(data.birthDate) }
         : { ...data, birthDate: undefined };
       await Api.patientsSDK.updatePatientData({
-        params: { id: patient._id.toString() },
+        params: { id: patient._id },
         body,
       });
     },

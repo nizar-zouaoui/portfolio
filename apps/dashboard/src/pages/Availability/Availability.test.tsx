@@ -1,14 +1,12 @@
 import type {
+  AvailabilityExceptionJson,
   IAvailabilityRule,
   IBookingSettings,
 } from "@nizar-repo/medical-histories-types";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { answerConfirms } from "testing/confirm";
-import {
-  type AvailabilityExceptionJson,
-  makeAvailabilityException,
-} from "testing/fixtures";
+import { makeAvailabilityException } from "testing/fixtures";
 import { renderRoutes } from "testing/render";
 import { sdkMock } from "testing/sdkMock";
 import { makeClaims } from "testing/token";

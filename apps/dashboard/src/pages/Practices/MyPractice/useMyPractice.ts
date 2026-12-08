@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import {
-  LeanPracticeDocument,
+  PracticeJson,
   PracticeMineUpdateBody,
 } from "@nizar-repo/practices-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
@@ -26,7 +26,7 @@ export type MyPracticeFormValues = {
 export const MY_PRACTICE_QUERY_KEY = ["practices", "mine"] as const;
 
 export const toFormValues = (
-  practice?: LeanPracticeDocument,
+  practice?: PracticeJson,
 ): MyPracticeFormValues => ({
   name: practice?.name ?? "",
   phoneNumber: practice?.phoneNumber ?? "",

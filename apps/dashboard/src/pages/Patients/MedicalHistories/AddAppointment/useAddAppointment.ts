@@ -1,6 +1,6 @@
 import { useLoaderData, useNavigate, useParams } from "react-router";
 
-import { LeanActDocument } from "@nizar-repo/medical-histories-types";
+import { ActJson } from "@nizar-repo/medical-histories-types";
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -46,7 +46,7 @@ const useAddAppointment = () => {
   });
 
   const { acts } = useLoaderData() as {
-    acts: PaginatedResult<LeanActDocument>;
+    acts: PaginatedResult<ActJson>;
   };
   return {
     onSubmit: (data: AddAppointmentType | EditAppointmentType) =>

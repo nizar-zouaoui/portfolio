@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import {
-  ACT_DURATION_LIMITS,
-  ActRouteTypes,
-} from "@nizar-repo/medical-histories-types";
+import { ACT_DURATION_LIMITS, ActJson } from "@nizar-repo/medical-histories-types";
 import {
   Badge,
   Button,
@@ -99,9 +96,7 @@ const ActsList = () => {
         )}
       </div>
 
-      <ControlledDataTable<
-        ActRouteTypes["/acts/"]["GET"]["response"]["items"][number]
-      >
+      <ControlledDataTable<ActJson>
         columns={[
           {
             title: "Act information",
@@ -162,7 +157,7 @@ const ActsList = () => {
                     disabled={isBusy}
                     variant="outline"
                     size="sm"
-                    onClick={() => restoreAct(row._id.toString())}
+                    onClick={() => restoreAct(row._id)}
                     className="flex items-center gap-1"
                   >
                     {isBusy ? (
@@ -188,7 +183,7 @@ const ActsList = () => {
                     disabled={isBusy}
                     variant="error-outline"
                     size="sm"
-                    onClick={() => archiveAct(row._id.toString(), row.name)}
+                    onClick={() => archiveAct(row._id, row.name)}
                     className="flex items-center gap-1"
                   >
                     {isBusy ? (
@@ -202,7 +197,7 @@ const ActsList = () => {
               ),
           },
         ]}
-        keyExtractor={(item) => item._id.toString()}
+        keyExtractor={(item) => item._id}
         emptyIcon={<SectionIcon.acts size="lg" />}
         emptyStateMessage={showArchived ? "No archived acts." : "No acts yet."}
         emptyAction={

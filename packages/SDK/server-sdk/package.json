@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@nizar-repo/shared-types": "workspace:*",
     "axios": "1.21.1"
   },
   "devDependencies": {

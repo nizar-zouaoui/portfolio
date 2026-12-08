@@ -25,7 +25,7 @@ import { ApplicationStatusBadge } from "../ApplicationStatusBadge";
 
 const { PENDING, APPROVED, REJECTED } = DOCTOR_APPLICATION_STATUS;
 
-const when = (date?: string | Date) =>
+const when = (date?: string) =>
   date ? formatDateTime(date) : "-";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (

@@ -1,3 +1,4 @@
+import { Jsonified } from "@nizar-repo/shared-types/json";
 import {
   PaginatedResult,
   PaginationQuery,
@@ -137,6 +138,13 @@ export type LeanAppointmentDocument = FlattenMaps<IAppointmentDocument> & {
   createdAt?: Date;
   updatedAt?: Date;
 };
+
+/**
+ * An appointment as the API's callers read it (JSON): the id and every date
+ * (`startsAt`, `endsAt`, `cancelledAt`, `slots`, ...) are strings, the dates
+ * ISO date-times.
+ */
+export type AppointmentJson = Jsonified<LeanAppointmentDocument>;
 
 export type AppointmentModel = Model<LeanAppointmentDocument> &
   AppointmentsTypeStaticMethods;

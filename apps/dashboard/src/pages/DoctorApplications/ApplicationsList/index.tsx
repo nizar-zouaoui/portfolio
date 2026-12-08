@@ -2,7 +2,7 @@ import { Link } from "react-router";
 
 import {
   DOCTOR_APPLICATION_STATUS,
-  DoctorApplicationRouteTypes,
+  DoctorApplicationJson,
 } from "@nizar-repo/practices-types";
 import {
   ButtonLink,
@@ -21,8 +21,7 @@ import SEOHelmet from "components/SEO";
 import useApplicationsList, { StatusFilter } from "./useApplicationsList";
 import { ApplicationStatusBadge } from "../ApplicationStatusBadge";
 
-type Application =
-  DoctorApplicationRouteTypes["/applications/"]["GET"]["response"]["items"][number];
+type Application = DoctorApplicationJson;
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: DOCTOR_APPLICATION_STATUS.PENDING, label: "Pending" },
@@ -31,7 +30,7 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "ALL", label: "All" },
 ];
 
-const submittedOn = (date?: string | Date) =>
+const submittedOn = (date?: string) =>
   date ? formatDate(date) : "-";
 
 /** Every doctor application, for an administrator; pending ones first by default. */
@@ -127,7 +126,7 @@ const ApplicationsList = () => {
             cell: (row) => (
               <ButtonLink
                 as={Link}
-                to={row._id.toString()}
+                to={row._id}
                 variant="outline"
                 size="sm"
                 aria-label={`Open the application of ${row.practiceName}`}
@@ -137,7 +136,7 @@ const ApplicationsList = () => {
             ),
           },
         ]}
-        keyExtractor={(item) => item._id.toString()}
+        keyExtractor={(item) => item._id}
         showSearch
         data={data}
         isLoading={isLoading}

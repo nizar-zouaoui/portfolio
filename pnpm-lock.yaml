@@ -1085,6 +1085,9 @@ importers:
 
   packages/SDK/server-sdk:
     dependencies:
+      '@nizar-repo/shared-types':
+        specifier: workspace:*
+        version: link:../../node/shared-types
       axios:
         specifier: 1.21.1
         version: 1.21.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)

@@ -4,13 +4,24 @@ import {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from "@nizar-repo/server-sdk";
+import type { Jsonified } from "@nizar-repo/server-sdk/json";
 import axios, { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  type Mock,
+  vi,
+} from "vitest";
 
 import {
   EMAIL_CALLER_SERVICES,
   IDEMPOTENCY_KEY_PATTERN,
   notificationsApiBaseUrl,
+  NotificationsSDK,
   QUEUE_EMAIL_TIMEOUT_MS,
   queueEmail,
   QueueEmailError,
@@ -147,5 +158,18 @@ describe("IDEMPOTENCY_KEY_PATTERN", () => {
     ["slash/no", false],
   ])("%j: %s", (key, expected) => {
     expect(IDEMPOTENCY_KEY_PATTERN.test(key)).toBe(expected);
+  });
+});
+
+/** What each method of an SDK resolves to. */
+type Answers<Sdk> = {
+  [Method in keyof Sdk]: Sdk[Method] extends (...args: never[]) => Promise<infer Answer>
+    ? Answer
+    : never;
+};
+
+describe("NotificationsSDK answer types", () => {
+  it("every method answers JSON (ids and dates as strings): its answer is its own JSON form", () => {
+    expectTypeOf<Answers<NotificationsSDK>>().toEqualTypeOf<Jsonified<Answers<NotificationsSDK>>>();
   });
 });

@@ -33,11 +33,8 @@ export const MATCH_FIELD_LABELS: Record<PatientMatchField, string> = {
 };
 
 /** "17 Apr 1990" from a stored birth date (an ISO date-time at midnight UTC). */
-export const formatRecordBirthDate = (birthDate: string | Date) => {
-  const iso =
-    typeof birthDate === "string" ? birthDate : birthDate.toISOString();
-  return formatBirthDate(iso.slice(0, 10));
-};
+export const formatRecordBirthDate = (birthDate: string) =>
+  formatBirthDate(birthDate.slice(0, 10));
 
 /**
  * The booking's name, birth date and phone are what the person typed: the
@@ -49,7 +46,7 @@ export const UNVERIFIED_DETAILS_NOTE =
 /** The question asked before any link: it names both sides and the account's email. */
 export const linkConfirmation = (
   booking: Pick<PatientSnapshot, "fullName" | "birthDate" | "email">,
-  record: { fullName: string; birthDate: string | Date },
+  record: { fullName: string; birthDate: string },
 ) =>
   `Link the account ${booking.email}, which booked as ${booking.fullName}, born ${formatBirthDate(
     booking.birthDate,

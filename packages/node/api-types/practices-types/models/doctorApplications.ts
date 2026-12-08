@@ -1,3 +1,4 @@
+import { Jsonified } from "@nizar-repo/shared-types/json";
 import {
   PaginatedResult,
   PaginationQuery,
@@ -53,6 +54,9 @@ export type LeanDoctorApplicationDocument =
   FlattenMaps<IDoctorApplicationDocument> & {
     _id: Types.ObjectId;
   };
+
+/** A doctor application as the API's callers read it (JSON): the id and the dates are strings. */
+export type DoctorApplicationJson = Jsonified<LeanDoctorApplicationDocument>;
 
 /** GET /applications: the pagination query plus an optional status filter. */
 export type DoctorApplicationsQuery = PaginationQuery & {
