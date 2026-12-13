@@ -1,39 +1,48 @@
-import { ReactNode } from "react";
+import React, { ReactNode } from "react";
 
-import Icons from "../Icons";
+import Icon, { type IconName } from "../Icon";
+import { cx } from "../../utils/classNames";
 
-export type EmptyStateProps = {
-  /** One sentence: what is missing and, if useful, what to do. */
+export type EmptyStateProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children"> & {
+  /** One sentence, with its full stop: what is missing ("No patients yet."). */
   children: ReactNode;
-  /** An outline icon of the shared set (default: an empty tray). */
-  icon?: ReactNode;
-  /** One button or link that fills the list (Add patient, Find a dentist). */
+  /**
+   * The icon in the soft disc: a name of the set (sized for the form, 24px
+   * page, 22px compact) or an icon element. Default: `clipboard-list`.
+   */
+  icon?: IconName | React.ReactElement;
+  /** At most one Button or ButtonLink (primary; sm in the compact form) that starts the first step. */
   action?: ReactNode;
-  /** Less padding, for a box inside a card or a dialog. */
+  /** The smaller form, inside a table or a card (`dn-empty--compact`). */
   compact?: boolean;
-  className?: string;
+  /**
+   * Announces the sentence (`role="status"`): for search results that empty
+   * out while the user types. Not for a state that is there from the start.
+   */
+  live?: boolean;
 };
 
 /**
- * What a list, a table, a search or a calendar shows when it has nothing: an
- * icon, one sentence and at most one action, centred. The same in both apps.
+ * What a list, a table, a search or a page shows when it has nothing
+ * (`dn-empty`): an icon in a soft disc, one sentence and at most one action,
+ * centred. The same in both apps.
  */
-const EmptyState = ({
-  children,
-  icon,
-  action,
-  compact = false,
-  className = "",
-}: EmptyStateProps) => (
-  <div
-    className={`empty-state ${compact ? "empty-state-compact" : ""} ${className}`.trim()}
-  >
-    <span className="empty-state-icon" aria-hidden="true">
-      {icon ?? <Icons.Inbox size="lg" />}
-    </span>
-    <p className="empty-state-text">{children}</p>
-    {action && <div className="empty-state-action">{action}</div>}
-  </div>
-);
+const EmptyState = ({ children, icon, action, compact = false, live = false, className, ...rest }: EmptyStateProps) => {
+  const drawn =
+    icon === undefined || typeof icon === "string" ? (
+      <Icon name={icon ?? "clipboard-list"} size={compact ? "xl" : "2xl"} />
+    ) : (
+      icon
+    );
+  return (
+    <div className={cx("dn-empty", compact && "dn-empty--compact", className)} role={live ? "status" : undefined} {...rest}>
+      <span className="dn-empty__icon" aria-hidden="true">
+        {drawn}
+      </span>
+      <p className="dn-empty__text">{children}</p>
+      {action}
+    </div>
+  );
+};
 
 export default EmptyState;

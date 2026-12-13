@@ -253,6 +253,8 @@ describe("Practices page (admin list)", () => {
     openList(tokens.god);
 
     const table = await screen.findByRole("table");
+    // The table (its headers) is drawn while loading: wait for the rows.
+    await within(table).findByText("First practice");
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(within(rows[1]).getByText("First practice")).toBeInTheDocument();

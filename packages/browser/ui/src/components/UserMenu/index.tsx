@@ -1,140 +1,121 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React from "react";
 
-import Button from "../Button";
-import Icons from "../Icons";
+import {
+  AccountMenuAnchor,
+  type AccountMenuItem,
+  AccountMenuPanel,
+  AccountTrigger,
+} from "../AccountMenu";
+import Icon from "../Icon";
+import { ThemeRow, type ThemeSwitchProps } from "../ThemeSwitch";
+import { cx } from "../../utils/classNames";
 
-/** What an app puts on the router link of a menu item. */
-export interface IUserMenuLinkProps {
-  className: string;
-  /** Closes the menu: the link calls it when followed. */
-  onClick: () => void;
-}
-
-const USER_MENU_ITEM_CLASS = "nav-menu-item";
-
-export interface IUserMenuItem {
-  key: string;
-  /**
-   * The item as the app's own router link (each app has its own `Link`),
-   * e.g. `(props) => <Link href="/profile" {...props}>Profile</Link>`.
-   */
-  render: (props: IUserMenuLinkProps) => React.ReactNode;
-}
-
-export interface IUserMenu {
-  username: string;
-  email?: string;
-  /** Links before "Sign out", in order; following one closes the menu. */
-  items?: IUserMenuItem[];
-  onLogout: () => void;
-  /** While a sign-out is on its way. */
-  loggingOut?: boolean;
-}
+export type UserMenuPanelProps = {
+  name: string;
+  email?: React.ReactNode;
+  /** "Dentist", "Administrator": the chip under the email. */
+  roleName?: React.ReactNode;
+  /** The patient site's address: the "Patient site" row (it leaves the dashboard). */
+  patientSiteHref: string;
+  onSignOut: () => void;
+  /** The Theme row's switch (by default it sets the DarkModeProvider's theme). */
+  theme?: Pick<ThemeSwitchProps, "value" | "onChange">;
+  /** Closes the menu after a row is used. */
+  onFollow?: () => void;
+  /** More rows after "Patient site" (none in the design). */
+  items?: readonly AccountMenuItem[];
+  labels?: { patientSite?: React.ReactNode; theme?: React.ReactNode; signOut?: React.ReactNode };
+  className?: string;
+};
 
 /**
- * The signed-in account's menu in both navbars: a button with the user icon
- * and the username (cut with an ellipsis only when it does not fit), and a
- * panel with the full username, the address, the app's links (`items`, real
- * links in a list, each reachable with Tab) and "Sign out". It is a plain
- * disclosure (`aria-expanded`, `aria-controls`). Following a link closes it;
- * Escape closes it and returns focus to the button. The panel is
- * `min(20rem, 100vw - 2rem)` wide, wraps long addresses, sits above notices
- * and the page, and closes on Escape and on a click outside.
+ * The dashboard's account panel (`dn-account-menu dn-user-menu`): the
+ * header with the role chip, "Patient site", the Theme row, Sign out.
  */
-const UserMenu: React.FC<IUserMenu> = ({
-  username,
+export const UserMenuPanel = ({
+  name,
   email,
+  roleName,
+  patientSiteHref,
+  onSignOut,
+  theme,
+  onFollow,
   items = [],
-  onLogout,
-  loggingOut = false,
-}) => {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
+  labels = {},
+  className,
+}: UserMenuPanelProps) => (
+  <AccountMenuPanel
+    className={cx("dn-user-menu", className)}
+    name={name}
+    email={email}
+    headerExtra={
+      roleName !== undefined && roleName !== null ? (
+        <span className="dn-user-menu__role">
+          <Icon name="user" />
+          {roleName}
+        </span>
+      ) : null
+    }
+    items={[
+      {
+        key: "patientSite",
+        label: labels.patientSite ?? "Patient site",
+        icon: "home",
+        href: patientSiteHref,
+        external: true,
+      },
+      ...items,
+    ]}
+    listExtra={
+      <li>
+        <ThemeRow size="sm" nameBy="label" rowLabel={labels.theme ?? "Theme"} {...theme} />
+      </li>
+    }
+    onSignOut={onSignOut}
+    signOutLabel={labels.signOut ?? "Sign out"}
+    onFollow={onFollow}
+  />
+);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: MouseEvent | TouchEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("touchstart", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("touchstart", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  return (
-    <div ref={rootRef} className="relative">
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => setOpen((wasOpen) => !wasOpen)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        title={username}
-        className="nav-control flex max-w-[9rem] items-center gap-2 sm:max-w-[16rem]"
-      >
-        <Icons.User size="lg" className="shrink-0" />
-        <span className="min-w-0 truncate">{username}</span>
-      </button>
-
-      {open && (
-        <div
-          id={panelId}
-          // Phones: across the window under the bar (the bar is the
-          // containing block: its backdrop filter), so it never runs off the left.
-          className="absolute right-0 rounded-xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800 top-full z-70 mt-2 w-[min(20rem,calc(100vw-2rem))] p-4 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto"
-        >
-          <p className="font-semibold text-neutral-900 wrap-anywhere dark:text-neutral-100">
-            {username}
-          </p>
-          {email && (
-            <p className="mt-1 text-sm text-neutral-600 wrap-anywhere dark:text-neutral-300">
-              {email}
-            </p>
-          )}
-          <hr className="my-3 border-neutral-200 dark:border-neutral-700" />
-          {items.length > 0 && (
-            <>
-              <ul className="mb-3 flex flex-col gap-1">
-                {items.map(({ key, render }) => (
-                  <li key={key}>
-                    {render({
-                      className: USER_MENU_ITEM_CLASS,
-                      onClick: () => setOpen(false),
-                    })}
-                  </li>
-                ))}
-              </ul>
-              <hr className="mb-3 border-neutral-200 dark:border-neutral-700" />
-            </>
-          )}
-          <Button
-            className="w-full"
-            disabled={loggingOut}
-            loading={loggingOut}
-            onClick={() => {
-              setOpen(false);
-              onLogout();
-            }}
-          >
-            Sign out
-          </Button>
-        </div>
-      )}
-    </div>
-  );
+export type UserMenuProps = Omit<UserMenuPanelProps, "onFollow" | "className"> & {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** A static state for previews on the trigger (`is-hover`, `is-focus`). */
+  triggerClassName?: string;
+  className?: string;
 };
+
+/**
+ * The dashboard's user menu (at the right of the TopBar): the trigger with
+ * the name and the role, and the panel under it. Escape, a press outside
+ * and a followed row close it; Escape puts the focus back on the trigger.
+ */
+const UserMenu = ({
+  open,
+  defaultOpen,
+  onOpenChange,
+  triggerClassName,
+  className,
+  ...panel
+}: UserMenuProps) => (
+  <AccountMenuAnchor
+    open={open}
+    defaultOpen={defaultOpen}
+    onOpenChange={onOpenChange}
+    className={className}
+    trigger={({ open: isOpen, onClick, ref }) => (
+      <AccountTrigger
+        ref={ref}
+        name={panel.name}
+        roleName={panel.roleName}
+        open={isOpen}
+        onClick={onClick}
+        className={triggerClassName}
+      />
+    )}
+    panel={(close) => <UserMenuPanel {...panel} onFollow={close} />}
+  />
+);
 
 export default UserMenu;

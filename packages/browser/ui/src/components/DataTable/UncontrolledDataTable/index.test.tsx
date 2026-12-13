@@ -51,7 +51,7 @@ const renderTable = (
 describe("UncontrolledDataTable", () => {
   it("shows a loading row until the first page arrives", async () => {
     renderTable(() => new Promise(() => {}));
-    expect(await screen.findByText("Loading...")).toBeInTheDocument();
+    expect(await screen.findByText("Loading data...")).toBeInTheDocument();
   });
 
   it("fetches the first page with the default query and shows the rows", async () => {

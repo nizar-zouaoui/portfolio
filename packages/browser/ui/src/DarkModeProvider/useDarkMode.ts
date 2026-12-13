@@ -1,3 +1,5 @@
+"use client";
+
 import {
   createContext,
   useCallback,
@@ -6,7 +8,8 @@ import {
   useState,
 } from "react";
 
-type ITheme = "dark" | "light" | "system";
+/** The stored theme choice: light, dark, or follow the system. */
+export type ITheme = "dark" | "light" | "system";
 
 declare global {
   interface Window {
@@ -46,8 +49,28 @@ export const useDarkModeContext = () => {
   };
 };
 
+/** Applies and stores a theme through the page's theme script (when it ran). */
+const applyTheme = (theme: ITheme) => {
+  if (typeof window !== "undefined" && typeof window.__setPreferredTheme === "function") {
+    window.__setPreferredTheme(theme);
+  }
+};
+
 export const useDarkMode = () => {
   const { theme, changeTheme } = useContext(DarkModeContext);
+
+  /**
+   * Sets the theme directly (the three-way ThemeSwitch): the provider's
+   * state, and the page's theme script, which puts `data-theme` on <html>
+   * and stores the choice.
+   */
+  const setTheme = useCallback(
+    (newTheme: ITheme) => {
+      changeTheme(newTheme);
+      applyTheme(newTheme);
+    },
+    [changeTheme],
+  );
 
   const toggleDarkMode = useCallback(() => {
     let newTheme: typeof theme;
@@ -65,16 +88,8 @@ export const useDarkMode = () => {
         break;
     }
 
-    changeTheme(newTheme);
-    // Safely access the global theme function
-    if (
-      typeof window !== "undefined" &&
-      window &&
-      typeof window.__setPreferredTheme === "function"
-    ) {
-      window.__setPreferredTheme(newTheme);
-    }
-  }, [changeTheme, theme]);
+    setTheme(newTheme);
+  }, [setTheme, theme]);
 
-  return { theme, toggleDarkMode };
+  return { theme, setTheme, toggleDarkMode };
 };

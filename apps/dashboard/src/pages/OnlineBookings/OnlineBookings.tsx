@@ -334,6 +334,7 @@ const OnlineBookings = () => {
       {data && data.totalPages > 1 && (
         <nav aria-label="Pages">
           <TablePager
+            nav={false}
             page={page}
             currentPage={data.currentPage}
             totalPages={data.totalPages}

@@ -1,8 +1,11 @@
+"use client";
+
 import DarkModeIcon from "./DarkModeIcon";
 import LighModeIcon from "./LightModeIcon";
 import SystemModeIcon from "./SystemModeIcon";
-import { useDarkMode } from "../useDarkMode";
+import { useDarkMode } from "../../DarkModeProvider/useDarkMode";
 
+/** @deprecated The old cycling theme button. Use ThemeSwitch (or ThemeRow in a menu). Exported as LegacyDarkMode. */
 const DarkMode = () => {
   const { theme, toggleDarkMode } = useDarkMode();
 

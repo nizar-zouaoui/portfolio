@@ -1,10 +1,26 @@
+import type { TableColumnWidth } from "./parts";
+
 export interface DataTableColumn<T> {
+  /** The column's name ("Patient name"). An "Actions" column shows it to screen readers only. */
   title: string;
   selector?: KeyOfNestedObjectWithoutArray<T>;
   cell?: (item: T) => React.ReactNode;
   sortable?: boolean;
-  /** Classes of the column's header and cells: `cell-nowrap` for dates and short values, `cell-text` for names. */
+  /**
+   * Extra classes of the column's header and cells. The old `cell-nowrap`
+   * and `cell-text` are read as `nowrap` and dropped (deprecated).
+   */
   className?: string;
+  /** The cell that names the row (the patient, the time): `<th scope="row">`. */
+  rowHeader?: boolean;
+  /** The patients list's column widths. */
+  width?: TableColumnWidth;
+  /** The row actions column ("wide" for three actions). Default: a column titled "Actions" without a selector. */
+  actions?: boolean | "wide";
+  /** Keeps the cells on one line (dates, short values). */
+  nowrap?: boolean;
+  /** Aligns the cells to the top. */
+  top?: boolean;
 }
 type Prev = [never, 0, 1, 2, 3, 4, 5, ...0[]];
 

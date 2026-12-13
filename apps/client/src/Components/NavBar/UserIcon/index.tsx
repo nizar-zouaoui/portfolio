@@ -1,7 +1,11 @@
 "use client";
 import React from "react";
 
-import { ButtonLink, type IUserMenuItem, UserMenu } from "@nizar-repo/ui";
+import {
+  ButtonLink,
+  type ILegacyUserMenuItem as IUserMenuItem,
+  LegacyUserMenu as UserMenu,
+} from "@nizar-repo/ui";
 
 import Link from "next/link";
 

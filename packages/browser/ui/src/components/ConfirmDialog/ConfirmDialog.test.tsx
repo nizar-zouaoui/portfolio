@@ -64,7 +64,7 @@ describe("ConfirmDialog", () => {
 
     const dialog = within(screen.getByRole("alertdialog"));
     const action = dialog.getByRole("button", { name: "Archive" });
-    expect(action.className).toContain("bg-error-500");
+    expect(action.className).toContain("dn-button--destructive");
     expect(
       dialog.queryByRole("button", { name: "OK" }),
     ).not.toBeInTheDocument();
@@ -80,7 +80,7 @@ describe("ConfirmDialog", () => {
     await user.click(opener);
 
     const action = screen.getByRole("button", { name: "Approve" });
-    expect(action.className).toContain("bg-primary-500");
+    expect(action.className).toContain("dn-button--primary");
     expect(action).toHaveFocus();
   });
 
@@ -137,7 +137,7 @@ describe("ConfirmDialog", () => {
     expect(description.textContent).toBe(
       "First paragraph.\n\nSecond paragraph.",
     );
-    expect(description.className).toContain("whitespace-pre-line");
+    expect(description).toHaveStyle({ whiteSpace: "pre-line" });
   });
 
   it("refuses to work outside a ConfirmProvider", () => {

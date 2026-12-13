@@ -1,3 +1,5 @@
+"use client";
+
 import {
   createContext,
   ReactNode,
@@ -10,31 +12,60 @@ import {
 
 import Button from "../Button";
 import Dialog from "../Dialog";
+import Icon, { type IconName } from "../Icon";
+import { cx } from "../../utils/classNames";
 
 export type ConfirmOptions = {
-  /** A short heading: the question in a few words ("Archive this act?"). */
+  /** The question with a question mark, naming the thing ("Archive this patient?"). */
   title: string;
-  /** What will happen, in full sentences. Line breaks are kept. */
+  /** What happens and what stays, in full sentences. Line breaks in a string are kept. */
   message: ReactNode;
-  /** The confirming button names the action: "Archive", "Delete", "Suspend". */
+  /** The action repeats the deed: "Archive", "Delete", "Suspend", "Cancel appointment". */
   confirmLabel: string;
-  /** The button that answers no (default "Cancel"). */
+  /** The safe answer (default "Cancel"), or what it keeps ("Keep it"). */
   cancelLabel?: string;
-  /** A destructive action: the confirming button is red. */
+  /** A destructive action: red disc and button, focus starts on the safe answer. */
   destructive?: boolean;
-};
-
-type ConfirmDialogProps = ConfirmOptions & {
-  onConfirm: () => void;
-  onCancel: () => void;
+  /** The disc's icon. Default: from the action (see `confirmIcon`). */
+  icon?: IconName;
+  /** An icon before the action's words (Archive shows `archive`). Default: none, except for Archive. */
+  actionIcon?: IconName;
 };
 
 /**
- * A question before an action, in the app's own dialog (never the browser's
- * confirm box): the title, the message, Cancel and a button that names the
- * action, red when it destroys or hides something. Escape and Cancel answer
- * no. The focus starts on Cancel for a destructive action and on the action
- * otherwise, and goes back to the control that opened the dialog.
+ * The disc's icon for an action, as the guideline lists them: archive for
+ * Archive, calendar for appointments, alert for Suspend, check-circle for
+ * Approve; otherwise alert (destructive) or check-circle.
+ */
+export const confirmIcon = ({ confirmLabel, title, destructive }: Pick<ConfirmOptions, "confirmLabel" | "title" | "destructive">): IconName => {
+  const words = `${confirmLabel} ${title}`.toLowerCase();
+  if (/^archive/.test(confirmLabel.toLowerCase())) return "archive";
+  if (words.includes("appointment")) return "calendar";
+  if (/^(delete|remove)/.test(confirmLabel.toLowerCase())) return "trash";
+  if (/^approve/.test(confirmLabel.toLowerCase())) return "check-circle";
+  return destructive ? "alert" : "check-circle";
+};
+
+export type ConfirmDialogProps = ConfirmOptions & {
+  onConfirm: () => void;
+  onCancel: () => void;
+  /** The action is running: spinner and `loadingLabel` ("Archiving..."); Escape waits. */
+  loading?: boolean;
+  loadingLabel?: ReactNode;
+  /** Drawn in the page (documentation). */
+  inline?: boolean;
+  /** Classes of the panel, the safe button and the action (`is-focus` to draw focus). */
+  className?: string;
+  cancelClassName?: string;
+  confirmClassName?: string;
+};
+
+/**
+ * A question before an action (`dn-confirm` on the small Dialog panel): a
+ * tone disc, the question, the message, the safe answer and the action named
+ * after the deed, red when it destroys or hides something. Escape and the
+ * safe answer say no. Focus starts on the safe answer for a destructive
+ * action and on the action otherwise, and goes back to the opener.
  */
 export const ConfirmDialog = ({
   title,
@@ -42,40 +73,79 @@ export const ConfirmDialog = ({
   confirmLabel,
   cancelLabel = "Cancel",
   destructive = false,
+  icon,
+  actionIcon,
   onConfirm,
   onCancel,
+  loading = false,
+  loadingLabel,
+  inline,
+  className,
+  cancelClassName,
+  confirmClassName,
 }: ConfirmDialogProps) => {
   const messageId = useId();
+  const safe = useRef<HTMLButtonElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
+  const disc = icon ?? confirmIcon({ confirmLabel, title, destructive });
+  const lead = actionIcon ?? (/^archive$/i.test(confirmLabel) ? "archive" : undefined);
   return (
     <Dialog
       role="alertdialog"
       title={title}
+      size="sm"
       describedBy={messageId}
       onClose={onCancel}
       closeButton={false}
+      busy={loading}
+      inline={inline}
+      bare
+      initialFocus={destructive ? safe : action}
+      className={cx("dn-confirm", destructive && "dn-confirm--destructive", className)}
+      renderHead={(titleId) => (
+        <div className="dn-confirm__head">
+          <span className="dn-confirm__disc" aria-hidden="true">
+            <Icon name={disc} />
+          </span>
+          <h2 className="dn-confirm__title" id={titleId}>
+            {title}
+          </h2>
+        </div>
+      )}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onCancel}
+            ref={safe}
+            className={cancelClassName}
+          >
+            {cancelLabel}
+          </Button>
+          <Button
+            type="button"
+            variant={destructive ? "destructive" : "primary"}
+            onClick={onConfirm}
+            loading={loading}
+            loadingLabel={loadingLabel}
+            icon={lead}
+            ref={action}
+            className={confirmClassName}
+          >
+            {confirmLabel}
+          </Button>
+        </>
+      }
     >
-      <div
+      <p
+        className="dn-confirm__message"
         id={messageId}
-        className="whitespace-pre-line text-gray-700 dark:text-gray-200"
+        // A string's line breaks are kept (the link confirmation has two paragraphs).
+        style={typeof message === "string" && message.includes("\n") ? { whiteSpace: "pre-line" } : undefined}
       >
         {message}
-      </div>
-      <div className="unified-form-actions">
-        <Button
-          variant="outline"
-          onClick={onCancel}
-          data-autofocus={destructive ? true : undefined}
-        >
-          {cancelLabel}
-        </Button>
-        <Button
-          variant={destructive ? "error" : "primary"}
-          onClick={onConfirm}
-          data-autofocus={destructive ? undefined : true}
-        >
-          {confirmLabel}
-        </Button>
-      </div>
+      </p>
     </Dialog>
   );
 };

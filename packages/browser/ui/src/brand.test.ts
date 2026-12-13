@@ -22,7 +22,8 @@ describe("brand", () => {
         "Select",
         "Loader",
         "DarkModeProvider",
-        "DarkMode",
+        "LegacyDarkMode",
+        "ThemeSwitch",
         "useDarkMode",
       ])
     );

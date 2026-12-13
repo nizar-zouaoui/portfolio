@@ -86,10 +86,9 @@ beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => vi.useRealTimers());
 
 describe("ControlledDataTable rendering", () => {
-  it("shows title, description and one row per item", () => {
+  it("names the table by its title and shows one row per item", () => {
     setup();
-    expect(screen.getByRole("heading", { name: "Patients" })).toBeInTheDocument();
-    expect(screen.getByText("All patients")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Patients" })).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(3);
   });
 
@@ -133,16 +132,17 @@ describe("ControlledDataTable rendering", () => {
     }
   });
 
-  it("shows a loading message instead of the table while loading", () => {
+  it("shows the loading message and skeleton rows under the headers while loading", () => {
     setup({ isLoading: true });
     expect(screen.getByText("Loading data...")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(3);
+    expect(screen.getAllByRole("row")).toHaveLength(1);
   });
 
   it("shows the empty state when there are no items", () => {
     setup({ data: page({ items: [] }) });
     expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(1);
   });
 
   it("shows the empty state's icon, sentence and action, and a no-match sentence for a search", () => {
@@ -199,7 +199,7 @@ describe("ControlledDataTable rendering", () => {
 
   it("shows the page position in the footer", () => {
     setup();
-    expect(screen.getByText("2 / 5")).toBeInTheDocument();
+    expect(screen.getByText("Page 2 of 5")).toBeInTheDocument();
   });
 });
 

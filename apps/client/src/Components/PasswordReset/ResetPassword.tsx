@@ -103,7 +103,7 @@ const ResetPassword = () => {
             {state.error}
           </Notice>
         )}
-        <NewPasswordForm onSubmit={submit} loading={busy} />
+        <NewPasswordForm bare onSubmit={submit} loading={busy} />
       </Card>
     );
 

@@ -12,7 +12,7 @@ import { generateSecureId } from "./utils/secureUtils";
 
 type NewToast = Omit<IToast, "id">;
 
-const base: NewToast = { message: "Saved", type: "success", timer: 3000 };
+const base: NewToast = { message: "Saved", type: "success", timer: 5000 };
 
 /** Shows the toasts of the provider and a button per toast to add. */
 const App = ({ toasts: toAdd }: { toasts: Record<string, NewToast> }) => {
@@ -112,7 +112,7 @@ describe("Toast dismissal", () => {
   it("disappears by itself after its timer and the exit animation", async () => {
     const user = setup();
     await user.click(screen.getByRole("button", { name: "add" }));
-    advance(3000);
+    advance(5000);
     expect(screen.getByText("Saved")).toBeInTheDocument();
     advance(300);
     expect(screen.queryByText("Saved")).not.toBeInTheDocument();
@@ -121,14 +121,50 @@ describe("Toast dismissal", () => {
   it("stays while its timer has not run out", async () => {
     const user = setup();
     await user.click(screen.getByRole("button", { name: "add" }));
-    advance(2900);
+    advance(4900);
     expect(screen.getByText("Saved")).toBeInTheDocument();
+  });
+
+  it("stays at least its tone's minimum time: 4 s for success, 8 s for an error", async () => {
+    const user = setup({
+      success: { ...base, message: "Done", timer: 2000 },
+      error: { ...base, type: "error", message: "Failed", timer: 2000 },
+    });
+    await user.click(screen.getByRole("button", { name: "success" }));
+    await user.click(screen.getByRole("button", { name: "error" }));
+    advance(3900);
+    expect(screen.getByText("Done")).toBeInTheDocument();
+    advance(400);
+    expect(screen.queryByText("Done")).not.toBeInTheDocument();
+    advance(3600);
+    expect(screen.getByText("Failed")).toBeInTheDocument();
+    advance(400);
+    expect(screen.queryByText("Failed")).not.toBeInTheDocument();
+  });
+
+  it("keeps a persistent toast until it is closed, with a Close button and no timer line", async () => {
+    const user = setup({ add: { ...base, persistent: true, closable: false } });
+    await user.click(screen.getByRole("button", { name: "add" }));
+    advance(60_000);
+    const toast = screen.getByRole("status");
+    expect(toast.querySelector(".dn-toast__timer")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    advance(300);
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+  });
+
+  it("runs its timer line over its time", async () => {
+    const user = setup();
+    await user.click(screen.getByRole("button", { name: "add" }));
+    const toast = screen.getByRole("status");
+    expect(toast.style.getPropertyValue("--dn-toast-time")).toBe("5000ms");
+    expect(toast.querySelector(".dn-toast__bar")).toHaveClass("dn-toast__bar--run");
   });
 
   it("closes when its close button is clicked, after the exit animation", async () => {
     const user = setup();
     await user.click(screen.getByRole("button", { name: "add" }));
-    await user.click(screen.getByRole("button", { name: "Dismiss notification" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByText("Saved")).toBeInTheDocument();
     advance(300);
     expect(screen.queryByText("Saved")).not.toBeInTheDocument();
@@ -141,7 +177,7 @@ describe("Toast dismissal", () => {
     });
     await user.click(screen.getByRole("button", { name: "first" }));
     await user.click(screen.getByRole("button", { name: "second" }));
-    await user.click(screen.getAllByRole("button", { name: "Dismiss notification" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Close" })[0]);
     advance(300);
     expect(screen.queryByText("One")).not.toBeInTheDocument();
     expect(screen.getByText("Two")).toBeInTheDocument();
@@ -224,7 +260,7 @@ describe("Toast props", () => {
     const user = setup({ add: { ...base, closable: false } });
     await user.click(screen.getByRole("button", { name: "add" }));
     expect(
-      screen.queryByRole("button", { name: "Dismiss notification" })
+      screen.queryByRole("button", { name: "Close" })
     ).not.toBeInTheDocument();
   });
 
@@ -232,60 +268,38 @@ describe("Toast props", () => {
     const user = setup();
     await user.click(screen.getByRole("button", { name: "add" }));
     expect(
-      screen.getByRole("button", { name: "Dismiss notification" })
+      screen.getByRole("button", { name: "Close" })
     ).toBeInTheDocument();
   });
 
-  it("applies the requested size", async () => {
-    const user = setup({ add: { ...base, size: "lg" } });
-    await user.click(screen.getByRole("button", { name: "add" }));
-    expect(screen.getByRole("status")).toHaveClass("p-6");
-  });
-
-  it("uses the medium size by default", async () => {
-    const user = setup();
-    await user.click(screen.getByRole("button", { name: "add" }));
-    expect(screen.getByRole("status")).toHaveClass("p-4");
-  });
-
-  it("puts the toast in the bottom-right corner by default", async () => {
-    const user = setup();
-    await user.click(screen.getByRole("button", { name: "add" }));
-    const container = screen.getByRole("status").parentElement!;
-    expect(container).toHaveAttribute("data-position", "bottom-right");
-    expect(container).toHaveClass("bottom-8", "right-8");
-  });
-
-  it("puts the toast in the requested corner", async () => {
-    const user = setup({ add: { ...base, position: "top-left" } });
-    await user.click(screen.getByRole("button", { name: "add" }));
-    const container = screen.getByRole("status").parentElement!;
-    expect(container).toHaveClass("top-8", "left-8");
-    expect(container).not.toHaveClass("bottom-8");
-  });
-
-  it("keeps toasts of different corners in different containers", async () => {
+  it("shows the title and its line of help", async () => {
     const user = setup({
-      left: { ...base, message: "L", position: "bottom-left" },
+      add: { ...base, type: "warning", message: "Too many requests.", text: "Wait a moment and try again." },
+    });
+    await user.click(screen.getByRole("button", { name: "add" }));
+    const toast = screen.getByRole("alert");
+    expect(toast).toHaveClass("dn-toast", "dn-toast--warning");
+    expect(toast.querySelector(".dn-toast__title")).toHaveTextContent("Too many requests.");
+    expect(toast.querySelector(".dn-toast__text")).toHaveTextContent("Wait a moment and try again.");
+  });
+
+  it("puts every toast in one stack pinned bottom right, the newest last", async () => {
+    const user = setup({
+      left: { ...base, message: "L", position: "top-left" },
       right: { ...base, message: "R" },
     });
     await user.click(screen.getByRole("button", { name: "left" }));
     await user.click(screen.getByRole("button", { name: "right" }));
-    expect(screen.getByText("L").closest("[data-position]")).toHaveAttribute(
-      "data-position",
-      "bottom-left"
-    );
-    expect(screen.getByText("R").closest("[data-position]")).toHaveAttribute(
-      "data-position",
-      "bottom-right"
-    );
+    const stack = screen.getByText("L").closest(".dn-toast-stack");
+    expect(stack).toHaveClass("dn-toast-stack--fixed");
+    expect(stack).toHaveAttribute("data-position", "bottom-right");
+    expect(screen.getByText("R").closest(".dn-toast-stack")).toBe(stack);
+    expect(Array.from(stack!.children).map((t) => t.textContent)).toEqual(["L", "R"]);
   });
 
-  it("uses a fixed container, so it stays in the viewport while scrolling", async () => {
-    const user = setup();
-    await user.click(screen.getByRole("button", { name: "add" }));
-    expect(screen.getByRole("status").parentElement).toHaveClass("fixed");
-    expect(screen.getByRole("status").parentElement).not.toHaveClass("absolute");
+  it("draws no stack while there is no toast", () => {
+    setup();
+    expect(document.querySelector(".dn-toast-stack")).toBeNull();
   });
 });
 

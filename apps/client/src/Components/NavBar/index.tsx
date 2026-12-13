@@ -4,7 +4,7 @@ import { useContext } from "react";
 
 import { ToastContext } from "@nizar-repo/toast/Context/ToastContext";
 import Toasts from "@nizar-repo/toast/Toasts";
-import { DarkMode, NavBar } from "@nizar-repo/ui";
+import { LegacyDarkMode as DarkMode, LegacyNavBar as NavBar } from "@nizar-repo/ui";
 
 import Link from "next/link";
 
