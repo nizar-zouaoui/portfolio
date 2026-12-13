@@ -21,7 +21,8 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   // <StrictMode>
   <QueryClientProvider client={queryClient}>
-    <DarkModeProvider>
+    {/* bare: no wrapper element; the DashboardShell has the page's <main>. */}
+    <DarkModeProvider bare>
       <ToastProvider>
         <ConfirmProvider>
           <AuthProvider>

@@ -69,3 +69,28 @@ describe("TopBar, phone", () => {
     expect(avatar).toHaveAttribute("aria-expanded", "false");
   });
 });
+
+describe("TopBar, signed out and without a sidebar", () => {
+  it("starts with the brand and its tag, and offers Sign in instead of the user menu (desktop)", () => {
+    const { container } = render(<TopBar form="desktop" homeHref="/home" signInHref="/login" />);
+    expect(screen.getByRole("link", { name: "Dentini, home" })).toHaveAttribute("href", "/home");
+    expect(screen.getByText("Dashboard")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("group", { name: "Colour theme" })).toBeInTheDocument();
+    expect(container.querySelector("[aria-haspopup]")).toBeNull();
+  });
+
+  it("offers Sign in at the right of the phone bar, with no menu button and no avatar", () => {
+    render(<TopBar form="phone" signInHref="/login" />);
+    const signIn = screen.getByRole("link", { name: "Sign in" });
+    expect(signIn).toHaveClass("dn-button--lg");
+    expect(screen.queryByRole("button", { name: "Open the menu" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Account/ })).toBeNull();
+  });
+
+  it("shows only the theme switch at the right when there is neither an account nor a sign-in link", () => {
+    const { container } = render(<TopBar form="desktop" />);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(container.querySelector(".dn-top-bar__divider")).toBeNull();
+  });
+});

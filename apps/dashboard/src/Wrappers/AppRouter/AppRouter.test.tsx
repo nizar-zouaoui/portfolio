@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import Api from "sdks";
 import { renderWithoutRouter } from "testing/render";
 import { DOCTOR_PAYLOAD, makeClaims } from "testing/token";
@@ -145,7 +145,9 @@ describe("AppRouter", () => {
         screen.getByText(/Your account is not in a practice yet/)
       ).toBeInTheDocument();
       // The sidebar is still there: only the clinical pages are replaced.
-      expect(screen.getByRole("link", { name: "Patients" })).toBeInTheDocument();
+      expect(
+        within(screen.getByRole("complementary", { name: "Clinic menu" })).getByRole("link", { name: "Patients" })
+      ).toBeInTheDocument();
       expect(Api.patientsSDK.getPatientData).not.toHaveBeenCalled();
       expect(Api.patientsSDK.getPatientDataById).not.toHaveBeenCalled();
       expect(Api.medicalHistoriesSDK.getActsPaginated).not.toHaveBeenCalled();
@@ -196,7 +198,33 @@ describe("AppRouter", () => {
     await screen.findByRole("heading", { name: "Waiting for access" });
     expect(screen.queryByRole("link", { name: "Patients" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Acts" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Clinic menu" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open the menu" })).not.toBeInTheDocument();
+  });
+
+  it("offers Sign in in the top bar to a signed-out visitor, and no sidebar", async () => {
+    visit("/");
+    renderWithoutRouter(<AppRouter />, { auth: { ...signedOut, userData: null } });
+    await screen.findByRole("link", { name: "Sign in to continue" });
+    expect(screen.getAllByRole("link", { name: "Sign in" })[0]).toHaveAttribute("href", "/dashboard/login");
+    expect(screen.queryByRole("complementary", { name: "Clinic menu" })).not.toBeInTheDocument();
+  });
+
+  it("sends an unknown address of a signed-in account to the home page", async () => {
+    visit("/no-such-page");
+    renderWithoutRouter(<AppRouter />, { auth: doctor });
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/dashboard");
+  });
+
+  it("puts every page in the frame, with the breadcrumb of its route", async () => {
+    visit("/acts");
+    renderWithoutRouter(<AppRouter />, { auth: doctor });
+    await screen.findByRole("heading", { level: 1, name: "Acts" });
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(crumbs).getByText("Clinic")).toBeInTheDocument();
+    expect(within(crumbs).getByText("Acts")).toHaveAttribute("aria-current", "page");
+    expect(document.title).toBe("Acts - Dashboard");
   });
 
   it("still shows the about page to an account without access", async () => {

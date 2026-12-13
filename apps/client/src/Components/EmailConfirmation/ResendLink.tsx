@@ -11,7 +11,8 @@ type Props = {
 };
 
 /**
- * "Send the link again", with its result read out (role="status"): the
+ * "Send the link again" (a secondary sm button, "Sending..." with the
+ * spinner while it runs), with its result read out (role="status"): the
  * auth API's one message whether or not a link was sent, or why it could
  * not be asked (429 after a few requests).
  */
@@ -29,13 +30,17 @@ const ResendLink = ({ purpose = "email-confirmation", label = "Send the link aga
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" variant="outline" size="sm" disabled={sending} onClick={() => void send()}>
-        {sending ? "Sending..." : label}
-      </Button>
-      <p
-        role="status"
-        className={`inline-message ${result?.ok === false ? "inline-message-error" : ""}`}
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        loading={sending}
+        loadingLabel="Sending..."
+        onClick={() => void send()}
       >
+        {label}
+      </Button>
+      <p role="status" className="m-0 text-small text-text empty:sr-only">
         {result?.message ?? ""}
       </p>
     </div>

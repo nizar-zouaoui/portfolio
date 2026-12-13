@@ -1,72 +1,80 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { Outlet } from "react-router";
+import { useMemo, useState } from "react";
+import { Outlet, useLocation, useNavigation } from "react-router";
 
 import Toasts from "@nizar-repo/toast/Toasts";
+import { DashboardShell, LinkProvider } from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
 
 import ConfirmEmailNotice from "components/ConfirmEmailNotice";
 
-import { links, visibleSideBarLinks } from "./links";
-import Navbar from "./NavBar";
-import SideBar, { SIDEBAR_ID } from "./SideBar";
-import useLayout from "./useLayout";
+import { breadcrumbFor, sidebarGroupsFor } from "./links";
+import { PageCrumbContext } from "./pageCrumb";
+import RouterLink from "./RouterLink";
+import useLayout, { patientSiteHref } from "./useLayout";
+import usePracticeBlock from "./usePracticeBlock";
+import useWaitingBookings from "./useWaitingBookings";
 
-// Extract PageName as a union of pageName values
-export type PageName = (typeof links)[number]["pageName"];
+/**
+ * Layout utilities on the shell for a real, scrolling page (the boards are
+ * one screen tall): the shell fills the window; on a desktop the sidebar
+ * stays in view while the page scrolls and scrolls on its own when the
+ * window is short; the phone drawer covers the window, not the whole page;
+ * the sidebar and the page never wrap under each other.
+ */
+const SHELL_LAYOUT = [
+  "min-h-dvh flex-nowrap",
+  "[&>.dn-sidebar]:sticky [&>.dn-sidebar]:top-0 [&>.dn-sidebar]:h-dvh [&>.dn-sidebar]:overflow-y-auto",
+  "[&>.dn-sidebar-drawer]:fixed [&>.dn-sidebar-drawer]:z-40",
+  "[&>.dn-sidebar-drawer_.dn-sidebar]:overflow-y-auto",
+].join(" ");
 
-const Layout: React.FC = () => {
-  const { hasClinicAccess, toasts } = useLayout();
+/**
+ * The frame of every dashboard page (DashboardShell): the sidebar (rail,
+ * phone drawer) for an account with clinic access, the top bar with the
+ * breadcrumb, the theme switch and the user menu (or "Sign in"), the
+ * "Please confirm your email address." bar, then `main`, where each page
+ * starts with its PageHeader. A route whose data loads shows the Loader in
+ * `main` and the frame stays. Toasts are mounted once, here.
+ *
+ * `loading`: the router's first load (its hydrate fallback).
+ */
+const Layout = ({ loading = false }: { loading?: boolean }) => {
+  const { hasClinicAccess, toasts, account } = useLayout();
   const { can } = useAccess();
-  const sideBarLinks = useMemo(() => visibleSideBarLinks(can), [can]);
-  // Below `md` the sidebar is a drawer opened from the navbar.
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
-  // A closed drawer gives the focus back to the menu button when it held it.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !menuOpen) {
-      const active = document.activeElement;
-      const sidebar = document.getElementById(SIDEBAR_ID);
-      if (!active || active === document.body || sidebar?.contains(active)) {
-        menuButtonRef.current?.focus();
-      }
-    }
-    wasOpen.current = menuOpen;
-  }, [menuOpen]);
+  const { pathname } = useLocation();
+  const navigation = useNavigation();
+  const waitingBookings = useWaitingBookings();
+  const practice = usePracticeBlock();
+  const [record, setRecord] = useState<string | undefined>(undefined);
+
+  const groups = useMemo(
+    () => (hasClinicAccess ? sidebarGroupsFor(can, { pathname, waitingBookings }) : []),
+    [hasClinicAccess, can, pathname, waitingBookings]
+  );
+  const sidebar = hasClinicAccess ? { groups, homeHref: "/", practice } : undefined;
+  const breadcrumb = hasClinicAccess ? breadcrumbFor(pathname, record) : [];
 
   return (
-    <div className="flex flex-col h-screen">
-      <Toasts toasts={toasts} />
-      <Navbar
-        menu={
-          hasClinicAccess
-            ? {
-                open: menuOpen,
-                toggle: () => setMenuOpen((open) => !open),
-                buttonRef: menuButtonRef,
-              }
-            : undefined
-        }
-      />
-      <ConfirmEmailNotice />
-      <div className="flex grow">
-        {hasClinicAccess && (
-          <SideBar links={sideBarLinks} open={menuOpen} onClose={closeMenu} />
-        )}
-        <div className="flex min-w-0 grow flex-col">
-          <main className="grow px-4 py-6 sm:px-6 lg:px-8">
-            <Outlet />
-          </main>
-        </div>
-      </div>
-    </div>
+    <LinkProvider component={RouterLink}>
+      <PageCrumbContext.Provider value={setRecord}>
+        <DashboardShell
+          className={SHELL_LAYOUT}
+          sidebar={sidebar}
+          topBar={{
+            user: account && { ...account, patientSiteHref: patientSiteHref() },
+            signInHref: account ? undefined : "/login",
+            breadcrumb: breadcrumb.length > 1 ? breadcrumb : undefined,
+            homeHref: "/",
+          }}
+          notice={<ConfirmEmailNotice />}
+          routeKey={pathname}
+          loading={loading || navigation.state === "loading"}
+        >
+          <Outlet />
+        </DashboardShell>
+        <Toasts toasts={toasts} />
+      </PageCrumbContext.Provider>
+    </LinkProvider>
   );
 };
 

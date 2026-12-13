@@ -35,6 +35,16 @@ describe("DarkModeProvider", () => {
     expect(screen.getByRole("main")).toHaveClass("custom");
   });
 
+  it("renders no element of its own when bare (a shell has the main element)", () => {
+    const { container } = render(
+      <DarkModeProvider bare>
+        <ThemeName />
+      </DarkModeProvider>
+    );
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(container.firstElementChild).toBe(screen.getByTestId("theme"));
+  });
+
   it("starts on the system theme when nothing is stored", () => {
     render(
       <DarkModeProvider>

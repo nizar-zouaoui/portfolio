@@ -119,7 +119,7 @@ export const galleryPage = (name: string, gallery: Gallery, stylesheet = STYLESH
   const column = gallery.items
     .map(
       (item, index) =>
-        `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 0;border-bottom:1px solid var(--border)"><small style="color:var(--text-subtle)">#${index}</small>${renderItem(item)}</div>`,
+        `<div style="padding:12px 0;border-bottom:1px solid var(--border)"><small style="display:block;margin-bottom:6px;color:var(--text-subtle)">#${index}</small>${renderItem(item)}</div>`,
     )
     .join("\n");
   const block = (theme: string) =>

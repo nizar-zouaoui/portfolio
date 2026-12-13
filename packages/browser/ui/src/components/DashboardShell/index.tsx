@@ -28,6 +28,8 @@ export type DashboardShellProps = Omit<React.HTMLAttributes<HTMLDivElement>, "ch
   onDrawerOpenChange?: (open: boolean) => void;
   /** The current route (its path): the drawer closes when it changes. */
   routeKey?: string;
+  /** A bar under the top bar, above `main` (the "Please confirm your email address." Notice bar). */
+  notice?: React.ReactNode;
   /** The page is loading: the Loader is the only child of `main`, the sidebar and top bar stay. */
   loading?: boolean;
   /** The loader's word ("Loading"). */
@@ -53,6 +55,7 @@ const DashboardShell = ({
   defaultDrawerOpen,
   onDrawerOpenChange,
   routeKey,
+  notice,
   loading = false,
   loadingLabel,
   children,
@@ -97,6 +100,7 @@ const DashboardShell = ({
           sidebarCollapsed={collapsed}
           onOpenMenu={sidebar ? () => setDrawer(true) : undefined}
         />
+        {notice}
         <main className="dn-dashboard-shell__main">
           {loading ? <Loader label={loadingLabel} /> : children}
         </main>

@@ -1,375 +1,477 @@
-import { Route, Routes } from "react-router";
+import { useContext } from "react";
+import { createMemoryRouter, Link, RouteObject, RouterProvider } from "react-router";
 
-import { PageHeader } from "@nizar-repo/ui";
-import { screen } from "@testing-library/react";
+import type { IBookingSettings, PracticeOnlineAppointment } from "@nizar-repo/medical-histories-types";
+import { APPOINTMENT_SOURCE, APPOINTMENT_STATUS, PAYMENT_STATUS } from "@nizar-repo/medical-histories-types/enums";
+import { PRACTICE_STATUS, type PracticeJson } from "@nizar-repo/practices-types";
+import { ToastContext, ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
+import { ConfirmProvider, PageHeader } from "@nizar-repo/ui";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders } from "testing/render";
-import { makeClaims } from "testing/token";
-import { describe, expect, it, vi } from "vitest";
+import { AuthContext, type AuthContextType } from "contexts/AuthContext";
+import Api from "sdks";
+import { makeAuth, makeQueryClient } from "testing/render";
+import { GOD_PAYLOAD, makeClaims } from "testing/token";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import RouteError from "components/RouteError";
 
 import Layout from ".";
-import { AccountControls as UserIcon } from "./NavBar";
+import { breadcrumbFor, sectionOf } from "./links";
+import { usePageCrumb } from "./pageCrumb";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
-const Page = () => (
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+const PRACTICE_ID = "0000000000000000000000a1";
+
+const Page = ({ title = "Patients" }: { title?: string }) => (
   <>
-    <PageHeader
-      title="Patients"
-      description="All the patients"
-      actions={<button>Page action</button>}
-    />
+    <PageHeader title={title} description="All the patients" actions={<button>Page action</button>} />
     <p>page content</p>
+    <Link to="/slow">Slow page</Link>
+    <Link to="/broken">Broken page</Link>
   </>
 );
 
-const renderLayout = (auth = {}) =>
-  renderWithProviders(
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<Page />} />
-      </Route>
-    </Routes>,
-    { auth },
+/** A page that names its record in the breadcrumb. */
+const RecordPage = () => {
+  usePageCrumb("Leila Trabelsi");
+  return <Page title="Appointments" />;
+};
+
+/** A page that raises a toast. */
+const ToastPage = () => {
+  const context = useContext(ToastContext);
+  return (
+    <button type="button" onClick={() => context?.toast({ type: "success", message: "Saved" })}>
+      Toast
+    </button>
   );
+};
 
-describe("Layout", () => {
-  it("shows the confirm-your-address notice to a signed-in account whose address is not confirmed", () => {
+let failLoads = true;
+const pageRoutes: RouteObject[] = [
+  { index: true, element: <Page /> },
+  { path: "/patients", element: <Page /> },
+  { path: "/patients/add", element: <Page title="Add patient" /> },
+  { path: "/patients/:id/medical-histories", element: <RecordPage /> },
+  { path: "/patients/:id/medical-histories/:mh/appointments/add", element: <RecordPage /> },
+  { path: "/toast", element: <ToastPage /> },
+  { path: "/slow", loader: () => new Promise(() => {}), element: <p>slow</p> },
+  {
+    path: "/broken",
+    loader: () => {
+      if (failLoads) throw new Error("Network Error");
+      return null;
+    },
+    element: <p>loaded at last</p>,
+  },
+];
+
+/** The Layout around the test pages, in a data router, with the app's providers (no extra toast outlet). */
+const renderLayout = (auth: Partial<AuthContextType> = {}, route = "/") => {
+  const router = createMemoryRouter(
+    [{ path: "/", element: <Layout />, children: [{ errorElement: <RouteError />, children: pageRoutes }] }],
+    { initialEntries: [route] }
+  );
+  const queryClient = makeQueryClient();
+  const result = render(
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <ConfirmProvider>
+          <AuthContext.Provider value={makeAuth(auth)}>
+            <RouterProvider router={router} />
+          </AuthContext.Provider>
+        </ConfirmProvider>
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+  return { ...result, router };
+};
+
+const role = (name: string, entries: [string, string][], extra: Record<string, unknown> = {}) =>
+  makeClaims({
+    userId: "u",
+    email: "a@b.co",
+    role: { name, accessResources: entries.map(([resource, accessPrivilege]) => ({ resource, accessPrivilege })) },
+    ...extra,
+  });
+
+const DENTIST: [string, string][] = [
+  ["PATIENTS", "READ_ALL"],
+  ["APPOINTMENTS", "READ"],
+  ["PRACTICES", "READ"],
+  ["AVAILABILITY", "READ"],
+];
+const dentist = { claims: role("DOCTOR", DENTIST, { practiceId: PRACTICE_ID }) };
+const admin = { claims: makeClaims({ ...GOD_PAYLOAD, practiceId: PRACTICE_ID }) };
+
+const sidebar = () => screen.getByRole("complementary", { name: "Clinic menu" });
+const groupItems = (title: string) =>
+  within(within(sidebar()).getByRole("list", { name: title }))
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+const groupTitles = () =>
+  within(sidebar())
+    .getAllByRole("list")
+    .map((list) => list.getAttribute("aria-labelledby"))
+    .map((id) => document.getElementById(id ?? "")?.textContent);
+
+describe("Layout: the frame", () => {
+  it("shows the confirm-your-address bar to a signed-in account whose address is not confirmed", () => {
     renderLayout({ claims: makeClaims({ emailConfirmed: false }) });
-    expect(
-      screen.getByRole("region", { name: "Confirm your email address" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Confirm your email address" })).toBeInTheDocument();
     expect(screen.getByText("page content")).toBeInTheDocument();
   });
 
-  it("shows no such notice once the address is confirmed", () => {
+  it("shows no such bar once the address is confirmed", () => {
     renderLayout({ claims: makeClaims({ emailConfirmed: true }) });
-    expect(
-      screen.queryByRole("region", { name: "Confirm your email address" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Confirm your email address" })).not.toBeInTheDocument();
   });
 
-  it("shows the navbar links and the page", () => {
-    renderLayout();
-    expect(screen.getByRole("link", { name: "About us" })).toHaveAttribute(
-      "href",
-      "/about-us",
-    );
-    expect(screen.getByText("page content")).toBeInTheDocument();
+  it("puts the page in main, after the top bar", () => {
+    renderLayout(dentist);
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("heading", { level: 1, name: "Patients" })).toBeInTheDocument();
+    expect(screen.getAllByRole("banner").length).toBeGreaterThan(0);
   });
 
-  it("shows the sidebar and the page to an account with clinic access", () => {
-    renderLayout({ hasClinicAccess: true });
-    expect(
-      screen.getByRole("complementary", { name: "Clinic menu" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Patients" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Acts" })).toBeInTheDocument();
-    expect(screen.getByText("All the patients")).toBeInTheDocument();
+  it("has no About us link in the bar any more", () => {
+    renderLayout(dentist);
+    expect(screen.queryByRole("link", { name: "About us" })).not.toBeInTheDocument();
   });
 
-  it("shows no sidebar to an account without clinic access", () => {
-    renderLayout({ isAuthenticated: true, hasClinicAccess: false });
-    expect(
-      screen.queryByRole("complementary", { name: "Clinic menu" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Patients" }),
-    ).not.toBeInTheDocument();
+  it("signed out: no sidebar, the brand with its tag, the theme switch and Sign in", () => {
+    renderLayout({ isAuthenticated: false, hasClinicAccess: false, userData: null });
+    expect(screen.queryByRole("complementary", { name: "Clinic menu" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Acts" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Dentini, home" })[0]).toHaveAttribute("href", "/");
+    expect(screen.getByRole("group", { name: "Colour theme" })).toBeInTheDocument();
+    for (const signIn of screen.getAllByRole("link", { name: "Sign in" })) expect(signIn).toHaveAttribute("href", "/login");
+    expect(screen.queryByRole("button", { name: "Open the menu" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Collapse the menu" })).not.toBeInTheDocument();
   });
 
-  it("opens the clinic menu as a drawer from the navbar and closes it with Escape", async () => {
-    const user = userEvent.setup();
-    renderLayout({ hasClinicAccess: true });
-    const button = screen.getByRole("button", { name: "Open the menu" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(button).toHaveAttribute("aria-controls", "dashboard-sidebar");
-    await user.click(button);
-    const close = screen.getByRole("button", { name: "Close the menu" });
-    expect(close).toHaveAttribute("aria-expanded", "true");
-    await user.keyboard("{Escape}");
-    expect(screen.getByRole("button", { name: "Open the menu" })).toHaveFocus();
-  });
-
-  it("closes the drawer on a click outside it", async () => {
-    const user = userEvent.setup();
-    renderLayout({ hasClinicAccess: true });
-    await user.click(screen.getByRole("button", { name: "Open the menu" }));
-    await user.click(screen.getByTestId("sidebar-backdrop"));
-    expect(
-      screen.getByRole("button", { name: "Open the menu" }),
-    ).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("shows no sidebar to a signed-out visitor", () => {
-    renderLayout({ isAuthenticated: false, hasClinicAccess: false });
-    expect(
-      screen.queryByRole("link", { name: "Acts" }),
-    ).not.toBeInTheDocument();
+  it("waiting for access: the frame without a sidebar, with the user menu and no Sign in", () => {
+    renderLayout({ isAuthenticated: true, hasClinicAccess: false, claims: makeClaims({ email: "new@example.com" }) });
+    expect(screen.queryByRole("complementary", { name: "Clinic menu" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^doctor/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Account: doctor" })).toBeInTheDocument();
   });
 });
 
-describe("Layout practice links", () => {
-  const tokenWith = (name: string, entries: [string, string][]) =>
-    makeClaims({
-      userId: "u",
-      email: "a@b.co",
-      role: {
-        name,
-        accessResources: entries.map(([resource, accessPrivilege]) => ({
-          resource,
-          accessPrivilege,
-        })),
-      },
-    });
-
-  const practiceLinks = () =>
-    ["Practice", "Public profile", "All practices"].filter((name) =>
-      screen.queryByRole("link", { name }),
-    );
-
-  it("shows Practice, Public profile and All practices to GOD", () => {
-    renderLayout({ claims: tokenWith("GOD", [["*", "*"]]) });
-    expect(practiceLinks()).toEqual([
-      "Practice",
-      "Public profile",
-      "All practices",
-    ]);
-    expect(screen.getByRole("link", { name: "Practice" })).toHaveAttribute(
-      "href",
-      "/practice",
-    );
-    expect(screen.getByRole("link", { name: "All practices" })).toHaveAttribute(
-      "href",
-      "/practices",
-    );
-    expect(
-      screen.getByRole("link", { name: "Public profile" }),
-    ).toHaveAttribute("href", "/public-profile");
+describe("Layout: the sidebar's groups per kind of user", () => {
+  it("a dentist: Clinic and Practice, in the design's order, Home marked as current", () => {
+    renderLayout(dentist);
+    expect(groupTitles()).toEqual(["Clinic", "Practice"]);
+    expect(groupItems("Clinic")).toEqual(["Home", "Patients", "Acts", "Online bookings", "Calendar"]);
+    expect(groupItems("Practice")).toEqual(["Practice", "Public profile", "Working hours", "Booking settings"]);
+    expect(within(sidebar()).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    expect(within(sidebar()).getByRole("link", { name: "Patients" })).not.toHaveAttribute("aria-current");
   });
 
-  it("labels the administrators' list All practices, never Practices next to Practice", () => {
-    renderLayout({ claims: tokenWith("GOD", [["*", "*"]]) });
-    expect(
-      screen.queryByRole("link", { name: "Practices" }),
-    ).not.toBeInTheDocument();
+  it("an administrator: Administration too, with All practices and Applications", () => {
+    renderLayout(admin);
+    expect(groupTitles()).toEqual(["Clinic", "Practice", "Administration"]);
+    expect(groupItems("Administration")).toEqual(["All practices", "Applications"]);
+    expect(within(sidebar()).getByRole("link", { name: "All practices" })).toHaveAttribute("href", "/practices");
+    expect(within(sidebar()).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applications");
+    expect(screen.queryByRole("link", { name: "Practices" })).not.toBeInTheDocument();
   });
 
-  it("shows Practice and Public profile to a doctor (READ on PRACTICES, no READ_ALL)", () => {
-    renderLayout({
-      claims: tokenWith("DOCTOR", [
-        ["PATIENTS", "READ_ALL"],
-        ["PRACTICES", "READ"],
-        ["PRACTICES", "WRITE"],
-      ]),
-    });
-    expect(practiceLinks()).toEqual(["Practice", "Public profile"]);
+  it("marks the section of a deeper page as current", () => {
+    renderLayout(dentist, "/patients/add");
+    expect(within(sidebar()).getByRole("link", { name: "Patients" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("shows only All practices to a role with READ_ALL but not READ on PRACTICES", () => {
-    renderLayout({
-      claims: tokenWith("AUDITOR", [
-        ["PATIENTS", "READ_ALL"],
-        ["PRACTICES", "READ_ALL"],
-      ]),
-    });
-    expect(practiceLinks()).toEqual(["All practices"]);
+  it("a role with only READ_ALL on PATIENTS: the Clinic group without Online bookings and Calendar, no Practice group", () => {
+    renderLayout({ claims: role("DOCTOR", [["PATIENTS", "READ_ALL"]]) });
+    expect(groupTitles()).toEqual(["Clinic"]);
+    expect(groupItems("Clinic")).toEqual(["Home", "Patients", "Acts"]);
   });
 
-  it("shows neither to a role without PRACTICES access, but keeps the clinic links", () => {
-    renderLayout({ claims: tokenWith("DOCTOR", [["PATIENTS", "READ_ALL"]]) });
-    expect(practiceLinks()).toEqual([]);
-    expect(screen.getByRole("link", { name: "Patients" })).toBeInTheDocument();
+  it("a role with READ_ALL but not READ on PRACTICES: All practices only, in Administration", () => {
+    renderLayout({ claims: role("AUDITOR", [["PATIENTS", "READ_ALL"], ["PRACTICES", "READ_ALL"]]) });
+    expect(groupTitles()).toEqual(["Clinic", "Administration"]);
+    expect(groupItems("Administration")).toEqual(["All practices"]);
+  });
+
+  it("Applications for a role with READ_ALL on DOCTOR_APPLICATIONS, never for a dentist", () => {
+    renderLayout({ claims: role("REVIEWER", [["PATIENTS", "READ_ALL"], ["DOCTOR_APPLICATIONS", "READ_ALL"]]) });
+    expect(groupItems("Administration")).toEqual(["Applications"]);
   });
 
   it("ignores a PRACTICES wildcard on a role that is not GOD", () => {
-    renderLayout({
-      claims: tokenWith("DOCTOR", [
-        ["PATIENTS", "READ_ALL"],
-        ["PRACTICES", "*"],
-      ]),
-    });
-    expect(practiceLinks()).toEqual([]);
+    renderLayout({ claims: role("DOCTOR", [["PATIENTS", "READ_ALL"], ["PRACTICES", "*"]]) });
+    expect(screen.queryByRole("link", { name: "Practice" })).not.toBeInTheDocument();
   });
 
-  const applicationsLink = () =>
-    screen.queryByRole("link", { name: "Applications" });
-
-  it("shows Applications to GOD", () => {
-    renderLayout({ claims: tokenWith("GOD", [["*", "*"]]) });
-    expect(applicationsLink()).toHaveAttribute("href", "/applications");
+  it("Working hours and Booking settings need READ on AVAILABILITY", () => {
+    renderLayout({ claims: role("DOCTOR", [["PATIENTS", "READ_ALL"], ["AVAILABILITY", "READ"]]) });
+    expect(groupItems("Practice")).toEqual(["Working hours", "Booking settings"]);
+    expect(screen.getByRole("link", { name: "Working hours" })).toHaveAttribute("href", "/working-hours");
+    expect(screen.getByRole("link", { name: "Booking settings" })).toHaveAttribute("href", "/booking-settings");
   });
 
-  it("shows Applications to a role with READ_ALL on DOCTOR_APPLICATIONS", () => {
-    renderLayout({
-      claims: tokenWith("REVIEWER", [
-        ["PATIENTS", "READ_ALL"],
-        ["DOCTOR_APPLICATIONS", "READ_ALL"],
-      ]),
-    });
-    expect(applicationsLink()).toBeInTheDocument();
-  });
-
-  it("hides Applications from a doctor", () => {
-    renderLayout({
-      claims: tokenWith("DOCTOR", [
-        ["PATIENTS", "READ_ALL"],
-        ["PRACTICES", "READ"],
-      ]),
-    });
-    expect(applicationsLink()).not.toBeInTheDocument();
+  it("draws each item's icon of the set", () => {
+    renderLayout(dentist);
+    const patients = within(sidebar()).getByRole("link", { name: "Patients" });
+    expect(patients.querySelector("svg.dn-icon")).toBeInTheDocument();
   });
 });
 
-describe("PageHeader", () => {
-  it("shows the page's one h1, the description and the main action", () => {
-    renderWithProviders(<Page />);
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Patients" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("All the patients")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Page action" }),
-    ).toBeInTheDocument();
+describe("Layout: the practice block and the bookings count", () => {
+  const booking = (id: string, status: APPOINTMENT_STATUS, medicalHistoryId?: string): PracticeOnlineAppointment => ({
+    _id: id,
+    startsAt: "2026-12-16T09:00:00.000Z",
+    endsAt: "2026-12-16T09:30:00.000Z",
+    status,
+    source: APPOINTMENT_SOURCE.ONLINE,
+    acts: [],
+    confirmedPrice: 40,
+    paymentStatus: PAYMENT_STATUS.PENDING,
+    linked: false,
+    medicalHistoryId,
   });
-});
+  const page = (items: PracticeOnlineAppointment[]) => ({
+    items,
+    totalCount: items.length,
+    totalPages: 1,
+    currentPage: 1,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
 
-describe("UserIcon", () => {
-  it("offers a Login link to a signed-out visitor", () => {
-    renderWithProviders(<UserIcon />, { auth: { userData: null } });
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-      "href",
-      "/login",
+  it("counts the bookings that are Booked and in no patient record, from the Online bookings page's first list", async () => {
+    vi.mocked(Api.medicalHistoriesSDK.getOnlineAppointments).mockResolvedValue(
+      page([
+        booking("1", APPOINTMENT_STATUS.BOOKED),
+        booking("2", APPOINTMENT_STATUS.BOOKED),
+        booking("3", APPOINTMENT_STATUS.BOOKED, "mh1"),
+        booking("4", APPOINTMENT_STATUS.CANCELLED),
+      ])
     );
+    renderLayout(dentist);
+    const pill = await within(sidebar()).findByLabelText("2 new");
+    expect(pill).toHaveTextContent("2");
+    expect(within(sidebar()).getByRole("link", { name: /^Online bookings/ })).toContainElement(pill);
+    expect(Api.medicalHistoriesSDK.getOnlineAppointments).toHaveBeenCalledWith({ query: { page: 1, limit: 20 } });
   });
 
-  it("shows the username and opens a menu with the email and Sign out", async () => {
-    const logout = vi.fn();
-    renderWithProviders(<UserIcon />, {
-      auth: { logout, userData: { email: "a@b.co", username: "ann" } },
-    });
-    await userEvent.click(screen.getByRole("button", { name: /ann/ }));
-    expect(screen.getByText("a@b.co")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(logout).toHaveBeenCalledOnce();
-    expect(screen.queryByText("a@b.co")).not.toBeInTheDocument();
+  it("shows no pill when nothing waits, and asks nothing without the right to read appointments", async () => {
+    vi.mocked(Api.medicalHistoriesSDK.getOnlineAppointments).mockResolvedValue(page([booking("3", APPOINTMENT_STATUS.BOOKED, "mh1")]));
+    const { unmount } = renderLayout(dentist);
+    await waitFor(() => expect(Api.medicalHistoriesSDK.getOnlineAppointments).toHaveBeenCalled());
+    expect(within(sidebar()).getByRole("link", { name: "Online bookings" })).toBeInTheDocument();
+    unmount();
+    vi.clearAllMocks();
+    renderLayout({ claims: role("DOCTOR", [["PATIENTS", "READ_ALL"]], { practiceId: PRACTICE_ID }) });
+    expect(Api.medicalHistoriesSDK.getOnlineAppointments).not.toHaveBeenCalled();
   });
 
-  it("keeps the dashboard's menu free of page links: the email and Sign out only", async () => {
-    renderWithProviders(<UserIcon />, {
-      auth: { userData: { email: "a@b.co", username: "ann" } },
-    });
-    await userEvent.click(screen.getByRole("button", { name: /ann/ }));
-    expect(screen.queryByRole("list")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  it("shows the practice's name, city and time zone at the foot of the sidebar", async () => {
+    const practice: PracticeJson = {
+      _id: PRACTICE_ID,
+      name: "Clinique Dentaire du Lac",
+      slug: "clinique-dentaire-du-lac",
+      status: PRACTICE_STATUS.ACTIVE,
+      address: { city: "Tunis" },
+    };
+    const settings: IBookingSettings = {
+      timezone: "Africa/Tunis",
+      horizonDays: 60,
+      minNoticeMinutes: 120,
+      cancellationDeadlineHours: 24,
+      onlineBookingEnabled: true,
+      practiceSuspended: false,
+    };
+    vi.mocked(Api.practicesSDK.getMyPractice).mockResolvedValue(practice);
+    vi.mocked(Api.medicalHistoriesSDK.getBookingSettings).mockResolvedValue(settings);
+    renderLayout(dentist);
+    expect(await within(sidebar()).findByText("Clinique Dentaire du Lac")).toBeInTheDocument();
+    expect(await within(sidebar()).findByText("Tunis · Africa/Tunis")).toBeInTheDocument();
   });
 
-  it("names its button with the whole username (the ellipsis is drawn by CSS only)", () => {
-    renderWithProviders(<UserIcon />, {
-      auth: { userData: { email: "a@b.co", username: "averylongusername" } },
-    });
-    const button = screen.getByRole("button", { name: "averylongusername" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
+  it("has no practice block for an account in no practice", () => {
+    renderLayout({ claims: role("DOCTOR", DENTIST) });
+    expect(Api.practicesSDK.getMyPractice).not.toHaveBeenCalled();
+    expect(sidebar().querySelector(".dn-sidebar__practice")).toBeNull();
+  });
+});
+
+describe("Layout: the rail and the drawer", () => {
+  it("collapses the sidebar to the rail and back, the toggle named for what it does", async () => {
+    const user = userEvent.setup();
+    renderLayout(dentist);
+    expect(sidebar()).not.toHaveClass("dn-sidebar--rail");
+    await user.click(screen.getByRole("button", { name: "Collapse the menu" }));
+    expect(sidebar()).toHaveClass("dn-sidebar--rail");
+    // The rail keeps every word for screen readers.
+    expect(within(sidebar()).getByRole("link", { name: "Patients" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Expand the menu" }));
+    expect(sidebar()).not.toHaveClass("dn-sidebar--rail");
   });
 
-  it("closes the menu on Escape and gives the focus back to its button", async () => {
-    renderWithProviders(<UserIcon />, {
-      auth: { userData: { email: "a@b.co", username: "ann" } },
-    });
-    const button = screen.getByRole("button", { name: "ann" });
-    await userEvent.click(button);
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByText("a@b.co")).not.toBeInTheDocument();
+  it("opens the phone drawer from the menu button and closes it with Escape, the focus back on the button", async () => {
+    const user = userEvent.setup();
+    renderLayout(dentist);
+    const button = screen.getByRole("button", { name: "Open the menu" });
+    await user.click(button);
+    expect(screen.getAllByRole("complementary", { name: "Clinic menu" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Close the menu" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: "Close the menu" })).not.toBeInTheDocument();
     expect(button).toHaveFocus();
   });
 
-  it("closes the menu on a click outside it", async () => {
-    renderWithProviders(
-      <>
-        <p>outside</p>
-        <UserIcon />
-      </>,
-      { auth: { userData: { email: "a@b.co", username: "ann" } } },
-    );
-    await userEvent.click(screen.getByRole("button", { name: "ann" }));
-    await userEvent.click(screen.getByText("outside"));
-    expect(screen.queryByText("a@b.co")).not.toBeInTheDocument();
+  it("closes the drawer when one of its links is followed", async () => {
+    const user = userEvent.setup();
+    const { router } = renderLayout(dentist);
+    await user.click(screen.getByRole("button", { name: "Open the menu" }));
+    const drawer = screen.getAllByRole("complementary", { name: "Clinic menu" })[1];
+    await user.click(within(drawer).getByRole("link", { name: "Patients" }));
+    expect(router.state.location.pathname).toBe("/patients");
+    expect(screen.queryByRole("button", { name: "Close the menu" })).not.toBeInTheDocument();
+  });
+
+  it("has neither a toggle nor a menu button without clinic access", () => {
+    renderLayout({ isAuthenticated: true, hasClinicAccess: false });
+    expect(screen.queryByRole("button", { name: "Collapse the menu" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open the menu" })).not.toBeInTheDocument();
   });
 });
 
-describe("Layout working hours links", () => {
-  const tokenWith = (entries: [string, string][]) =>
-    makeClaims({
-      userId: "u",
-      email: "a@b.co",
-      role: {
-        name: "DOCTOR",
-        accessResources: entries.map(([resource, accessPrivilege]) => ({
-          resource,
-          accessPrivilege,
-        })),
-      },
-    });
-  const availabilityLinks = () =>
-    ["Working hours", "Booking settings"].filter((name) =>
-      screen.queryByRole("link", { name }),
-    );
+describe("Layout: the breadcrumb", () => {
+  const crumbs = () =>
+    within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
 
-  it("shows Working hours and Booking settings with READ on AVAILABILITY", () => {
-    renderLayout({
-      claims: tokenWith([
-        ["PATIENTS", "READ_ALL"],
-        ["AVAILABILITY", "READ"],
-      ]),
-    });
-    expect(availabilityLinks()).toEqual(["Working hours", "Booking settings"]);
-    expect(screen.getByRole("link", { name: "Working hours" })).toHaveAttribute(
+  it("is the group and the page", () => {
+    renderLayout(dentist, "/patients");
+    expect(crumbs()).toEqual(["Clinic", "Patients"]);
+    expect(screen.getByText("Patients", { selector: ".dn-breadcrumb__current" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("adds the action of a deeper page, with the page as a link", () => {
+    renderLayout(dentist, "/patients/add");
+    expect(crumbs()).toEqual(["Clinic", "Patients", "Add patient"]);
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(nav).getByRole("link", { name: "Patients" })).toHaveAttribute("href", "/patients");
+  });
+
+  it("names the record the page gives (usePageCrumb), as a link on the forms under it", () => {
+    renderLayout(dentist, "/patients/p1/medical-histories/m1/appointments/add");
+    expect(crumbs()).toEqual(["Clinic", "Patients", "Leila Trabelsi", "New appointment"]);
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(nav).getByRole("link", { name: "Leila Trabelsi" })).toHaveAttribute(
       "href",
-      "/working-hours",
+      "/patients/p1/medical-histories"
     );
-    expect(
-      screen.getByRole("link", { name: "Booking settings" }),
-    ).toHaveAttribute("href", "/booking-settings");
   });
 
-  it("shows neither without it (a doctor whose token predates the role migration)", () => {
-    renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"]]) });
-    expect(availabilityLinks()).toEqual([]);
+  it("is not shown without a sidebar", () => {
+    renderLayout({ isAuthenticated: false, hasClinicAccess: false, userData: null }, "/patients");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).not.toBeInTheDocument();
   });
 });
 
-describe("Layout online bookings link", () => {
-  const tokenWith = (entries: [string, string][]) =>
-    makeClaims({
-      userId: "u",
-      email: "a@b.co",
-      role: {
-        name: "DOCTOR",
-        accessResources: entries.map(([resource, accessPrivilege]) => ({
-          resource,
-          accessPrivilege,
-        })),
-      },
-    });
-
-  it("shows Online bookings with READ on APPOINTMENTS", () => {
-    renderLayout({
-      claims: tokenWith([
-        ["PATIENTS", "READ_ALL"],
-        ["APPOINTMENTS", "READ"],
-      ]),
-    });
-    expect(
-      screen.getByRole("link", { name: "Online bookings" }),
-    ).toHaveAttribute("href", "/online-bookings");
+describe("breadcrumbFor", () => {
+  it.each([
+    ["/", ["Clinic", "Home"]],
+    ["/acts", ["Clinic", "Acts"]],
+    ["/acts/add", ["Clinic", "Acts", "Add act"]],
+    ["/acts/edit/a1", ["Clinic", "Acts", "Edit act"]],
+    ["/patients/edit/p1", ["Clinic", "Patients", "Edit patient"]],
+    ["/patients/p1/medical-histories", ["Clinic", "Patients", "Appointments"]],
+    ["/patients/p1/medical-histories/m1/appointments/edit/x1", ["Clinic", "Patients", "Appointments", "Edit appointment"]],
+    ["/online-bookings", ["Clinic", "Online bookings"]],
+    ["/calendar", ["Clinic", "Calendar"]],
+    ["/practice", ["Practice", "Practice"]],
+    ["/public-profile", ["Practice", "Public profile"]],
+    ["/working-hours", ["Practice", "Working hours"]],
+    ["/booking-settings", ["Practice", "Booking settings"]],
+    ["/practices", ["Administration", "All practices"]],
+    ["/applications", ["Administration", "Applications"]],
+    ["/applications/a1", ["Administration", "Applications", "Application"]],
+    ["/about-us", []],
+  ])("%s", (path, expected) => {
+    expect(breadcrumbFor(path).map((item) => item.label)).toEqual(expected);
   });
 
-  it("hides it without that privilege", () => {
-    renderLayout({ claims: tokenWith([["PATIENTS", "READ_ALL"]]) });
-    expect(
-      screen.queryByRole("link", { name: "Online bookings" }),
-    ).not.toBeInTheDocument();
+  it("keeps /practice and /practices apart", () => {
+    expect(sectionOf("/practice")?.key).toBe("practice");
+    expect(sectionOf("/practices")?.key).toBe("allPractices");
+  });
+});
+
+describe("Layout: the user menu", () => {
+  it("shows the name and the role, and opens a panel with the email, Patient site, the Theme row and Sign out", async () => {
+    const user = userEvent.setup();
+    const logout = vi.fn();
+    renderLayout({ ...admin, logout, userData: { email: "amira@example.test", username: "Amira Ben Salah" } });
+    const trigger = screen.getByRole("button", { name: /^Amira Ben Salah/ });
+    expect(trigger).toHaveTextContent("Administrator");
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("amira@example.test")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Patient site" })).toHaveAttribute("href", `${window.location.origin}/`);
+    expect(screen.getAllByRole("group", { name: "Colour theme" }).length).toBeGreaterThan(1);
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it("calls a dentist a Dentist", () => {
+    renderLayout(dentist);
+    expect(screen.getByRole("button", { name: /^doctor/ })).toHaveTextContent("Dentist");
+  });
+
+  it("closes on Escape with the focus back on its button", async () => {
+    const user = userEvent.setup();
+    renderLayout(dentist);
+    const trigger = screen.getByRole("button", { name: /^doctor/ });
+    await user.click(trigger);
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveFocus();
+  });
+});
+
+describe("Layout: loading and failures inside the frame", () => {
+  it("shows the Loader in main while the next page's data loads, and the frame stays", async () => {
+    const user = userEvent.setup();
+    renderLayout(dentist);
+    await user.click(screen.getByRole("link", { name: "Slow page" }));
+    const main = screen.getByRole("main");
+    expect(await within(main).findByRole("status")).toHaveTextContent("Loading");
+    expect(sidebar()).toBeInTheDocument();
+    expect(screen.queryByText("page content")).not.toBeInTheDocument();
+  });
+
+  it("shows RouteError in the frame when a page's data fails, and Try again loads it again", async () => {
+    const user = userEvent.setup();
+    failLoads = true;
+    renderLayout(dentist, "/broken");
+    expect(await screen.findByRole("heading", { level: 1, name: "This page could not be loaded." })).toBeInTheDocument();
+    expect(screen.getByText("Check your connection and try again.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/");
+    expect(sidebar()).toBeInTheDocument();
+    failLoads = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("loaded at last")).toBeInTheDocument();
+  });
+
+  it("mounts the toasts once", async () => {
+    const user = userEvent.setup();
+    renderLayout(dentist, "/toast");
+    await user.click(screen.getByRole("button", { name: "Toast" }));
+    expect(await screen.findAllByText("Saved")).toHaveLength(1);
   });
 });

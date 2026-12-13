@@ -191,6 +191,17 @@ describe("proxy for a signed-out visitor", () => {
     expect(outcome(await proxy(request(path)))).toBe("/login");
   });
 
+  it("sends an unknown page to sign in first, not to the page-not-found page (P53)", async () => {
+    const response = await proxy(request("/no-such-page"));
+    const location = new URL(response.headers.get("location")!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("next")).toBe("/no-such-page");
+  });
+
+  it("lets an unknown page under a public path through, to its page-not-found page (P53)", async () => {
+    expect(outcome(await proxy(request("/doctors/no-such-dentist")))).toBe("next");
+  });
+
   it("sends a private page to the login page with the page as the return path", async () => {
     const response = await proxy(
       request("/book?doctor=amira&act=65f0000000000000000000a1&at=2026-12-01T08%3A00%3A00.000Z")
@@ -226,6 +237,10 @@ describe("proxy for a signed-in visitor", () => {
 
   it.each(["/profile", "/appointments", "/book?doctor=a"])("lets %s through", async (path) => {
     expect(outcome(await proxy(request(path)))).toBe("next");
+  });
+
+  it("lets an unknown page through, to the page-not-found page (P53)", async () => {
+    expect(outcome(await proxy(request("/no-such-page")))).toBe("next");
   });
 
   it.each(["/dashboard", "/dashboard/patients", "/anything-else", "/application"])(

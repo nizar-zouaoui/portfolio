@@ -3,8 +3,8 @@
 import { ToastProvider } from "@nizar-repo/toast/Context/ToastContext";
 import { ConfirmProvider, DarkModeProvider } from "@nizar-repo/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import ConfirmEmailNotice from "Components/EmailConfirmation/ConfirmEmailNotice";
-import Navbar from "Components/NavBar";
+import SiteShell from "Components/NavBar";
+import AuthBridge from "Components/NavBar/AuthBridge";
 import { AuthProvider } from "Contexts/AuthContext";
 
 // "offlineFirst" keeps the react-query 3 behaviour of running a request even
@@ -16,26 +16,32 @@ const queryClient = new QueryClient({
   },
 });
 
+/**
+ * The account pages (sign in, book, appointments, profile, application and
+ * the like): the patient site's frame with the warning bar. The
+ * AuthProvider sits inside the frame's `<main>`, so its loader shows inside
+ * the frame while the session is asked; the AuthBridge hands the session up
+ * to the bar and the warning bar.
+ */
 export default function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <>
-      <QueryClientProvider client={queryClient}>
-        <DarkModeProvider>
-          <ToastProvider>
-            <ConfirmProvider>
+    <QueryClientProvider client={queryClient}>
+      <DarkModeProvider bare>
+        <ToastProvider>
+          <ConfirmProvider>
+            <SiteShell warningBar>
               <AuthProvider>
-                <Navbar />
-                <ConfirmEmailNotice />
+                <AuthBridge />
                 {children}
               </AuthProvider>
-            </ConfirmProvider>
-          </ToastProvider>
-        </DarkModeProvider>
-      </QueryClientProvider>
-    </>
+            </SiteShell>
+          </ConfirmProvider>
+        </ToastProvider>
+      </DarkModeProvider>
+    </QueryClientProvider>
   );
 }

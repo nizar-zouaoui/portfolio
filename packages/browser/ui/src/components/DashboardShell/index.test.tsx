@@ -83,3 +83,17 @@ describe("DashboardShell", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 });
+
+describe("DashboardShell notice", () => {
+  it("puts the notice bar between the top bar and main", () => {
+    const { container } = render(
+      <DashboardShell form="desktop" topBar={topBar} notice={<section aria-label="Notice">Bar</section>}>
+        <h1>Home</h1>
+      </DashboardShell>,
+    );
+    const body = container.querySelector(".dn-dashboard-shell__body");
+    const children = [...(body?.children ?? [])].map((child) => child.tagName.toLowerCase());
+    expect(children).toEqual(["header", "section", "main"]);
+    expect(screen.getByRole("region", { name: "Notice" })).toHaveTextContent("Bar");
+  });
+});
