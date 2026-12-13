@@ -5,6 +5,27 @@ import Loader from "../Loader";
 import NavBar, { type NavBarProps } from "../NavBar";
 import { cx } from "../../utils/classNames";
 
+export type PatientShellWidth = "default" | "form" | "reading";
+
+/**
+ * One page column (`dn-patient-shell__page`): default (1200), form (576,
+ * centred) or reading (768, centred). PatientShell renders it, except with
+ * `width="bleed"`, where each page renders its own (or full-bleed bands).
+ */
+export const PatientShellPage = ({
+  width = "default",
+  className,
+  children,
+  ...rest
+}: React.HTMLAttributes<HTMLDivElement> & { width?: PatientShellWidth }) => (
+  <div
+    className={cx("dn-patient-shell__page", width !== "default" && `dn-patient-shell__page--${width}`, className)}
+    {...rest}
+  >
+    {children}
+  </div>
+);
+
 export type PatientShellProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children"> & {
   /** desktop, phone, or responsive (default: by the window's width). */
   form?: "desktop" | "phone" | "responsive";
@@ -14,8 +35,12 @@ export type PatientShellProps = Omit<React.HTMLAttributes<HTMLDivElement>, "chil
   notice?: React.ReactNode;
   /** The footer; none in a bare frame. */
   footer?: Omit<FooterProps, "phone">;
-  /** The page's width: default (1200), form (576, centred) or reading (768, centred). */
-  width?: "default" | "form" | "reading";
+  /**
+   * The page's width: default (1200), form (576, centred) or reading (768,
+   * centred); bleed: no page column, `<main>` holds the page as it is
+   * (full-bleed bands, or a PatientShellPage the page renders itself).
+   */
+  width?: PatientShellWidth | "bleed";
   /** The page is loading: the Loader takes the page's place, the bar and footer stay. */
   loading?: boolean;
   /** The loader's word ("Loading"). */
@@ -40,17 +65,18 @@ const PatientShell = ({
   children,
   className,
   ...rest
-}: PatientShellProps) => (
-  <div className={cx("dn-patient-shell", form === "phone" && "dn-patient-shell--phone", className)} {...rest}>
-    {navBar && <NavBar {...navBar} form={form} />}
-    {notice}
-    <main className="dn-patient-shell__main">
-      <div className={cx("dn-patient-shell__page", width !== "default" && `dn-patient-shell__page--${width}`)}>
-        {loading ? <Loader label={loadingLabel} /> : children}
-      </div>
-    </main>
-    {footer && <Footer {...footer} phone={form === "phone"} />}
-  </div>
-);
+}: PatientShellProps) => {
+  const page = loading ? <Loader label={loadingLabel} /> : children;
+  return (
+    <div className={cx("dn-patient-shell", form === "phone" && "dn-patient-shell--phone", className)} {...rest}>
+      {navBar && <NavBar {...navBar} form={form} />}
+      {notice}
+      <main className="dn-patient-shell__main">
+        {width === "bleed" ? page : <PatientShellPage width={width}>{page}</PatientShellPage>}
+      </main>
+      {footer && <Footer {...footer} phone={form === "phone"} />}
+    </div>
+  );
+};
 
 export default PatientShell;

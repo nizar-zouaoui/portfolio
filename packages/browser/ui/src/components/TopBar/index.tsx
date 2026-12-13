@@ -5,7 +5,9 @@ import React, { useCallback, useRef } from "react";
 import Avatar from "../Avatar";
 import Brand from "../Brand";
 import Breadcrumb, { type BreadcrumbItem } from "../Breadcrumb";
+import ButtonLink from "../Button/ButtonLink";
 import IconButton from "../IconButton";
+import { useLinkComponent } from "../links";
 import ThemeSwitch, { type ThemeSwitchProps } from "../ThemeSwitch";
 import UserMenu, { UserMenuPanel, type UserMenuPanelProps } from "../UserMenu";
 import { cx } from "../../utils/classNames";
@@ -19,6 +21,10 @@ export type TopBarLabels = {
   openMenu: string;
   /** The phone avatar button's name: "Account: Amira Ben Salah". */
   account: (name: string) => string;
+  /** Signed out: the link at the right. */
+  signIn: string;
+  /** The brand's tag at the start of a bar without a sidebar. */
+  tag: string;
 };
 
 const DEFAULT_LABELS: TopBarLabels = {
@@ -26,13 +32,17 @@ const DEFAULT_LABELS: TopBarLabels = {
   expandMenu: "Expand the menu",
   openMenu: "Open the menu",
   account: (name) => `Account: ${name}`,
+  signIn: "Sign in",
+  tag: "Dashboard",
 };
 
 export type TopBarProps = {
   /** desktop: 64px bar; phone: menu button, brand, avatar; responsive (default): both by width. */
   form?: "desktop" | "phone" | "responsive";
-  /** The signed-in account: the user menu. */
-  user: TopBarUser;
+  /** The signed-in account: the user menu. Leave out when signed out. */
+  user?: TopBarUser;
+  /** Signed out (no `user`): the "Sign in" link at the right. */
+  signInHref?: string;
   /** The trail from the group down to this page; none for a page one level down. */
   breadcrumb?: readonly BreadcrumbItem[];
   /** Desktop: the sidebar toggle; leave out for a page without a sidebar. */
@@ -41,7 +51,7 @@ export type TopBarProps = {
   sidebarCollapsed?: boolean;
   /** Phone: the menu button that opens the sidebar drawer; leave out without a sidebar. */
   onOpenMenu?: () => void;
-  /** The phone brand's link. */
+  /** The brand's link (phone; desktop without a sidebar). */
   homeHref?: string;
   /** The theme switch and the menu's Theme row (by default the DarkModeProvider's theme). */
   theme?: Pick<ThemeSwitchProps, "value" | "onChange">;
@@ -57,8 +67,17 @@ export type TopBarProps = {
 
 type FormProps = Omit<TopBarProps, "form" | "labels"> & { labels: TopBarLabels };
 
+/** Signed out: "Sign in" (md on a desktop, lg on a phone). */
+const SignInLink = ({ href, label, phone }: { href: string; label: string; phone: boolean }) => (
+  <ButtonLink as={useLinkComponent()} href={href} size={phone ? "lg" : "md"}>
+    {label}
+  </ButtonLink>
+);
+
 const DesktopTopBar = ({
   user,
+  signInHref,
+  homeHref = "/",
   breadcrumb,
   onToggleSidebar,
   sidebarCollapsed = false,
@@ -71,31 +90,39 @@ const DesktopTopBar = ({
   className,
 }: FormProps) => (
   <header className={cx("dn-top-bar", className)}>
-    {onToggleSidebar && (
+    {onToggleSidebar ? (
       <IconButton
         label={sidebarCollapsed ? labels.expandMenu : labels.collapseMenu}
         icon="sidebar"
         className={toggleClassName}
         onClick={onToggleSidebar}
       />
+    ) : (
+      // Without a sidebar the bar starts with the small brand and its tag.
+      <Brand href={homeHref} size="sm" tag={labels.tag} />
     )}
     {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} className="dn-top-bar__crumbs" />}
     <div className="dn-top-bar__end">
       <ThemeSwitch size="sm" {...theme} />
-      <span className="dn-top-bar__divider" aria-hidden="true"></span>
-      <UserMenu
-        {...user}
-        theme={theme}
-        open={userMenuOpen}
-        defaultOpen={defaultUserMenuOpen}
-        onOpenChange={onUserMenuOpenChange}
-      />
+      {(user || signInHref !== undefined) && <span className="dn-top-bar__divider" aria-hidden="true"></span>}
+      {user ? (
+        <UserMenu
+          {...user}
+          theme={theme}
+          open={userMenuOpen}
+          defaultOpen={defaultUserMenuOpen}
+          onOpenChange={onUserMenuOpenChange}
+        />
+      ) : (
+        signInHref !== undefined && <SignInLink href={signInHref} label={labels.signIn} phone={false} />
+      )}
     </div>
   </header>
 );
 
 const PhoneTopBar = ({
   user,
+  signInHref,
   onOpenMenu,
   homeHref = "/",
   theme,
@@ -119,18 +146,25 @@ const PhoneTopBar = ({
     <header ref={headerRef} className={cx("dn-top-bar dn-top-bar--phone", className)}>
       {onOpenMenu && <IconButton label={labels.openMenu} icon="menu" size="lg" className={toggleClassName} onClick={onOpenMenu} />}
       <Brand href={homeHref} size="sm" />
-      <button
-        ref={avatarRef}
-        type="button"
-        className={cx("dn-top-bar__avatar-button", open && "is-open")}
-        aria-label={labels.account(user.name)}
-        aria-haspopup="true"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <Avatar name={user.name} />
-      </button>
-      {open && (
+      {!user && signInHref !== undefined && (
+        <div className="dn-top-bar__end">
+          <SignInLink href={signInHref} label={labels.signIn} phone />
+        </div>
+      )}
+      {user && (
+        <button
+          ref={avatarRef}
+          type="button"
+          className={cx("dn-top-bar__avatar-button", open && "is-open")}
+          aria-label={labels.account(user.name)}
+          aria-haspopup="true"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <Avatar name={user.name} />
+        </button>
+      )}
+      {user && open && (
         // The design draws no place for the open panel on a phone: it hangs
         // from the bar's right end, 16px under it, as on a desktop.
         <div className="dn-account-anchor is-open self-stretch">

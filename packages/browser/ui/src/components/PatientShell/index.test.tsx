@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import PatientShell from "./index";
+import PatientShell, { PatientShellPage } from "./index";
 import { footerColumns } from "../Footer";
 import { navBarLinks } from "../NavBar";
 
@@ -45,5 +45,27 @@ describe("PatientShell", () => {
     expect(within(screen.getByRole("main")).getByRole("status")).toHaveTextContent("Loading");
     expect(screen.queryByRole("heading", { name: "My appointments" })).toBeNull();
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  });
+
+  it("puts no page column in main when bleed: the page renders its own", () => {
+    render(
+      <PatientShell form="desktop" navBar={{ links }} footer={{ columns }} width="bleed">
+        <PatientShellPage width="reading">
+          <h1>About us</h1>
+        </PatientShellPage>
+      </PatientShell>,
+    );
+    const main = screen.getByRole("main");
+    expect(main.children).toHaveLength(1);
+    expect(main.firstElementChild).toHaveClass("dn-patient-shell__page", "dn-patient-shell__page--reading");
+  });
+
+  it("shows the loader directly in main when bleed", () => {
+    render(
+      <PatientShell form="desktop" width="bleed" loading>
+        <h1>Profile</h1>
+      </PatientShell>,
+    );
+    expect(screen.getByRole("main").firstElementChild).toHaveAttribute("role", "status");
   });
 });

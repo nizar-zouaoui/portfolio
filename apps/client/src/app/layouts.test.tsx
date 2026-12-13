@@ -1,14 +1,18 @@
 import type { ReactElement } from "react";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import ThemeScript from "Components/ThemeScript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AppLayout from "./(app)/layout";
 import PublicLayout from "./(public)/layout";
-import RootLayout from "./layout";
+import RootLayout, { metadata as rootMetadata, viewport } from "./layout";
+import NotFound, { metadata as notFoundMetadata } from "./not-found";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/",
+}));
 vi.mock("sdks", () => ({
   default: { authSDK: { classicSignIn: vi.fn(), classicSignUp: vi.fn() } },
 }));
@@ -53,6 +57,11 @@ describe("RootLayout", () => {
   it("renders the page inside the body", () => {
     expect(findAll(tree, "body")).toHaveLength(1);
   });
+
+  it("names the site, and gives the light bars' colour to the browser", () => {
+    expect(rootMetadata.title).toBe("Dentini");
+    expect(viewport.themeColor).toBe("#ffffff");
+  });
 });
 
 describe("nested layouts", () => {
@@ -74,14 +83,19 @@ describe("nested layouts", () => {
 });
 
 describe("PublicLayout", () => {
-  it("shows the navbar and the page, without any session machinery", () => {
+  it("puts the page in the frame: the bar, one main, the footer", () => {
     render(
       <PublicLayout>
         <p>public page</p>
       </PublicLayout>
     );
-    expect(screen.getByText("public page")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    // One main only: the theme provider no longer wraps the app in its own.
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(within(screen.getByRole("main")).getByText("public page")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Sign in" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
   });
 
   it("does not request the session", async () => {
@@ -98,13 +112,38 @@ describe("PublicLayout", () => {
 });
 
 describe("AppLayout", () => {
-  it("waits for the session before showing the page", () => {
+  it("waits for the session before showing the page, with the loader inside the frame", () => {
     render(
       <AppLayout>
         <p>login page</p>
       </AppLayout>
     );
     expect(screen.queryByText("login page")).not.toBeInTheDocument();
-    expect(screen.getByText("Loading")).toBeInTheDocument();
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("status")).toHaveTextContent("Loading");
+    // The frame stays while the page loads.
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+  });
+});
+
+describe("The page-not-found page", () => {
+  it("is a PageMessage in the frame, with two ways on", () => {
+    render(<NotFound />);
+    const main = screen.getByRole("main");
+    const message = within(main).getByRole("region", { name: "Page not found" });
+    expect(within(message).getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
+    expect(message).toHaveTextContent(
+      "This page does not exist, or its address has changed. Check the address, or go on from here."
+    );
+    expect(within(message).getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
+    expect(within(message).getByRole("link", { name: "Find a dentist" })).toHaveAttribute("href", "/doctors");
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  });
+
+  it("is titled Page not found - Dentini", () => {
+    expect(notFoundMetadata.title).toBe("Page not found - Dentini");
   });
 });

@@ -5,13 +5,20 @@ import React from "react";
 import { DarkModeContext, useDarkModeContext } from "./useDarkMode";
 
 const DarkModeProvider: React.FC<
-  React.PropsWithChildren<{ className?: string }>
-> = ({ className, children }) => {
+  React.PropsWithChildren<{
+    className?: string;
+    /**
+     * Only the theme state, no wrapper element: for an app whose shell
+     * (PatientShell, DashboardShell) has its own `<main>`.
+     */
+    bare?: boolean;
+  }>
+> = ({ className, bare = false, children }) => {
   const { value } = useDarkModeContext();
 
   return (
     <DarkModeContext.Provider value={value}>
-      <DarkModeWrapper className={className}>{children}</DarkModeWrapper>
+      {bare ? children : <DarkModeWrapper className={className}>{children}</DarkModeWrapper>}
     </DarkModeContext.Provider>
   );
 };

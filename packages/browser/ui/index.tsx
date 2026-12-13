@@ -156,7 +156,12 @@ export {
   PatientListBar,
   PatientSort,
 } from "./src/components/PatientCard";
-export { default as PatientShell, type PatientShellProps } from "./src/components/PatientShell";
+export {
+  default as PatientShell,
+  PatientShellPage,
+  type PatientShellProps,
+  type PatientShellWidth,
+} from "./src/components/PatientShell";
 export {
   default as PickList,
   PickListAction,

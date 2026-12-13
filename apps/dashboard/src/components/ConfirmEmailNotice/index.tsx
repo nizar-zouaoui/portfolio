@@ -7,12 +7,12 @@ import { renewSessionOnce } from "sdks/sessionRenewal";
 import { resendConfirmationLink, ResendResult } from "helpers/emailConfirmation";
 
 /**
- * Shown on every dashboard page to a signed-in account whose email address
- * is not confirmed (email step 4): such an account gets none of the booking
- * emails (a new booking, a patient's cancellation), so the doctor is told
- * here. "Send the link again" asks the Next client's /api/email/resend;
- * "I have confirmed it" renews the session, whose claims then say so and the
- * notice goes away. It cannot be dismissed.
+ * Shown on every dashboard page, under the top bar, to a signed-in account
+ * whose email address is not confirmed (email step 4): such an account gets
+ * none of the booking emails (a new booking, a patient's cancellation), so
+ * the doctor is told here. "Send the link again" asks the Next client's
+ * /api/email/resend; "I have confirmed it" renews the session, whose claims
+ * then say so and the bar goes away. It cannot be dismissed.
  */
 const ConfirmEmailNotice = () => {
   const { claims, userData } = useAuth();
@@ -49,24 +49,20 @@ const ConfirmEmailNotice = () => {
       title="Please confirm your email address."
       actions={
         <>
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void resend()}>
+          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void resend()}>
             {busy ? "Please wait..." : "Send the link again"}
           </Button>
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void recheck()}>
+          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void recheck()}>
             I have confirmed it
           </Button>
-          <p
-            role="status"
-            className={`inline-message ${result?.ok === false ? "inline-message-error" : ""}`}
-          >
+          <p role="status" className="text-small m-0">
             {result?.message ?? ""}
           </p>
         </>
       }
     >
-      We sent a link to <span className="font-medium">{email}</span>. Until you open it, you get no
-      email about your online bookings: no notice of a new booking, nor of a patient&apos;s
-      cancellation.
+      We sent a link to {email}. Until you open it, you get no email about your online bookings: no
+      notice of a new booking, nor of a patient&apos;s cancellation.
     </Notice>
   );
 };

@@ -55,8 +55,8 @@ const ConfirmEmailNotice = () => {
       title="Please confirm your email address."
       actions={<ResendLink />}
     >
-      We sent a link to <span className="font-medium">{email}</span>. Until you open it, you cannot
-      book online, have your account linked to your patient record, or apply as a dentist.
+      We sent a link to {email}. Until you open it, you cannot book online, have your account linked to
+      your patient record, or apply as a dentist.
     </Notice>
   );
 };

@@ -21,6 +21,9 @@ export const publicPaths = [
   "/forgot-password",
   "/reset-password",
 ];
+// Any other path, an unknown one included, is private: a signed-out visitor
+// is sent to sign in first; the page-not-found page (app/not-found.tsx)
+// shows to a signed-in visitor, and under the public sections.
 /** Public sections: every path under these is public too (/doctors/<slug>). */
 export const publicPrefixes = ["/doctors/"];
 export const authPaths = ["/login", "/sign-up"];
