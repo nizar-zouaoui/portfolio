@@ -101,7 +101,7 @@ Use the wording of the designs (`docs/design/flows.md` and the component guideli
 ### Emails
 
 - One layout for all fourteen emails (`layout.ts`), described in `docs/design/pages.md`.
-- Tables and inline styles only; no images, no background images, no web-font file, no script, no tracking pixel.
+- Tables and inline styles only (plus one `<style>` block with one media query for the phone values); no images, no background images, no web-font file, no script, no tracking pixel.
 - At most 600px wide (a 100% table with a 600px maximum), fluid below.
 - Colours are literal hex values from the light-theme tokens, set on every cell; nothing transparent.
 - One button per email; Nunito Sans first in the font stack, then Arial, Helvetica, sans-serif.

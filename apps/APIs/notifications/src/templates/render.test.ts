@@ -33,7 +33,7 @@ describe("renderEmail", () => {
       "Dentini\n\nHello Amira. Code 123456: https://clinic.example.test/confirm?code=123456\n\n-- \nDentini - https://clinic.example.test/\n"
     );
     expect(email.html).toContain("<title>Welcome, Amira</title>");
-    expect(email.html).toContain(">Dentini</p>");
+    expect(email.html).toContain(">Dentini</td>");
     expect(email.html).toContain('<a href="https://clinic.example.test/confirm?code=123456">Confirm</a>');
   });
 

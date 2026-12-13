@@ -4,10 +4,14 @@
  * token and how many minutes it works.
  */
 import { minutesText, resetLink, tokenField, validMinutesField } from "./fields";
+import { button, emailBody, fallbackLine, heading, paragraphs, smallPrint } from "../parts";
 import type { EmailTemplate } from "../registry";
-import { html } from "../safeText";
 
 export type PasswordResetData = { token: string; validMinutes: number };
+
+const ONCE = (validMinutes: number) =>
+  `The link works once, for ${minutesText(validMinutes)}. Once the password is changed, every device signed in to the account is signed out.`;
+const IGNORE = "If you did not ask for this, you can ignore this email: your password stays as it is.";
 
 export const passwordReset: EmailTemplate<PasswordResetData> = {
   name: "password-reset",
@@ -21,21 +25,26 @@ export const passwordReset: EmailTemplate<PasswordResetData> = {
       subject: (_data, { appName }) => `Reset your ${appName} password`,
       text: ({ token, validMinutes }, context) =>
         [
-          `Someone asked to reset the password of the ${context.appName} account that uses this email address.`,
+          "Reset your password",
           "",
-          "To choose a new password, open this link:",
+          `Someone asked to reset the password of the ${context.appName} account that uses this email address.`,
+          "To choose a new password, open the link below:",
           resetLink(token, context),
           "",
-          `The link works once, for ${minutesText(validMinutes)}. Once the password is changed, every device signed in to the account is signed out.`,
-          "",
-          "If you did not ask for this, you can ignore this email: your password stays as it is.",
+          ONCE(validMinutes),
+          IGNORE,
         ].join("\n"),
-      html: ({ token, validMinutes }, context) => html`<p style="margin:0 0 16px;">Someone asked to reset the password of the ${context.appName} account that uses this email address.</p>
-<p style="margin:0 0 16px;">To choose a new password, open this link:</p>
-<p style="margin:0 0 16px;"><a href="${resetLink(token, context)}" style="display:inline-block;background:#0b6e75;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;">Choose a new password</a></p>
-<p style="margin:0 0 16px;font-size:14px;color:#52606d;">Or copy this link into your browser: ${resetLink(token, context)}</p>
-<p style="margin:0 0 16px;">The link works once, for ${minutesText(validMinutes)}. Once the password is changed, every device signed in to the account is signed out.</p>
-<p style="margin:0;font-size:14px;color:#52606d;">If you did not ask for this, you can ignore this email: your password stays as it is.</p>`,
+      html: ({ token, validMinutes }, context) =>
+        emailBody(
+          heading("Reset your password"),
+          paragraphs(
+            `Someone asked to reset the password of the ${context.appName} account that uses this email address.`,
+            "To choose a new password, open the link below."
+          ),
+          button("Choose a new password", resetLink(token, context)),
+          fallbackLine(resetLink(token, context)),
+          smallPrint(ONCE(validMinutes), IGNORE)
+        ),
     },
   },
 };

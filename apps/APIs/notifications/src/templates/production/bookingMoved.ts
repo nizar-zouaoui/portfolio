@@ -1,11 +1,12 @@
 /**
  * booking-moved: to the patient, when the practice moves their online
- * booking to another start. Data: the NEW start and the practice's time zone.
+ * booking to another start. Data: the NEW start and the practice's time
+ * zone, and the names when known.
  */
 import {
+  appointmentDetails,
   AppointmentNames,
   AppointmentTime,
-  BUTTON_STYLE,
   formatAppointmentTime,
   optionalNameField,
   patientAppointmentsLink,
@@ -13,10 +14,12 @@ import {
   timeZoneField,
   withWhom,
 } from "./appointmentFields";
+import { button, detailsTable, emailBody, fallbackLine, heading, paragraphs } from "../parts";
 import type { EmailTemplate } from "../registry";
-import { html } from "../safeText";
 
 export type BookingMovedData = AppointmentTime & AppointmentNames;
+
+const NOT_SUITABLE = "If the new time does not suit you, call the practice.";
 
 export const bookingMoved: EmailTemplate<BookingMovedData> = {
   name: "booking-moved",
@@ -35,12 +38,17 @@ export const bookingMoved: EmailTemplate<BookingMovedData> = {
         [
           `The practice moved your appointment${withWhom(data)}. Its new time is ${formatAppointmentTime(data)}.`,
           "",
-          "If the new time does not suit you, call the practice. Your appointments:",
+          `${NOT_SUITABLE} Your appointments:`,
           patientAppointmentsLink(context),
         ].join("\n"),
-      html: (data, context) => html`<p style="margin:0 0 16px;">The practice moved your appointment${withWhom(data)}. Its new time is <strong>${formatAppointmentTime(data)}</strong>.</p>
-<p style="margin:0 0 16px;">If the new time does not suit you, call the practice.</p>
-<p style="margin:0;"><a href="${patientAppointmentsLink(context)}" style="${BUTTON_STYLE}">My appointments</a></p>`,
+      html: (data, context) =>
+        emailBody(
+          heading("Your appointment was moved"),
+          paragraphs("The practice moved your appointment. Its new time is below.", NOT_SUITABLE),
+          detailsTable(appointmentDetails(data)),
+          button("My appointments", patientAppointmentsLink(context)),
+          fallbackLine(patientAppointmentsLink(context))
+        ),
     },
   },
 };

@@ -5,16 +5,16 @@
  * rest to a signed-in member of the practice.
  */
 import {
+  appointmentDetails,
   AppointmentTime,
-  BUTTON_STYLE,
   formatAppointmentTime,
   patientNameField,
   practiceBookingsLink,
   startsAtField,
   timeZoneField,
 } from "./appointmentFields";
+import { button, detailsTable, emailBody, fallbackLine, heading, paragraphs } from "../parts";
 import type { EmailTemplate } from "../registry";
-import { html } from "../safeText";
 
 export type BookingReceivedData = AppointmentTime & { patientName: string };
 
@@ -33,8 +33,14 @@ export const bookingReceived: EmailTemplate<BookingReceivedData> = {
           "See the booking in your online bookings:",
           practiceBookingsLink(context),
         ].join("\n"),
-      html: (data, context) => html`<p style="margin:0 0 16px;">${data.patientName} booked an appointment with you online for <strong>${formatAppointmentTime(data)}</strong>.</p>
-<p style="margin:0;"><a href="${practiceBookingsLink(context)}" style="${BUTTON_STYLE}">Online bookings</a></p>`,
+      html: (data, context) =>
+        emailBody(
+          heading("New online booking"),
+          paragraphs(`${data.patientName} booked an appointment with you online.`),
+          detailsTable(appointmentDetails(data)),
+          button("Online bookings", practiceBookingsLink(context)),
+          fallbackLine(practiceBookingsLink(context))
+        ),
     },
   },
 };

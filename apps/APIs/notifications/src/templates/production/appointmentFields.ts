@@ -5,6 +5,7 @@
  */
 import type { ParamSchema } from "express-validator";
 
+import type { DetailRow } from "../parts";
 import type { RenderContext } from "../registry";
 
 /** The patient's appointments page in the client (signed in). */
@@ -90,13 +91,14 @@ export const withWhom = ({ doctorName, practiceName }: AppointmentNames) =>
   `${doctorName ? ` with ${doctorName}` : ""}${practiceName ? ` at ${practiceName}` : ""}`;
 
 /**
- * "Wednesday 2 December 2026 at 10:30 (Africa/Tunis time, GMT+1)": the local
- * date and time of the instant in the practice's time zone on a 24-hour
- * clock, with the zone named and its offset at that instant (so the hour a
- * clock repeats when daylight saving ends is never ambiguous). Built from the
- * parts, so it never depends on a locale's punctuation.
+ * The local date and time of the instant in the practice's time zone, in two
+ * parts: the day ("Wednesday 2 December 2026") and the time on a 24-hour
+ * clock with the zone named and its offset at that instant ("10:30
+ * (Africa/Tunis time, GMT+1)", so the hour a clock repeats when daylight
+ * saving ends is never ambiguous). Built from the parts, so it never depends
+ * on a locale's punctuation.
  */
-export const formatAppointmentTime = ({ startsAt, timeZone }: AppointmentTime) => {
+export const formatAppointmentParts = ({ startsAt, timeZone }: AppointmentTime) => {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", {
       timeZone,
@@ -112,12 +114,30 @@ export const formatAppointmentTime = ({ startsAt, timeZone }: AppointmentTime) =
       .formatToParts(new Date(startsAt))
       .map((part) => [part.type, part.value])
   );
-  return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year} at ${parts.hour}:${parts.minute} (${timeZone} time, ${parts.timeZoneName})`;
+  return {
+    day: `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`,
+    time: `${parts.hour}:${parts.minute} (${timeZone} time, ${parts.timeZoneName})`,
+  };
+};
+
+/** "Wednesday 2 December 2026 at 10:30 (Africa/Tunis time, GMT+1)": the day and the time in one line (subjects, plain text). */
+export const formatAppointmentTime = (when: AppointmentTime) => {
+  const { day, time } = formatAppointmentParts(when);
+  return `${day} at ${time}`;
+};
+
+/**
+ * The detail list of a patient's appointment email: When (the day, and the
+ * time under it), then With and Where for the names that are known.
+ */
+export const appointmentDetails = (data: AppointmentTime & AppointmentNames): DetailRow[] => {
+  const { day, time } = formatAppointmentParts(data);
+  return [
+    { label: "When", value: day, sub: time, big: true },
+    ...(data.doctorName ? [{ label: "With", value: data.doctorName }] : []),
+    ...(data.practiceName ? [{ label: "Where", value: data.practiceName }] : []),
+  ];
 };
 
 export const patientAppointmentsLink = ({ link }: RenderContext) => link(PATIENT_APPOINTMENTS_PATH);
 export const practiceBookingsLink = ({ link }: RenderContext) => link(PRACTICE_BOOKINGS_PATH);
-
-/** The button every booking email ends with. */
-export const BUTTON_STYLE =
-  "display:inline-block;background:#0b6e75;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;";
