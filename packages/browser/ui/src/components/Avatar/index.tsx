@@ -46,21 +46,31 @@ export const AvatarRow = ({
   name,
   meta,
   size,
+  as: Tag = "div",
+  children,
   className,
   ...rest
-}: Omit<React.HTMLAttributes<HTMLDivElement>, "children"> & {
+}: Omit<React.HTMLAttributes<HTMLElement>, "children"> & {
   name: string;
   /** The second line: a birth date, an email address. */
   meta?: React.ReactNode;
   size?: AvatarSize;
+  /** `span` inside a table cell (the DataTable's name cell). */
+  as?: "div" | "span";
+  /** Replaces the name and meta lines (a name link and a badge in a table cell). */
+  children?: React.ReactNode;
 }) => (
-  <div className={cx("dn-avatar-row", className)} {...rest}>
+  <Tag className={cx("dn-avatar-row", className)} {...rest}>
     <Avatar name={name} size={size} />
     <span className="dn-avatar-row__text">
-      <span className="dn-avatar-row__name">{name}</span>
-      {meta !== undefined && meta !== null && <span className="dn-avatar-row__meta">{meta}</span>}
+      {children ?? (
+        <>
+          <span className="dn-avatar-row__name">{name}</span>
+          {meta !== undefined && meta !== null && <span className="dn-avatar-row__meta">{meta}</span>}
+        </>
+      )}
     </span>
-  </div>
+  </Tag>
 );
 
 export default Avatar;

@@ -1,3 +1,5 @@
+"use client";
+
 import React, { HTMLInputTypeAttribute } from "react";
 import {
   Control,
@@ -62,6 +64,13 @@ interface IInput<TFieldValues extends FieldValues> {
   id?: string;
   /** A password field: starts with its characters shown. */
   defaultShown?: boolean;
+  /**
+   * An error the form state cannot hold (a sentence with a link, from the
+   * server's answer); shown when the form state has no error for the field.
+   */
+  error?: React.ReactNode;
+  /** Marks the field invalid without a sentence under it (a form-level line explains it). */
+  invalid?: boolean;
   /** Classes of the field (`dn-field`). */
   className?: string;
   /** Classes of the input's box (`dn-input`): a static state such as `is-focus`. */
@@ -102,6 +111,8 @@ const Input = <TFieldValues extends FieldValues>({
   maxLength,
   id,
   defaultShown,
+  error: callerError,
+  invalid = false,
   className,
   boxClassName,
 }: IInput<TFieldValues>) => {
@@ -112,7 +123,8 @@ const Input = <TFieldValues extends FieldValues>({
   const inputId = id ?? `${name}-input`;
   const required = Boolean(rules?.required);
   const error: FieldError | undefined = get(errors, name);
-  const message = error ? (typeof error.message === "string" && error.message) || " " : undefined;
+  const stateMessage = error ? (typeof error.message === "string" && error.message) || " " : undefined;
+  const message: React.ReactNode = stateMessage ?? (callerError || undefined);
   const helpContent = help ?? helpText;
 
   return (
@@ -159,7 +171,7 @@ const Input = <TFieldValues extends FieldValues>({
               field.onChange(event);
               onChange?.(event.target.value);
             }}
-            invalid={Boolean(error)}
+            invalid={Boolean(error) || Boolean(message) || invalid}
             aria-describedby={describedBy(inputId, { help: helpContent, error: message })}
             aria-required={required || undefined}
           />

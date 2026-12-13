@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useId, useRef } from "react";
 
 import Icon from "../../Icon";
@@ -15,6 +17,11 @@ export interface ISearchInputProps extends InputProps {
    * "Search input" (the tables of the dashboard rely on it).
    */
   label?: string;
+  /**
+   * A Field's `<label for>` names the input (pass the Field's `id` too): no
+   * `aria-label`, and no placeholder unless one is given.
+   */
+  labelledByField?: boolean;
   value?: string;
   /** Called with the new text, and with "" when the clear button is used. */
   onValueChange?: (value: string) => void;
@@ -36,6 +43,7 @@ export interface ISearchInputProps extends InputProps {
  */
 const SearchInput: React.FC<ISearchInputProps> = ({
   label,
+  labelledByField = false,
   value,
   onValueChange,
   variant = "default",
@@ -67,8 +75,8 @@ const SearchInput: React.FC<ISearchInputProps> = ({
         id={generated}
         className="dn-search__control"
         type="search"
-        aria-label={name}
-        placeholder={placeholder ?? (label ? label : "Search...")}
+        aria-label={labelledByField ? undefined : name}
+        placeholder={placeholder ?? (labelledByField ? undefined : label ? label : "Search...")}
         value={text}
         // The old component capped the length at 255; the design sets no cap.
         maxLength={maxLength ?? (oldApi ? 255 : undefined)}

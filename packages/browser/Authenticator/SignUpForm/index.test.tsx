@@ -155,11 +155,11 @@ describe("SignUpForm", () => {
     expect(screen.queryByText("Please confirm your password")).not.toBeInTheDocument();
   });
 
-  it("disables the button and says Creating Account while loading", () => {
+  it("keeps the button focusable, busy, and says Creating account... while loading", () => {
     setup(vi.fn(), true);
     expect(
       screen.getByRole("button", { name: "Creating account..." })
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-busy", "true");
   });
 
   it("shows the reason when the submit handler rejects", async () => {
@@ -181,7 +181,7 @@ describe("SignUpForm", () => {
     await submit(user);
     expect(
       await screen.findByRole("button", { name: "Creating account..." })
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-busy", "true");
     finish();
     expect(await screen.findByRole("button", { name: "Create account" })).toBeEnabled();
   });

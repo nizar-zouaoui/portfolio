@@ -43,7 +43,7 @@ describe("Login component", () => {
 
   it("is busy while the login runs", () => {
     render(withAuth(makeAuth({ classicLoginLoading: true }), <Login />));
-    expect(screen.getByRole("button", { name: "Signing in..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Signing in..." })).toHaveAttribute("aria-busy", "true");
   });
 
   it("does not repeat the sign-up prompt the page already shows", () => {
@@ -194,7 +194,7 @@ describe("SignUp component", () => {
     await userEvent.click(screen.getByRole("button", { name: "I am a patient" }));
     expect(
       screen.getByRole("button", { name: "Creating account..." })
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-busy", "true");
   });
 
   it("does not repeat the sign-in prompt the page already shows", () => {

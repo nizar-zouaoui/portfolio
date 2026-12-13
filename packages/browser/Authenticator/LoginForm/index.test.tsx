@@ -129,9 +129,9 @@ describe("LoginForm", () => {
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 
-  it("disables the button and says Signing In while loading", () => {
+  it("keeps the button focusable, busy, and says Signing in... while loading", () => {
     render(<LoginForm loading onSubmit={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Signing in..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Signing in..." })).toHaveAttribute("aria-busy", "true");
   });
 
   it("stays busy until the submit handler settles", async () => {
@@ -143,7 +143,7 @@ describe("LoginForm", () => {
     render(<LoginForm loading={false} onSubmit={onSubmit} />);
     await fill(user, "ann@example.com", "secret");
     await submit(user);
-    expect(await screen.findByRole("button", { name: "Signing in..." })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Signing in..." })).toHaveAttribute("aria-busy", "true");
     finish();
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeEnabled();
   });

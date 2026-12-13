@@ -1,17 +1,29 @@
+"use client";
+
 import React from "react";
 import { FormProvider } from "react-hook-form";
 
 import { Button, IBasicForm, Input } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import useSignUpForm from "./useSignUpForm";
-import {
-  NEW_PASSWORD_HELP_TEXT,
-  NEW_PASSWORD_RULES,
-  repeatPasswordRules,
-} from "../passwordRules";
+import AuthForm, { type AuthTips } from "../AuthForm";
+import useCallerFieldErrors, { type CallerFieldErrors } from "../AuthForm/useCallerFieldErrors";
+import { NEW_PASSWORD_HELP_TEXT, NEW_PASSWORD_RULES, repeatPasswordRules } from "../passwordRules";
 import { ClassicSignUpBodyType } from "../types";
 import { EMAIL_PATTERN } from "../validation";
+
+/** The sign-up card's tips, as the boards show them. */
+export const SIGN_UP_TIPS: AuthTips = {
+  title: "Account creation guidelines:",
+  items: [
+    "Choose a unique username that represents you",
+    "Use a valid email address you have access to",
+    "Create a strong password with mixed characters",
+    "Keep your login credentials secure and private",
+  ],
+};
+
+type SignUpField = "username" | "email" | "password" | "verifyPassword";
 
 interface ISignUpForm extends IBasicForm<ClassicSignUpBodyType> {
   /**
@@ -20,188 +32,159 @@ interface ISignUpForm extends IBasicForm<ClassicSignUpBodyType> {
    * through `useFormContext()`; `onSubmit` then receives their values too.
    */
   children?: React.ReactNode;
+  /**
+   * The form's message line above the fields ("Too many attempts. Try again
+   * in N minutes."). A rejected `onSubmit` shows its message there too.
+   */
+  error?: React.ReactNode;
+  /**
+   * Errors of the fields from the server's answer, for example under Email
+   * address: "This email address already has an account. <a>Sign in</a> or
+   * use another address." `true` marks a field without a sentence. Each goes
+   * away once its field is edited; give a new object to show them again.
+   */
+  fieldErrors?: CallerFieldErrors<SignUpField>;
+  /** The line under the title (default "Join us today and get started with your account"). */
+  description?: React.ReactNode;
+  /** The footer line: "Already have an account? <a>Sign in here</a>". */
+  footer?: React.ReactNode;
+  /** The tip box (default SIGN_UP_TIPS); `null` for none. */
+  tips?: AuthTips | null;
+  className?: string;
 }
 
-const SignUpForm: React.FC<ISignUpForm> = ({ onSubmit, loading, children }) => {
+/** The sign-up card (AuthForm): username, email address, password and its confirmation. */
+const SignUpForm: React.FC<ISignUpForm> = ({
+  onSubmit,
+  loading,
+  children,
+  error,
+  fieldErrors,
+  description = "Join us today and get started with your account",
+  footer,
+  tips = SIGN_UP_TIPS,
+  className,
+}) => {
   const { formMethods, handleSubmit } = useSignUpForm({ onSubmit });
   const submitError = formMethods.formState.errors.root?.submit?.message;
-  const busy = loading || formMethods.formState.isSubmitting;
+  const busy = Boolean(loading) || formMethods.formState.isSubmitting;
+  const caller = useCallerFieldErrors(fieldErrors, (name) => formMethods.setFocus(name));
+  const fieldError = (name: SignUpField) => ({
+    error: caller.errorOf(name),
+    invalid: caller.invalidOf(name),
+  });
 
   return (
     <FormProvider {...formMethods}>
-      <form
+      <AuthForm
         onSubmit={handleSubmit}
-        noValidate
-        className="unified-form-container w-full"
-      >
-        {/* Form Header */}
-        <div className="text-center pb-6 border-b border-neutral-200 dark:border-neutral-700 mb-6">
-          {/* Renders at the default icon size (w-5 h-5): under Tailwind 3 the
-              default size classes won over the w-12 h-12 passed here. */}
-          <Icons.Users className="text-primary-600 mx-auto mb-4" />
-          <div>
-            <h2 className="section-title">
-              Create account
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              Join us today and get started with your account
-            </p>
-          </div>
-        </div>
-
-        {/* Form Fields */}
-        <div className="space-y-6">
-          {/* Username Field */}
-          <div>
-            <Input
-              control={formMethods.control}
-              name="username"
-              label="Username"
-              leftIcon={<Icons.User className="w-4 h-4" />}
-              defaultValue=""
-              displayName="Username"
-              placeholder="Choose a unique username"
-              autoComplete="username"
-              size="lg"
-              rules={{
-                required: "Username is required",
-                minLength: {
-                  value: 3,
-                  message: "Username must be at least 3 characters",
-                },
-                maxLength: {
-                  value: 30,
-                  message: "Username must not exceed 30 characters",
-                },
-                pattern: {
-                  value: /^[a-zA-Z0-9_-]+$/,
-                  message:
-                    "Username can only contain letters, numbers, underscores, and hyphens",
-                },
-              }}
-              helpText="3-30 characters, letters, numbers, underscore, and hyphen only"
-            />
-          </div>
-
-          {/* Email Field */}
-          <div>
-            <Input
-              control={formMethods.control}
-              name="email"
-              label="Email address"
-              leftIcon={<Icons.Mail className="w-4 h-4" />}
-              defaultValue=""
-              displayName="Email"
-              placeholder="Enter your email address"
-              autoComplete="email"
-              // Account emails are case-insensitive; phones must not capitalise
-              // or "correct" them.
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              size="lg"
-              rules={{
-                required: "Email address is required",
-                pattern: {
-                  value: EMAIL_PATTERN,
-                  message: "Please enter a valid email address",
-                },
-                maxLength: {
-                  value: 320,
-                  message: "Email address is too long",
-                },
-              }}
-              helpText="We'll use this email to send important account updates"
-            />
-          </div>
-
-          {/* Password Field */}
-          <div>
-            <Input
-              control={formMethods.control}
-              name="password"
-              label="Password"
-              onChange={() => {
-                // Re-check the confirmation against the new password, once the
-                // user has started typing it.
-                if (formMethods.getValues("verifyPassword"))
-                  formMethods.trigger("verifyPassword");
-              }}
-              defaultValue=""
-              displayName="Password"
-              placeholder="Create a strong password"
-              autoComplete="new-password"
-              type="password"
-              size="lg"
-              rules={NEW_PASSWORD_RULES}
-              helpText={NEW_PASSWORD_HELP_TEXT}
-            />
-          </div>
-
-          {/* Confirm password Field */}
-          <div>
-            <Input
-              control={formMethods.control}
-              name="verifyPassword"
-              label="Confirm password"
-              defaultValue=""
-              displayName="Verify password"
-              placeholder="Re-enter your password"
-              autoComplete="new-password"
-              type="password"
-              size="lg"
-              rules={repeatPasswordRules(() => formMethods.getValues("password"))}
-              helpText="Must match the password entered above"
-            />
-          </div>
-
-          {children}
-        </div>
-
-        {/* Form Actions */}
-        <div className="space-y-4 mt-6">
-          {submitError && (
-            <p
-              role="alert"
-              className="inline-message inline-message-error"
-            >
-              {submitError}
-            </p>
-          )}
-          <Button
-            type="submit"
-            variant={busy ? "outline" : "primary"}
-            disabled={busy}
-            className="w-full"
-          >
-            {busy ? (
-              <>
-                <Icons.LoadingSpinner className="w-4 h-4" />
-                Creating account...
-              </>
-            ) : (
-              <>
-                <Icons.CheckCircle className="w-4 h-4" />
-                Create account
-              </>
-            )}
+        icon="users"
+        title="Create account"
+        description={description}
+        error={error ?? submitError}
+        className={className}
+        submit={
+          // While working it is a plain button: Enter does not send the form twice.
+          <Button type={busy ? "button" : "submit"} size="lg" full loading={busy} loadingLabel="Creating account...">
+            Create account
           </Button>
-        </div>
+        }
+        tips={tips ?? undefined}
+        footer={footer}
+      >
+        <Input
+          control={formMethods.control}
+          name="username"
+          label="Username"
+          icon="user"
+          defaultValue=""
+          placeholder="Choose a unique username"
+          autoComplete="username"
+          {...fieldError("username")}
+          onChange={() => caller.edit("username")}
+          rules={{
+            required: "Username is required",
+            minLength: {
+              value: 3,
+              message: "Username must be at least 3 characters",
+            },
+            maxLength: {
+              value: 30,
+              message: "Username must not exceed 30 characters",
+            },
+            pattern: {
+              value: /^[a-zA-Z0-9_-]+$/,
+              message: "Username can only contain letters, numbers, underscores, and hyphens",
+            },
+          }}
+        />
 
-        {/* Form Help */}
-        <div className="unified-form-help">
-          <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            <p className="font-medium mb-1">Account creation guidelines:</p>
-            <ul className="list-disc list-inside space-y-1">
-              <li>Choose a unique username that represents you</li>
-              <li>Use a valid email address you have access to</li>
-              <li>Create a strong password with mixed characters</li>
-              <li>Keep your login credentials secure and private</li>
-            </ul>
-          </div>
-        </div>
-      </form>
+        <Input
+          control={formMethods.control}
+          name="email"
+          label="Email address"
+          icon="mail"
+          type="email"
+          defaultValue=""
+          placeholder="Enter your email address"
+          autoComplete="email"
+          // Account emails are case-insensitive; phones must not capitalise
+          // or "correct" them.
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          {...fieldError("email")}
+          onChange={() => caller.edit("email")}
+          rules={{
+            required: "Email address is required",
+            pattern: {
+              value: EMAIL_PATTERN,
+              message: "Please enter a valid email address",
+            },
+            maxLength: {
+              value: 320,
+              message: "Email address is too long",
+            },
+          }}
+          help="We'll use this email to send important account updates"
+        />
+
+        <Input
+          control={formMethods.control}
+          name="password"
+          label="Password"
+          icon="lock"
+          {...fieldError("password")}
+          onChange={() => {
+            caller.edit("password");
+            // Re-check the confirmation against the new password, once the
+            // user has started typing it.
+            if (formMethods.getValues("verifyPassword")) formMethods.trigger("verifyPassword");
+          }}
+          defaultValue=""
+          placeholder="Create a strong password"
+          autoComplete="new-password"
+          type="password"
+          rules={NEW_PASSWORD_RULES}
+          help={NEW_PASSWORD_HELP_TEXT}
+        />
+
+        <Input
+          control={formMethods.control}
+          name="verifyPassword"
+          label="Confirm password"
+          icon="lock"
+          {...fieldError("verifyPassword")}
+          onChange={() => caller.edit("verifyPassword")}
+          defaultValue=""
+          autoComplete="new-password"
+          type="password"
+          rules={repeatPasswordRules(() => formMethods.getValues("password"))}
+          help="Must match the password entered above"
+        />
+
+        {children}
+      </AuthForm>
     </FormProvider>
   );
 };

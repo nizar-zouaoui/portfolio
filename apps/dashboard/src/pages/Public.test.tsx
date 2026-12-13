@@ -68,10 +68,10 @@ describe("Login page", () => {
     ).toHaveAttribute("href", "/forgot-password");
   });
 
-  it("disables the button while the login runs", () => {
+  it("marks the button busy while the login runs", () => {
     renderWithProviders(<Login />, { auth: { classicLoginLoading: true } });
     expect(
       screen.getByRole("button", { name: "Signing in..." }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-busy", "true");
   });
 });

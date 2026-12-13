@@ -67,8 +67,8 @@ describe("NewPasswordForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("disables the button while saving", () => {
+  it("marks the button busy while saving", () => {
     setup(vi.fn(), true);
-    expect(screen.getByRole("button", { name: /Saving/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Saving/ })).toHaveAttribute("aria-busy", "true");
   });
 });

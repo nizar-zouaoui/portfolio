@@ -1,55 +1,41 @@
 import React from "react";
 
+import { columnLayout } from "../columnLayout";
 import { DataTableColumn } from "../../DataTableColumnInterface";
-import EmptyState from "../../../EmptyState";
+import { TableCell, TableRow } from "../../parts";
 
 interface ITableBody<T> {
-  isLoading: boolean;
   items: T[];
   columns: DataTableColumn<T>[];
   keyExtractor: (item: T) => string;
   renderCell: (item: T, column: DataTableColumn<T>) => React.ReactNode;
+  /** A row's own classes (`dn-table__row--archived` through `archived`). */
+  rowArchived?: (item: T) => boolean;
 }
 
-const TableBody = <T,>({
-  isLoading,
-  items,
-  columns,
-  keyExtractor,
-  renderCell,
-}: ITableBody<T>) => {
-  return (
-    <tbody>
-      {isLoading ? (
-        <tr>
-          <td
-            colSpan={columns.length}
-            className="py-8 text-center text-neutral-600 dark:text-neutral-300"
-          >
-            Loading...
-          </td>
-        </tr>
-      ) : items.length > 0 ? (
-        items.map((item) => (
-          <tr key={keyExtractor(item)}>
-            {columns.map((column, colIndex) => {
-              return (
-                <td key={colIndex} className={column.className}>
-                  {renderCell(item, column)}
-                </td>
-              );
-            })}
-          </tr>
-        ))
-      ) : (
-        <tr>
-          <td colSpan={columns.length}>
-            <EmptyState compact>Nothing here yet.</EmptyState>
-          </td>
-        </tr>
-      )}
-    </tbody>
-  );
-};
+/** The rows of a DataTable: one TableRow per item, one TableCell per column. */
+const TableBody = <T,>({ items, columns, keyExtractor, renderCell, rowArchived }: ITableBody<T>) => (
+  <tbody>
+    {items.map((item) => (
+      <TableRow key={keyExtractor(item)} archived={rowArchived?.(item)}>
+        {columns.map((column, index) => {
+          const layout = columnLayout(column);
+          return (
+            <TableCell
+              key={index}
+              rowHeader={column.rowHeader}
+              actions={Boolean(layout.actions)}
+              nowrap={layout.nowrap}
+              top={column.top}
+              className={layout.className}
+            >
+              {renderCell(item, column)}
+            </TableCell>
+          );
+        })}
+      </TableRow>
+    ))}
+  </tbody>
+);
 
 export default TableBody;

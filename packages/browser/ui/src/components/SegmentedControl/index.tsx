@@ -1,3 +1,4 @@
+import Icon, { type IconName } from "../Icon";
 import { cx } from "../../utils/classNames";
 
 export type SegmentedOption<T extends string> = {
@@ -6,15 +7,22 @@ export type SegmentedOption<T extends string> = {
   disabled?: boolean;
   /** A class for this segment (a static state such as `is-hover` in previews). */
   className?: string;
+  /**
+   * Shows this icon in place of the word (the theme switch): the word
+   * becomes the segment's `aria-label` and `title`.
+   */
+  icon?: IconName;
 };
 
 /**
  * Two or three exclusive choices side by side (`dn-segmented`, the
- * calendar's Day / Week): a group named by `label`, one button per option,
- * the chosen one pressed, raised and bold.
+ * calendar's Day / Week): a group named by `label` (or by the element
+ * `labelledBy` points at), one button per option, the chosen one pressed,
+ * raised and bold.
  */
 const SegmentedControl = <T extends string>({
   label,
+  labelledBy,
   options,
   value,
   onChange,
@@ -23,7 +31,10 @@ const SegmentedControl = <T extends string>({
   disabled = false,
   className,
 }: {
-  label: string;
+  /** The group's name (`aria-label`). */
+  label?: string;
+  /** The id of a visible word that names the group, in place of `label`. */
+  labelledBy?: string;
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -36,7 +47,8 @@ const SegmentedControl = <T extends string>({
 }) => (
   <div
     role="group"
-    aria-label={label}
+    aria-label={labelledBy ? undefined : label}
+    aria-labelledby={labelledBy}
     className={cx(
       "dn-segmented",
       size !== "md" && `dn-segmented--${size}`,
@@ -49,11 +61,13 @@ const SegmentedControl = <T extends string>({
         key={option.value}
         type="button"
         aria-pressed={value === option.value}
+        aria-label={option.icon ? option.label : undefined}
+        title={option.icon ? option.label : undefined}
         disabled={disabled || option.disabled || undefined}
         onClick={() => onChange(option.value)}
         className={cx("dn-segmented__option", option.className)}
       >
-        {option.label}
+        {option.icon ? <Icon name={option.icon} /> : option.label}
       </button>
     ))}
   </div>

@@ -3,10 +3,10 @@ import { Link } from "react-router";
 
 import {
   ButtonLink,
-  DarkMode,
-  NavBar,
+  LegacyDarkMode as DarkMode,
+  LegacyNavBar as NavBar,
+  LegacyUserMenu as UserMenu,
   NavMenuButton,
-  UserMenu,
 } from "@nizar-repo/ui";
 import useAuth from "contexts/AuthContext/useAuth";
 

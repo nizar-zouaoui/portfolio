@@ -4,6 +4,7 @@ import Badge, { AppointmentStatusBadge, PaymentStatusBadge } from "../components
 import Button from "../components/Button";
 import ButtonLink from "../components/Button/ButtonLink";
 import Card, { CardBody, CardFooter, CardHeader, CardRow } from "../components/Card";
+import DateTile from "../components/DateTile";
 import Icon from "../components/Icon";
 
 // The cards' contents are page content: plain elements (the previews' demo-* classes are layout helpers, left out).
@@ -60,14 +61,10 @@ export const gallery: Gallery = {
         <ButtonLink href="#" variant="secondary" icon="clock">Working hours</ButtonLink>
       </CardFooter>
     </Card>,
-    // The patient's appointment card. The date tile is P81b/c's DateTile (see the exception).
+    // The patient's appointment card.
     <Card as="article" round>
       <div>
-        <div className="dn-date-tile" aria-hidden="true">
-          <span className="dn-date-tile__weekday">Tue</span>
-          <span className="dn-date-tile__day">15</span>
-          <span className="dn-date-tile__month">Dec</span>
-        </div>
+        <DateTile as="div" weekday="Tue" day="15" month="Dec" />
         <div>
           <div>
             <div>
@@ -139,12 +136,5 @@ export const gallery: Gallery = {
         <ButtonLink href="#" variant="secondary" icon="clock">Working hours</ButtonLink>
       </CardFooter>
     </Card>,
-  ],
-  exceptions: [
-    {
-      index: 2,
-      reason: "the date tile is written by hand until DateTile (P81b/c) exists: replace it with <DateTile>",
-      allow: [],
-    },
   ],
 };

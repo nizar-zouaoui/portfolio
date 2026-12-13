@@ -64,8 +64,9 @@ export const FormHeader = ({
   return (
     <header className={cx("dn-form__header", center && "dn-form__header--center", className)}>
       {icon && (
-        <span className="dn-form__icon">
-          <Icon name={icon} size="2xl" />
+        // Decorative; the stylesheet sizes the icon (24px in the 48px tile).
+        <span className="dn-form__icon" aria-hidden="true">
+          <Icon name={icon} />
         </span>
       )}
       <Heading className="dn-form__title" id={titleId}>

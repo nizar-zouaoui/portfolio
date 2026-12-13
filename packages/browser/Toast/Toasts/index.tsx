@@ -6,51 +6,18 @@ export interface IToasts {
   toasts: IToast[];
 }
 
-type Position = NonNullable<IToast["position"]>;
-
-const DEFAULT_POSITION: Position = "bottom-right";
-
-const positionStyles: Record<Position, string> = {
-  "top-right": "top-8 right-8 items-end",
-  "top-left": "top-8 left-8 items-start",
-  "bottom-right": "bottom-8 right-8 items-end",
-  "bottom-left": "bottom-8 left-8 items-start",
-};
-
-const Toasts: React.FC<IToasts> = ({ toasts }) => {
-  // One fixed container per corner that has a toast.
-  const positions = Array.from(
-    new Set(toasts.map((currToast) => currToast.position ?? DEFAULT_POSITION))
-  );
-
-  return (
-    <>
-      {positions.map((position) => (
-        <div
-          key={position}
-          data-position={position}
-          className={`fixed z-50 m-4 flex flex-col space-y-2 ${positionStyles[position]}`}
-        >
-          {toasts
-            .filter(
-              (currToast) => (currToast.position ?? DEFAULT_POSITION) === position
-            )
-            .map((currToast) => (
-              <Toast
-                id={currToast.id}
-                key={currToast.id}
-                message={currToast.message}
-                type={currToast.type}
-                timer={currToast.timer}
-                size={currToast.size}
-                closable={currToast.closable}
-                position={currToast.position}
-              />
-            ))}
-        </div>
+/**
+ * The stack of toasts (`dn-toast-stack--fixed`): pinned bottom right, 32px
+ * from the edges, the newest at the bottom, 12px apart; on a phone full
+ * width with 16px side margins. Nothing is drawn while there is no toast.
+ */
+const Toasts: React.FC<IToasts> = ({ toasts }) =>
+  toasts.length === 0 ? null : (
+    <div className="dn-toast-stack dn-toast-stack--fixed" data-position="bottom-right">
+      {toasts.map((currToast) => (
+        <Toast key={currToast.id} {...currToast} />
       ))}
-    </>
+    </div>
   );
-};
 
 export default Toasts;

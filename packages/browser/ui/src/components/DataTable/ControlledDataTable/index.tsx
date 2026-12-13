@@ -6,33 +6,52 @@ import {
 } from "@nizar-repo/shared-types/PaginationTypes";
 
 import useControlledDataTable from "./useControlledDataTable";
-import TableBody from "../Components/TableBody";
-import TableFooter from "../Components/TableFooter";
-import TableHeader from "../Components/TableHeader";
 import { DataTableColumn } from "../DataTableColumnInterface";
-import EmptyState from "../../EmptyState";
-import SearchInput from "../../forms/SearchInput";
-import Icons from "../../Icons";
+import DataTableView, { type DataTablePhoneProps } from "../DataTableView";
+import { type IconName } from "../../Icon";
 
-interface IControlledDataTableProps<T> {
+type Row<T> = PaginatedResult<T>["items"][number];
+
+export interface IControlledDataTableProps<T> extends DataTablePhoneProps<Row<T>> {
   data?: PaginatedResult<T>;
   isLoading: boolean;
-  columns: DataTableColumn<PaginatedResult<T>["items"][number]>[];
-  keyExtractor: (item: PaginatedResult<T>["items"][number]) => string;
+  columns: DataTableColumn<Row<T>>[];
+  keyExtractor: (item: Row<T>) => string;
+  /** The search in the toolbar. */
   showSearch?: boolean;
+  /** The search's name, also its placeholder ("Search patients"). Default: the old "Search input". */
+  searchLabel?: string;
   setQuery: React.Dispatch<React.SetStateAction<PaginationQuery>>;
   query: PaginationQuery;
+  /** The table's name for screen readers (its caption: "Patients"). */
   title?: string;
+  /** @deprecated The table card has no visible title or description: put them in the PageHeader. */
   description?: string;
+  /** The scroll box's name (default "{title} table, scrolls sideways"). */
+  scrollLabel?: string;
+  /** More of the toolbar, on the right of the search ("Show archived"). */
+  toolbar?: React.ReactNode;
   /** The sentence of the empty table (a search with no match has its own). */
   emptyStateMessage?: string;
-  /** The empty table's icon (default: an empty tray). */
-  emptyIcon?: React.ReactNode;
+  /** The empty table's icon: a name of the set or an icon element. */
+  emptyIcon?: IconName | React.ReactElement;
   /** The empty table's one action, for example "Add patient". */
   emptyAction?: React.ReactNode;
+  /** The noun of the count: ["patient", "patients"] gives "Showing 8 of 11 patients". */
+  itemNoun?: readonly [string, string];
+  /** Archived rows (`dn-table__row--archived`: a muted avatar). */
+  rowArchived?: (item: Row<T>) => boolean;
+  /** @deprecated Every table has one look. */
   variant?: "default" | "bordered" | "striped";
+  className?: string;
 }
 
+/**
+ * A table card whose data and query live in the page (`dn-table-card`): the
+ * page fetches with `query` and passes `data`; the table changes the query
+ * (sort, page, search after a short pause). On a phone, with `renderCard`,
+ * the rows become cards.
+ */
 const ControlledDataTable = <T,>({
   columns,
   data,
@@ -40,131 +59,62 @@ const ControlledDataTable = <T,>({
   keyExtractor,
   setQuery,
   showSearch,
+  searchLabel,
   query,
   title,
-  description,
+  scrollLabel,
+  toolbar,
   emptyStateMessage = "Nothing here yet.",
   emptyIcon,
   emptyAction,
-  variant = "default",
+  itemNoun,
+  rowArchived,
+  renderCard,
+  cardListLabel,
+  phoneBar,
+  className,
 }: IControlledDataTableProps<T>) => {
-  const {
-    handlePageChange,
-    handleSortChange,
-    renderCell,
-    searchTerm,
-    setSearchTerm,
-  } = useControlledDataTable<T>(setQuery);
-
-  // `variant` is kept for callers; every table has one look.
-  void variant;
+  const { handlePageChange, handleSortChange, renderCell, searchTerm, setSearchTerm } =
+    useControlledDataTable<Row<T>>(setQuery);
 
   return (
-    <div className="table-card flex flex-col">
-      {/* Header Section */}
-      {(title || description || showSearch) && (
-        <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-700">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex-1">
-              {title && (
-                <h2 className="section-title">
-                  {title}
-                </h2>
-              )}
-              {description && (
-                <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                  {description}
-                </p>
-              )}
-            </div>
-
-            {showSearch && (
-              <div className="w-full sm:w-80">
-                <SearchInput
-                  className="w-full"
-                  searchTerm={searchTerm}
-                  setSearchTerm={setSearchTerm}
-                  placeholder="Search..."
-                />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Table Section */}
-      <div className="min-w-0 flex-1">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="flex flex-col items-center gap-3">
-              <svg
-                className="animate-spin h-8 w-8 text-primary-500"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                ></path>
-              </svg>
-              <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                Loading data...
-              </p>
-            </div>
-          </div>
-        ) : data?.items && data.items.length > 0 ? (
-          <div className="table-scroll">
-            <table className="data-table">
-              <TableHeader<T>
-                columns={columns}
-                sortField={query["sort-field"]}
-                sortDirection={query["sort-direction"]}
-                handleSortChange={handleSortChange}
-              />
-              <TableBody<T>
-                columns={columns}
-                items={data.items}
-                isLoading={isLoading}
-                keyExtractor={keyExtractor}
-                renderCell={renderCell}
-              />
-            </table>
-          </div>
-        ) : (
-          <EmptyState
-            icon={query.keyword ? <Icons.Search size="lg" /> : emptyIcon}
-            action={query.keyword ? undefined : emptyAction}
-          >
-            {query.keyword
-              ? `Nothing matches "${query.keyword}".`
-              : emptyStateMessage}
-          </EmptyState>
-        )}
-      </div>
-
-      {/* Footer Section */}
-      {data && data.items && data.items.length > 0 && (
-        <div className="border-t border-neutral-200 px-6 py-3 dark:border-neutral-700">
-          <TableFooter
-            currentPage={data.currentPage}
-            handlePageChange={handlePageChange}
-            page={query.page!}
-            totalPages={data.totalPages}
-            hasNextPage={data.hasNextPage}
-            hasPreviousPage={data.hasPreviousPage}
-          />
-        </div>
-      )}
-    </div>
+    <DataTableView<Row<T>>
+      columns={columns}
+      items={data?.items}
+      isLoading={isLoading}
+      keyExtractor={keyExtractor}
+      renderCell={renderCell}
+      rowArchived={rowArchived}
+      sortField={query["sort-field"]}
+      sortDirection={query["sort-direction"]}
+      onSort={handleSortChange}
+      search={showSearch ? { value: searchTerm, onChange: setSearchTerm, label: searchLabel } : undefined}
+      toolbar={toolbar}
+      caption={title}
+      scrollLabel={scrollLabel}
+      keyword={query.keyword}
+      emptyStateMessage={emptyStateMessage}
+      emptyIcon={emptyIcon}
+      emptyAction={emptyAction}
+      itemNoun={itemNoun}
+      pages={
+        data
+          ? {
+              page: query.page ?? data.currentPage,
+              currentPage: data.currentPage,
+              totalPages: data.totalPages,
+              totalCount: data.totalCount,
+              hasPreviousPage: data.hasPreviousPage,
+              hasNextPage: data.hasNextPage,
+              onChange: handlePageChange,
+            }
+          : undefined
+      }
+      renderCard={renderCard}
+      cardListLabel={cardListLabel}
+      phoneBar={phoneBar}
+      className={className}
+    />
   );
 };
 

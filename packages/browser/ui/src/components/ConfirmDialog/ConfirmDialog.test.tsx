@@ -137,7 +137,7 @@ describe("ConfirmDialog", () => {
     expect(description.textContent).toBe(
       "First paragraph.\n\nSecond paragraph.",
     );
-    expect(description.className).toContain("whitespace-pre-line");
+    expect(description).toHaveStyle({ whiteSpace: "pre-line" });
   });
 
   it("refuses to work outside a ConfirmProvider", () => {
