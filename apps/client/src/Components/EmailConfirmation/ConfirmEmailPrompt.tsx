@@ -13,6 +13,11 @@ type Props = {
    * at once; "none" when the page shows it from the start.
    */
   live?: "alert" | "none";
+  /**
+   * The button for a new link (default). Left out where the shell's warning
+   * bar above already offers it (the application page, f06-01a).
+   */
+  resend?: boolean;
 };
 
 const WHAT: Record<Props["action"], string> = {
@@ -22,18 +27,17 @@ const WHAT: Record<Props["action"], string> = {
 
 /**
  * What the booking and application pages show instead of the server's 403
- * for an account whose address is not confirmed: what to do, and the
- * button to get a new link.
+ * for an account whose address is not confirmed: a warning Notice that says
+ * what to do, with the button to get a new link.
  */
-const ConfirmEmailPrompt = ({ action, live = "alert" }: Props) => (
+const ConfirmEmailPrompt = ({ action, live = "alert", resend = true }: Props) => (
   <Notice
     tone="warning"
     role={live === "alert" ? "alert" : undefined}
     title={WHAT[action]}
-    actions={<ResendLink />}
+    actions={resend ? <ResendLink /> : undefined}
   >
-    <span className="mt-1 block">{EMAIL_NOT_CONFIRMED_MESSAGE}</span>
-    <span className="mt-1 block">Once you opened the link, even in another browser, try again here.</span>
+    {`${EMAIL_NOT_CONFIRMED_MESSAGE} Once you opened the link, even in another browser, try again here.`}
   </Notice>
 );
 

@@ -6,10 +6,16 @@ import { Fields, Form, FormHeader, FormTip, Icon, type IconName } from "@nizar-r
 export type AuthTips = { title: React.ReactNode; items: readonly React.ReactNode[] };
 
 export type AuthFormProps = Omit<React.FormHTMLAttributes<HTMLFormElement>, "title"> & {
-  /** The card's title, an h2 that names the form ("Welcome back"). */
-  title: React.ReactNode;
+  /**
+   * The card's title, an h2 that names the form ("Welcome back"). Left out,
+   * the card has no header and `titleId` names the page's own heading (the
+   * forgot-password page, whose h1 says what the form is for).
+   */
+  title?: React.ReactNode;
   /** The title's id (default: a generated one). */
   titleId?: string;
+  /** `section` for a card that is not a form (the sign-up page's choice of who you are). */
+  as?: "form" | "section";
   /** The line under the title ("Sign in to your account to continue"). */
   description?: React.ReactNode;
   /** The icon of the tile above the title (user, users, lock). */
@@ -24,8 +30,8 @@ export type AuthFormProps = Omit<React.FormHTMLAttributes<HTMLFormElement>, "tit
   children: React.ReactNode;
   /** The row under the fields, on the right: the "Forgot your password?" link. */
   forgot?: React.ReactNode;
-  /** The full-width submit button. */
-  submit: React.ReactNode;
+  /** The full-width submit button (none in a `section`). */
+  submit?: React.ReactNode;
   /** The tip box under the submit. */
   tips?: AuthTips;
   /** The line under a rule at the bottom: "Don't have an account? <a>Sign up here</a>". */
@@ -38,12 +44,14 @@ export type AuthFormProps = Omit<React.FormHTMLAttributes<HTMLFormElement>, "tit
  * link, the submit, the tip box and the footer line.
  */
 const AuthForm = React.forwardRef<HTMLFormElement, AuthFormProps>(
-  ({ title, titleId: givenTitleId, description, icon, error, children, forgot, submit, tips, footer, className, ...rest }, ref) => {
+  ({ title, titleId: givenTitleId, as = "form", description, icon, error, children, forgot, submit, tips, footer, className, ...rest }, ref) => {
     const autoId = useId();
     const titleId = givenTitleId ?? `${autoId}-title`;
     return (
-      <Form ref={ref} titleId={titleId} className={["dn-auth", className].filter(Boolean).join(" ")} {...rest}>
-        <FormHeader center icon={icon} title={title} titleId={titleId} description={description} />
+      <Form ref={ref} as={as} titleId={titleId} className={["dn-auth", className].filter(Boolean).join(" ")} {...rest}>
+        {title !== undefined && title !== null && (
+          <FormHeader center icon={icon} title={title} titleId={titleId} description={description} />
+        )}
         <div className="dn-auth__body">
           {error !== undefined && error !== null && error !== false && error !== "" && (
             <p className="dn-auth__error" role="alert">

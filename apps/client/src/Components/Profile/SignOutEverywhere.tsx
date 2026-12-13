@@ -1,19 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import {
-  Button,
-  Notice,
-} from "@nizar-repo/ui";
+import { Button, Card, CardFooter, CardHeader, ConfirmDialog, Notice, useIsPhone } from "@nizar-repo/ui";
 import { signOutEverywhere } from "Contexts/AuthContext/sessionHandlers";
 
 import { notifyAuthStatusChanged } from "hooks/useAuthStatus";
 
 /**
- * "Sign out everywhere": ends every session of the account, on every
- * device and browser, this one included. Other browsers are signed out at
- * their next renewal, at the latest when their access token expires (15
- * minutes by default).
+ * "Sign out everywhere" (f05-04): ends every session of the account, on
+ * every device and browser, this one included. It asks first (P15), because
+ * it signs this device out too. Other browsers are signed out at their next
+ * renewal, at the latest when their access token expires (15 minutes by
+ * default).
  */
 const SignOutEverywhere = ({
   onSignedOut = () => window.location.assign("/"),
@@ -21,6 +19,9 @@ const SignOutEverywhere = ({
   /** Where to go once it is done (a full page load by default). */
   onSignedOut?: () => void;
 }) => {
+  const titleId = useId();
+  const phone = useIsPhone();
+  const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -29,6 +30,7 @@ const SignOutEverywhere = ({
     setFailed(false);
     const done = await signOutEverywhere();
     setPending(false);
+    setAsking(false);
     if (!done) {
       setFailed(true);
       return;
@@ -38,23 +40,44 @@ const SignOutEverywhere = ({
   };
 
   return (
-    <section aria-labelledby="sessions-heading" className="unified-card p-6 space-y-4">
-      <h2 id="sessions-heading" className="section-title">
-        Sessions
-      </h2>
-      <p className="text-sm text-gray-600 dark:text-gray-400">
-        Signed in on a computer or phone you no longer use? Sign out everywhere ends every session
-        of your account, this one included. Other devices are signed out within 15 minutes.
-      </p>
-      {failed && (
-        <Notice role="alert" tone="error">
-          Signing out everywhere did not work. Please try again.
-        </Notice>
+    <Card as="section" padding="none" aria-labelledby={titleId}>
+      <CardHeader title="Sessions" titleId={titleId} headingLevel={2} />
+      <div className="flex flex-col gap-4 px-6 py-4">
+        <p className="m-0 text-small text-text-muted">
+          Signed in on a computer or phone you no longer use? Sign out everywhere ends every session of your
+          account, this one included. Other devices are signed out within 15 minutes.
+        </p>
+        {failed && (
+          <Notice role="alert" tone="error">
+            Signing out everywhere did not work. Please try again.
+          </Notice>
+        )}
+      </div>
+      <CardFooter>
+        <Button
+          type="button"
+          variant="secondary"
+          size={phone ? "lg" : "md"}
+          full={phone}
+          onClick={() => setAsking(true)}
+        >
+          Sign out everywhere
+        </Button>
+      </CardFooter>
+      {asking && (
+        <ConfirmDialog
+          title="Sign out everywhere?"
+          message="Every device where you are signed in, this one included, is signed out. You sign in again with your email address and password."
+          confirmLabel="Sign out everywhere"
+          cancelLabel="Cancel"
+          icon="sign-out"
+          loading={pending}
+          loadingLabel="Signing out..."
+          onConfirm={() => void signOut()}
+          onCancel={() => setAsking(false)}
+        />
       )}
-      <Button type="button" variant="outline" disabled={pending} onClick={() => void signOut()}>
-        {pending ? "Signing out..." : "Sign out everywhere"}
-      </Button>
-    </section>
+    </Card>
   );
 };
 

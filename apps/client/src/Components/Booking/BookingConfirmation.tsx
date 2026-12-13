@@ -1,14 +1,25 @@
 "use client";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import {
   Button,
+  ButtonLink,
+  Card,
+  CardRow,
+  characterCount,
   Field,
+  LoaderInline,
+  Notice,
+  PageMessage,
+  SlotsFrame,
+  SlotTimes,
   TextareaField,
+  useIsPhone,
+  useLinkComponent,
 } from "@nizar-repo/ui";
+import { cx } from "@nizar-repo/ui/src/utils/classNames";
 import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import {
@@ -23,7 +34,6 @@ import {
   PATIENT_NOTE_MAX,
   PatientAppointment,
   PROFILE_INCOMPLETE_CODE,
-  zoneLabel,
 } from "helpers/booking";
 import { doctorName, practiceAddress, PublicDoctor } from "helpers/doctors";
 import { isNotConfirmedFailure } from "helpers/emailConfirmation";
@@ -45,35 +55,50 @@ type Step =
   | { kind: "booked"; appointment: PatientAppointment }
   | { kind: "failed"; message: string };
 
-const Detail = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div>
-    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
-    <dd className="text-gray-900 dark:text-white mt-1">{children}</dd>
-  </div>
+/** What the server's refusal of a booking means for the page. */
+type Refusal =
+  | { kind: "taken"; message: string; times: string[] | null }
+  | { kind: "limit"; message: string }
+  | { kind: "other"; message: string };
+
+export const BOOKING_NOT_AVAILABLE =
+  "Online booking is not available for this dentist right now. Please call the practice.";
+export const NO_OTHER_TIME = "No other free time that day.";
+
+/** The API's words for a refusal, in plain words where the raw ones say nothing (proposal P3). */
+export const refusalMessage = (status: number, message: string) =>
+  status === 404 && /^booking not available$/i.test(message.trim()) ? BOOKING_NOT_AVAILABLE : message;
+
+const Sub = ({ children }: { children: React.ReactNode }) => (
+  <span className="text-small text-text-muted block">{children}</span>
 );
 
 /**
- * The confirmation step of a booking: checks the account's profile first
- * (an incomplete one is sent to /profile and comes back here), shows the
- * doctor, practice, reason, time and price, takes an optional note, and
- * books. A time taken meanwhile (409) shows the message and the day's free
- * times again to pick another.
+ * The confirmation step of a booking (boards f03-05 to f03-06): checks the
+ * account's profile first (an incomplete one is sent to /profile and comes
+ * back here), shows the dentist, practice, reason, time and price, takes an
+ * optional note, and books. A time taken meanwhile (409) shows the message
+ * and the day's free times again to pick another; the limit of upcoming
+ * bookings leads to My appointments (proposal P3).
  */
 const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) => {
   const router = useRouter();
-  // The profile is checked once, when the step opens.
+  const Link = useLinkComponent();
+  const phone = useIsPhone();
+  const formTitle = useId();
+  // The profile is checked when the step opens (and again on "Try again").
   const routerRef = useRef(router);
+  const [checks, setChecks] = useState(0);
   const [at, setAt] = useState(initialAt);
   const [step, setStep] = useState<Step>({ kind: "checking" });
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
-  const [conflict, setConflict] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The account's address is not confirmed (403): what to do instead of the error.
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
-  const [otherTimes, setOtherTimes] = useState<string[] | null>(null);
 
   const here = bookHref({ slug: doctor.slug, actId: act.id, at });
-  const toProfile = () => router.replace(withReturnPath("/profile", here));
+  const size = phone ? "lg" : "md";
 
   useEffect(() => {
     let cancelled = false;
@@ -94,18 +119,24 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
     return () => {
       cancelled = true;
     };
-  }, [doctor.slug, act.id, initialAt]);
+  }, [doctor.slug, act.id, initialAt, checks]);
 
-  const loadOtherTimes = async (start: string) => {
-    const day = localDate(new Date(start), timezone);
-    const result = await fetchFreeSlots(doctor.doctorId, act.id, day, 1);
-    setOtherTimes(result.ok ? result.value : []);
-  };
+  const otherTimes = useCallback(
+    async (start: string) => {
+      const day = localDate(new Date(start), timezone);
+      const result = await fetchFreeSlots(doctor.doctorId, act.id, day, 1);
+      // That day's times only, without the one just refused.
+      return result.ok
+        ? result.value.filter((time) => time !== start && localDate(new Date(time), timezone) === day)
+        : [];
+    },
+    [doctor.doctorId, act.id, timezone]
+  );
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setSending(true);
-    setConflict(null);
+    setRefusal(null);
     setNeedsConfirmation(false);
     // A 403 for an unconfirmed address is retried once after a renewal by
     // helpers/sessionFetch, in case it was confirmed meanwhile.
@@ -115,145 +146,189 @@ const BookingConfirmation = ({ doctor, act, timezone, at: initialAt }: Props) =>
       startsAt: at,
       ...(note.trim() && { patientNote: note.trim() }),
     });
-    setSending(false);
     if (result.ok) {
+      setSending(false);
       setStep({ kind: "booked", appointment: result.value });
       return;
     }
     if (isNotConfirmedFailure(result)) {
+      setSending(false);
       setNeedsConfirmation(true);
       return;
     }
     if (result.status === 409 && result.code === PROFILE_INCOMPLETE_CODE) {
-      toProfile();
+      router.replace(withReturnPath("/profile", here));
       return;
     }
     if (result.status === 409 && /no longer available/i.test(result.message)) {
-      setConflict(result.message);
-      await loadOtherTimes(at);
+      const times = await otherTimes(at);
+      setSending(false);
+      setRefusal({ kind: "taken", message: result.message, times });
       return;
     }
-    setConflict(result.message);
+    setSending(false);
+    if (result.status === 409 && /upcoming online bookings/i.test(result.message))
+      setRefusal({ kind: "limit", message: result.message });
+    else setRefusal({ kind: "other", message: refusalMessage(result.status, result.message) });
   };
 
   const pickOther = (time: string) => {
     setAt(time);
-    setConflict(null);
-    setOtherTimes(null);
+    setRefusal(null);
     window.history.replaceState(null, "", bookHref({ slug: doctor.slug, actId: act.id, at: time }));
   };
 
-  if (step.kind === "checking") return <p>Checking your profile...</p>;
+  if (step.kind === "checking")
+    return (
+      <Card className="flex min-h-[160px] items-center justify-center">
+        <LoaderInline>Checking your profile...</LoaderInline>
+      </Card>
+    );
+
   if (step.kind === "failed")
     return (
-      <p role="alert" className="inline-message inline-message-error">
-        {step.message}
-      </p>
+      <PageMessage
+        headingLevel={2}
+        tone="error"
+        role="alert"
+        title={step.message}
+        actions={
+          <Button
+            type="button"
+            size={size}
+            full={phone}
+            onClick={() => {
+              setStep({ kind: "checking" });
+              setChecks((count) => count + 1);
+            }}
+          >
+            Try again
+          </Button>
+        }
+      />
     );
 
-  const details = (start: string) => (
-    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <Detail label="Dentist">{doctorName(doctor)}</Detail>
-      <Detail label="Practice">
-        {doctor.practice.name}
-        {practiceAddress(doctor.practice) && (
-          <span className="block text-sm text-gray-600 dark:text-gray-400">
-            {practiceAddress(doctor.practice)}
-          </span>
-        )}
-      </Detail>
-      <Detail label="Reason">
-        {act.name} ({minutesLabel(act.durationMinutes)})
-      </Detail>
-      <Detail label="Time">
-        {formatDateTime(start, timezone)}
-        <span className="block text-sm text-gray-600 dark:text-gray-400">
-          {zoneLabel(timezone, new Date(start))}
-        </span>
-      </Detail>
-      <Detail label="Price">{formatPrice(act.price)}, paid at the practice</Detail>
-    </dl>
-  );
+  const address = practiceAddress(doctor.practice);
+  const reason = `${act.name} (${minutesLabel(act.durationMinutes)})`;
+  const price = `${formatPrice(act.price)}, paid at the practice`;
 
-  if (step.kind === "booked")
+  if (step.kind === "booked") {
+    const { appointment } = step;
     return (
-      <section aria-labelledby="booked-heading" className="unified-card p-6 space-y-6">
-        <h2 id="booked-heading" className="section-title">
-          Your appointment is booked
-        </h2>
-        {details(step.appointment.startsAt)}
-        {step.appointment.cancelUntil && (
-          <p className="text-sm text-gray-700 dark:text-gray-300">
-            You can cancel it online until {formatDateTime(step.appointment.cancelUntil, timezone)}.
-          </p>
-        )}
-        <Link href="/appointments" className="text-primary-600 dark:text-primary-300 font-medium">
-          My appointments
-        </Link>
-      </section>
+      <PageMessage
+        headingLevel={2}
+        tone="success"
+        role="status"
+        title="Your appointment is booked"
+        details={
+          <>
+            <CardRow term="Dentist">{doctorName(doctor)}</CardRow>
+            <CardRow term="Practice">{[doctor.practice.name, address].filter(Boolean).join(", ")}</CardRow>
+            <CardRow term="Reason">{reason}</CardRow>
+            <CardRow term="Time">
+              {formatDateTime(appointment.startsAt, timezone)} ({timezone})
+            </CardRow>
+            <CardRow term="Price">{price}</CardRow>
+          </>
+        }
+        actions={
+          <ButtonLink as={Link} href="/appointments" icon="calendar-check" size={size} full={phone}>
+            My appointments
+          </ButtonLink>
+        }
+        foot={
+          appointment.cancelUntil
+            ? `You can cancel it online until ${formatDateTime(appointment.cancelUntil, timezone)}.`
+            : undefined
+        }
+      />
     );
+  }
+
+  const noticeAction = phone ? "lg" : "sm";
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-labelledby="confirm-heading" className="unified-card p-6 space-y-6">
-      <h2 id="confirm-heading" className="section-title">
-        Confirm your booking
-      </h2>
-      {details(at)}
-      <Field
-        id="booking-note"
-        label="Note for the practice (optional)"
-        help={`${note.length} / ${PATIENT_NOTE_MAX} characters. Only the practice reads it.`}
-      >
-        <TextareaField
+    <form onSubmit={onSubmit} noValidate aria-labelledby={formTitle}>
+      <Card className="flex flex-col gap-6">
+        <h2 id={formTitle} className="text-card-title m-0">
+          Confirm your booking
+        </h2>
+        <dl className="m-0">
+          <CardRow term="Dentist">{doctorName(doctor)}</CardRow>
+          <CardRow term="Practice">
+            {doctor.practice.name}
+            {address && <Sub>{address}</Sub>}
+          </CardRow>
+          <CardRow term="Reason">{reason}</CardRow>
+          <CardRow term="Time">
+            {formatDateTime(at, timezone)}
+            <Sub>{timezone}</Sub>
+          </CardRow>
+          <CardRow term="Price">{price}</CardRow>
+        </dl>
+        <Field
           id="booking-note"
-          rows={3}
-          maxLength={PATIENT_NOTE_MAX}
-          value={note}
-          aria-describedby="booking-note-help"
-          onChange={(event) => setNote(event.target.value)}
-        />
-      </Field>
-
-      {needsConfirmation && <ConfirmEmailPrompt action="book" />}
-
-      {conflict && (
-        <div role="alert" className="space-y-3">
-          <p className="inline-message inline-message-error">{conflict}</p>
-          {otherTimes && otherTimes.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-gray-800 dark:text-gray-200">Free times that day:</p>
-              <div className="flex flex-wrap gap-2">
-                {otherTimes.map((time) => (
-                  <Button
-                    key={time}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => pickOther(time)}
-                  >
-                    {formatTime(time, timezone)}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-          {otherTimes && otherTimes.length === 0 && (
-            <p className="text-gray-800 dark:text-gray-200">No other free time that day.</p>
-          )}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" variant={sending ? "outline" : "primary"} disabled={sending}>
-          {sending ? "Booking..." : "Confirm booking"}
-        </Button>
-        <Link
-          href={doctorChoiceHref(doctor.slug, act.id, at)}
-          className="text-primary-600 dark:text-primary-300 font-medium"
+          label="Note for the practice (optional)"
+          help="Only the practice reads it."
+          count={characterCount(note, PATIENT_NOTE_MAX)}
         >
-          Choose another time
-        </Link>
-      </div>
+          <TextareaField
+            id="booking-note"
+            rows={3}
+            maxLength={PATIENT_NOTE_MAX}
+            value={note}
+            aria-describedby="booking-note-meta"
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </Field>
+
+        {needsConfirmation && <ConfirmEmailPrompt action="book" />}
+
+        {refusal?.kind === "taken" && (
+          <div role="alert" className="flex flex-col gap-3">
+            <Notice tone="error" title={refusal.message} />
+            {refusal.times && refusal.times.length > 0 ? (
+              <SlotsFrame label="Free times that day">
+                <p className="text-ui m-0">Free times that day:</p>
+                <SlotTimes
+                  times={refusal.times.map((time) => ({ value: time, label: formatTime(time, timezone) }))}
+                  onPick={pickOther}
+                />
+              </SlotsFrame>
+            ) : (
+              <p className="text-ui m-0">{NO_OTHER_TIME}</p>
+            )}
+          </div>
+        )}
+        {refusal?.kind === "limit" && (
+          <Notice
+            tone="error"
+            role="alert"
+            title={refusal.message}
+            actions={
+              <ButtonLink as={Link} href="/appointments" variant="secondary" size={noticeAction}>
+                My appointments
+              </ButtonLink>
+            }
+          />
+        )}
+        {refusal?.kind === "other" && <Notice tone="error" role="alert" title={refusal.message} />}
+
+        <div className={cx("flex gap-3", phone ? "flex-col-reverse gap-2.5" : "flex-wrap items-center")}>
+          <ButtonLink
+            as={Link}
+            href={doctorChoiceHref(doctor.slug, act.id, at)}
+            variant="quiet"
+            size={size}
+            full={phone}
+          >
+            Choose another time
+          </ButtonLink>
+          <Button type="submit" size={size} full={phone} loading={sending} loadingLabel="Booking...">
+            Confirm booking
+          </Button>
+        </div>
+      </Card>
     </form>
   );
 };

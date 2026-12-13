@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 
 import { APP_NAME } from "@nizar-repo/ui/src/brand";
+import { PatientShellPage } from "@nizar-repo/ui/src/components/PatientShell";
+import PageHead from "Components/Auth/PageHead";
 import ConfirmEmail from "Components/EmailConfirmation/ConfirmEmail";
 
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: `Confirm your email address - ${APP_NAME}`,
+  title: `Your email address - ${APP_NAME}`,
   description: `Confirm the email address of your ${APP_NAME} account.`,
   // The page's address never goes to another site (next.config.js also
   // sends the Referrer-Policy header for this page).
@@ -15,20 +17,19 @@ export const metadata: Metadata = {
 };
 
 /**
- * /confirm-email: opened from a confirmation link (#token=... in the
- * fragment), signed in or not, in any browser; and right after sign-up,
- * without a token, to say "check your inbox". Public in the proxy.
+ * /confirm-email (flow f01, steps 03 to 05): opened from a confirmation link
+ * (#token=... in the fragment), signed in or not, in any browser; and right
+ * after sign-up, without a token, to say "check your inbox". Public in the
+ * proxy.
  */
 const ConfirmEmailPage = () => (
-  <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800 flex justify-center px-6 py-12">
-    <div className="content-form space-y-8">
-      <h1 className="page-title">Your email address</h1>
-      {/* ConfirmEmail reads the return path from the address (useSearchParams). */}
-      <Suspense fallback={<p>Loading...</p>}>
-        <ConfirmEmail />
-      </Suspense>
-    </div>
-  </main>
+  <PatientShellPage width="form">
+    <PageHead title="Your email address" />
+    {/* ConfirmEmail reads the return path from the address (useSearchParams). */}
+    <Suspense fallback={null}>
+      <ConfirmEmail />
+    </Suspense>
+  </PatientShellPage>
 );
 
 export default ConfirmEmailPage;

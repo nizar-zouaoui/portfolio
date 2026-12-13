@@ -88,7 +88,7 @@ afterEach(() => {
 
 describe("/confirm-email", () => {
   it("has a title and sends no referrer", () => {
-    expect(metadata.title).toBe("Confirm your email address - Dentini");
+    expect(metadata.title).toBe("Your email address - Dentini");
     expect(metadata.referrer).toBe("no-referrer");
   });
 

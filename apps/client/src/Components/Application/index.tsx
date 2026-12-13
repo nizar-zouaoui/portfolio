@@ -1,17 +1,24 @@
 "use client";
-import { ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import {
+  APP_NAME,
   Button,
-  formatDate,
+  ButtonLink,
+  CardRow,
+  formatDateTime,
   Loader,
   Notice,
+  PageMessage,
 } from "@nizar-repo/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import PageHead from "Components/Auth/PageHead";
 import ConfirmEmailPrompt from "Components/EmailConfirmation/ConfirmEmailPrompt";
 import { useSessionClaims } from "Contexts/AuthContext";
 import { updateSession } from "Contexts/AuthContext/sessionHandlers";
+
+import Link from "next/link";
 
 import {
   ApplicationDraft,
@@ -32,19 +39,17 @@ import ApplicationForm from "./ApplicationForm";
 
 export const MY_APPLICATIONS_QUERY_KEY = ["myApplications"] as const;
 
-const Card = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="unified-form-container w-full space-y-4">
-    <h2 className="section-title">{title}</h2>
-    {children}
-  </section>
-);
+/** The practices' time zone, where "Sent on" is read. */
+const TIME_ZONE = "Africa/Tunis";
 
-const Text = ({ children }: { children: ReactNode }) => (
-  <p className="text-gray-600 dark:text-gray-400">{children}</p>
-);
+const APPLY_INTRO =
+  "Tell us about your practice. An administrator checks your licence; once approved, your practice is created and you get the dashboard.";
 
-/** What the applicant sent, as a list. */
-const Details = ({ application }: { application: DoctorApplication }) => {
+export const NOT_READY_YET =
+  "Not ready yet. This can take a minute. Check again shortly, or sign out and sign in again.";
+
+/** What the applicant sent, as the message's rows. */
+const details = (application: DoctorApplication) => {
   const { address } = application;
   const rows: [string, string | undefined][] = [
     ["Practice name", application.practiceName],
@@ -54,26 +59,22 @@ const Details = ({ application }: { application: DoctorApplication }) => {
     ["Country", address?.country],
     ["Phone number", application.phoneNumber],
     ["Licence number", application.licenceNumber],
-    ["Sent on", formatDate(application.createdAt)],
+    ["Sent on", application.createdAt ? formatDateTime(application.createdAt, TIME_ZONE) : undefined],
   ];
-  return (
-    <dl className="divide-y divide-neutral-200 dark:divide-neutral-700">
-      {rows
-        .filter(([, value]) => value)
-        .map(([label, value]) => (
-          <div key={label} className="py-2 grid grid-cols-3 gap-4">
-            <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
-            <dd className="text-sm text-gray-900 dark:text-white col-span-2">{value}</dd>
-          </div>
-        ))}
-    </dl>
-  );
+  return rows
+    .filter(([, value]) => value)
+    .map(([label, value]) => (
+      <CardRow key={label} term={label}>
+        {value}
+      </CardRow>
+    ));
 };
 
+const Head = () => <PageHead align="start" title="Your application" sub={`Dentists apply to run their practice on ${APP_NAME}`} />;
+
 /**
- * The account's doctor application: its status, and the form whenever the
- * account may (re)apply. Everything the applicant needs to know is here,
- * because the product sends no email yet.
+ * The account's doctor application (flow f06): its status, and the form
+ * whenever the account may (re)apply.
  */
 const Application = () => {
   const queryClient = useQueryClient();
@@ -82,6 +83,8 @@ const Application = () => {
   // A sign-up whose application could not be sent left it here (this tab).
   const [draft, setDraft] = useState<ApplicationDraft | null>(() => readDraft());
   const [opening, setOpening] = useState(false);
+  // "Check again" asked and the access is still not there (f06-03a).
+  const [notReady, setNotReady] = useState(false);
 
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
     queryKey: MY_APPLICATIONS_QUERY_KEY,
@@ -93,7 +96,7 @@ const Application = () => {
   const onSent = () => {
     clearDraft();
     setDraft(null);
-    toast({ type: "success", message: "Application sent", timer: 2000 });
+    toast({ type: "success", message: "Application sent" });
     void queryClient.invalidateQueries({ queryKey: MY_APPLICATIONS_QUERY_KEY });
   };
 
@@ -114,111 +117,162 @@ const Application = () => {
         goTo("/dashboard");
         return;
       }
-      toast({ type: "error", message: "Your session has ended: sign in again", timer: 3000 });
+      toast({ type: "error", message: "Your session has ended: sign in again" });
       goTo("/login");
     } catch {
-      toast({ type: "error", message: "Something went wrong. Please try again.", timer: 3000 });
+      toast({ type: "error", message: "Something went wrong. Please try again." });
     } finally {
       setOpening(false);
     }
   };
 
-  if (isPending) return <Loader />;
+  /** Asks again; says so when the access is still not there. */
+  const checkAgain = async () => {
+    setNotReady(false);
+    const result = await refetch();
+    const now = result.data?.applications[0];
+    if (!(now?.status === "APPROVED" && now.roleGranted)) setNotReady(true);
+  };
+
+  if (isPending)
+    return (
+      <>
+        <Head />
+        <Loader label="Loading your application..." />
+      </>
+    );
   if (isError)
     return (
-      <Card title="Your application">
-        <Text>{(error as Error)?.message || "Your application could not be loaded."}</Text>
-        <Button variant="outline" onClick={() => void refetch()}>
-          Try again
-        </Button>
-      </Card>
+      <PageMessage
+        tone="error"
+        role="alert"
+        title="Your application could not be loaded"
+        text={(error as Error)?.message || "Your application could not be loaded."}
+        actions={
+          <Button type="button" loading={isFetching} loadingLabel="Loading..." onClick={() => void refetch()}>
+            Try again
+          </Button>
+        }
+      />
     );
-
 
   if (latest?.status === "PENDING")
     return (
-      <Card title="Your application is under review">
-        <Text>
-          An administrator checks every application. Come back to this page to
-          see the decision; until then your account has no dashboard access.
-        </Text>
-        <Details application={latest} />
-      </Card>
+      <>
+        <Head />
+        <PageMessage
+          tone="warning"
+          headingLevel={2}
+          title="Your application is under review"
+          text="An administrator checks every application. Come back to this page to see the decision; until then your account has no dashboard access."
+          details={details(latest)}
+          actions={
+            <ButtonLink as={Link} href="/" variant="secondary">
+              Back to the home page
+            </ButtonLink>
+          }
+        />
+      </>
     );
 
   if (latest?.status === "APPROVED" && latest.roleGranted)
     return (
-      <Card title="Your application was approved">
-        <Text>
-          Your practice {latest.practiceName} is ready and you are its doctor.
-          Open the dashboard to start working.
-        </Text>
-        <Button variant="primary" disabled={opening} onClick={() => void openDashboard()}>
-          {opening ? "Opening..." : "Open the dashboard"}
-        </Button>
-      </Card>
+      <>
+        <Head />
+        <PageMessage
+          tone="success"
+          headingLevel={2}
+          title="Your application was approved"
+          text={`Your practice ${latest.practiceName} is ready and you are its doctor. Open the dashboard to start working.`}
+          actions={
+            <Button type="button" loading={opening} loadingLabel="Opening..." onClick={() => void openDashboard()}>
+              Open the dashboard
+            </Button>
+          }
+        />
+      </>
     );
 
   if (latest?.status === "APPROVED")
     return (
-      <Card title="Your application was approved">
-        <Text>
-          Your practice {latest.practiceName} has been created. Your access is
-          being finalised; check again in a moment.
-        </Text>
-        <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
-          Check again
-        </Button>
-      </Card>
+      <>
+        <Head />
+        <PageMessage
+          tone="success"
+          headingLevel={2}
+          title="Your application was approved"
+          text={`Your practice ${latest.practiceName} has been created. Your access is being finalised; check again in a moment.`}
+          status={notReady && !isFetching ? NOT_READY_YET : undefined}
+          actions={
+            <Button
+              type="button"
+              variant="secondary"
+              loading={isFetching}
+              loadingLabel="Checking..."
+              onClick={() => void checkAgain()}
+            >
+              Check again
+            </Button>
+          }
+        />
+      </>
     );
 
   // No application yet, or the last one was rejected: the form.
   const rejected = latest?.status === "REJECTED" ? latest : undefined;
   const activeDraft = latest ? null : draft;
-  // Applying needs a confirmed address (A32): said up front, with the button
-  // for a new link; a sign-up that kept its application for that reason
-  // says nothing more.
+  // Applying needs a confirmed address (A32): said up front (the shell's
+  // warning bar has the button for a new link); a sign-up that kept its
+  // application for that reason says nothing more.
   const unconfirmed = claims?.emailConfirmed === false;
   const draftWaitsForEmail = activeDraft?.message === EMAIL_NOT_CONFIRMED_MESSAGE;
   const initialValues = activeDraft?.values ?? (rejected ? toApplicationInput(rejected) : emptyApplication());
+  const draftFailed = Boolean(activeDraft && !draftWaitsForEmail);
 
-  return (
-    <div className="space-y-6">
-      {rejected ? (
-        <Card title="Your application was rejected">
-          <Text>Reason given by the administrator:</Text>
-          <blockquote className="border-l-4 border-error-500 pl-4 text-gray-900 dark:text-white">
-            {rejected.rejectionReason}
-          </blockquote>
-          <Text>You can correct the details below and apply again.</Text>
-        </Card>
-      ) : (
-        <Card title="Apply as a dentist">
-          <Text>
-            Tell us about your practice. An administrator checks your licence;
-            once approved, your practice is created and you get the dashboard.
-          </Text>
-        </Card>
-      )}
-      {unconfirmed && <ConfirmEmailPrompt action="apply" live="none" />}
+  const notices = (
+    <>
+      {unconfirmed && <ConfirmEmailPrompt action="apply" live="none" resend={false} />}
       {draftWaitsForEmail && !unconfirmed && (
-        <p role="status" className="inline-message">
+        <p role="status" className="m-0 text-small text-text-muted">
           Your account was created and your application is filled in below: send it now.
         </p>
       )}
-      {activeDraft && !draftWaitsForEmail && (
+      {draftFailed && activeDraft && (
         <Notice role="alert" tone="error">
-          Your account was created, but your application could not be sent:{" "}
-          {activeDraft.message} Check the details and send it again.
+          {`Your account was created, but your application could not be sent: ${activeDraft.message} Check the details and send it again.`}
         </Notice>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      <Head />
+      {rejected && (
+        <PageMessage
+          tone="error"
+          headingLevel={2}
+          start
+          title="Your application was rejected"
+          text="You can correct the details below and apply again."
+          quote={
+            rejected.rejectionReason
+              ? { label: "Reason given by the administrator:", text: rejected.rejectionReason }
+              : undefined
+          }
+        />
       )}
       <ApplicationForm
         key={rejected?._id ?? "new"}
+        title={rejected ? "Apply again" : "Apply as a dentist"}
+        description={APPLY_INTRO}
+        notices={unconfirmed || draftWaitsForEmail || draftFailed ? notices : undefined}
         initialValues={initialValues}
         onSent={onSent}
-        submitLabel={rejected || (activeDraft && !draftWaitsForEmail) ? "Send again" : "Send application"}
+        resendInPrompt={!unconfirmed}
+        submitLabel={rejected || draftFailed ? "Send again" : "Send application"}
       />
-    </div>
+    </>
   );
 };
 

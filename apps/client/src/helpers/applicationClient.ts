@@ -54,7 +54,14 @@ export const fetchMyApplications = async (): Promise<MyApplications> => {
 
 export type SendResult =
   | { ok: true; application: DoctorApplication }
-  | { ok: false; status: number; message: string };
+  /** `fields`: the paths the API named in a 422 ("practiceName", "address.city"). */
+  | { ok: false; status: number; message: string; fields?: string[] };
+
+/** The field paths of an error answer. */
+const fieldPaths = (body: unknown): string[] => {
+  const { fields } = (body && typeof body === "object" ? body : {}) as ErrorBody;
+  return Array.isArray(fields) ? fields.flatMap((field) => (typeof field?.path === "string" ? [field.path] : [])) : [];
+};
 
 /** Sends an application; never throws, so a failure can be shown and retried. */
 export const sendApplication = async (body: ApplicationBody): Promise<SendResult> => {
@@ -66,7 +73,13 @@ export const sendApplication = async (body: ApplicationBody): Promise<SendResult
     });
     const answer = await readJson(response);
     if (response.ok) return { ok: true, application: answer as DoctorApplication };
-    return { ok: false, status: response.status, message: errorMessage(answer) };
+    const fields = fieldPaths(answer);
+    return {
+      ok: false,
+      status: response.status,
+      message: errorMessage(answer),
+      ...(fields.length > 0 && { fields }),
+    };
   } catch {
     return {
       ok: false,

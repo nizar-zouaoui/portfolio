@@ -1,26 +1,26 @@
 "use client";
-import { FormEvent, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 
-import {
-  Button,
-  Field,
-  Notice,
-  TextField,
-} from "@nizar-repo/ui";
+import { AuthForm } from "@nizar-repo/authenticator";
+import { Button, ButtonLink, describedBy, Field, Notice, PageMessage, TextField } from "@nizar-repo/ui";
+import PageHead from "Components/Auth/PageHead";
+
+import Link from "next/link";
 
 import { forgotPassword, waitText } from "helpers/passwordReset";
 
-const linkClass = "text-link";
-
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_ID = "forgot-password-email";
 
 /**
- * The forgot-password form: one email field. After it is sent, always the
- * same message (the API answers the same whether an account uses the
- * address or not, and so does this page). Too many requests from this
- * network are answered in plain words with the wait.
+ * The forgot-password page (f02-02, f02-03): one email field, in a card
+ * named by the page's heading. After it is sent, always the same message
+ * (the API answers the same whether an account uses the address or not, and
+ * so does this page). Too many requests from this network are answered in
+ * plain words with the wait.
  */
 const ForgotPassword = () => {
+  const titleId = useId();
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -29,6 +29,7 @@ const ForgotPassword = () => {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     setFormError(null);
     const wanted = email.trim();
     if (!EMAIL_PATTERN.test(wanted)) {
@@ -53,60 +54,83 @@ const ForgotPassword = () => {
 
   if (sent)
     return (
-      <section className="unified-card p-6 space-y-4">
-        <div role="status">
-          <h2 className="section-title">Check your inbox</h2>
-        </div>
-        <p className="text-gray-700 dark:text-gray-300">{sent}</p>
-        <p className="text-gray-700 dark:text-gray-300">
-          The link works once, for a limited time. If nothing arrives within a few minutes, check
-          your spam folder or{" "}
-          <button type="button" className={linkClass} onClick={() => setSent(null)}>
-            try again
-          </button>
-          .
-        </p>
-        <a href="/login" className={linkClass}>
-          Back to sign in
-        </a>
-      </section>
+      <>
+        <PageHead title="Forgot your password?" />
+        <PageMessage
+          icon="mail"
+          headingLevel={2}
+          role="status"
+          title="Check your inbox"
+          text={sent}
+          foot={
+            <>
+              The link works once, for a limited time. If nothing arrives within a few minutes, check your spam
+              folder or{" "}
+              <button
+                type="button"
+                className="dn-link cursor-pointer border-0 bg-transparent p-0 underline"
+                onClick={() => setSent(null)}
+              >
+                try again
+              </button>
+              .
+            </>
+          }
+          actions={
+            <ButtonLink as={Link} href="/login">
+              Back to sign in
+            </ButtonLink>
+          }
+        />
+      </>
     );
 
   return (
-    <section className="unified-card p-6 space-y-4">
-      <p className="text-gray-700 dark:text-gray-300">
-        Enter the email address of your account. If an account uses it, we send a link to choose a
-        new password.
-      </p>
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <Field id="forgot-password-email" label="Email address" error={fieldError}>
-          <TextField
-            id="forgot-password-email"
-            name="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            invalid={Boolean(fieldError)}
-            aria-describedby={fieldError ? "forgot-password-email-error" : undefined}
-          />
-        </Field>
+    <>
+      <PageHead
+        id={titleId}
+        title="Forgot your password?"
+        sub="Enter the email address of your account. If an account uses it, we send a link to choose a new password."
+      />
+      <AuthForm
+        titleId={titleId}
+        onSubmit={onSubmit}
+        submit={
+          // While working it is a plain button: Enter does not send the form twice.
+          <Button type={busy ? "button" : "submit"} size="lg" full loading={busy} loadingLabel="Sending...">
+            Send me a reset link
+          </Button>
+        }
+        footer={<Link href="/login">Back to sign in</Link>}
+      >
         {formError && (
           <Notice role="alert" tone="error">
             {formError}
           </Notice>
         )}
-        <Button type="submit" variant="primary" disabled={busy} className="w-full">
-          {busy ? "Sending..." : "Send me a reset link"}
-        </Button>
-      </form>
-      <a href="/login" className={linkClass}>
-        Back to sign in
-      </a>
-    </section>
+        <Field id={EMAIL_ID} label="Email address" required error={fieldError}>
+          <TextField
+            id={EMAIL_ID}
+            name="email"
+            type="email"
+            icon="mail"
+            placeholder="Enter your email address"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setFieldError(null);
+            }}
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            invalid={Boolean(fieldError)}
+            aria-required="true"
+            aria-describedby={describedBy(EMAIL_ID, { error: fieldError })}
+          />
+        </Field>
+      </AuthForm>
+    </>
   );
 };
 

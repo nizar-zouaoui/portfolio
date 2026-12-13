@@ -7,7 +7,7 @@ import { ApplicationInput, toApplicationBody } from "helpers/applications";
 export type AccountKind = "patient" | "dentist";
 
 const useClassicSignUp = (kind: AccountKind = "patient") => {
-  const { classicSignUp, classicSignUpLoading } = useAuth();
+  const { classicSignUp, classicSignUpLoading, signUpError } = useAuth();
   const onSubmit = async (data: ClassicSignUpBodyType) => {
     if (kind === "patient") return classicSignUp(data);
     // The dentist's form also holds the practice fields.
@@ -24,6 +24,8 @@ const useClassicSignUp = (kind: AccountKind = "patient") => {
   return {
     onSubmit,
     loading: classicSignUpLoading,
+    /** Why the last try was refused, until the next one. */
+    error: signUpError,
   };
 };
 

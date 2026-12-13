@@ -99,3 +99,34 @@ export const toApplicationBody = (values: ApplicationInput): ApplicationBody => 
     licenceNumber: values.licenceNumber.trim(),
   };
 };
+
+/** A field of the application form, by its name in the form. */
+export type ApplicationFieldName =
+  | "practiceName"
+  | "address.street"
+  | "address.postalCode"
+  | "address.city"
+  | "address.country"
+  | "phoneNumber"
+  | "licenceNumber";
+
+const FIELD_SENTENCES: Record<ApplicationFieldName, string> = {
+  practiceName: `Practice name must not exceed ${APPLICATION_LIMITS.practiceName} characters`,
+  "address.street": `Street must not exceed ${APPLICATION_LIMITS.addressPart} characters`,
+  "address.postalCode": `Postal code must not exceed ${APPLICATION_LIMITS.addressPart} characters`,
+  "address.city": `City must not exceed ${APPLICATION_LIMITS.addressPart} characters`,
+  "address.country": `Country must not exceed ${APPLICATION_LIMITS.addressPart} characters`,
+  phoneNumber: "Enter a phone number: 3 to 30 digits, spaces and + ( ) - .",
+  licenceNumber: `Licence number must not exceed ${APPLICATION_LIMITS.licenceNumber} characters`,
+};
+
+/**
+ * The form's field and its own sentence for a path the practices API named
+ * in a 422 ("practiceName", "address.city", or "city"), or null for a path
+ * the form does not hold. The form's own checks passed, so what is left is
+ * a length or the phone's format.
+ */
+export const applicationFieldError = (path: string): { name: ApplicationFieldName; message: string } | null => {
+  const name = (path in FIELD_SENTENCES ? path : `address.${path}`) as ApplicationFieldName;
+  return name in FIELD_SENTENCES ? { name, message: FIELD_SENTENCES[name] } : null;
+};

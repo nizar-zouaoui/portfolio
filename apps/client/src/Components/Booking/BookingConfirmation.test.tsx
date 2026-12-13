@@ -117,13 +117,21 @@ describe("BookingConfirmation", () => {
     expect(screen.getByText("Smile Street")).toBeInTheDocument();
     expect(screen.getByText("Check-up (30 minutes)")).toBeInTheDocument();
     expect(screen.getByText(/Wed 2 Dec 2026, 09:30/)).toBeInTheDocument();
-    expect(screen.getByText("Africa/Tunis (GMT+1)")).toBeInTheDocument();
+    expect(screen.getByText("Africa/Tunis")).toBeInTheDocument();
+    expect(screen.getByText("12 Rue de Marseille, Tunis")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Choose another time" })).toHaveAttribute(
+      "href",
+      `/doctors/amira-ben-salah?act=${ACT}&at=${encodeURIComponent(AT)}`
+    );
     expect(screen.getByText(/45 DT, paid at the practice/)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Note for the practice (optional)"), "  Tooth ache ");
     await user.click(screen.getByRole("button", { name: "Confirm booking" }));
 
     expect(await screen.findByRole("heading", { name: "Your appointment is booked" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Your appointment is booked");
+    expect(screen.getByText("Wed 2 Dec 2026, 09:30 (Africa/Tunis)")).toBeInTheDocument();
+    expect(screen.getByText("You can cancel it online until Tue 1 Dec 2026, 09:30.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My appointments" })).toHaveAttribute("href", "/appointments");
     expect(screen.getByText(/cancel it online until/)).toBeInTheDocument();
     expect(posted).toEqual([{ doctorId: DOCTOR_ID, actId: ACT, startsAt: AT, patientNote: "Tooth ache" }]);
@@ -160,7 +168,45 @@ describe("BookingConfirmation", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith(expect.stringMatching(/^\/profile\?next=/)));
   });
 
-  it("shows any other refusal (the limit of 5)", async () => {
+  it("says when no other time is free that day", async () => {
+    serve({
+      profile: { body: COMPLETE },
+      booking: { status: 409, body: { message: "This time is no longer available" } },
+      slots: [],
+    });
+    const user = userEvent.setup();
+    renderStep();
+
+    await user.click(await screen.findByRole("button", { name: "Confirm booking" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This time is no longer availableNo other free time that day.");
+  });
+
+  it("says what the 404 of a booking that is not available means, in plain words", async () => {
+    serve({
+      profile: { body: COMPLETE },
+      booking: { status: 404, body: { message: "Booking not available" } },
+    });
+    const user = userEvent.setup();
+    renderStep();
+
+    await user.click(await screen.findByRole("button", { name: "Confirm booking" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Online booking is not available for this dentist right now. Please call the practice."
+    );
+  });
+
+  it("offers Try again when the profile cannot be checked", async () => {
+    serve({ profile: { status: 503, body: { message: "The service could not be reached." } } });
+    renderStep();
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm booking" })).not.toBeInTheDocument();
+  });
+
+  it("shows the limit of 5 with the way to My appointments", async () => {
     serve({
       profile: { body: COMPLETE },
       booking: { status: 409, body: { message: "You already have 5 upcoming online bookings." } },
@@ -171,6 +217,7 @@ describe("BookingConfirmation", () => {
     await user.click(await screen.findByRole("button", { name: "Confirm booking" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("You already have 5 upcoming online bookings.");
+    expect(screen.getByRole("link", { name: "My appointments" })).toHaveAttribute("href", "/appointments");
   });
 });
 
@@ -181,7 +228,9 @@ describe("/book", () => {
   it("refuses a malformed choice without asking anything", async () => {
     await open({ doctor: "amira-ben-salah", act: "nope", at: AT });
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/not valid/);
+    expect(screen.getByRole("heading", { name: "This booking link is not valid" })).toBeInTheDocument();
+    expect(screen.getByText("Pick a time on a dentist's page.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Find a dentist" })).toHaveAttribute("href", "/doctors");
     expect(findDoctor).not.toHaveBeenCalled();
   });
 
@@ -190,7 +239,10 @@ describe("/book", () => {
 
     await open({ doctor: "amira-ben-salah", act: ACT, at: AT });
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/not available for online booking/);
+    expect(
+      screen.getByRole("heading", { name: "This dentist is not available for online booking any more" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Find a dentist" })).toHaveAttribute("href", "/doctors");
   });
 
   it("sends back to the doctor page when the act is not bookable any more", async () => {

@@ -1,30 +1,23 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
-import {
-  Button,
-  buttonClasses,
-  Chip,
-  Notice,
-} from "@nizar-repo/ui";
-
-import Link from "next/link";
+import { Card, RadioGroupField, type SlotDay, SlotPicker } from "@nizar-repo/ui";
 
 import { useAuthStatus } from "hooks/useAuthStatus";
 import {
   addDays,
   bookHref,
   BookingInfo,
+  dayParts,
   daysBetween,
   formatDateTime,
-  formatDay,
   formatPrice,
+  formatShortDay,
   formatTime,
   localDate,
   minutesLabel,
   slotsByDay,
   WEEK_DAYS,
-  zoneLabel,
 } from "helpers/booking";
 import { fetchFreeSlots } from "helpers/patientClient";
 import { loginHref, signUpHref } from "helpers/returnPath";
@@ -41,39 +34,44 @@ type Props = {
 };
 
 type SlotsState =
-  | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "loaded"; slots: string[] };
 
-const linkButton = buttonClasses();
-const outlineLink = buttonClasses({ variant: "outline" });
+export const SLOTS_FAILED = "The free times could not be loaded. Try again later or call the practice.";
+export const SLOTS_TOO_MANY = "Too many requests. Wait a moment and try again.";
+
+const maxDate = (a: string, b: string) => (a > b ? a : b);
 
 /**
- * "Book an appointment" on a doctor's page: pick a reason (a bookable act,
- * with its duration and price), browse a week at a time within the
- * practice's horizon, pick a free time (shown in the practice's time zone,
- * named). A signed-out visitor gets this far and is then sent to log in or
- * sign up, with the choice carried in the address; a signed-in account goes
- * on to the confirmation step (/book).
+ * "Book an appointment" on a dentist's page (board f03-03): pick a reason (a
+ * bookable act with its duration and price; the first is picked at first),
+ * browse a week at a time within the practice's horizon, pick one of the
+ * days that has a free time, then one of its times (in the practice's time
+ * zone, named). A signed-out visitor gets this far and is then sent to sign
+ * in or create an account, with the choice carried in the address; a
+ * signed-in account goes on to the confirmation step (/book).
  */
 const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
+  const titleId = useId();
   const hasSession = useAuthStatus();
   const { timezone, horizonDays, acts } = info;
   const today = useMemo(() => localDate(now ?? new Date(), timezone), [now, timezone]);
   const lastDay = addDays(today, horizonDays);
 
-  const initialAct = acts.find((act) => act.id === preselect.actId)?.id ?? null;
-  const initialWeek = (() => {
-    if (!initialAct || !preselect.at) return today;
+  const preselected = acts.find((act) => act.id === preselect.actId)?.id ?? null;
+  // The day of a time carried in the address, when it is within the horizon.
+  const preselectedDay = (() => {
+    if (!preselected || !preselect.at) return null;
     const day = localDate(new Date(preselect.at), timezone);
-    return day > today && day <= lastDay ? day : today;
+    return day >= today && day <= lastDay ? day : null;
   })();
 
-  const [actId, setActId] = useState<string | null>(initialAct);
-  const [weekStart, setWeekStart] = useState(initialWeek);
+  const [actId, setActId] = useState<string | null>(preselected ?? acts[0]?.id ?? null);
+  const [weekStart, setWeekStart] = useState(preselectedDay ?? today);
+  const [day, setDay] = useState<string | null>(preselectedDay);
+  const [time, setTime] = useState<string | null>(preselectedDay ? (preselect.at ?? null) : null);
   const [response, setResponse] = useState<{ key: string; result: SlotsState } | null>(null);
-  const [picked, setSelected] = useState<string | null>(initialAct ? (preselect.at ?? null) : null);
 
   const days = Math.max(1, Math.min(WEEK_DAYS, daysBetween(weekStart, lastDay) + 1));
   const weekEnd = addDays(weekStart, days - 1);
@@ -88,13 +86,7 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
         key: requestKey,
         result: result.ok
           ? { kind: "loaded", slots: result.value }
-          : {
-              kind: "error",
-              message:
-                result.status === 429
-                  ? "Too many requests. Wait a moment and try again."
-                  : "The free times could not be loaded. Try again later or call the practice.",
-            },
+          : { kind: "error", message: result.status === 429 ? SLOTS_TOO_MANY : SLOTS_FAILED },
       });
     });
     return () => {
@@ -103,143 +95,80 @@ const BookingSection = ({ doctor, info, preselect = {}, now }: Props) => {
   }, [doctor.doctorId, actId, weekStart, days, requestKey]);
 
   // The answer for the current reason and week; anything else is loading.
-  const state: SlotsState = !requestKey
-    ? { kind: "idle" }
-    : response?.key === requestKey
-      ? response.result
-      : { kind: "loading" };
-
-  // A picked (or pre-selected) time this week that is not free (any more) is dropped.
-  const pickedDay = picked ? localDate(new Date(picked), timezone) : null;
-  const selected =
-    picked &&
-    state.kind === "loaded" &&
-    !state.slots.includes(picked) &&
-    pickedDay! >= weekStart &&
-    pickedDay! <= weekEnd
-      ? null
-      : picked;
+  const state: SlotsState = response?.key === requestKey ? response.result : { kind: "loading" };
 
   const act = acts.find((entry) => entry.id === actId) ?? null;
-  const choiceHref = act && selected ? bookHref({ slug: doctor.slug, actId: act.id, at: selected }) : null;
-  const grouped = state.kind === "loaded" ? slotsByDay(state.slots, timezone) : new Map();
+  const grouped = state.kind === "loaded" ? slotsByDay(state.slots, timezone) : new Map<string, string[]>();
+  const week: SlotDay[] = Array.from({ length: days }, (_, index) => {
+    const date = addDays(weekStart, index);
+    const { weekday, day: dayNumber } = dayParts(date);
+    return {
+      key: date,
+      weekday,
+      dayNumber,
+      label: formatShortDay(date),
+      today: date === today,
+      times: (grouped.get(date) ?? []).map((slot) => ({
+        value: slot,
+        label: formatTime(slot, timezone),
+        longLabel: formatDateTime(slot, timezone),
+      })),
+    };
+  });
+
+  const moveWeek = (start: string) => {
+    setWeekStart(start);
+    setDay(null);
+    setTime(null);
+  };
+  const choice = (at: string) => bookHref({ slug: doctor.slug, actId: act?.id ?? "", at });
 
   return (
-    <section aria-labelledby="booking-heading" className="unified-card p-6 space-y-6">
-      <h2 id="booking-heading" className="section-title">
+    <Card as="section" aria-labelledby={titleId} className="flex flex-col gap-5">
+      <h2 id={titleId} className="text-card-title m-0">
         Book an appointment
       </h2>
-
-      <fieldset className="space-y-2">
-        <legend className="field-label mb-2">Reason for the visit</legend>
-        {acts.map((entry) => (
-          <label key={entry.id} className="field-check flex text-base">
-            <input
-              type="radio"
-              className="field-checkbox"
-              name="booking-reason"
-              value={entry.id}
-              checked={actId === entry.id}
-              onChange={() => {
-                setActId(entry.id);
-                setSelected(null);
-              }}
-            />
-            <span>
-              {entry.name}{" "}
-              <span className="text-gray-500 dark:text-gray-400">
-                ({minutesLabel(entry.durationMinutes)}, price {formatPrice(entry.price)})
-              </span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-
+      <RadioGroupField
+        legend="Reason for the visit"
+        layout="cards"
+        value={actId}
+        onChange={(id) => {
+          setActId(id);
+          setDay(null);
+          setTime(null);
+        }}
+        options={acts.map((entry) => ({
+          value: entry.id,
+          label: entry.name,
+          detail: `(${minutesLabel(entry.durationMinutes)}, price ${formatPrice(entry.price)})`,
+        }))}
+      />
       {act && (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            Times are in the practice&apos;s time zone: {zoneLabel(timezone)}.
-          </p>
-          <div className="flex items-center justify-between gap-4">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={weekStart <= today}
-              onClick={() => setWeekStart(weekStart <= today ? today : maxDate(today, addDays(weekStart, -WEEK_DAYS)))}
-            >
-              Previous week
-            </Button>
-            <p className="font-medium text-gray-900 dark:text-white" aria-live="polite">
-              {formatDay(weekStart)} to {formatDay(weekEnd)}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={addDays(weekStart, WEEK_DAYS) > lastDay}
-              onClick={() => setWeekStart(addDays(weekStart, WEEK_DAYS))}
-            >
-              Next week
-            </Button>
-          </div>
-
-          {state.kind === "loading" && <p>Loading the free times...</p>}
-          {state.kind === "error" && (
-            <Notice role="alert" tone="error">
-              {state.message}
-            </Notice>
-          )}
-          {state.kind === "loaded" && grouped.size === 0 && (
-            <p>No free time this week. Try the next week, or call the practice.</p>
-          )}
-          {state.kind === "loaded" &&
-            [...grouped.entries()].map(([day, times]: [string, string[]]) => (
-              <div key={day} className="space-y-2">
-                <h3 className="subsection-title">{formatDay(day)}</h3>
-                <div className="flex flex-wrap gap-2" role="group" aria-label={`Free times on ${formatDay(day)}`}>
-                  {times.map((time) => (
-                    <Chip key={time} selected={selected === time} onClick={() => setSelected(time)}>
-                      {formatTime(time, timezone)}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
-            ))}
-        </div>
+        <SlotPicker
+          days={week}
+          range={`${formatShortDay(weekStart)} to ${formatShortDay(weekEnd)}`}
+          timeZone={timezone}
+          canGoPrevious={weekStart > today}
+          canGoNext={addDays(weekStart, WEEK_DAYS) <= lastDay}
+          onPreviousWeek={() => moveWeek(maxDate(today, addDays(weekStart, -WEEK_DAYS)))}
+          onNextWeek={() => moveWeek(addDays(weekStart, WEEK_DAYS))}
+          status={state.kind === "loaded" ? "ready" : state.kind}
+          errorMessage={state.kind === "error" ? state.message : undefined}
+          day={day}
+          onDayChange={setDay}
+          time={time}
+          onTimeChange={setTime}
+          reason={act.name}
+          signedOut={!hasSession}
+          hrefs={{
+            continue: choice,
+            signIn: (at) => loginHref(choice(at)),
+            signUp: (at) => signUpHref(choice(at)),
+          }}
+        />
       )}
-
-      {act && selected && choiceHref && (
-        <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4 space-y-3">
-          <p className="text-gray-900 dark:text-white">
-            You picked <strong>{formatDateTime(selected, timezone)}</strong> for {act.name}.
-          </p>
-          {hasSession ? (
-            <Link href={choiceHref} className={linkButton}>
-              Continue to book
-            </Link>
-          ) : (
-            <div className="space-y-2">
-              <p className="text-sm text-gray-700 dark:text-gray-300">
-                Sign in or create an account to book this time. You come back to this choice
-                afterwards.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Link href={loginHref(choiceHref)} className={linkButton}>
-                  Sign in to book
-                </Link>
-                <Link href={signUpHref(choiceHref)} className={outlineLink}>
-                  Create an account
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </section>
+    </Card>
   );
 };
-
-const maxDate = (a: string, b: string) => (a > b ? a : b);
 
 export default BookingSection;

@@ -1,9 +1,11 @@
 "use client";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { RESET_PASSWORD_PATH } from "@nizar-repo/auth-types/security/passwordReset";
 import { NewPasswordForm, NewPasswordValues } from "@nizar-repo/authenticator";
-import { Notice } from "@nizar-repo/ui";
+import { ButtonLink, PageMessage } from "@nizar-repo/ui";
+
+import Link from "next/link";
 
 import { clearTokenFromAddressBar, takeTokenFromAddressBar } from "helpers/linkToken";
 import { isInvalidResetLink, resetPassword, waitText } from "helpers/passwordReset";
@@ -12,23 +14,13 @@ type State =
   | { kind: "reading" }
   | { kind: "no-token" }
   /** A token is in memory; nothing is sent until the form is submitted. */
-  | { kind: "ready"; error?: string }
+  | { kind: "ready"; error?: string; fieldErrors?: { password: true } }
   | { kind: "done" }
   | { kind: "failed"; message: string };
 
 // As soon as this page's code loads, the token leaves the address bar.
 if (typeof window !== "undefined" && window.location.pathname === RESET_PASSWORD_PATH)
   clearTokenFromAddressBar();
-
-const Card = ({ children }: { children: ReactNode }) => (
-  <section className="unified-card p-6 space-y-4">{children}</section>
-);
-
-const Text = ({ children }: { children: ReactNode }) => (
-  <p className="text-gray-700 dark:text-gray-300">{children}</p>
-);
-
-const linkClass = "text-primary-600 dark:text-primary-300 font-medium";
 
 /**
  * The password reset page's content.
@@ -85,66 +77,72 @@ const ResetPassword = () => {
     }
     // A password the API refused (its rules), or the service unreachable:
     // the link was not used, so the form stays.
-    setState({ kind: "ready", error: result.fields.password ?? result.message });
+    const refusedPassword = result.fields.password;
+    setState(
+      refusedPassword
+        ? { kind: "ready", error: refusedPassword, fieldErrors: { password: true } }
+        : { kind: "ready", error: result.message }
+    );
   };
 
-  if (state.kind === "reading") return <Card>{null}</Card>;
+  if (state.kind === "reading") return null;
 
   if (state.kind === "ready")
     return (
-      <Card>
-        <h2 className="section-title">Choose a new password</h2>
-        <Text>
-          Once it is saved, every device signed in to your account is signed out, and you sign in
-          with the new password.
-        </Text>
-        {state.error && (
-          <Notice role="alert" tone="error">
-            {state.error}
-          </Notice>
-        )}
-        <NewPasswordForm bare onSubmit={submit} loading={busy} />
-      </Card>
+      <NewPasswordForm
+        onSubmit={submit}
+        loading={busy}
+        description="Once it is saved, every device signed in to your account is signed out, and you sign in with the new password."
+        error={state.error}
+        fieldErrors={state.fieldErrors}
+      />
     );
 
   if (state.kind === "done")
     return (
-      <Card>
-        <div role="status">
-          <h2 className="section-title">Your password has been changed</h2>
-        </div>
-        <Text>Every device was signed out. Sign in with your new password.</Text>
-        <a href="/login" className={linkClass}>
-          Sign in
-        </a>
-      </Card>
+      <PageMessage
+        tone="success"
+        headingLevel={2}
+        role="status"
+        title="Your password has been changed"
+        text="Every device was signed out. Sign in with your new password."
+        actions={
+          <ButtonLink as={Link} href="/login">
+            Sign in
+          </ButtonLink>
+        }
+      />
     );
 
   if (state.kind === "failed")
     return (
-      <Card>
-        <h2 className="section-title">This link did not work</h2>
-        <p role="alert" className="inline-message inline-message-error">
-          {state.message}
-        </p>
-        <a href="/forgot-password" className={linkClass}>
-          Ask for a new link
-        </a>
-      </Card>
+      <PageMessage
+        tone="error"
+        headingLevel={2}
+        role="alert"
+        title="This link did not work"
+        text={state.message}
+        actions={
+          <ButtonLink as={Link} href="/forgot-password">
+            Ask for a new link
+          </ButtonLink>
+        }
+      />
     );
 
   // No token.
   return (
-    <Card>
-      <h2 className="section-title">Open the link from your email</h2>
-      <Text>
-        This page sets a new password with the link we email you. Open that link to come back here,
-        or ask for a link if you do not have one.
-      </Text>
-      <a href="/forgot-password" className={linkClass}>
-        Ask for a reset link
-      </a>
-    </Card>
+    <PageMessage
+      icon="mail"
+      headingLevel={2}
+      title="Open the link from your email"
+      text="To choose a new password, open the link in the email we sent you. If you have no link, ask for one."
+      actions={
+        <ButtonLink as={Link} href="/forgot-password">
+          Ask for a reset link
+        </ButtonLink>
+      }
+    />
   );
 };
 

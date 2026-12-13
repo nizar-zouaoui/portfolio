@@ -32,6 +32,8 @@ export type AppointmentCardProps = Omit<React.HTMLAttributes<HTMLElement>, "titl
   /** While the cancellation runs: "Cancelling...". */
   cancelling?: boolean;
   labels?: { cancel?: React.ReactNode; cancelling?: React.ReactNode };
+  /** Under the foot line, inside the card: the Notice of a refused action. */
+  children?: React.ReactNode;
 };
 
 /** The Price value: the amount in bold and its payment badge. */
@@ -59,6 +61,7 @@ const AppointmentCard = ({
   cancelling = false,
   labels = {},
   className,
+  children,
   ...rest
 }: AppointmentCardProps) => {
   const hasNote = note !== undefined && note !== null;
@@ -100,6 +103,7 @@ const AppointmentCard = ({
           )}
         </div>
       )}
+      {children}
     </Card>
   );
 };

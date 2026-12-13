@@ -141,6 +141,26 @@ describe("Application page without an application", () => {
     );
   });
 
+  it("puts the API's field checks under their fields (P16)", async () => {
+    serve({
+      mine: [mine([])],
+      post: {
+        status: 422,
+        body: { message: "Validation failed", fields: [{ path: "phoneNumber", msg: "Invalid value" }] },
+      },
+    });
+    const user = setup();
+    await screen.findByRole("heading", { name: "Apply as a dentist" });
+    await fillForm(user);
+    await user.click(screen.getByRole("button", { name: "Send application" }));
+
+    expect(
+      await screen.findByText("Enter a phone number: 3 to 30 digits, spaces and + ( ) - .")
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Phone number/)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/Validation failed/)).not.toBeInTheDocument();
+  });
+
   it("checks the fields before sending", async () => {
     const fetchMock = serve({ mine: [mine([])] });
     const user = setup();
@@ -285,6 +305,28 @@ describe("Application page states", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("APPROVED without the role yet: Check again says so when it is still not ready (P17)", async () => {
+    serve({ mine: [mine([application({ status: "APPROVED", roleGranted: false })])] });
+    const user = setup();
+
+    await user.click(await screen.findByRole("button", { name: "Check again" }));
+
+    expect(
+      await screen.findByText(
+        "Not ready yet. This can take a minute. Check again shortly, or sign out and sign in again."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("REJECTED: names who gave the reason, and offers to apply again", async () => {
+    serve({ mine: [mine([application({ status: "REJECTED", rejectionReason: "Licence not found" })])] });
+    setup();
+
+    expect(await screen.findByText("Reason given by the administrator:")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Apply again" })).toBeInTheDocument();
+    expect(screen.getByText("You can correct the details below and apply again.")).toBeInTheDocument();
+  });
+
   it("shows the latest application only (newest first)", async () => {
     serve({
       mine: [
@@ -324,7 +366,8 @@ describe("application page", () => {
         </ToastProvider>
       </QueryClientProvider>
     );
-    expect(screen.getByRole("heading", { name: "Your application" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Your application" })).toBeInTheDocument();
+    expect(screen.getByText("Dentists apply to run their practice on Dentini")).toBeInTheDocument();
   });
 });
 
@@ -368,12 +411,15 @@ describe("Application page and the email address (A32)", () => {
     return userEvent.setup();
   };
 
-  it("says up front that the address must be confirmed, with the button, above the form", async () => {
+  it("says up front that the address must be confirmed, inside the form, leaving the button to the warning bar (f06-01a)", async () => {
     serve({ mine: [mine([])] });
     setupWithClaims(false);
 
     expect(await screen.findByText(/Before you can send your application/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send the link again" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Once you opened the link, even in another browser, try again here\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send the link again" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send application" })).toBeInTheDocument();
   });
 

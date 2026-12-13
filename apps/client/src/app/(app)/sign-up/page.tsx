@@ -1,50 +1,27 @@
 import { APP_NAME } from "@nizar-repo/ui/src/brand";
+import { PatientShellPage } from "@nizar-repo/ui/src/components/PatientShell";
+import PageHead from "Components/Auth/PageHead";
 import SignUp from "Components/Auth/SignUp";
 
 import { Metadata } from "next";
 
-import { loginHref, returnPathFrom } from "helpers/returnPath";
+import { returnPathFrom } from "helpers/returnPath";
 
 export const metadata: Metadata = {
-  title: `Create account - ${APP_NAME}`,
-  description: `Create your ${APP_NAME} account to manage patients, acts and appointments.`,
+  title: `Sign up - ${APP_NAME}`,
+  description: `Create a ${APP_NAME} account to book appointments or to run your practice.`,
 };
 
 type Props = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
-/** ?next= (a same-site path, validated) is carried to the login link and followed after sign-up. */
+/** /sign-up (flow f01). ?next= (a same-site path, validated) is carried to the login link and followed after sign-up. */
 const SignUpPage = async ({ searchParams }: Props) => {
   const next = returnPathFrom((await searchParams) ?? {});
   return (
-    <main className="min-h-screen bg-linear-to-br/srgb from-primary-50 to-secondary-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center px-6 py-12">
-      <div className="content-form">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="page-title mb-2">
-            {APP_NAME}
-          </h1>
-          <p className="page-description">
-            Create an account to manage your clinic
-          </p>
-        </div>
-
-        {/* Sign Up Form */}
-        <SignUp />
-
-        {/* Footer */}
-        <div className="text-center mt-8">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            Already have an account?{" "}
-            <a
-              href={loginHref(next)}
-              className="text-primary-600 hover:text-primary-500 dark:text-primary-300 dark:hover:text-primary-300 font-medium transition-colors"
-            >
-              Sign in here
-            </a>
-          </p>
-        </div>
-      </div>
-    </main>
+    <PatientShellPage width="form">
+      <PageHead title={APP_NAME} sub="Create an account to book appointments or to run your practice." />
+      <SignUp next={next} />
+    </PatientShellPage>
   );
 };
 

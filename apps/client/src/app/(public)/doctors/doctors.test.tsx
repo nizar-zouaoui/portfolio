@@ -1,9 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PublicDoctor, PublicDoctorsPage } from "helpers/doctors";
 import { findDoctor, searchDoctors } from "helpers/doctors.server";
 
+import DoctorPageError from "./[slug]/error";
 import DoctorNotFound from "./[slug]/not-found";
 import DoctorPage, { generateMetadata } from "./[slug]/page";
 import DoctorsPage, { metadata as searchMetadata } from "./page";
@@ -278,10 +280,13 @@ describe("/doctors/[slug], the doctor page", () => {
     await openDoctor();
 
     expect(screen.getByRole("heading", { level: 1, name: "Amira Ben Salah" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "About" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Phone")).not.toBeInTheDocument();
-    expect(screen.queryByText("Address")).not.toBeInTheDocument();
-    expect(screen.getByText("Not given")).toBeInTheDocument();
+    // The About and practice cards stay, and say "Not given" where a value is missing.
+    const about = within(screen.getByRole("region", { name: "About" }));
+    expect(about.getByText("Languages").nextElementSibling).toHaveTextContent("Not given");
+    const practice = within(screen.getByRole("region", { name: "Bare Practice" }));
+    expect(practice.queryByText("Address")).not.toBeInTheDocument();
+    expect(practice.getByText("Phone").nextElementSibling).toHaveTextContent("Not given");
+    expect(screen.queryByRole("link", { name: /^\+?\d/ })).not.toBeInTheDocument();
   });
 
   it("without online booking for the doctor, offers no booking and says to call the practice", async () => {
@@ -331,5 +336,21 @@ describe("/doctors/[slug], the doctor page", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "hidden" }) });
 
     expect(metadata).toEqual({ title: "Doctor not found - Dentini" });
+  });
+});
+
+describe("/doctors/[slug], the error page", () => {
+  it("says the page could not be loaded, leads back to the search and tries again", async () => {
+    const retry = vi.fn();
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(<DoctorPageError error={new Error("practices API: 500")} retry={retry} />);
+
+    expect(screen.getByRole("heading", { name: "This page could not be loaded" })).toBeInTheDocument();
+    expect(screen.getByText("The dentist's page is not available right now. Please try again in a moment.")).toBeInTheDocument();
+    expect(screen.queryByText(/500/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to the doctor search" })).toHaveAttribute("href", "/doctors");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    quiet.mockRestore();
   });
 });

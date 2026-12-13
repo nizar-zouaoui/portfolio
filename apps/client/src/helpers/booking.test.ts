@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   bookHref,
+  dayParts,
   daysBetween,
   doctorChoiceHref,
+  durationLabel,
   formatDateTime,
   formatDay,
+  formatShortDay,
   formatTime,
   localDate,
   minutesLabel,
@@ -59,7 +62,7 @@ describe("dates in the practice's time zone (Intl only)", () => {
     expect(minutesLabel(30)).toBe("30 minutes");
     expect(minutesLabel(60)).toBe("1 hour");
     expect(minutesLabel(120)).toBe("2 hours");
-    expect(minutesLabel(90)).toBe("90 minutes");
+    expect(minutesLabel(90)).toBe("1 hour 30 minutes");
   });
 });
 
@@ -154,5 +157,18 @@ describe("allow-lists", () => {
       "timezone",
     ]);
     expect(appointment.acts).toEqual([{ name: "Check-up", price: 45 }]);
+  });
+});
+
+describe("short days and durations", () => {
+  it("writes a local date short, and its day button parts", () => {
+    expect(formatShortDay("2026-12-17")).toBe("Thu 17 Dec");
+    expect(dayParts("2026-12-15")).toEqual({ weekday: "Tue", day: "15" });
+  });
+
+  it("tells an appointment's length from its start and end", () => {
+    expect(durationLabel("2026-12-17T08:00:00.000Z", "2026-12-17T08:30:00.000Z")).toBe("30 minutes");
+    expect(durationLabel("2026-12-17T08:00:00.000Z", "2026-12-17T09:30:00.000Z")).toBe("1 hour 30 minutes");
+    expect(durationLabel("", "")).toBeNull();
   });
 });
