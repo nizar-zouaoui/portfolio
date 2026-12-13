@@ -1,0 +1,107 @@
+/* 13-SegmentedControl.css: 2 to 3 exclusive choices in a track (board 02, calendar "Day / Week"). P67a. */
+
+.dn-segmented {
+  display: inline-flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  max-width: 100%;
+  height: var(--control-md);
+  padding: 3px;
+  border: var(--line) solid var(--border);
+  border-radius: calc(var(--radius-8) + 3px);
+  background: var(--surface-muted);
+  vertical-align: middle;
+}
+
+.dn-segmented__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-16);
+  margin: 0;
+  border: var(--line) solid transparent;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-segmented__option .dn-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+/* Sizes: md (track 40, segment 32) is the default. */
+.dn-segmented--sm {
+  height: calc(var(--control-sm) + 4px);
+}
+
+.dn-segmented--sm .dn-segmented__option {
+  padding: 0 var(--space-12);
+}
+
+.dn-segmented--lg {
+  height: calc(var(--target-min) + 8px);
+}
+
+.dn-segmented--lg .dn-segmented__option {
+  padding: 0 var(--space-20);
+  font-size: 15px;
+}
+
+.dn-segmented--full {
+  display: flex;
+  width: 100%;
+}
+
+.dn-segmented--full .dn-segmented__option {
+  flex: 1 1 0;
+}
+
+.dn-segmented__option:hover,
+.dn-segmented__option.is-hover {
+  background: var(--outline-pressed);
+  color: var(--text);
+}
+
+.dn-segmented__option:active,
+.dn-segmented__option.is-pressed {
+  background: var(--border);
+  color: var(--text);
+}
+
+/* Selected: raised white (dark: raised teal-grey) segment, bold word. */
+.dn-segmented__option[aria-pressed="true"],
+.dn-segmented__option.is-selected {
+  border-color: var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-1);
+}
+
+.dn-segmented__option:disabled,
+.dn-segmented__option.is-disabled,
+.dn-segmented__option[aria-disabled="true"] {
+  background: transparent;
+  color: var(--text-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.dn-segmented__option[aria-pressed="true"]:disabled,
+.dn-segmented__option.is-selected:disabled,
+.dn-segmented__option[aria-pressed="true"].is-disabled {
+  border-color: var(--border);
+  background: var(--surface);
+}

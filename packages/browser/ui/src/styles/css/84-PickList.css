@@ -1,0 +1,215 @@
+/* 84-PickList.css: a short list of rows to pick one from: patients found by a search in a dialog, possible matches for an online booking,
+   or the two kinds of account at sign-up. P74b.
+   Markup: ul.dn-picklist > li.dn-picklist__item > either button.dn-picklist__row.dn-picklist__row--button (the whole row picks, chevron at the right)
+   or div.dn-picklist__row with its own action button (dn-picklist__action).
+   A row: Avatar or span.dn-picklist__tile, div.dn-picklist__text (p.dn-picklist__name, p.dn-picklist__meta, p.dn-picklist__match, p.dn-picklist__note).
+   The list is its own container: under 400px wide the action button goes under the text, full width and 44px high. */
+
+.dn-picklist {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+.dn-picklist__item + .dn-picklist__item {
+  border-top: var(--line) solid var(--border);
+}
+
+.dn-picklist__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-12) var(--space-14);
+}
+
+/* The whole row is the button. */
+.dn-picklist__row--button {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-picklist__row--button:hover,
+.dn-picklist__row--button.is-hover {
+  background: var(--surface-muted);
+}
+
+.dn-picklist__row--button:active,
+.dn-picklist__row--button.is-pressed {
+  background: var(--outline-pressed);
+}
+
+/* The ring is drawn inside the row (the list clips its corners). */
+.dn-picklist__row--button:focus-visible,
+.dn-picklist__row--button.is-focus {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.dn-picklist__row--button.is-selected,
+.dn-picklist__row--button[aria-pressed="true"] {
+  background: var(--primary-soft);
+}
+
+.dn-picklist__go {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--text-subtle);
+}
+
+.dn-picklist__row--button:hover .dn-picklist__go,
+.dn-picklist__row--button.is-hover .dn-picklist__go {
+  color: var(--primary-text);
+}
+
+/* A square tile for a row that is a kind, not a person (sign-up). */
+.dn-picklist__tile {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: var(--radius-12);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.dn-picklist__tile .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.dn-picklist__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.dn-picklist__name {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.dn-picklist__meta {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Which details match the booking: a check and the words. */
+.dn-picklist__match {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.dn-picklist__match .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: 1px;
+  color: var(--primary-text);
+}
+
+/* Why a row cannot be picked. */
+.dn-picklist__note {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+.dn-picklist__action {
+  flex-shrink: 0;
+}
+
+/* Roomy rows: the sign-up choice, two big rows. */
+.dn-picklist--roomy .dn-picklist__row {
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-16) var(--space-16) var(--space-20);
+}
+
+.dn-picklist--roomy .dn-picklist__name {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* Loading, nothing found, or a failure in the list's place. */
+.dn-picklist__state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  padding: var(--space-16);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* A row that cannot be picked. */
+.dn-picklist__row--button:disabled,
+.dn-picklist__row--button.is-disabled,
+.dn-picklist__row--button[aria-disabled="true"] {
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.dn-picklist__row--button:disabled .dn-picklist__name,
+.dn-picklist__row--button.is-disabled .dn-picklist__name,
+.dn-picklist__row--button:disabled .dn-picklist__go,
+.dn-picklist__row--button.is-disabled .dn-picklist__go {
+  color: var(--text-disabled);
+}
+
+/* ---------- Phone ---------- */
+@container (max-width: 479px) {
+  .dn-picklist__row:not(.dn-picklist__row--button) {
+    flex-wrap: wrap;
+  }
+
+  .dn-picklist__row:not(.dn-picklist__row--button) .dn-picklist__text {
+    flex-basis: calc(100% - var(--control-md) - var(--space-12));
+  }
+
+  .dn-picklist__action {
+    width: 100%;
+    height: var(--target-min);
+  }
+
+  .dn-picklist__row--button {
+    min-height: 64px;
+  }
+}

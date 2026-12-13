@@ -1,0 +1,217 @@
+/* 58-FormLayout.css: how a form is laid out: the card, header, stacked fields, two-column rows, sections, tip box, actions row. P67d.
+   Markup: form.dn-form > header.dn-form__header + div.dn-form__body (section.dn-form__section > h3 + div.dn-fields > div.dn-field ...) + div.dn-form__actions.
+   Fields, controls and the 24px field gap (.dn-fields) come from Field. The card is a size container: below 480px of card width
+   rows become one column and the actions stack (the phone form), whatever the window. */
+
+.dn-form {
+  container: dn-form / inline-size;
+  width: 100%;
+  max-width: var(--content-form);
+  margin: 0;
+  padding: var(--space-24);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-14);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* A form with no card of its own (inside a dialog, or a page that is only the form). */
+.dn-form--plain {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dn-form__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-24);
+}
+
+.dn-form__header--center {
+  align-items: center;
+  text-align: center;
+}
+
+/* The 48px tint tile with the form's icon (sign-in, sign-up). Same tile as the page header. */
+.dn-form__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-48);
+  height: var(--space-48);
+  margin-bottom: var(--space-12);
+  border-radius: var(--radius-14);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.dn-form__icon .dn-icon {
+  width: var(--icon-2xl);
+  height: var(--icon-2xl);
+}
+
+.dn-form__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.dn-form__description {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+/* Sections of a long form: 32 apart, each with its own heading. */
+.dn-form__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  min-width: 0;
+}
+
+.dn-form__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dn-form__section-title {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.dn-form__section-description {
+  margin: calc(-1 * var(--space-8)) 0 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+/* Two fields side by side. */
+.dn-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-24) var(--space-16);
+  min-width: 0;
+}
+
+/* A control with its button beside it (the patient search and its Search button, board 03). */
+.dn-form__inline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.dn-form__inline > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The tip box: a quiet panel with a short title and a list ("Sign-in tips:"). */
+.dn-form__tip {
+  padding: var(--space-14) var(--space-16);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface-muted);
+}
+
+.dn-form__tip-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.dn-form__tip-list {
+  margin: var(--space-6) 0 0;
+  padding: 0 0 0 var(--space-20);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.dn-form__tip-list li + li {
+  margin-top: var(--space-2);
+}
+
+/* The actions row: a line above, buttons on the right, main action last. */
+.dn-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  margin-top: var(--space-24);
+  padding-top: var(--space-24);
+  border-top: var(--line) solid var(--border);
+}
+
+/* ---------- Phone form ---------- */
+@container dn-form (max-width: 479px) {
+  .dn-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dn-form .dn-input,
+  .dn-form .dn-select,
+  .dn-form .dn-search,
+  .dn-form__inline .dn-button {
+    height: var(--control-lg);
+  }
+
+  /* The password eye and the search clear button are 44px targets in the 48px box. */
+  .dn-form .dn-input__toggle,
+  .dn-form .dn-search__clear {
+    width: var(--target-min);
+    height: var(--target-min);
+    margin-right: calc(-1 * var(--space-10));
+  }
+
+  /* The tag box matches the 48px controls; its typing field is a 44px target inside it, and the pills sit 12px apart so their tap areas do not meet. */
+  .dn-form .dn-taginput__box {
+    min-height: var(--control-lg);
+    padding-block: 9px;
+  }
+
+  .dn-form .dn-taginput__control {
+    height: var(--target-min);
+    margin-block: -8px;
+  }
+
+  .dn-form .dn-taginput__suggestions {
+    row-gap: var(--space-12);
+  }
+
+  .dn-form__actions {
+    flex-direction: column-reverse;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .dn-form__actions .dn-button {
+    width: 100%;
+    height: var(--control-lg);
+    border-radius: var(--radius-12);
+    font-size: 16px;
+  }
+}

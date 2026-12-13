@@ -1,0 +1,116 @@
+/* 22-Select.css: native <select> drawn like an input with A's chevron (board 02). P67b.
+   The box is .dn-select; the native <select> is .dn-select__control; the chevron icon is .dn-select__chevron. */
+
+.dn-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0;
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-10);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.dn-select--lg {
+  height: var(--control-lg);
+}
+
+.dn-select__control {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  /* 40px on the right keeps long option text clear of the chevron (A). */
+  padding: 0 40px 0 var(--space-12);
+  border: 0;
+  border-radius: inherit;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.dn-select__control:focus-visible,
+.dn-select__control.is-focus {
+  outline: none;
+}
+
+/* A placeholder option (value="") reads like an input placeholder. */
+.dn-select__control:has(option[value=""]:checked) {
+  color: var(--text-subtle);
+}
+
+/* Options open in the browser's own list; give it the theme's ground. */
+.dn-select__control option {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.dn-select__chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--space-12);
+  margin-top: calc(var(--icon-md) / -2);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.dn-select:has(.dn-select__control:focus-visible) .dn-select__chevron,
+.dn-select.is-focus .dn-select__chevron {
+  color: var(--primary-text);
+}
+
+/* ---------- States (hover, focus, invalid, read-only, disabled) ---------- */
+.dn-select:hover,
+.dn-select.is-hover {
+  border-color: var(--border-control-hover);
+}
+
+/* Focus: no outline; teal border + 3px soft halo (board 02). */
+.dn-select:has(.dn-select__control:focus-visible),
+.dn-select.is-focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--halo-width) var(--primary-soft-strong);
+}
+
+/* Invalid: red border + 3px soft red halo. Use aria-invalid="true" on the control (is-invalid for static drawings). */
+.dn-select:has(.dn-select__control[aria-invalid="true"]),
+.dn-select.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--halo-width) var(--error-soft);
+}
+
+/* Disabled last so it wins. */
+.dn-select:has(.dn-select__control:disabled),
+.dn-select.is-disabled {
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  box-shadow: none;
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.dn-select:has(.dn-select__control:disabled) .dn-select__chevron,
+.dn-select.is-disabled .dn-select__chevron,
+.dn-select__control:disabled,
+.dn-select.is-disabled .dn-select__control {
+  color: var(--text-disabled);
+}
+
+.dn-select__control:disabled,
+.dn-select.is-disabled .dn-select__control {
+  cursor: not-allowed;
+}

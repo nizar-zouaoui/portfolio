@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Tooltip: preview</title></head>
+<body>
+<style>
+  .demo-stage { gap: var(--space-32); }
+  .demo-room { display: flex; padding: var(--space-48) var(--space-24); }
+  .demo-room--right { padding-right: 150px; }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="tt-place">
+    <h2 class="dn-demo-title" id="tt-place">Placements (shown open)</h2>
+    <div class="dn-demo-row dn-demo-row--top demo-stage">
+      <span class="dn-demo-cell"><span class="dn-demo-label">Above</span><span class="demo-room"><span class="dn-tooltip-anchor"><button type="button" class="dn-button dn-button--secondary dn-button--sm" aria-label="Archive" aria-describedby="tt1"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></button><span class="dn-tooltip dn-tooltip--top is-open" role="tooltip" id="tt1">Archive</span></span></span></span>
+      <span class="dn-demo-cell"><span class="dn-demo-label">Below</span><span class="demo-room"><span class="dn-tooltip-anchor"><button type="button" class="dn-button dn-button--secondary dn-button--sm" aria-label="Collapse the menu" aria-describedby="tt2"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button><span class="dn-tooltip dn-tooltip--bottom is-open" role="tooltip" id="tt2">Collapse the menu</span></span></span></span>
+      <span class="dn-demo-cell"><span class="dn-demo-label">Right (collapsed sidebar)</span><span class="demo-room demo-room--right"><span class="dn-tooltip-anchor"><button type="button" class="dn-button dn-button--secondary dn-button--sm" aria-label="Calendar" aria-describedby="tt3"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></button><span class="dn-tooltip dn-tooltip--right is-open" role="tooltip" id="tt3">Calendar</span></span></span></span>
+    </div>
+    <p class="dn-demo-note">Hover or keyboard focus on the trigger shows it; here it is held open with is-open. It names an icon-only control, it never holds anything you must read or click.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="tt-dark">
+    <h2 class="dn-demo-title" id="tt-dark">In the dark theme</h2>
+    <div class="dn-demo-row"><span class="demo-room">
+      <span class="dn-tooltip-anchor"><button type="button" class="dn-button dn-button--secondary dn-button--sm" aria-label="Archive" aria-describedby="tt4"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></button><span class="dn-tooltip dn-tooltip--top is-open" role="tooltip" id="tt4">Archive</span></span></span></div>
+  </section>
+</div>
+</body>
+</html>

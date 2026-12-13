@@ -1,0 +1,48 @@
+/* 78-PatientShell.css: the page frame of the patient site: navbar, optional notice bar, main, footer (boards 04, 05, 07). P67e.
+   Slots: a NavBar, an optional Notice bar, <main class="dn-patient-shell__main">, a Footer. */
+
+.dn-patient-shell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.dn-patient-shell__main {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+/* One page column: content at most --content-max wide (1200 with 32 sides); 40px above and below. */
+.dn-patient-shell__page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-40) var(--space-32);
+}
+
+/* A single-column form page: the content is --content-form (576) wide, centred. */
+.dn-patient-shell__page--form {
+  max-width: calc(var(--content-form) + 2 * var(--space-32));
+}
+
+/* Long reading text (About us, a bio): --content-reading (768). */
+.dn-patient-shell__page--reading {
+  max-width: calc(var(--content-reading) + 2 * var(--space-32));
+}
+
+/* Phone (under 600px, or the --phone class): sides 20, 32 above and below. */
+@media (max-width: 599px) {
+  .dn-patient-shell__page {
+    padding: var(--space-32) var(--space-20);
+  }
+}
+
+.dn-patient-shell--phone .dn-patient-shell__page {
+  padding: var(--space-32) var(--space-20);
+}

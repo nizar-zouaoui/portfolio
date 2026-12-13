@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Notice: preview</title></head>
+<body>
+<style>
+  .demo-wide { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); align-items: start; }
+  .demo-fill { align-items: stretch; }
+  .demo-frame { overflow: hidden; border: var(--line) solid var(--border); border-radius: var(--radius-16); background: var(--bg); }
+  .demo-frame__bar { display: flex; align-items: center; height: 56px; padding: 0 var(--space-32); border-bottom: var(--line) solid var(--border); background: var(--surface); font-weight: var(--weight-bold); }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="nt-tones">
+    <h2 class="dn-demo-title" id="nt-tones">Box: four tones, with a title and an action</h2>
+    <div class="dn-demo-grid demo-wide">
+      <div class="dn-notice dn-notice--info" role="status">
+        <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.9v.1"/></svg></span>
+        <div class="dn-notice__body">
+          <p class="dn-notice__title">Linked to an online account</p>
+          <p class="dn-notice__text">Account: nadia.ferchichi@example.test · linked by amira.bensalah@example.test</p>
+          <div class="dn-notice__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm">Unlink</button></div>
+        </div>
+      </div>
+      <div class="dn-notice dn-notice--success" role="status">
+        <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></svg></span>
+        <div class="dn-notice__body">
+          <p class="dn-notice__title">Your appointment is booked</p>
+          <p class="dn-notice__text">You can cancel it online until Mon 14 Dec 2026, 09:00.</p>
+          <div class="dn-notice__actions"><a href="#" class="dn-button dn-button--secondary dn-button--sm">My appointments</a></div>
+        </div>
+      </div>
+      <div class="dn-notice dn-notice--warning" role="alert">
+        <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg></span>
+        <div class="dn-notice__body">
+          <p class="dn-notice__title">Archived patient</p>
+          <p class="dn-notice__text">Archived patients keep their medical history, appointments and online account link.</p>
+          <div class="dn-notice__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm"><svg class="dn-icon dn-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5V8H8"/></svg><span class="dn-button__label">Restore</span></button></div>
+        </div>
+      </div>
+      <div class="dn-notice dn-notice--error" role="alert">
+        <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m9.5 9.5 5 5"/><path d="m14.5 9.5-5 5"/></svg></span>
+        <div class="dn-notice__body">
+          <p class="dn-notice__title">The online bookings could not be loaded.</p>
+          <div class="dn-notice__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm">Try again</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="dn-demo-note">A tinted box with a tone edge, no coloured side bar. The icon and the title say the tone; the body stays in the muted text colour. Errors and warnings use role="alert", the others role="status".</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="nt-forms">
+    <h2 class="dn-demo-title" id="nt-forms">Box: the other forms</h2>
+    <div class="dn-demo-grid demo-wide">
+      <span class="dn-demo-cell demo-fill">
+        <div class="dn-notice dn-notice--info" role="status">
+          <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.9v.1"/></svg></span>
+          <div class="dn-notice__body"><p class="dn-notice__text">Practices can be reactivated at any time.</p></div>
+        </div>
+        <span class="dn-demo-label">Without a title</span>
+      </span>
+      <span class="dn-demo-cell demo-fill">
+        <div class="dn-notice dn-notice--warning" role="alert">
+          <div class="dn-notice__body">
+            <p class="dn-notice__title">Archived patient</p>
+            <p class="dn-notice__text">Archived patients keep their medical history, appointments and online account link.</p>
+          </div>
+        </div>
+        <span class="dn-demo-label">Without an icon</span>
+      </span>
+      <span class="dn-demo-cell demo-fill">
+        <div class="dn-notice dn-notice--success" role="status">
+          <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></svg></span>
+          <div class="dn-notice__body">
+            <p class="dn-notice__title">Your appointment is booked</p>
+            <div class="dn-notice__actions">
+              <a href="#" class="dn-button dn-button--secondary dn-button--sm">My appointments</a>
+              <a href="#" class="dn-button dn-button--quiet dn-button--sm">Find a dentist</a>
+            </div>
+          </div>
+        </div>
+        <span class="dn-demo-label">With two actions</span>
+      </span>
+    </div>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="nt-bar">
+    <h2 class="dn-demo-title" id="nt-bar">Bar: full width, under the navbar</h2>
+    <div class="demo-frame">
+      <div class="demo-frame__bar">Navbar</div>
+      <div class="dn-notice dn-notice--warning dn-notice--bar" role="alert">
+        <div class="dn-notice__inner">
+          <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg></span>
+          <div class="dn-notice__body">
+            <p class="dn-notice__title">Please confirm your email address.</p>
+            <p class="dn-notice__text">We sent a link to nadia.ferchichi@example.test. Until you open it, you cannot book online, have your account linked to your patient record, or apply as a dentist.</p>
+          </div>
+          <div class="dn-notice__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm">Send the link again</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="dn-demo-note">The bar sits between the navbar and the page, edge to edge, in both apps. The words and the action share one line and wrap on narrow screens.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="nt-dark">
+    <h2 class="dn-demo-title" id="nt-dark">In the dark theme</h2>
+    <div class="dn-demo-grid demo-wide">
+      <div class="dn-notice dn-notice--info" role="status"><span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.9v.1"/></svg></span><div class="dn-notice__body"><p class="dn-notice__title">Linked to an online account</p><p class="dn-notice__text">Account: nadia.ferchichi@example.test</p></div></div>
+      <div class="dn-notice dn-notice--success" role="status"><span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></svg></span><div class="dn-notice__body"><p class="dn-notice__title">Your appointment is booked</p><p class="dn-notice__text">You can cancel it online until Mon 14 Dec 2026, 09:00.</p></div></div>
+      <div class="dn-notice dn-notice--warning" role="alert"><span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg></span><div class="dn-notice__body"><p class="dn-notice__title">Archived patient</p><p class="dn-notice__text">Archived patients keep their medical history.</p><div class="dn-notice__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm"><svg class="dn-icon dn-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5V8H8"/></svg><span class="dn-button__label">Restore</span></button></div></div></div>
+      <div class="dn-notice dn-notice--error" role="alert"><span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m9.5 9.5 5 5"/><path d="m14.5 9.5-5 5"/></svg></span><div class="dn-notice__body"><p class="dn-notice__title">The online bookings could not be loaded.</p></div></div>
+    </div>
+    <div class="demo-frame">
+      <div class="dn-notice dn-notice--warning dn-notice--bar" role="alert"><div class="dn-notice__inner"><span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg></span><div class="dn-notice__body"><p class="dn-notice__title">Please confirm your email address.</p><p class="dn-notice__text">We sent a link to nadia.ferchichi@example.test.</p></div><div class="dn-notice__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm">Send the link again</button></div></div></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

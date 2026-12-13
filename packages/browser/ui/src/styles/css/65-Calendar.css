@@ -1,0 +1,988 @@
+/* 65-Calendar.css: the dashboard calendar, week and day time grid and the phone agenda (P70).
+   Direction A draws no calendar: designed in A's language from the table card (DataTable),
+   the badge, the notice and the segmented control. Every colour is a token.
+   Markup: section.dn-calendar > div.dn-calendar__toolbar, ul.dn-calendar__legend, [div.dn-calendar__band],
+   div.dn-calendar__scroll > div.dn-calendar__grid > (div.dn-calendar__head, div.dn-calendar__body), p.dn-calendar__footer.
+   Positions come from custom properties set on each element (numbers, no units):
+   --dn-cal-hours on the grid (hours shown), --dn-cal-days (columns);
+   --dn-cal-start and --dn-cal-length in half-hour steps from the first hour (blocks, closed time, slots, skeletons);
+   --dn-cal-lane and --dn-cal-lanes for blocks that share a time; --dn-cal-at for the now line and hour labels. */
+
+.dn-calendar {
+  --dn-cal-slot: var(--space-32);            /* height of 30 minutes; an hour is 64 */
+  --dn-cal-gutter: calc(var(--space-48) + var(--space-8)); /* 56: the hour labels */
+  --dn-cal-col-min: 120px;                   /* narrowest day column before the grid scrolls sideways */
+  --dn-cal-days: 7;
+  --dn-cal-hours: 10;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-14);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* ---------- Toolbar: Today, Previous, Next, the range heading; on the right Day | Week and Show cancelled ---------- */
+.dn-calendar__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-16);
+  padding: var(--space-16);
+  border-bottom: var(--line) solid var(--border);
+}
+
+.dn-calendar__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.dn-calendar__range {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-calendar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-20);
+  margin-left: auto;
+}
+
+/* ---------- Legend: what the grounds and the four edges mean ---------- */
+.dn-calendar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-20);
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border-bottom: var(--line) solid var(--border);
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+
+.dn-calendar__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.dn-calendar__swatch {
+  flex-shrink: 0;
+  width: var(--space-20);
+  height: var(--space-14);
+  border: var(--line) solid var(--border-control);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.dn-calendar__swatch--closed {
+  border-color: var(--border-control);
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(-45deg, var(--border-control) 0, var(--border-control) 1px, transparent 1px, transparent 4px);
+}
+
+.dn-calendar__swatch--booked,
+.dn-calendar__swatch--completed,
+.dn-calendar__swatch--noshow,
+.dn-calendar__swatch--cancelled {
+  border-left-width: 3px;
+}
+
+.dn-calendar__swatch--booked {
+  border-color: var(--info-border);
+  border-left-color: var(--status-booked);
+  background: var(--info-soft);
+}
+
+.dn-calendar__swatch--completed {
+  border-color: var(--success-border);
+  border-left-color: var(--status-completed);
+  background: var(--success-soft);
+}
+
+.dn-calendar__swatch--noshow {
+  border-color: var(--warning-border);
+  border-left-color: var(--status-noshow);
+  background: var(--warning-soft);
+}
+
+.dn-calendar__swatch--cancelled {
+  border-style: dashed;
+  border-color: var(--status-cancelled);
+  background: var(--surface);
+}
+
+/* ---------- Band: one message between the legend and the grid (loading, error, no working hours, empty week) ---------- */
+.dn-calendar__band {
+  padding: var(--space-12) var(--space-16);
+  border-bottom: var(--line) solid var(--border);
+}
+
+.dn-calendar__band--center {
+  display: flex;
+  justify-content: center;
+}
+
+.dn-calendar__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8) var(--space-12);
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.dn-calendar__empty .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--primary-text);
+}
+
+/* ---------- The time grid. It scrolls sideways inside the card; the page never does. ---------- */
+.dn-calendar__scroll {
+  position: relative;
+  overflow-x: auto;
+}
+
+.dn-calendar__grid {
+  min-width: calc(var(--dn-cal-gutter) + var(--dn-cal-days) * var(--dn-cal-col-min));
+}
+
+.dn-calendar__head,
+.dn-calendar__body {
+  display: grid;
+  grid-template-columns: var(--dn-cal-gutter) repeat(var(--dn-cal-days), minmax(0, 1fr));
+}
+
+.dn-calendar__head {
+  border-bottom: var(--line) solid var(--border);
+  background: var(--surface);
+}
+
+/* The hour column stays put when the grid scrolls sideways. */
+.dn-calendar__corner {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  min-width: 0;
+  background: var(--surface);
+}
+
+/* Day header: weekday over the day number. Today: the number in a teal disc, the weekday bold teal. */
+.dn-calendar__dayhead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-8) var(--space-4);
+  border-left: var(--line) solid var(--border);
+  text-align: center;
+}
+
+.dn-calendar__weekday {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+}
+
+.dn-calendar__date {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-28);
+  height: var(--space-28);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  font-size: 17px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-calendar__dayhead--past .dn-calendar__date {
+  color: var(--text-muted);
+}
+
+.dn-calendar__dayhead[aria-current="date"] .dn-calendar__weekday,
+.dn-calendar__dayhead.is-current .dn-calendar__weekday {
+  color: var(--primary-text);
+  font-weight: var(--weight-bold);
+}
+
+.dn-calendar__dayhead[aria-current="date"] .dn-calendar__date,
+.dn-calendar__dayhead.is-current .dn-calendar__date {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Body: 8px above the first line and under the last, so the hour labels can sit centred on their lines. */
+.dn-calendar__body {
+  padding: var(--space-8) 0;
+}
+
+.dn-calendar__hours {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  min-width: 0;
+  background: var(--surface);
+  height: calc(var(--dn-cal-hours) * 2 * var(--dn-cal-slot));
+}
+
+.dn-calendar__hour {
+  position: absolute;
+  top: calc(var(--dn-cal-at) * 2 * var(--dn-cal-slot));
+  right: var(--space-10);
+  transform: translateY(-50%);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A day column: hour lines solid, half-hour lines dashed, both hairlines in --border, drawn above closed time. */
+.dn-calendar__day {
+  position: relative;
+  min-width: 0;
+  height: calc(var(--dn-cal-hours) * 2 * var(--dn-cal-slot));
+  border-left: var(--line) solid var(--border);
+  background: var(--surface);
+}
+
+.dn-calendar__day::before,
+.dn-calendar__day::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dn-calendar__day::after {
+  bottom: calc(-1 * var(--line));
+  background-image: repeating-linear-gradient(to bottom, var(--border) 0, var(--border) 1px, transparent 1px, transparent calc(2 * var(--dn-cal-slot)));
+}
+
+.dn-calendar__day::before {
+  background-image: repeating-linear-gradient(to right, var(--border) 0, var(--border) 3px, transparent 3px, transparent 7px);
+  -webkit-mask-image: repeating-linear-gradient(to bottom, transparent 0, transparent var(--dn-cal-slot), var(--text) var(--dn-cal-slot), var(--text) calc(var(--dn-cal-slot) + 1px), transparent calc(var(--dn-cal-slot) + 1px), transparent calc(2 * var(--dn-cal-slot)));
+  mask-image: repeating-linear-gradient(to bottom, transparent 0, transparent var(--dn-cal-slot), var(--text) var(--dn-cal-slot), var(--text) calc(var(--dn-cal-slot) + 1px), transparent calc(var(--dn-cal-slot) + 1px), transparent calc(2 * var(--dn-cal-slot)));
+}
+
+/* Closed time: the page ground with a hairline hatch, never a colour wash. */
+.dn-calendar__closed {
+  position: absolute;
+  top: calc(var(--dn-cal-start) * var(--dn-cal-slot));
+  right: 0;
+  left: 0;
+  height: calc(var(--dn-cal-length) * var(--dn-cal-slot));
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(-45deg, var(--border) 0, var(--border) 1px, transparent 1px, transparent 8px);
+}
+
+/* A whole closed day says so once, near the top. */
+.dn-calendar__closed-label {
+  position: absolute;
+  top: var(--space-16);
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: var(--space-2) var(--space-8);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+/* ---------- Appointment block: soft status ground, 4px status edge on the left, text that holds 4.5:1 ---------- */
+.dn-calendar__event {
+  --dn-cal-ground: var(--info-soft);
+  --dn-cal-line: var(--info-border);
+  --dn-cal-edge: var(--status-booked);
+  position: absolute;
+  top: calc(var(--dn-cal-start) * var(--dn-cal-slot) + var(--line));
+  left: calc(var(--dn-cal-lane, 0) * 100% / var(--dn-cal-lanes, 1) + var(--space-2));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: calc(100% / var(--dn-cal-lanes, 1) - var(--space-4));
+  height: calc(var(--dn-cal-length, 1) * var(--dn-cal-slot) - 2 * var(--line));
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  overflow: hidden;
+  border: var(--line) solid var(--dn-cal-line);
+  border-left: var(--space-4) solid var(--dn-cal-edge);
+  border-radius: var(--radius-8);
+  background: var(--dn-cal-ground);
+  color: var(--text);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-calendar__event--completed {
+  --dn-cal-ground: var(--success-soft);
+  --dn-cal-line: var(--success-border);
+  --dn-cal-edge: var(--status-completed);
+}
+
+.dn-calendar__event--noshow {
+  --dn-cal-ground: var(--warning-soft);
+  --dn-cal-line: var(--warning-border);
+  --dn-cal-edge: var(--status-noshow);
+}
+
+/* Cancelled: quieter. Plain surface, every edge dashed, the name drops to muted semibold. */
+.dn-calendar__event--cancelled {
+  --dn-cal-ground: var(--surface);
+  --dn-cal-line: var(--status-cancelled);
+  --dn-cal-edge: var(--status-cancelled);
+  border-style: dashed;
+}
+
+.dn-calendar__event--cancelled .dn-calendar__event-name {
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+/* The lines of a block. Each one ends in an ellipsis; the full text is in the aria-label and the title. */
+.dn-calendar__event-time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dn-calendar__event-clock,
+.dn-calendar__event-name,
+.dn-calendar__event-act {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dn-calendar__event-name {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-calendar__event-act {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+/* Booked online: a small calendar-check after the time. */
+.dn-calendar__event-mark {
+  flex-shrink: 0;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+.dn-calendar__event-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 30 minutes: one line, time then name, centred in the block. */
+.dn-calendar__event--short {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-6);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.dn-calendar__event--short .dn-calendar__event-time {
+  flex-shrink: 0;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.dn-calendar__event--short .dn-calendar__event-name {
+  flex: 1 1 auto;
+  line-height: 20px;
+}
+
+/* Hover lifts the block; pressed sinks it. */
+.dn-calendar__event:hover,
+.dn-calendar__event.is-hover {
+  z-index: 3;
+  box-shadow: var(--shadow-2);
+}
+
+.dn-calendar__event:focus-visible,
+.dn-calendar__event.is-focus {
+  z-index: 3;
+}
+
+.dn-calendar__event:active,
+.dn-calendar__event.is-pressed {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* Selected: its "Appointment" dialog is open. A 1.5px teal ring tight to the block, no gap (the focus ring has one). */
+.dn-calendar__event[aria-expanded="true"],
+.dn-calendar__event.is-selected,
+.dn-calendar__event.is-open {
+  z-index: 3;
+  box-shadow: 0 0 0 var(--line-strong) var(--primary), var(--shadow-2);
+}
+
+/* Wide block (day view): time, then patient and act on one line, the status badge on the right. */
+.dn-calendar__event--wide {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-16);
+  padding: var(--space-6) var(--space-12);
+}
+
+.dn-calendar__event--wide .dn-calendar__event-time {
+  flex: 0 0 auto;
+  width: 104px;
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.dn-calendar__event--wide .dn-calendar__event-main {
+  flex: 1 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-8);
+}
+
+.dn-calendar__event--wide .dn-calendar__event-name {
+  flex: 0 1 auto;
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.dn-calendar__event--wide .dn-calendar__event-act {
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.dn-calendar__event--wide .dn-calendar__event-mark {
+  align-self: center;
+  margin-left: 0;
+}
+
+.dn-calendar__event--wide .dn-badge,
+.dn-calendar__event--inline .dn-badge {
+  flex-shrink: 0;
+}
+
+.dn-calendar__event--wide.dn-calendar__event--short {
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Inline block (phone agenda): in the flow, at least a 44px target, name and act stacked, badge on the right. */
+.dn-calendar__event--inline {
+  position: relative;
+  top: auto;
+  left: auto;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-8);
+  width: 100%;
+  height: auto;
+  min-height: var(--target-min);
+  padding: var(--space-8) var(--space-12);
+}
+
+.dn-calendar__event--inline .dn-calendar__event-main {
+  flex: 1 1 auto;
+}
+
+.dn-calendar__event--inline .dn-calendar__event-name {
+  font-size: 15px;
+  line-height: 22px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.dn-calendar__event--inline .dn-calendar__event-act {
+  font-size: 13px;
+  line-height: 18px;
+  white-space: normal;
+}
+
+.dn-calendar__event--inline .dn-calendar__event-mark {
+  display: inline-block;
+  margin-left: var(--space-6);
+  vertical-align: -2px;
+}
+
+.dn-calendar__event--inline .dn-badge {
+  margin-top: 0;
+}
+
+/* ---------- Empty time: a free future half hour. Invisible at rest; hover and focus show "+ 10:30". ---------- */
+.dn-calendar__slot {
+  position: absolute;
+  top: calc(var(--dn-cal-start) * var(--dn-cal-slot) + var(--line));
+  right: var(--space-2);
+  left: var(--space-2);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: calc(var(--dn-cal-slot) - 2 * var(--line));
+  margin: 0;
+  padding: 0 var(--space-8);
+  border: var(--line) dashed transparent;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--primary-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-calendar__slot > * {
+  visibility: hidden;
+}
+
+.dn-calendar__slot .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.dn-calendar__slot:hover,
+.dn-calendar__slot.is-hover,
+.dn-calendar__slot:focus-visible,
+.dn-calendar__slot.is-focus {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.dn-calendar__slot:hover > *,
+.dn-calendar__slot.is-hover > *,
+.dn-calendar__slot:focus-visible > *,
+.dn-calendar__slot.is-focus > * {
+  visibility: visible;
+}
+
+.dn-calendar__slot:hover,
+.dn-calendar__slot.is-hover,
+.dn-calendar__slot:focus-visible,
+.dn-calendar__slot.is-focus {
+  z-index: 5;
+}
+
+.dn-calendar__slot:active,
+.dn-calendar__slot.is-pressed {
+  background: var(--primary-soft-strong);
+}
+
+/* The tooltip of a slot sits inside it; it shows with the slot's hover and focus. */
+.dn-calendar__slot .dn-tooltip {
+  visibility: hidden;
+}
+
+.dn-calendar__slot:hover .dn-tooltip,
+.dn-calendar__slot:focus-visible .dn-tooltip,
+.dn-calendar__slot .dn-tooltip.is-open {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* A slot's tooltip starts at the slot's left edge, so it is never cut off by the grid's edge in the first column;
+   in the last column give the slot dn-calendar__slot--end and it ends at the slot's right edge instead. */
+.dn-calendar__slot .dn-tooltip--top,
+.dn-calendar__slot .dn-tooltip--bottom {
+  left: 0;
+  transform: none;
+}
+
+.dn-calendar__slot--end .dn-tooltip--top,
+.dn-calendar__slot--end .dn-tooltip--bottom {
+  right: 0;
+  left: auto;
+}
+
+/* ---------- Now: a 2px teal line with a dot across today, under the blocks (it never strikes through a name),
+   and the time in a teal pill in the hour column ---------- */
+.dn-calendar__now {
+  position: absolute;
+  top: calc(var(--dn-cal-at) * var(--dn-cal-slot) - var(--line));
+  right: var(--space-2);
+  left: 0;
+  z-index: 1;
+  height: 2px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.dn-calendar__now::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--space-4));
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  transform: translateY(-50%);
+}
+
+.dn-calendar__now-label {
+  position: absolute;
+  top: calc(var(--dn-cal-at) * var(--dn-cal-slot));
+  right: var(--space-4);
+  z-index: 4;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+
+/* ---------- Loading: skeleton blocks where appointments will be ---------- */
+.dn-calendar__bone {
+  position: absolute;
+  top: calc(var(--dn-cal-start) * var(--dn-cal-slot) + var(--line));
+  right: var(--space-2);
+  left: var(--space-2);
+  z-index: 2;
+  height: calc(var(--dn-cal-length, 1) * var(--dn-cal-slot) - 2 * var(--line));
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface-muted);
+  animation: dn-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dn-calendar__bone {
+    animation: none;
+  }
+}
+
+/* ---------- Footer: the helper sentence ---------- */
+.dn-calendar__footer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border-top: var(--line) solid var(--border);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+.dn-calendar__footer .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: 1px;
+}
+
+/* =================== Phone: toolbar in two rows, a strip of the week's days, the picked day as a list =================== */
+.dn-calendar--phone .dn-calendar__toolbar {
+  gap: var(--space-12);
+  padding: var(--space-12);
+}
+
+.dn-calendar__toolbar-row {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.dn-calendar--phone .dn-calendar__range {
+  font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.dn-calendar__toolbar-row .dn-segmented {
+  flex: 1 1 auto;
+}
+
+.dn-calendar__toolbar-row .dn-segmented__option {
+  flex: 1 1 0;
+}
+
+/* The strip: seven day buttons, each at least 44 wide and 64 high. */
+.dn-calendar__strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-8);
+  border-bottom: var(--line) solid var(--border);
+  list-style: none;
+}
+
+.dn-calendar__strip-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--space-64);
+  margin: 0;
+  padding: var(--space-4) 0;
+  border: 0;
+  border-radius: var(--radius-12);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-calendar__strip-weekday {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+}
+
+.dn-calendar__strip-date {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-28);
+  height: var(--space-28);
+  border-radius: var(--radius-full);
+  font-size: 16px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-calendar__strip-count {
+  min-height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-calendar__strip-day--past .dn-calendar__strip-date {
+  color: var(--text-muted);
+}
+
+.dn-calendar__strip-day:hover,
+.dn-calendar__strip-day.is-hover {
+  background: var(--surface-muted);
+}
+
+.dn-calendar__strip-day:active,
+.dn-calendar__strip-day.is-pressed {
+  background: var(--outline-pressed);
+}
+
+/* Picked: the selected look of the system, teal tint with a 1.5px teal edge. */
+.dn-calendar__strip-day[aria-pressed="true"],
+.dn-calendar__strip-day.is-selected {
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 var(--line-strong) var(--primary);
+}
+
+.dn-calendar__strip-day[aria-pressed="true"] .dn-calendar__strip-weekday,
+.dn-calendar__strip-day.is-selected .dn-calendar__strip-weekday {
+  color: var(--primary-text);
+}
+
+/* Today: the number in the teal disc, as in the grid's day header. */
+.dn-calendar__strip-day[aria-current="date"] .dn-calendar__strip-date,
+.dn-calendar__strip-day.is-current .dn-calendar__strip-date {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.dn-calendar__strip-day[aria-current="date"] .dn-calendar__strip-weekday,
+.dn-calendar__strip-day.is-current .dn-calendar__strip-weekday {
+  color: var(--primary-text);
+  font-weight: var(--weight-bold);
+}
+
+/* A 44px row for "Show cancelled" under the strip. */
+.dn-calendar__switch-row {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--target-min) + var(--space-8));
+  padding: 0 var(--space-16);
+  border-bottom: var(--line) solid var(--border);
+}
+
+/* The picked day as a list in time order. */
+.dn-calendar__agenda-head {
+  padding: var(--space-16) var(--space-16) var(--space-8);
+}
+
+.dn-calendar__agenda-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-calendar__agenda-meta {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-calendar__agenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-8) var(--space-16) var(--space-16);
+  list-style: none;
+}
+
+.dn-calendar__agenda-item {
+  display: grid;
+  grid-template-columns: var(--space-48) minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.dn-calendar__agenda-time {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-10);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-calendar__agenda-end {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-regular);
+  color: var(--text-subtle);
+}
+
+/* A free stretch in the list: a dashed teal row that starts a new appointment. */
+.dn-calendar__free {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: var(--target-min);
+  margin: 0;
+  padding: var(--space-6) var(--space-12);
+  border: var(--line) dashed var(--border-control);
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--primary-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-calendar__free .dn-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.dn-calendar__free-meta {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: var(--weight-regular);
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.dn-calendar__free:hover,
+.dn-calendar__free.is-hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.dn-calendar__free:active,
+.dn-calendar__free.is-pressed {
+  border-color: var(--primary);
+  background: var(--primary-soft-strong);
+}
+
+/* Closed time in the list: a hatched swatch and plain words. */
+.dn-calendar__agenda-closed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--space-32);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}

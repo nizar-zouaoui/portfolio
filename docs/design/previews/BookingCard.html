@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>BookingCard: preview</title>
+<style>
+  .demo-block { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+  .demo-bk { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 440px)); gap: var(--space-24); align-items: start; }
+  .demo-bk .dn-booking { max-width: none; }
+  .demo-narrow { max-width: 358px; }
+</style>
+</head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="bk-main">
+    <h2 class="dn-demo-title" id="bk-main">Free times, one picked</h2>
+    <div class="demo-bk">
+    <div class="demo-block "><p class="dn-demo-label">A time is picked, the button is on</p>
+    <section class="dn-booking" aria-label="Book an appointment with Dr. Amira Ben Salah"><header class="dn-booking__doctor"><span class="dn-avatar dn-avatar--xl" aria-hidden="true">AB</span><div><h3 class="dn-booking__name">Dr. Amira Ben Salah</h3><p class="dn-booking__specialities">General dentistry, Orthodontics</p></div></header><div class="dn-booking__rule" role="presentation"></div><h4 class="dn-booking__day">Tuesday 15 December</h4><div class="dn-chip-grid" role="group" aria-label="Free times on Tuesday 15 December"><button type="button" class="dn-chip" aria-pressed="false"><span>09:00</span></button><button type="button" class="dn-chip" aria-pressed="false" disabled><span>09:30</span></button><button type="button" class="dn-chip" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>10:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>10:30</span></button><button type="button" class="dn-chip" aria-pressed="false" disabled><span>11:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>11:30</span></button></div><p class="dn-booking__summary" aria-live="polite">You picked Tue 15 Dec 2026, 10:00 for Check-up and cleaning.</p><button type="button" class="dn-button dn-button--primary dn-button--lg dn-button--full">Continue to book</button></section></div>
+    <div class="demo-block "><p class="dn-demo-label">Nothing picked, the button is off</p>
+    <section class="dn-booking" aria-label="Book an appointment with Dr. Amira Ben Salah"><header class="dn-booking__doctor"><span class="dn-avatar dn-avatar--xl" aria-hidden="true">AB</span><div><h3 class="dn-booking__name">Dr. Amira Ben Salah</h3><p class="dn-booking__specialities">General dentistry, Orthodontics</p></div></header><div class="dn-booking__rule" role="presentation"></div><h4 class="dn-booking__day">Tuesday 15 December</h4><div class="dn-chip-grid" role="group" aria-label="Free times on Tuesday 15 December"><button type="button" class="dn-chip" aria-pressed="false"><span>09:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>09:30</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>10:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>10:30</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>11:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>11:30</span></button></div><p class="dn-booking__summary" aria-live="polite">Pick a time to continue.</p><button type="button" class="dn-button dn-button--primary dn-button--lg dn-button--full" disabled>Continue to book</button></section></div>
+    </div>
+    <p class="dn-demo-note">Free times are chips in a 3-column grid. A taken time stays in the grid, flat grey and struck through, and cannot be chosen.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="bk-states">
+    <h2 class="dn-demo-title" id="bk-states">Loading and no free time</h2>
+    <div class="demo-bk">
+    <div class="demo-block "><p class="dn-demo-label">Loading the free times</p>
+    <section class="dn-booking" aria-label="Book an appointment with Dr. Amira Ben Salah"><header class="dn-booking__doctor"><span class="dn-avatar dn-avatar--xl" aria-hidden="true">AB</span><div><h3 class="dn-booking__name">Dr. Amira Ben Salah</h3><p class="dn-booking__specialities">General dentistry, Orthodontics</p></div></header><div class="dn-booking__rule" role="presentation"></div><h4 class="dn-booking__day">Tuesday 15 December</h4><div class="dn-booking__state"><div class="dn-loader-inline" role="status"><svg class="dn-icon dn-spinner dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg><span>Loading the free times...</span></div></div><button type="button" class="dn-button dn-button--primary dn-button--lg dn-button--full" disabled>Continue to book</button></section></div>
+    <div class="demo-block "><p class="dn-demo-label">A day without free times</p>
+    <section class="dn-booking" aria-label="Book an appointment with Dr. Amira Ben Salah"><header class="dn-booking__doctor"><span class="dn-avatar dn-avatar--xl" aria-hidden="true">AB</span><div><h3 class="dn-booking__name">Dr. Amira Ben Salah</h3><p class="dn-booking__specialities">General dentistry, Orthodontics</p></div></header><div class="dn-booking__rule" role="presentation"></div><h4 class="dn-booking__day">Tuesday 15 December</h4><div class="dn-booking__state"><div class="dn-empty dn-empty--compact"><span class="dn-empty__icon" aria-hidden="true"><svg class="dn-icon dn-icon--xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span><p class="dn-empty__text">No free time this day. Pick another day, or call the practice.</p></div></div><button type="button" class="dn-button dn-button--primary dn-button--lg dn-button--full" disabled>Continue to book</button></section></div>
+    </div>
+
+  </section>
+  <section class="dn-demo-section" aria-labelledby="bk-phone">
+    <h2 class="dn-demo-title" id="bk-phone">Phone width</h2>
+    <div class="demo-narrow">
+    <div class="demo-block "><p class="dn-demo-label">358 wide: the same card, the chips share the width</p>
+    <section class="dn-booking" aria-label="Book an appointment with Dr. Amira Ben Salah"><header class="dn-booking__doctor"><span class="dn-avatar dn-avatar--xl" aria-hidden="true">AB</span><div><h3 class="dn-booking__name">Dr. Amira Ben Salah</h3><p class="dn-booking__specialities">General dentistry, Orthodontics</p></div></header><div class="dn-booking__rule" role="presentation"></div><h4 class="dn-booking__day">Tuesday 15 December</h4><div class="dn-chip-grid" role="group" aria-label="Free times on Tuesday 15 December"><button type="button" class="dn-chip" aria-pressed="false"><span>09:00</span></button><button type="button" class="dn-chip" aria-pressed="false" disabled><span>09:30</span></button><button type="button" class="dn-chip" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>10:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>10:30</span></button><button type="button" class="dn-chip" aria-pressed="false" disabled><span>11:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>11:30</span></button></div><p class="dn-booking__summary" aria-live="polite">You picked Tue 15 Dec 2026, 10:00 for Check-up and cleaning.</p><button type="button" class="dn-button dn-button--primary dn-button--lg dn-button--full">Continue to book</button></section></div>
+    </div>
+
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="bk-dark">
+    <h2 class="dn-demo-title" id="bk-dark">In the dark theme</h2>
+    <div class="demo-bk">
+    <div class="demo-block "><p class="dn-demo-label">Picked</p>
+    <section class="dn-booking" aria-label="Book an appointment with Dr. Amira Ben Salah"><header class="dn-booking__doctor"><span class="dn-avatar dn-avatar--xl" aria-hidden="true">AB</span><div><h3 class="dn-booking__name">Dr. Amira Ben Salah</h3><p class="dn-booking__specialities">General dentistry, Orthodontics</p></div></header><div class="dn-booking__rule" role="presentation"></div><h4 class="dn-booking__day">Tuesday 15 December</h4><div class="dn-chip-grid" role="group" aria-label="Free times on Tuesday 15 December"><button type="button" class="dn-chip" aria-pressed="false"><span>09:00</span></button><button type="button" class="dn-chip" aria-pressed="false" disabled><span>09:30</span></button><button type="button" class="dn-chip" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>10:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>10:30</span></button><button type="button" class="dn-chip" aria-pressed="false" disabled><span>11:00</span></button><button type="button" class="dn-chip" aria-pressed="false"><span>11:30</span></button></div><p class="dn-booking__summary" aria-live="polite">You picked Tue 15 Dec 2026, 10:00 for Check-up and cleaning.</p><button type="button" class="dn-button dn-button--primary dn-button--lg dn-button--full">Continue to book</button></section></div>
+    <div class="demo-block "><p class="dn-demo-label">Loading</p>
+    <section class="dn-booking" aria-label="Book an appointment with Dr. Amira Ben Salah"><header class="dn-booking__doctor"><span class="dn-avatar dn-avatar--xl" aria-hidden="true">AB</span><div><h3 class="dn-booking__name">Dr. Amira Ben Salah</h3><p class="dn-booking__specialities">General dentistry, Orthodontics</p></div></header><div class="dn-booking__rule" role="presentation"></div><h4 class="dn-booking__day">Tuesday 15 December</h4><div class="dn-booking__state"><div class="dn-loader-inline" role="status"><svg class="dn-icon dn-spinner dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg><span>Loading the free times...</span></div></div><button type="button" class="dn-button dn-button--primary dn-button--lg dn-button--full" disabled>Continue to book</button></section></div>
+    </div>
+
+  </section>
+</div>
+</body>
+</html>

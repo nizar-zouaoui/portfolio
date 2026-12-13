@@ -1,0 +1,96 @@
+/* 40-Badge.css: the status pill with its dot (board 02, "Badges"). P67c. */
+
+.dn-badge {
+  --dn-badge-dot: var(--text-subtle);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 24px;
+  max-width: 100%;
+  padding: 0 var(--space-10) 0 var(--space-8);
+  border: var(--line) solid var(--badge-neutral-border);
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* The dot: 7px, solid in the status colour. */
+.dn-badge__dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--dn-badge-dot);
+}
+
+.dn-badge .dn-icon {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+/* ---------- Tones ---------- */
+.dn-badge--info {
+  --dn-badge-dot: var(--status-booked);
+  border-color: var(--info-border);
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.dn-badge--success {
+  --dn-badge-dot: var(--status-completed);
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.dn-badge--warning {
+  --dn-badge-dot: var(--status-noshow);
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.dn-badge--error {
+  --dn-badge-dot: var(--error);
+  border-color: var(--error-border);
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.dn-badge--neutral {
+  --dn-badge-dot: var(--text-subtle);
+}
+
+/* Cancelled: dashed edge on the surface, hollow ring instead of a dot. */
+.dn-badge--cancelled {
+  border-style: dashed;
+  border-color: var(--status-cancelled);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.dn-badge--cancelled .dn-badge__dot {
+  border: var(--line-strong) solid var(--status-cancelled);
+  background: transparent;
+}
+
+/* A pill with a caption under it ("by the patient"). */
+.dn-badge-group {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.dn-badge__caption {
+  padding-left: var(--space-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-subtle);
+}

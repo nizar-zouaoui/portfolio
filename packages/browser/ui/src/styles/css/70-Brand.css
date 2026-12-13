@@ -1,0 +1,94 @@
+/* 70-Brand.css: the mark and the word "Dentini", as a link (boards 04, 05, 08; logos README). P67e. */
+
+.dn-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: var(--target-min);
+  border-radius: var(--radius-10);
+  color: var(--text);
+  font-family: var(--font-sans);
+  text-decoration: none;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The tile: 32px, radius 10, in the action colour. The "d" is drawn from tokens, so it follows the theme. */
+.dn-brand__mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-10);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* The "d" is 62% of the tile (same geometry as assets/Logos/dentini-mark.svg). */
+.dn-brand__glyph {
+  display: block;
+  width: 62%;
+  height: 62%;
+}
+
+.dn-brand__word {
+  font-size: 20px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Small: dashboard sidebar and phone bars (30px tile, 19px word). */
+.dn-brand--sm .dn-brand__mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.dn-brand--sm .dn-brand__word {
+  font-size: 19px;
+}
+
+/* Rail: the collapsed sidebar shows the mark alone, 34px. */
+.dn-brand--rail {
+  min-height: 0;
+}
+
+.dn-brand--rail .dn-brand__mark {
+  width: 34px;
+  height: 34px;
+}
+
+/* Large: sheets and the cover (76px tile, 60px word). */
+.dn-brand--lg {
+  gap: 18px;
+  min-height: 0;
+  border-radius: var(--radius-20);
+}
+
+.dn-brand--lg .dn-brand__mark {
+  width: 76px;
+  height: 76px;
+  border-radius: 23px;
+}
+
+.dn-brand--lg .dn-brand__word {
+  font-size: 60px;
+  letter-spacing: -0.02em;
+}
+
+/* The small "Dashboard" tag that follows the word in the sidebar. */
+.dn-brand__tag {
+  padding: 3px var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  color: var(--text-subtle);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}

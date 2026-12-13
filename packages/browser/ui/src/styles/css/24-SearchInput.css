@@ -1,0 +1,150 @@
+/* 24-SearchInput.css: search box with the magnifier on the left (board 02, 06, 08). P67b.
+   The box is .dn-search (put role="search" on it); .dn-search__control is the type="search" input. */
+
+.dn-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0 var(--space-12);
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-10);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+/* The 320px box of a table toolbar; it never passes its container. */
+.dn-search--toolbar {
+  width: var(--search-width);
+  max-width: 100%;
+}
+
+/* The phone form: lg height, full width. */
+.dn-search--lg {
+  height: var(--control-lg);
+}
+
+.dn-search__icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--text-subtle);
+}
+
+.dn-search:has(.dn-search__control:focus-visible) .dn-search__icon,
+.dn-search.is-focus .dn-search__icon {
+  color: var(--primary-text);
+}
+
+.dn-search__control {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-regular);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.dn-search__control:focus-visible,
+.dn-search__control.is-focus {
+  outline: none;
+}
+
+/* The browser's own clear cross is replaced by .dn-search__clear. */
+.dn-search__control::-webkit-search-cancel-button,
+.dn-search__control::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Clear button: shown only while the box holds text. 32px square, right edge pulled in 6px like the password eye. */
+.dn-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  margin: 0 calc(-1 * var(--space-6)) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-search__clear:hover,
+.dn-search__clear.is-hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.dn-search__clear:active,
+.dn-search__clear.is-pressed {
+  background: var(--outline-pressed);
+}
+
+/* ---------- States (hover, focus, invalid, read-only, disabled) ---------- */
+.dn-search:hover,
+.dn-search.is-hover {
+  border-color: var(--border-control-hover);
+}
+
+/* Focus: no outline; teal border + 3px soft halo (board 02). */
+.dn-search:has(.dn-search__control:focus-visible),
+.dn-search.is-focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--halo-width) var(--primary-soft-strong);
+}
+
+/* Invalid: red border + 3px soft red halo. Use aria-invalid="true" on the control (is-invalid for static drawings). */
+.dn-search:has(.dn-search__control[aria-invalid="true"]),
+.dn-search.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--halo-width) var(--error-soft);
+}
+
+/* Disabled last so it wins. */
+.dn-search:has(.dn-search__control:disabled),
+.dn-search.is-disabled {
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  box-shadow: none;
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.dn-search:has(.dn-search__control:disabled) .dn-search__icon,
+.dn-search.is-disabled .dn-search__icon,
+.dn-search__control:disabled,
+.dn-search.is-disabled .dn-search__control {
+  color: var(--text-disabled);
+}
+
+.dn-search__control:disabled,
+.dn-search.is-disabled .dn-search__control {
+  cursor: not-allowed;
+}
+
+/* In the 48px box (a phone) the clear button is a 44px target, pulled 10px toward the box edge. */
+.dn-search--lg .dn-search__clear {
+  width: var(--target-min);
+  height: var(--target-min);
+  margin-right: calc(-1 * var(--space-10));
+}

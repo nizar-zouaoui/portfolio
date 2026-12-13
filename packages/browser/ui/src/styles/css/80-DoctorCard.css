@@ -1,0 +1,235 @@
+/* 80-DoctorCard.css: a dentist in the public search (result card) and at the top of the dentist's page (profile header). P74b.
+   Result: article.dn-card.dn-card--hover.dn-doctor > avatar + div.dn-doctor__main (h2.dn-doctor__name > a.dn-doctor__link, p.dn-doctor__specialities, p.dn-doctor__place) + span.dn-doctor__go.
+   The name link stretches over the whole card, so the card is one target with one accessible name.
+   Profile: header.dn-doctor.dn-doctor--profile > a.dn-doctor__back, then span.dn-doctor__initials + div.dn-doctor__main (h1.dn-doctor__title, ...). */
+
+.dn-doctor {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+  min-width: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+.dn-doctor__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dn-doctor__name {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* The link covers the whole card; its ring is drawn around the card. */
+.dn-doctor__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dn-doctor__link::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--line));
+  border-radius: var(--radius-14);
+}
+
+.dn-doctor:hover .dn-doctor__link,
+.dn-doctor.is-hover .dn-doctor__link {
+  color: var(--primary-text);
+}
+
+.dn-doctor__link:focus-visible,
+.dn-doctor__link.is-focus {
+  outline: none;
+}
+
+.dn-doctor__link:focus-visible::after,
+.dn-doctor__link.is-focus::after {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.dn-doctor__specialities {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+.dn-doctor__place {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin: var(--space-8) 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.dn-doctor__place .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: var(--space-2);
+  color: var(--text-subtle);
+}
+
+/* The chevron at the right edge says the card opens a page. */
+.dn-doctor__go {
+  display: inline-flex;
+  align-self: center;
+  flex-shrink: 0;
+  color: var(--text-subtle);
+}
+
+.dn-doctor:hover .dn-doctor__go,
+.dn-doctor.is-hover .dn-doctor__go {
+  color: var(--primary-text);
+}
+
+/* A list of results: cards 16px apart. */
+.dn-doctor-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Profile header (top of a dentist's page) ---------- */
+.dn-doctor--profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-16) var(--space-24);
+}
+
+.dn-doctor__back {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  justify-self: start;
+  align-items: center;
+  gap: var(--space-6);
+  max-width: 100%;
+  margin-bottom: var(--space-8);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+  color: var(--primary-text);
+  text-decoration: none;
+}
+
+.dn-doctor__back:hover,
+.dn-doctor__back.is-hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dn-doctor__back .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+/* The large initials disc of the profile: Avatar's look at 72px (56 on a phone). */
+.dn-doctor__initials {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 24px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.dn-doctor__title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.dn-doctor--profile .dn-doctor__specialities {
+  margin-top: var(--space-4);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* Facts under the name: the practice and the languages, one line each, icons 16. */
+.dn-doctor__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-24);
+  margin: var(--space-10) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dn-doctor__facts .dn-doctor__place {
+  margin: 0;
+}
+
+/* ---------- Phone: under 600px of window width, or with dn-doctor--phone at any width ---------- */
+.dn-doctor--phone .dn-doctor__initials {
+  width: 56px;
+  height: 56px;
+  font-size: 19px;
+}
+
+.dn-doctor--phone .dn-doctor__title {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.dn-doctor--phone.dn-doctor--profile .dn-doctor__specialities {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.dn-doctor--phone .dn-doctor__back {
+  min-height: var(--target-min);
+  margin-bottom: 0;
+}
+
+@media (max-width: 599px) {
+  .dn-doctor__initials {
+    width: 56px;
+    height: 56px;
+    font-size: 19px;
+  }
+
+  .dn-doctor__title {
+    font-size: 26px;
+    line-height: 32px;
+  }
+
+  .dn-doctor--profile .dn-doctor__specialities {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .dn-doctor__back {
+    min-height: var(--target-min);
+    margin-bottom: 0;
+  }
+}

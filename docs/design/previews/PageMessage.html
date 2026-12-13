@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PageMessage: preview</title>
+<style>
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: var(--space-24); align-items: start; }
+.demo-block { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+.demo-one { max-width: 576px; min-width: 0; }
+.demo-phone { display: flex; flex-direction: column; gap: var(--space-24); max-width: 358px; }
+</style>
+</head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="pm-tones">
+    <h2 class="dn-demo-title" id="pm-tones">Tones: what the page says</h2>
+    <div class="demo-grid">
+    <div class="demo-block"><p class="dn-demo-label">Default (teal): not found</p>
+<section class="dn-message" aria-labelledby="pm1">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span>
+  <div class="dn-message__body">
+    <h1 class="dn-message__title" id="pm1">Doctor not found</h1>
+    <p class="dn-message__text">This page does not exist, or the dentist is not listed in the doctor search at the moment.</p>
+  </div>
+  <div class="dn-message__actions"><a class="dn-button dn-button--primary" href="#">Search for a dentist</a></div>
+</section>
+    </div>
+    <div class="demo-block"><p class="dn-demo-label">Success: an ending</p>
+<section class="dn-message dn-message--success" aria-labelledby="pm2">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></svg></span>
+  <div class="dn-message__body">
+    <h2 class="dn-message__title" id="pm2">Your password has been changed</h2>
+    <p class="dn-message__text">Every device was signed out. Sign in with your new password.</p>
+  </div>
+  <div class="dn-message__actions"><a class="dn-button dn-button--primary" href="#">Sign in</a></div>
+</section>
+    </div>
+    <div class="demo-block"><p class="dn-demo-label">Error: a link that did not work, after "Send me a new link"</p>
+<section class="dn-message dn-message--error" aria-labelledby="pm3">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m9.5 9.5 5 5"/><path d="m14.5 9.5-5 5"/></svg></span>
+  <div class="dn-message__body">
+    <h2 class="dn-message__title" id="pm3">This link did not work</h2>
+    <p class="dn-message__text">This link does not work any more. It may have been used already, have expired, or have been replaced by a newer one. You can ask for a new link.</p>
+  </div>
+  <div class="dn-message__actions"><button type="button" class="dn-button dn-button--primary">Send me a new link</button></div>
+  <p class="dn-message__status" role="status">If there is an address to confirm, a new link is on its way. Check your inbox.</p>
+</section>
+    </div>
+    <div class="demo-block"><p class="dn-demo-label">Warning: waiting for something</p>
+<section class="dn-message dn-message--warning" aria-labelledby="pm4">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+  <div class="dn-message__body">
+    <h1 class="dn-message__title" id="pm4">Waiting for access</h1>
+    <p class="dn-message__text">Your account <strong>nadia.ferchichi@example.test</strong> has been created, but it cannot open the clinic yet. An administrator has to grant it access first.</p>
+  </div>
+  <div class="dn-message__actions"><button type="button" class="dn-button dn-button--secondary">Check again</button><button type="button" class="dn-button dn-button--primary">Sign out</button></div>
+  <p class="dn-message__foot">Once access is granted, choose Check again, or sign in again.</p>
+</section>
+    </div>
+    <div class="demo-block"><p class="dn-demo-label">Plain, inside a card that is already there: a booking link that is not valid</p>
+<div class="dn-card"><section class="dn-message dn-message--plain" aria-labelledby="pm12">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span>
+  <div class="dn-message__body">
+    <h2 class="dn-message__title" id="pm12">This booking link is not valid</h2>
+    <p class="dn-message__text">Pick a time on a dentist's page.</p>
+  </div>
+  <div class="dn-message__actions"><a class="dn-button dn-button--primary" href="#">Find a dentist</a></div>
+</section></div>
+    </div>
+    <div class="demo-block"><p class="dn-demo-label">Info: nothing to do here yet</p>
+<section class="dn-message dn-message--info" aria-labelledby="pm7">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg></span>
+  <div class="dn-message__body">
+    <h1 class="dn-message__title" id="pm7">No practice</h1>
+    <p class="dn-message__text">Your account is not in a practice yet. An administrator places accounts in a practice.</p>
+  </div>
+</section>
+    </div>
+    </div>
+    <p class="dn-demo-note">The disc carries the tone; the title stays in the text colour and the text in the muted one. Choose the tone by what happened: success for an ending, error for a failure or a refusal, warning for waiting, info for a fact, default (teal) for a neutral page such as not found or "Check your inbox". dn-message--plain drops the frame and the shadow, for a message inside a card, a dialog or a dashboard page that already has one.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="pm-details">
+    <h2 class="dn-demo-title" id="pm-details">With details and a foot line: the booking is done</h2>
+    <div class="demo-one">
+<section class="dn-message dn-message--success" aria-labelledby="pm9">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></svg></span>
+  <div class="dn-message__body">
+    <h2 class="dn-message__title" id="pm9">Your appointment is booked</h2>
+
+  </div>
+  <dl class="dn-message__details"><div class="dn-card__row"><dt class="dn-card__term">Dentist</dt><dd class="dn-card__def">Dr. Amira Ben Salah</dd></div><div class="dn-card__row"><dt class="dn-card__term">Practice</dt><dd class="dn-card__def">Clinique Dentaire du Lac, 12 Avenue Habib Bourguiba, 1000 Tunis</dd></div><div class="dn-card__row"><dt class="dn-card__term">Reason</dt><dd class="dn-card__def">Check-up and cleaning (30 minutes)</dd></div><div class="dn-card__row"><dt class="dn-card__term">Time</dt><dd class="dn-card__def">Thu 17 Dec 2026, 10:00 (Africa/Tunis)</dd></div><div class="dn-card__row"><dt class="dn-card__term">Price</dt><dd class="dn-card__def">40 DT, paid at the practice</dd></div></dl>
+  <div class="dn-message__actions"><a class="dn-button dn-button--primary" href="#">My appointments</a></div>
+  <p class="dn-message__foot">You can cancel it online until Wed 16 Dec 2026, 10:00.</p>
+</section>
+    </div>
+    <p class="dn-demo-note">dn-message__details holds Card rows (dn-card__row, __term, __def), left aligned across the card. The foot line is the small print under the action.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="pm-start">
+    <h2 class="dn-demo-title" id="pm-start">Left aligned: a status above more content</h2>
+    <div class="demo-grid">
+    <div class="demo-block"><p class="dn-demo-label">Rejected, with the administrator's reason (a form follows below it)</p>
+<section class="dn-message dn-message--error dn-message--start" aria-labelledby="pm10">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m9.5 9.5 5 5"/><path d="m14.5 9.5-5 5"/></svg></span>
+  <div class="dn-message__body">
+    <h2 class="dn-message__title" id="pm10">Your application was rejected</h2>
+
+  </div>
+  <figure class="dn-message__quote"><figcaption class="dn-message__quote-label">Reason given by the administrator:</figcaption><blockquote>The licence number could not be found in the dentists' register. Please check it and apply again.</blockquote></figure>
+  <p class="dn-message__foot">You can correct the details below and apply again.</p>
+</section>
+    </div>
+    <div class="demo-block"><p class="dn-demo-label">Under review, with the details sent</p>
+<section class="dn-message dn-message--warning dn-message--start" aria-labelledby="pm11">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+  <div class="dn-message__body">
+    <h2 class="dn-message__title" id="pm11">Your application is under review</h2>
+    <p class="dn-message__text">An administrator checks your details. You get an email when it is decided.</p>
+  </div>
+  <dl class="dn-message__details"><div class="dn-card__row"><dt class="dn-card__term">Practice name</dt><dd class="dn-card__def">Cabinet Sourire de Carthage</dd></div><div class="dn-card__row"><dt class="dn-card__term">City</dt><dd class="dn-card__def">Carthage</dd></div><div class="dn-card__row"><dt class="dn-card__term">Licence number</dt><dd class="dn-card__def">TN-DR-SA-2041</dd></div><div class="dn-card__row"><dt class="dn-card__term">Sent on</dt><dd class="dn-card__def">Mon 14 Dec 2026</dd></div></dl>
+</section>
+    </div>
+    </div>
+    <p class="dn-demo-note">dn-message--start puts the disc, the words and the actions on the left edge, for a card at the top of a page that goes on below it. The quote is a figure with a caption: someone else's words, shown as they were written.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="pm-phone">
+    <h2 class="dn-demo-title" id="pm-phone">Phone (358 wide)</h2>
+    <div class="demo-phone">
+<section class="dn-message dn-message--warning" aria-labelledby="pm14">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+  <div class="dn-message__body">
+    <h1 class="dn-message__title" id="pm14">Waiting for access</h1>
+    <p class="dn-message__text">Your account <strong>nadia.ferchichi@example.test</strong> has been created, but it cannot open the clinic yet. An administrator has to grant it access first.</p>
+  </div>
+  <div class="dn-message__actions"><button type="button" class="dn-button dn-button--secondary">Check again</button><button type="button" class="dn-button dn-button--primary">Sign out</button></div>
+  <p class="dn-message__foot">Once access is granted, choose Check again, or sign in again.</p>
+</section>
+    </div>
+    <p class="dn-demo-note">Under 400px of inner card width the disc is 48px and the actions stack full width at 48px, main action on top. On a phone window the card pads 32px 20px.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="pm-dark">
+    <h2 class="dn-demo-title" id="pm-dark">In the dark theme</h2>
+    <div class="demo-grid">
+<section class="dn-message dn-message--warning" aria-labelledby="pm15">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+  <div class="dn-message__body">
+    <h1 class="dn-message__title" id="pm15">Waiting for access</h1>
+    <p class="dn-message__text">Your account <strong>nadia.ferchichi@example.test</strong> has been created, but it cannot open the clinic yet. An administrator has to grant it access first.</p>
+  </div>
+  <div class="dn-message__actions"><button type="button" class="dn-button dn-button--secondary">Check again</button><button type="button" class="dn-button dn-button--primary">Sign out</button></div>
+  <p class="dn-message__foot">Once access is granted, choose Check again, or sign in again.</p>
+</section>
+<section class="dn-message" aria-labelledby="pm16">
+  <span class="dn-message__icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span>
+  <div class="dn-message__body">
+    <h1 class="dn-message__title" id="pm16">Doctor not found</h1>
+    <p class="dn-message__text">This page does not exist, or the dentist is not listed in the doctor search at the moment.</p>
+  </div>
+  <div class="dn-message__actions"><a class="dn-button dn-button--primary" href="#">Search for a dentist</a></div>
+</section>
+    </div>
+  </section>
+</div>
+</body>
+</html>

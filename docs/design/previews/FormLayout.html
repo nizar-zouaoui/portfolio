@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>FormLayout: preview</title>
+<style>
+.demo-phone { max-width: 358px; }
+.demo-stack { display: flex; flex-direction: column; gap: 24px; }
+.demo-duo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-16) var(--space-24); }
+.demo-duo > .dn-demo-section { flex: 1 1 576px; max-width: 576px; min-width: 0; }
+.demo-duo > .dn-demo-section:nth-child(2) { flex: 1 1 360px; max-width: 452px; }
+.demo-side { flex: 1 1 360px; max-width: 452px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-24); }
+.demo-side > .dn-demo-section { min-width: 0; }
+</style></head>
+<body>
+<div class="dn-preview">
+  <div class="demo-duo">
+  <section class="dn-demo-section" aria-labelledby="f-add">
+    <h2 class="dn-demo-title" id="f-add">Add patient: sections, a two-column row, the actions row</h2>
+    <form class="dn-form" aria-labelledby="fa-t" novalidate>
+      <header class="dn-form__header"><h2 class="dn-form__title" id="fa-t">Add patient</h2></header>
+      <div class="dn-form__body">
+        <section class="dn-form__section" aria-labelledby="fa-s1">
+          <h3 class="dn-form__section-title" id="fa-s1">Details</h3>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="fa-n">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fa-n" type="text" placeholder="Leila Trabelsi" aria-describedby="fa-n-m" aria-required="true"></div><p class="dn-field__help" id="fa-n-m">Enter the patient's complete legal name</p></div>
+            <div class="dn-form__row"><div class="dn-field"><label class="dn-field__label" for="fa-b">Birth date</label><div class="dn-input"><input class="dn-input__control" id="fa-b" type="text" placeholder="DD/MM/YYYY"></div></div><div class="dn-field"><label class="dn-field__label" for="fa-p">Phone number</label><div class="dn-input"><input class="dn-input__control" id="fa-p" type="tel" placeholder="21234567" aria-describedby="fa-p-m" inputmode="tel"></div><p class="dn-field__help" id="fa-p-m">The 8 digits, without +216</p></div></div>
+          </div>
+        </section>
+        <section class="dn-form__section" aria-labelledby="fa-s2">
+          <h3 class="dn-form__section-title" id="fa-s2">Contact information</h3>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="fa-e">Email address<span class="dn-field__optional">(optional)</span></label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg><input class="dn-input__control" id="fa-e" type="email" placeholder="Enter your email address" aria-describedby="fa-e-m"></div><p class="dn-field__help" id="fa-e-m">Optional: used for appointment notifications</p></div>
+          </div>
+        </section>
+      </div>
+      <div class="dn-form__actions"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary">Save patient</button></div>
+    </form>
+    <p class="dn-demo-note">The card is at most 576px wide (--content-form), 24px padding, radius 14, level-1 shadow. Fields are 24px apart (Field), sections 32px apart, each with an 18px semibold heading. The actions row sits under a 1px line, right-aligned, main action last.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="f-phone">
+    <h2 class="dn-demo-title" id="f-phone">Phone form</h2>
+    <div class="dn-demo-row dn-demo-row--top"><div class="demo-phone" style="width:100%"><form class="dn-form" aria-labelledby="fp-t" novalidate>
+      <header class="dn-form__header"><h2 class="dn-form__title" id="fp-t">Add patient</h2></header>
+      <div class="dn-form__body">
+        <section class="dn-form__section" aria-labelledby="fp-s1">
+          <h3 class="dn-form__section-title" id="fp-s1">Details</h3>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="fp-n">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fp-n" type="text" placeholder="Leila Trabelsi" aria-describedby="fp-n-m" aria-required="true"></div><p class="dn-field__help" id="fp-n-m">Enter the patient's complete legal name</p></div>
+            <div class="dn-form__row"><div class="dn-field"><label class="dn-field__label" for="fp-b">Birth date</label><div class="dn-input"><input class="dn-input__control" id="fp-b" type="text" placeholder="DD/MM/YYYY"></div></div><div class="dn-field"><label class="dn-field__label" for="fp-p">Phone number</label><div class="dn-input"><input class="dn-input__control" id="fp-p" type="tel" placeholder="21234567" aria-describedby="fp-p-m" inputmode="tel"></div><p class="dn-field__help" id="fp-p-m">The 8 digits, without +216</p></div></div>
+          </div>
+        </section>
+        <section class="dn-form__section" aria-labelledby="fp-s2">
+          <h3 class="dn-form__section-title" id="fp-s2">Contact information</h3>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="fp-e">Email address<span class="dn-field__optional">(optional)</span></label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg><input class="dn-input__control" id="fp-e" type="email" placeholder="Enter your email address" aria-describedby="fp-e-m"></div><p class="dn-field__help" id="fp-e-m">Optional: used for appointment notifications</p></div>
+          </div>
+        </section>
+      </div>
+      <div class="dn-form__actions"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary">Save patient</button></div>
+    </form></div></div>
+    <p class="dn-demo-note">When the card is narrower than 480px the row becomes one column, inputs are 48px, and the actions stack full width with the main action on top.</p>
+  </section>
+  </div>
+  <div class="demo-duo">
+  <section class="dn-demo-section" aria-labelledby="f-edit">
+    <h2 class="dn-demo-title" id="f-edit">Edit patient: the same form filled in</h2>
+    <form class="dn-form" aria-labelledby="fe-t" novalidate>
+      <header class="dn-form__header"><h2 class="dn-form__title" id="fe-t">Edit patient</h2></header>
+      <div class="dn-form__body">
+        <section class="dn-form__section" aria-labelledby="fe-s1">
+          <h3 class="dn-form__section-title" id="fe-s1">Details</h3>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="fe-n">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fe-n" type="text" value="Leila Trabelsi" aria-describedby="fe-n-m" aria-required="true"></div><p class="dn-field__help" id="fe-n-m">Enter the patient's complete legal name</p></div>
+            <div class="dn-form__row"><div class="dn-field"><label class="dn-field__label" for="fe-b">Birth date</label><div class="dn-input"><input class="dn-input__control" id="fe-b" type="text" value="14/03/1988" placeholder="DD/MM/YYYY"></div></div><div class="dn-field"><label class="dn-field__label" for="fe-p">Phone number</label><div class="dn-input"><input class="dn-input__control" id="fe-p" type="tel" value="21234567" aria-describedby="fe-p-m" inputmode="tel"></div><p class="dn-field__help" id="fe-p-m">The 8 digits, without +216</p></div></div>
+          </div>
+        </section>
+        <section class="dn-form__section" aria-labelledby="fe-s2">
+          <h3 class="dn-form__section-title" id="fe-s2">Contact information</h3>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="fe-e">Email address<span class="dn-field__optional">(optional)</span></label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg><input class="dn-input__control" id="fe-e" type="email" value="leila.trabelsi@example.test" placeholder="Enter your email address" aria-describedby="fe-e-m"></div><p class="dn-field__help" id="fe-e-m">Optional: used for appointment notifications</p></div>
+          </div>
+        </section>
+      </div>
+      <div class="dn-form__actions"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary">Save patient</button></div>
+    </form>
+  </section>
+  <div class="demo-side">
+  <section class="dn-demo-section" aria-labelledby="f-tip">
+    <h2 class="dn-demo-title" id="f-tip">The tip box</h2>
+    <div class="dn-demo-box"><div class="dn-form__tip" role="note"><p class="dn-form__tip-title">Sign-in tips:</p><ul class="dn-form__tip-list"><li>Use the email address associated with your account</li><li>Password is case-sensitive</li></ul></div></div>
+    <p class="dn-demo-note">A quiet panel (muted ground, 1px edge, radius 12) with a short title and a list, for guidance beside a form. It holds no controls.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="f-plain">
+    <h2 class="dn-demo-title" id="f-plain">No card (inside a dialog)</h2>
+    <div class="dn-demo-box"><form class="dn-form dn-form--plain" aria-label="Link patient"><div class="dn-fields"><div class="dn-field"><label class="dn-field__label" for="fn-1">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fn-1" type="text" value="Nadia Ferchichi" aria-required="true"></div></div><div class="dn-field"><label class="dn-field__label" for="fn-2">Phone number</label><div class="dn-input"><input class="dn-input__control" id="fn-2" type="tel" value="52123456"></div></div></div></form></div>
+    <p class="dn-demo-note">dn-form--plain drops the card chrome; the dialog or page supplies it.</p>
+  </section>
+  </div>
+  </div>
+  <section class="dn-demo-section" aria-labelledby="f-set">
+    <h2 class="dn-demo-title" id="f-set">Short settings form: Switch, number fields, Checkbox</h2>
+    <form class="dn-form" aria-labelledby="fs-t" novalidate>
+      <header class="dn-form__header"><h2 class="dn-form__title" id="fs-t">Booking settings</h2></header>
+      <div class="dn-fields">
+        <div class="dn-switch"><button type="button" class="dn-switch__control" role="switch" aria-checked="true" aria-labelledby="fs-sw"><span class="dn-switch__knob"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></button><span class="dn-switch__text" id="fs-sw">Online booking</span></div>
+        <div class="dn-form__row"><div class="dn-field"><label class="dn-field__label" for="fs-h">Booking horizon (days)</label><div class="dn-input"><input class="dn-input__control" id="fs-h" type="number" value="60"></div></div><div class="dn-field"><label class="dn-field__label" for="fs-m">Minimum notice (minutes)</label><div class="dn-input"><input class="dn-input__control" id="fs-m" type="number" value="120"></div></div></div>
+        <div class="dn-field"><label class="dn-field__label" for="fs-c">Cancellation deadline (hours)</label><div class="dn-input"><input class="dn-input__control" id="fs-c" type="number" value="24" aria-describedby="fs-c-m"></div><p class="dn-field__help" id="fs-c-m">Patients can cancel online until this long before the visit.</p></div>
+        <label class="dn-checkbox"><span class="dn-checkbox__control"><input class="dn-checkbox__input" type="checkbox" checked><svg class="dn-icon dn-checkbox__mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="dn-checkbox__text">Listed in the doctor search<span class="dn-checkbox__help">Patients can find your public profile by name, city and speciality.</span></span></label>
+      </div>
+      <div class="dn-form__actions"><button type="button" class="dn-button dn-button--primary">Save settings</button></div>
+    </form>
+    <p class="dn-demo-note">Switch and Checkbox keep their own look; the form only spaces them.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="f-dark">
+    <h2 class="dn-demo-title" id="f-dark">In the dark theme</h2>
+    <div class="dn-demo-row dn-demo-row--top"><form class="dn-form" aria-labelledby="fd-t" novalidate>
+      <header class="dn-form__header"><h2 class="dn-form__title" id="fd-t">Edit patient</h2></header>
+      <div class="dn-form__body">
+        <section class="dn-form__section" aria-labelledby="fd-s1">
+          <h3 class="dn-form__section-title" id="fd-s1">Details</h3>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="fd-n">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fd-n" type="text" value="Leila Trabelsi" aria-describedby="fd-n-m" aria-required="true"></div><p class="dn-field__help" id="fd-n-m">Enter the patient's complete legal name</p></div>
+            <div class="dn-form__row"><div class="dn-field"><label class="dn-field__label" for="fd-b">Birth date</label><div class="dn-input"><input class="dn-input__control" id="fd-b" type="text" value="14/03/1988" placeholder="DD/MM/YYYY"></div></div><div class="dn-field"><label class="dn-field__label" for="fd-p">Phone number</label><div class="dn-input"><input class="dn-input__control" id="fd-p" type="tel" value="21234567" aria-describedby="fd-p-m" inputmode="tel"></div><p class="dn-field__help" id="fd-p-m">The 8 digits, without +216</p></div></div>
+          </div>
+        </section>
+        <section class="dn-form__section" aria-labelledby="fd-s2">
+          <h3 class="dn-form__section-title" id="fd-s2">Contact information</h3>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="fd-e">Email address<span class="dn-field__optional">(optional)</span></label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg><input class="dn-input__control" id="fd-e" type="email" value="leila.trabelsi@example.test" placeholder="Enter your email address" aria-describedby="fd-e-m"></div><p class="dn-field__help" id="fd-e-m">Optional: used for appointment notifications</p></div>
+          </div>
+        </section>
+      </div>
+      <div class="dn-form__actions"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary">Save patient</button></div>
+    </form><div class="dn-demo-box"><div class="dn-form__tip" role="note"><p class="dn-form__tip-title">Sign-in tips:</p><ul class="dn-form__tip-list"><li>Use the email address associated with your account</li><li>Password is case-sensitive</li></ul></div></div></div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ConfirmDialog: preview</title>
+<style>
+.demo-stages { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+.demo-phone { max-width: 390px; }
+</style></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="c-main">
+    <h2 class="dn-demo-title" id="c-main">Destructive: focus starts on Cancel</h2>
+    <div class="demo-stages"><div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--sm dn-confirm dn-confirm--destructive" role="alertdialog" aria-modal="true" aria-labelledby="cf1-t" aria-describedby="cf1-m">
+        <div class="dn-confirm__head"><span class="dn-confirm__disc" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></span><h2 class="dn-confirm__title" id="cf1-t">Archive this patient?</h2></div>
+        <p class="dn-confirm__message" id="cf1-m">Leila Trabelsi leaves the patient list. Her medical history and appointments are kept. You can restore them later under "Show archived".</p>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary is-focus">Cancel</button><button type="button" class="dn-button dn-button--destructive"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg><span class="dn-button__label">Archive</span></button></div>
+      </div></div><div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--sm dn-confirm dn-confirm--destructive" role="alertdialog" aria-modal="true" aria-labelledby="cf2-t" aria-describedby="cf2-m">
+        <div class="dn-confirm__head"><span class="dn-confirm__disc" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span><h2 class="dn-confirm__title" id="cf2-t">Cancel this appointment?</h2></div>
+        <p class="dn-confirm__message" id="cf2-m">Your appointment on Tue 15 Dec 2026 at 14:00 will be cancelled and the time becomes free for other patients.</p>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary is-focus">Keep it</button><button type="button" class="dn-button dn-button--destructive">Cancel appointment</button></div>
+      </div></div></div>
+    <p class="dn-demo-note">"Archive this patient?" with the red Archive action; the focus ring sits on Cancel, the safe answer. Second: the same with a custom cancel label that says what it keeps ("Keep it") and the action named after the deed ("Cancel appointment"). The disc is 44px with a 22px icon; the panel is 448px (--dialog-sm).</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="c-other">
+    <h2 class="dn-demo-title" id="c-other">Other tones and states</h2>
+    <div class="demo-stages"><div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--sm dn-confirm dn-confirm--destructive" role="alertdialog" aria-modal="true" aria-labelledby="cf3-t" aria-describedby="cf3-m">
+        <div class="dn-confirm__head"><span class="dn-confirm__disc" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg></span><h2 class="dn-confirm__title" id="cf3-t">Suspend this practice?</h2></div>
+        <p class="dn-confirm__message" id="cf3-m">Suspend practice "Cabinet Dentaire Mejri"?</p>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary is-focus">Cancel</button><button type="button" class="dn-button dn-button--destructive">Suspend</button></div>
+      </div></div><div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--sm dn-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cf4-t" aria-describedby="cf4-m">
+        <div class="dn-confirm__head"><span class="dn-confirm__disc" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></svg></span><h2 class="dn-confirm__title" id="cf4-t">Approve this application?</h2></div>
+        <p class="dn-confirm__message" id="cf4-m">Cabinet Sourire de Carthage will be able to open the dashboard and manage its practice.</p>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary is-focus">Approve</button></div>
+      </div></div><div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--sm dn-confirm dn-confirm--destructive" role="alertdialog" aria-modal="true" aria-labelledby="cf5-t" aria-describedby="cf5-m">
+        <div class="dn-confirm__head"><span class="dn-confirm__disc" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></span><h2 class="dn-confirm__title" id="cf5-t">Archive this patient?</h2></div>
+        <p class="dn-confirm__message" id="cf5-m">Leila Trabelsi leaves the patient list. Her medical history and appointments are kept. You can restore them later under "Show archived".</p>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--destructive is-loading" aria-busy="true"><svg class="dn-icon dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg><span class="dn-button__label">Archiving...</span></button></div>
+      </div></div></div>
+    <p class="dn-demo-note">"Suspend this practice?" (the message is the product&#39;s own). "Approve this application?": not destructive, teal disc, primary action, focus starts on the action. Last: the action loading, "Archiving...".</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="c-phone">
+    <h2 class="dn-demo-title" id="c-phone">On a phone</h2>
+    <div class="demo-stages"><div class="dn-dialog-scrim dn-dialog-scrim--inline demo-phone"><div class="dn-dialog dn-dialog--sm dn-confirm dn-confirm--destructive" role="alertdialog" aria-modal="true" aria-labelledby="cf6-t" aria-describedby="cf6-m">
+        <div class="dn-confirm__head"><span class="dn-confirm__disc" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span><h2 class="dn-confirm__title" id="cf6-t">Cancel this appointment?</h2></div>
+        <p class="dn-confirm__message" id="cf6-m">Your appointment on Tue 15 Dec 2026 at 14:00 will be cancelled and the time becomes free for other patients.</p>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary is-focus">Keep it</button><button type="button" class="dn-button dn-button--destructive">Cancel appointment</button></div>
+      </div></div></div>
+    <p class="dn-demo-note">The footer stacks with the action on top, full width, 48px.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="c-dark">
+    <h2 class="dn-demo-title" id="c-dark">In the dark theme</h2>
+    <div class="demo-stages"><div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--sm dn-confirm dn-confirm--destructive" role="alertdialog" aria-modal="true" aria-labelledby="cd1-t" aria-describedby="cd1-m">
+        <div class="dn-confirm__head"><span class="dn-confirm__disc" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></span><h2 class="dn-confirm__title" id="cd1-t">Archive this patient?</h2></div>
+        <p class="dn-confirm__message" id="cd1-m">Leila Trabelsi leaves the patient list. Her medical history and appointments are kept. You can restore them later under "Show archived".</p>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary is-focus">Cancel</button><button type="button" class="dn-button dn-button--destructive"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg><span class="dn-button__label">Archive</span></button></div>
+      </div></div><div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--sm dn-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cd2-t" aria-describedby="cd2-m">
+        <div class="dn-confirm__head"><span class="dn-confirm__disc" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></svg></span><h2 class="dn-confirm__title" id="cd2-t">Approve this application?</h2></div>
+        <p class="dn-confirm__message" id="cd2-m">Cabinet Sourire de Carthage will be able to open the dashboard and manage its practice.</p>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary is-focus">Approve</button></div>
+      </div></div></div>
+  </section>
+</div>
+</body>
+</html>

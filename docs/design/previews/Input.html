@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Input: preview</title></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="i-states">
+    <h2 class="dn-demo-title" id="i-states">States</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="is1">City</label><div class="dn-input"><input class="dn-input__control" id="is1" type="text" placeholder="Tunis"></div></div><span class="dn-demo-label">Default, with placeholder</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="is2">City</label><div class="dn-input is-hover"><input class="dn-input__control" id="is2" type="text" placeholder="Tunis"></div></div><span class="dn-demo-label">Hover</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="is3">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input is-focus"><input class="dn-input__control" id="is3" type="text" value="Leila Tra" aria-required="true"></div></div><span class="dn-demo-label">Focus</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="is4">Practice name</label><div class="dn-input"><input class="dn-input__control" id="is4" type="text" value="Clinique Dentaire du Lac"></div></div><span class="dn-demo-label">Filled</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="is5">Email address<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="is5" type="email" value="leila.trabelsi@example" aria-invalid="true" aria-describedby="is5-e" aria-required="true"></div><p class="dn-field__error" id="is5-e" role="alert"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg><span>Enter a valid email address</span></p></div><span class="dn-demo-label">Invalid, with message</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="is6">Email address</label><div class="dn-input"><input class="dn-input__control" id="is6" type="email" value="nadia.ferchichi@example.test" disabled></div></div><span class="dn-demo-label">Disabled</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="is7">Username</label><div class="dn-input"><input class="dn-input__control" id="is7" type="text" value="dr.benSalah" readonly></div></div><span class="dn-demo-label">Read-only</span></div>
+    </div>
+
+    <p class="dn-demo-note">Hover is the darker control edge; focus is a teal edge with a 3px halo (no outline); invalid is a red edge with a red halo and the message under it; disabled is flat grey; read-only keeps full-strength text on a quiet fill.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="i-types">
+    <h2 class="dn-demo-title" id="i-types">Types</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="it1">Full name</label><div class="dn-input"><input class="dn-input__control" id="it1" type="text" value="Leila Trabelsi" autocomplete="name"></div></div><span class="dn-demo-label">type="text"</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="it2">Email address</label><div class="dn-input"><input class="dn-input__control" id="it2" type="email" placeholder="Enter your email address" autocomplete="email"></div></div><span class="dn-demo-label">type="email"</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="it3">Phone number</label><div class="dn-input"><input class="dn-input__control" id="it3" type="tel" value="21234567" aria-describedby="it3-h" inputmode="tel"></div><p class="dn-field__help" id="it3-h">Tunisian number: the 8 digits, without the +216 prefix</p></div><span class="dn-demo-label">type="tel"</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="it4">Procedure cost</label><div class="dn-input"><input class="dn-input__control" id="it4" type="number" value="40" min="0" step="1" aria-describedby="it4-h"></div><p class="dn-field__help" id="it4-h">Standard price for this procedure (can be adjusted per patient)</p></div><span class="dn-demo-label">type="number"</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="it5">Birth date</label><div class="dn-input"><input class="dn-input__control" id="it5" type="date" value="1990-04-17"></div></div><span class="dn-demo-label">type="date"</span></div>
+    </div>
+
+  </section>
+  <section class="dn-demo-section" aria-labelledby="i-icons">
+    <h2 class="dn-demo-title" id="i-icons">With an icon</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="ic1">Email address</label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg><input class="dn-input__control" id="ic1" type="email" placeholder="Enter your email address"></div></div><span class="dn-demo-label">Left icon (repeats the meaning)</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="ic2">Phone number</label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4.5h3l1.5 4-2 1.3a10 10 0 0 0 4.7 4.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A15 15 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><input class="dn-input__control" id="ic2" type="tel" value="21234567"></div></div><span class="dn-demo-label">Left icon, filled</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="ic3">City</label><div class="dn-input"><input class="dn-input__control" id="ic3" type="text" value="Tunis"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></div></div><span class="dn-demo-label">Right icon (decorative)</span></div>
+    </div>
+
+  </section>
+  <section class="dn-demo-section" aria-labelledby="i-pw">
+    <h2 class="dn-demo-title" id="i-pw">Password with show / hide</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="pw1">Password</label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input class="dn-input__control" id="pw1" type="password" value="correct-horse-7" autocomplete="current-password"><button type="button" class="dn-input__toggle" aria-label="Show password" title="Show password"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><span class="dn-demo-label">Hidden: the button says "Show password"</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="pw2">Password</label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input class="dn-input__control" id="pw2" type="text" value="correct-horse-7" autocomplete="current-password"><button type="button" class="dn-input__toggle" aria-label="Hide password" title="Hide password"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg></button></div></div><span class="dn-demo-label">Shown: the button says "Hide password"</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="pw3">Password</label><div class="dn-input is-focus"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input class="dn-input__control" id="pw3" type="password" value="correct-horse-7"><button type="button" class="dn-input__toggle" aria-label="Show password" title="Show password"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><span class="dn-demo-label">Focus</span></div>
+    </div>
+
+    <p class="dn-demo-note">The eye is a real button (32px, 6px from the edge) with an aria-label that changes with the state. Order in the DOM: the input, then the button.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="i-sizes">
+    <h2 class="dn-demo-title" id="i-sizes">Sizes</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="sz1">Phone number</label><div class="dn-input"><input class="dn-input__control" id="sz1" type="tel" value="21234567"></div></div><span class="dn-demo-label">md · 40 (default)</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="sz2">Phone number</label><div class="dn-input dn-input--lg"><input class="dn-input__control" id="sz2" type="tel" value="21234567"></div></div><span class="dn-demo-label">lg · 48 (phones)</span></div>
+    </div>
+
+    <p class="dn-demo-note">Phones use lg so the target is never under 44px.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="i-dark">
+    <h2 class="dn-demo-title" id="i-dark">In the dark theme</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d1">City</label><div class="dn-input"><input class="dn-input__control" id="d1" type="text" placeholder="Tunis"></div></div><span class="dn-demo-label">Default</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d2">Full name</label><div class="dn-input is-focus"><input class="dn-input__control" id="d2" type="text" value="Leila Tra"></div></div><span class="dn-demo-label">Focus</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d3">Email address</label><div class="dn-input"><input class="dn-input__control" id="d3" type="email" value="leila.trabelsi@example" aria-invalid="true" aria-describedby="d3-e"></div><p class="dn-field__error" id="d3-e" role="alert"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg><span>Enter a valid email address</span></p></div><span class="dn-demo-label">Invalid</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d4">Email address</label><div class="dn-input"><input class="dn-input__control" id="d4" type="email" value="nadia.ferchichi@example.test" disabled></div></div><span class="dn-demo-label">Disabled</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d5">Password</label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input class="dn-input__control" id="d5" type="password" value="correct-horse-7"><button type="button" class="dn-input__toggle" aria-label="Show password" title="Show password"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><span class="dn-demo-label">Password</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d6">Username</label><div class="dn-input"><input class="dn-input__control" id="d6" type="text" value="dr.benSalah" readonly></div></div><span class="dn-demo-label">Read-only</span></div>
+    </div>
+
+  </section>
+</div>
+</body>
+</html>

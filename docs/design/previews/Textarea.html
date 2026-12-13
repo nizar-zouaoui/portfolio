@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Textarea: preview</title></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="t-states">
+    <h2 class="dn-demo-title" id="t-states">States</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="t1">Appointment notes<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="t1" rows="4" placeholder="Symptoms, history, treatment plan" aria-describedby="t1-h" aria-required="true"></textarea></div><p class="dn-field__help" id="t1-h">Describe the patient's condition, symptoms, or treatment plan</p></div><span class="dn-demo-label">Default, with placeholder</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="t2">Appointment notes</label><div class="dn-textarea is-hover"><textarea class="dn-textarea__control" id="t2" rows="4" placeholder="Symptoms, history, treatment plan"></textarea></div></div><span class="dn-demo-label">Hover</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="t3">Appointment notes</label><div class="dn-textarea is-focus"><textarea class="dn-textarea__control" id="t3" rows="4">First visit, I have a sensitive tooth.</textarea></div></div><span class="dn-demo-label">Focus</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="t4">Appointment notes</label><div class="dn-textarea"><textarea class="dn-textarea__control" id="t4" rows="4">Patient reports pain on the lower left molar when drinking cold water; check the filling placed last year and plan a cleaning at the same visit.</textarea></div></div><span class="dn-demo-label">Filled</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="t5">Appointment notes<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="t5" rows="4" aria-invalid="true" aria-describedby="t5-e" aria-required="true">Pain</textarea></div><p class="dn-field__error" id="t5-e" role="alert"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg><span>Write at least 10 characters</span></p></div><span class="dn-demo-label">Invalid, with message</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="t6">Appointment notes</label><div class="dn-textarea"><textarea class="dn-textarea__control" id="t6" rows="4" disabled>Visit moved from Monday.</textarea></div></div><span class="dn-demo-label">Disabled</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="t7">Patient's note</label><div class="dn-textarea"><textarea class="dn-textarea__control" id="t7" rows="4" readonly>Please call before the visit.</textarea></div></div><span class="dn-demo-label">Read-only</span></div>
+    </div>
+
+    <p class="dn-demo-note">Four rows by default (112px). The box grows with its rows attribute; resizing by hand is off so the frame stays tidy.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="t-count">
+    <h2 class="dn-demo-title" id="t-count">With a character counter</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="c1">Note for the practice<span class="dn-field__optional">(optional)</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="c1" rows="4" maxlength="500" aria-describedby="c1-m">First visit, I have a sensitive tooth.</textarea></div><div class="dn-field__meta" id="c1-m"><p class="dn-field__help">Only the practice reads it.</p><span class="dn-field__count">38 / 500 characters</span></div></div><span class="dn-demo-label">Counter line under the box</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="c2">Note for the practice<span class="dn-field__optional">(optional)</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="c2" rows="4" maxlength="500" aria-describedby="c2-m">Tooth pain since Tuesday, worse with cold drinks. I would like the earliest time you have, and I can come on short notice if someone cancels. Please tell me if I should bring an earlier X-ray or any records from my previous dentist.</textarea></div><div class="dn-field__meta" id="c2-m"><p class="dn-field__help">Only the practice reads it.</p><span class="dn-field__count">244 / 500 characters</span></div></div><span class="dn-demo-label">Longer text</span></div>
+    </div>
+
+    <p class="dn-demo-note">Use the counter only where the product has a maximum (the appointment note: 500). Help on the left, count on the right, same 13/18 line. The count text is the textarea's aria-describedby.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="t-dark">
+    <h2 class="dn-demo-title" id="t-dark">In the dark theme</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d1">Appointment notes</label><div class="dn-textarea"><textarea class="dn-textarea__control" id="d1" rows="4" placeholder="Symptoms, history, treatment plan"></textarea></div></div><span class="dn-demo-label">Default</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d2">Appointment notes</label><div class="dn-textarea is-focus"><textarea class="dn-textarea__control" id="d2" rows="4">First visit, I have a sensitive tooth.</textarea></div></div><span class="dn-demo-label">Focus</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d3">Appointment notes</label><div class="dn-textarea"><textarea class="dn-textarea__control" id="d3" rows="4" aria-invalid="true" aria-describedby="d3-e">Pain</textarea></div><p class="dn-field__error" id="d3-e" role="alert"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg><span>Write at least 10 characters</span></p></div><span class="dn-demo-label">Invalid</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="d4">Note for the practice<span class="dn-field__optional">(optional)</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="d4" rows="4" maxlength="500" aria-describedby="d4-m">First visit, I have a sensitive tooth.</textarea></div><div class="dn-field__meta" id="d4-m"><p class="dn-field__help">Only the practice reads it.</p><span class="dn-field__count">38 / 500 characters</span></div></div><span class="dn-demo-label">With counter</span></div>
+    </div>
+
+  </section>
+</div>
+</body>
+</html>

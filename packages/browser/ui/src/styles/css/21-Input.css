@@ -1,0 +1,155 @@
+/* 21-Input.css: text input (text, email, tel, number, date, password) with optional icons (board 02). P67b.
+   The bordered box is .dn-input; the native <input> is .dn-input__control inside it. */
+
+.dn-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0 var(--space-12);
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-10);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+/* lg (48): every input on a phone. */
+.dn-input--lg {
+  height: var(--control-lg);
+}
+
+.dn-input__control {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-regular);
+}
+
+/* The box shows focus; the bare input draws nothing. */
+.dn-input__control:focus-visible,
+.dn-input__control.is-focus {
+  outline: none;
+}
+
+.dn-input__icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--text-subtle);
+}
+
+.dn-input:has(.dn-input__control:focus-visible) .dn-input__icon,
+.dn-input.is-focus .dn-input__icon {
+  color: var(--primary-text);
+}
+
+/* The show / hide eye of a password: 32px square, its right edge pulled 6px toward the box edge (A). */
+.dn-input__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  margin: 0 calc(-1 * var(--space-6)) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-input__toggle:hover,
+.dn-input__toggle.is-hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.dn-input__toggle:active,
+.dn-input__toggle.is-pressed {
+  background: var(--outline-pressed);
+}
+
+/* A number input without its spin buttons. */
+.dn-input__control[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* ---------- States (hover, focus, invalid, read-only, disabled) ---------- */
+.dn-input:hover,
+.dn-input.is-hover {
+  border-color: var(--border-control-hover);
+}
+
+/* Focus: no outline; teal border + 3px soft halo (board 02). */
+.dn-input:has(.dn-input__control:focus-visible),
+.dn-input.is-focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--halo-width) var(--primary-soft-strong);
+}
+
+/* Invalid: red border + 3px soft red halo. Use aria-invalid="true" on the control (is-invalid for static drawings). */
+.dn-input:has(.dn-input__control[aria-invalid="true"]),
+.dn-input.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--halo-width) var(--error-soft);
+}
+
+/* Read-only: not operable, so a quiet fill and a decorative edge instead of the control edge. */
+.dn-input:has(.dn-input__control[readonly]),
+.dn-input.is-readonly {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  box-shadow: none;
+}
+
+/* Disabled last so it wins. */
+.dn-input:has(.dn-input__control:disabled),
+.dn-input.is-disabled {
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  box-shadow: none;
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.dn-input:has(.dn-input__control:disabled) .dn-input__icon,
+.dn-input.is-disabled .dn-input__icon,
+.dn-input:has(.dn-input__control:disabled) .dn-input__toggle,
+.dn-input.is-disabled .dn-input__toggle {
+  color: var(--text-disabled);
+}
+
+.dn-input__control:disabled,
+.dn-input.is-disabled .dn-input__control {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.dn-input.is-disabled .dn-input__toggle,
+.dn-input:has(.dn-input__control:disabled) .dn-input__toggle {
+  pointer-events: none;
+}
+
+/* In the 48px box (every input on a phone) the eye is a 44px target, pulled 10px toward the box edge. */
+.dn-input--lg .dn-input__toggle {
+  width: var(--target-min);
+  height: var(--target-min);
+  margin-right: calc(-1 * var(--space-10));
+}

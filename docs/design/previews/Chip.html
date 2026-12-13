@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Chip: preview</title></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="ch-time">
+    <h2 class="dn-demo-title" id="ch-time">Time chip: states</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Free booking time</p>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip" aria-pressed="false"><span>09:00</span></button><span class="dn-demo-label">Default</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip is-hover" aria-pressed="false"><span>09:00</span></button><span class="dn-demo-label">Hover</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip is-focus" aria-pressed="false"><span>09:00</span></button><span class="dn-demo-label">Focus</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip is-pressed" aria-pressed="false"><span>09:00</span></button><span class="dn-demo-label">Pressed</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>09:00</span></button><span class="dn-demo-label">Selected</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip" aria-pressed="false" disabled><span>09:00</span></button><span class="dn-demo-label">Disabled</span></span>
+    </div>
+    <p class="dn-demo-note">A taken time is disabled and struck through, so it is not told by colour alone. Selected has a tint, a 1.5px teal edge and a check.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="ch-sug">
+    <h2 class="dn-demo-title" id="ch-sug">Suggestion chip: states</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Speciality suggestion</p>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Orthodontics</span></button><span class="dn-demo-label">Default</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip dn-chip--suggestion is-hover" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Orthodontics</span></button><span class="dn-demo-label">Hover</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip dn-chip--suggestion is-focus" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Orthodontics</span></button><span class="dn-demo-label">Focus</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip dn-chip--suggestion is-pressed" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Orthodontics</span></button><span class="dn-demo-label">Pressed</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Orthodontics</span></button><span class="dn-demo-label">Selected</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false" disabled><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Orthodontics</span></button><span class="dn-demo-label">Disabled</span></span>
+    </div>
+    <p class="dn-demo-note">Small pill with a dashed edge and a plus: tap to add it as a tag.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="ch-group">
+    <h2 class="dn-demo-title" id="ch-group">A wrapping group of chips</h2>
+    <div class="dn-demo-box">
+      <p class="text-label" style="margin:0 0 12px">Tuesday 15 December</p>
+      <div class="dn-chip-group" role="group" aria-label="Free times on Tuesday 15 December">
+        <button type="button" class="dn-chip" aria-pressed="false"><span>09:00</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>09:30</span></button>
+        <button type="button" class="dn-chip" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>10:00</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>10:30</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>11:00</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>11:30</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>14:00</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>14:30</span></button>
+      </div>
+    </div>
+    <div class="dn-demo-row">
+      <span class="dn-demo-label">Suggestions</span>
+      <div class="dn-chip-group" role="group" aria-label="Suggested specialities">
+        <button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Implants</span></button>
+        <button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Endodontics</span></button>
+        <button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Periodontics</span></button>
+        <button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Paediatric dentistry</span></button>
+        <button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Oral surgery</span></button>
+        <button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Cosmetic dentistry</span></button>
+      </div>
+    </div>
+    <p class="dn-demo-note">One group per day, labelled with role="group".</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="ch-grid">
+    <h2 class="dn-demo-title" id="ch-grid">Three-column grid (booking card)</h2>
+    <div class="dn-demo-box">
+      <p class="text-label" style="margin:0 0 12px">Tuesday 15 December</p>
+      <div class="dn-chip-grid" role="group" aria-label="Free times on Tuesday 15 December">
+        <button type="button" class="dn-chip" aria-pressed="false"><span>09:00</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>09:30</span></button>
+        <button type="button" class="dn-chip" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>10:00</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false" disabled><span>10:30</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>11:00</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false" disabled><span>11:30</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>14:00</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>14:30</span></button>
+        <button type="button" class="dn-chip" aria-pressed="false"><span>15:00</span></button>
+      </div>
+    </div>
+    <p class="dn-demo-note">The booking card shows times in three equal columns; taken times stay in place, disabled.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="ch-phone">
+    <h2 class="dn-demo-title" id="ch-phone">Phone size (lg, 48)</h2>
+    <div class="dn-demo-box">
+      <div class="dn-chip-grid" role="group" aria-label="Free times on Tuesday 15 December">
+        <button type="button" class="dn-chip dn-chip--lg" aria-pressed="false"><span>09:00</span></button>
+        <button type="button" class="dn-chip dn-chip--lg" aria-pressed="false"><span>09:30</span></button>
+        <button type="button" class="dn-chip dn-chip--lg" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>10:00</span></button>
+        <button type="button" class="dn-chip dn-chip--lg" aria-pressed="false"><span>10:30</span></button>
+        <button type="button" class="dn-chip dn-chip--lg" aria-pressed="false"><span>11:00</span></button>
+        <button type="button" class="dn-chip dn-chip--lg" aria-pressed="false"><span>11:30</span></button>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="ch-dark">
+    <h2 class="dn-demo-title" id="ch-dark">In the dark theme</h2>
+    <div class="dn-demo-row">
+      <button type="button" class="dn-chip" aria-pressed="false"><span>09:00</span></button><button type="button" class="dn-chip is-hover" aria-pressed="false"><span>09:30</span></button><button type="button" class="dn-chip" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>10:00</span></button><button type="button" class="dn-chip is-focus" aria-pressed="false"><span>11:00</span></button><button type="button" class="dn-chip" aria-pressed="false" disabled><span>10:30</span></button><button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Implants</span></button><button type="button" class="dn-chip dn-chip--suggestion" aria-pressed="true"><svg class="dn-icon dn-icon--bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Implants</span></button>
+    </div>
+  </section>
+</div>
+</body>
+</html>

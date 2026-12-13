@@ -1,0 +1,225 @@
+/* 82-PageMessage.css: a whole page (or a whole card) that is one message: not found, no access, waiting for access, a link that did not work,
+   "Check your inbox", a load failure with "Try again", and the success endings ("Your appointment is booked"). P74b.
+   Markup: section.dn-message[.dn-message--success|--warning|--error|--info] > span.dn-message__icon + div.dn-message__body (h1|h2.dn-message__title, p.dn-message__text ...)
+   + optional dl.dn-message__details (Card rows), figure.dn-message__quote, div.dn-message__actions, p.dn-message__foot.
+   The tone colours the disc only; the title stays text. The card is its own container: under 400px of inner width (every phone) the actions stack full width at 48px. */
+
+.dn-message {
+  --dn-message-ground: var(--primary-soft);
+  --dn-message-tone: var(--primary-text);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-20);
+  width: 100%;
+  max-width: var(--content-form);
+  min-width: 0;
+  margin: 0 auto;
+  padding: var(--space-40) var(--space-32);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-14);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  text-align: center;
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+.dn-message--success {
+  --dn-message-ground: var(--success-soft);
+  --dn-message-tone: var(--success);
+}
+
+.dn-message--warning {
+  --dn-message-ground: var(--warning-soft);
+  --dn-message-tone: var(--warning);
+}
+
+.dn-message--error {
+  --dn-message-ground: var(--error-soft);
+  --dn-message-tone: var(--error);
+}
+
+.dn-message--info {
+  --dn-message-ground: var(--info-soft);
+  --dn-message-tone: var(--info);
+}
+
+/* No frame: inside a card or a dialog that already has one, or straight on the page ground. */
+.dn-message--plain {
+  max-width: none;
+  padding: var(--space-48) var(--space-24);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Left aligned: a status at the top of a page that goes on below it (an application that was rejected, with the form under it). */
+.dn-message--start {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.dn-message__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-64);
+  height: var(--space-64);
+  border-radius: var(--radius-full);
+  background: var(--dn-message-ground);
+  color: var(--dn-message-tone);
+}
+
+.dn-message__icon .dn-icon {
+  width: var(--icon-3xl);
+  height: var(--icon-3xl);
+}
+
+.dn-message--start .dn-message__icon {
+  width: var(--space-48);
+  height: var(--space-48);
+}
+
+.dn-message--start .dn-message__icon .dn-icon {
+  width: var(--icon-2xl);
+  height: var(--icon-2xl);
+}
+
+.dn-message__body {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: var(--space-8);
+  max-width: 460px;
+  min-width: 0;
+}
+
+.dn-message--start .dn-message__body {
+  max-width: none;
+}
+
+.dn-message__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.dn-message__text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.dn-message__text strong {
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+/* Details: label and value rows (Card's dn-card__row, __term, __def) across the card, left aligned. */
+.dn-message__details {
+  align-self: stretch;
+  margin: 0;
+  text-align: left;
+  border-bottom: var(--line) solid var(--border);
+}
+
+/* A quoted text from someone else: the administrator's reason for a refusal. */
+.dn-message__quote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-self: stretch;
+  margin: 0;
+  padding: var(--space-14) var(--space-16);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface-muted);
+  text-align: left;
+}
+
+.dn-message__quote-label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.dn-message__quote blockquote {
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--text);
+}
+
+.dn-message__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-12);
+}
+
+.dn-message--start .dn-message__actions {
+  justify-content: flex-start;
+}
+
+.dn-message__foot {
+  max-width: 460px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+/* A status line under the actions (the answer of "Send me a new link"). */
+.dn-message__status {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+/* ---------- Phone ---------- */
+@container (max-width: 399px) {
+  .dn-message__icon {
+    width: var(--space-48);
+    height: var(--space-48);
+  }
+
+  .dn-message__icon .dn-icon {
+    width: var(--icon-2xl);
+    height: var(--icon-2xl);
+  }
+
+  .dn-message__actions {
+    flex-direction: column-reverse;
+    align-self: stretch;
+  }
+
+  .dn-message__actions .dn-button {
+    width: 100%;
+    height: var(--control-lg);
+    border-radius: var(--radius-12);
+    font-size: 16px;
+  }
+}
+
+/* The frame's own padding shrinks on a narrow window (a container cannot query itself). */
+@media (max-width: 599px) {
+  .dn-message {
+    padding: var(--space-32) var(--space-20);
+  }
+
+  .dn-message--plain {
+    padding: var(--space-32) 0;
+  }
+}

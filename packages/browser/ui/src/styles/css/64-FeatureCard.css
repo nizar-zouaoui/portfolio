@@ -1,0 +1,68 @@
+/* 64-FeatureCard.css: the landing "For patients" card: icon tile, title, text (board 05). P67f.
+   Put the cards in .dn-feature-row: it falls to one column when narrow. */
+
+.dn-feature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+  min-width: 0;
+  padding: var(--space-28);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-16);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.dn-feature__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-14);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.dn-feature__icon .dn-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.dn-feature__title {
+  margin: var(--space-8) 0 0;
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-feature__text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--text-muted);
+}
+
+/* The row: as many columns of 300px or more as fit (three on a desktop, one on a phone). */
+.dn-feature-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--space-24);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+@container (max-width: 599px) {
+  .dn-feature {
+    padding: var(--space-24);
+  }
+
+  .dn-feature__title {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}

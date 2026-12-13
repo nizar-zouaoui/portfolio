@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Field: preview</title></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="f-anat">
+    <h2 class="dn-demo-title" id="f-anat">Anatomy</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="fa1">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fa1" type="text" placeholder="Leila Trabelsi" aria-describedby="fa1-h" aria-required="true"></div><p class="dn-field__help" id="fa1-h">Enter the patient's complete legal name</p></div><span class="dn-demo-label">Label, required star, control, help</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="fa2">Birth date</label><div class="dn-input"><input class="dn-input__control" id="fa2" type="text" placeholder="DD/MM/YYYY"></div></div><span class="dn-demo-label">Label and control only</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="fa3">Email address<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fa3" type="email" value="leila.trabelsi@example" aria-invalid="true" aria-describedby="fa3-e" aria-required="true"></div><p class="dn-field__error" id="fa3-e" role="alert"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg><span>Enter a valid email address</span></p></div><span class="dn-demo-label">Label, control, error with icon (role alert)</span></div>
+    </div>
+
+    <p class="dn-demo-note">Label 14/20 semibold, 6px to the control; help and error 13/18 below it, also 6px. The star is red and hidden from screen readers: put aria-required="true" on the control. The error replaces the help text.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="f-opt">
+    <h2 class="dn-demo-title" id="f-opt">Optional and required in words</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="fo1">Note for the practice<span class="dn-field__optional">(optional)</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="fo1" rows="4" maxlength="500" placeholder="Anything the practice should know"></textarea></div></div><span class="dn-demo-label">"(optional)" in words, regular weight</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="fo2">Email address<span class="dn-field__optional">(optional)</span></label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg><input class="dn-input__control" id="fo2" type="email" placeholder="Enter your email address" aria-describedby="fo2-h"></div><p class="dn-field__help" id="fo2-h">Optional: used for appointment notifications</p></div><span class="dn-demo-label">Optional with help</span></div>
+    </div>
+
+    <p class="dn-demo-note">Where the form says so, mark optional fields with the words "(optional)" and mark required ones with the star. Do not use both on one field.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="f-meta">
+    <h2 class="dn-demo-title" id="f-meta">Help with a count</h2>
+    <div class="dn-demo-box">
+      <div class="dn-field"><label class="dn-field__label" for="fm1">Note for the practice<span class="dn-field__optional">(optional)</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="fm1" rows="4" maxlength="500" aria-describedby="fm1-m">First visit, I have a sensitive tooth.</textarea></div><div class="dn-field__meta" id="fm1-m"><p class="dn-field__help">Only the practice reads it.</p><span class="dn-field__count">38 / 500 characters</span></div></div>
+    </div>
+
+    <p class="dn-demo-note">The count sits on the help line, right-aligned, in tabular figures.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="f-stack">
+    <h2 class="dn-demo-title" id="f-stack">Fields stacked in a form</h2>
+    <div class="dn-demo-box">
+      <div class="dn-fields">
+        <div class="dn-field"><label class="dn-field__label" for="fs1">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fs1" type="text" value="Leila Trabelsi" aria-describedby="fs1-h" aria-required="true"></div><p class="dn-field__help" id="fs1-h">Enter the patient's complete legal name</p></div>
+        <div class="dn-field"><label class="dn-field__label" for="fs2">Phone number</label><div class="dn-input"><input class="dn-input__control" id="fs2" type="tel" value="21234567" aria-describedby="fs2-h" inputmode="tel"></div><p class="dn-field__help" id="fs2-h">Tunisian number: the 8 digits, without the +216 prefix</p></div>
+        <div class="dn-field"><label class="dn-field__label" for="fs3">Email address<span class="dn-field__optional">(optional)</span></label><div class="dn-input"><svg class="dn-icon dn-input__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg><input class="dn-input__control" id="fs3" type="email" placeholder="Enter your email address" aria-describedby="fs3-h"></div><p class="dn-field__help" id="fs3-h">Optional: used for appointment notifications</p></div>
+      </div>
+    </div>
+
+    <p class="dn-demo-note">Fields in a column are 24px apart (--space-24).</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="f-dark">
+    <h2 class="dn-demo-title" id="f-dark">In the dark theme</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="fd1">Full name<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fd1" type="text" value="Leila Trabelsi" aria-describedby="fd1-h" aria-required="true"></div><p class="dn-field__help" id="fd1-h">Enter the patient's complete legal name</p></div><span class="dn-demo-label">With help</span></div>
+      <div class="dn-demo-cell"><div class="dn-field"><label class="dn-field__label" for="fd3">Email address<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-input"><input class="dn-input__control" id="fd3" type="email" value="leila.trabelsi@example" aria-invalid="true" aria-describedby="fd3-e"></div><p class="dn-field__error" id="fd3-e" role="alert"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg><span>Enter a valid email address</span></p></div><span class="dn-demo-label">With error</span></div>
+    </div>
+
+  </section>
+</div>
+</body>
+</html>

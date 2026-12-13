@@ -1,0 +1,77 @@
+/* 41-Avatar.css: the initials disc (boards 03, 04, 06, 08). P67c. */
+
+.dn-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+/* Sizes measured on A's boards: 34 (user button), 36 (default, table rows), 40 (phone cards), 44 (menu header), 48, 52 (doctor card). */
+.dn-avatar--sm {
+  width: 34px;
+  height: 34px;
+}
+
+.dn-avatar--md {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+
+.dn-avatar--lg {
+  width: 44px;
+  height: 44px;
+  font-size: 16px;
+}
+
+.dn-avatar--xl {
+  width: 48px;
+  height: 48px;
+  font-size: 17px;
+}
+
+.dn-avatar--2xl {
+  width: 52px;
+  height: 52px;
+  font-size: 18px;
+}
+
+/* An avatar beside a name (table row, menu header, search result). */
+.dn-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.dn-avatar-row__text {
+  min-width: 0;
+}
+
+.dn-avatar-row__name {
+  display: block;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-avatar-row__meta {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+}

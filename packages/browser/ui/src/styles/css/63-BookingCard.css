@@ -1,0 +1,73 @@
+/* 63-BookingCard.css: the booking piece (hero preview of board 05, and the booking section of a doctor's page). P67f.
+   Markup: section.dn-booking > header.dn-booking__doctor, hr-like .dn-booking__rule, h3.dn-booking__day, .dn-chip-grid, p.dn-booking__summary, the button. */
+
+.dn-booking {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  padding: var(--space-24);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-20);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.dn-booking__doctor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  min-width: 0;
+}
+
+.dn-booking__name {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-booking__specialities {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.dn-booking__rule {
+  height: var(--line);
+  background: var(--border);
+}
+
+.dn-booking__day {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-booking__summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+/* Loading and empty take the place of the time grid; the card keeps its frame. */
+.dn-booking__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+}
+
+.dn-booking__state .dn-empty {
+  padding: var(--space-8) 0;
+}

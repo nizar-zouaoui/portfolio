@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>AppointmentCard: preview</title>
+<style>
+  .demo-block { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+  .demo-narrow { max-width: 390px; }
+  .demo-col { display: flex; flex-direction: column; gap: var(--space-24); min-width: 0; }
+</style>
+</head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="ap-up">
+    <h2 class="dn-demo-title" id="ap-up">Upcoming: Booked, with the cancellation deadline</h2>
+    <div class="demo-block "><p class="dn-demo-label">Date tile, dentist and practice, status, Time, Reason, Price with its payment badge, the note, the foot line and the cancel button</p>
+    <article class="dn-card dn-card--round dn-appt">
+      <div class="dn-appt__main"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Tue</span><span class="dn-date-tile__day">15</span><span class="dn-date-tile__month">Dec</span></span>
+        <div class="dn-appt__head"><div class="dn-appt__who"><h3 class="dn-appt__title">Dr. Amira Ben Salah</h3><p class="dn-appt__practice">Clinique Dentaire du Lac, Tunis</p></div><span class="dn-badge dn-badge--info"><span class="dn-badge__dot" aria-hidden="true"></span>Booked</span></div>
+        <dl class="dn-appt__details"><div class="dn-appt__item"><dt class="dn-appt__term">Time</dt><dd class="dn-appt__def">Tue 15 Dec 2026, 09:00</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Reason</dt><dd class="dn-appt__def">Check-up and cleaning (30 minutes)</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Price</dt><dd class="dn-appt__def"><span class="dn-appt__price"><span class="dn-appt__amount">40 DT</span><span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span></span></dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Your note</dt><dd class="dn-appt__def">First visit, I have a sensitive tooth.</dd></div></dl>
+      </div>
+      <div class="dn-appt__footer"><p class="dn-appt__note">You can cancel it online until Mon 14 Dec 2026, 09:00.</p><button type="button" class="dn-button dn-button--destructive-outline dn-button--sm dn-appt__cancel">Cancel appointment</button></div>
+    </article></div>
+
+  </section>
+  <section class="dn-demo-section" aria-labelledby="ap-past">
+    <h2 class="dn-demo-title" id="ap-past">Past and cancelled</h2>
+    <div class="demo-col">
+    <div class="demo-block "><p class="dn-demo-label">Completed, entered by the practice (no cancel button; the foot says where the record comes from)</p>
+    <article class="dn-card dn-card--round dn-appt dn-appt--past">
+      <div class="dn-appt__main"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Fri</span><span class="dn-date-tile__day">13</span><span class="dn-date-tile__month">Nov</span></span>
+        <div class="dn-appt__head"><div class="dn-appt__who"><h3 class="dn-appt__title">Dr. Amira Ben Salah</h3><p class="dn-appt__practice">Clinique Dentaire du Lac, Tunis</p></div><span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Completed</span></div>
+        <dl class="dn-appt__details"><div class="dn-appt__item"><dt class="dn-appt__term">Time</dt><dd class="dn-appt__def">Fri 13 Nov 2026, 10:00</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Reason</dt><dd class="dn-appt__def">Filling, teeth 26 and 27 (60 minutes)</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Price</dt><dd class="dn-appt__def"><span class="dn-appt__price"><span class="dn-appt__amount">140 DT</span><span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Paid</span></span></dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Your note</dt><dd class="dn-appt__def">Two fillings, upper left. Local anaesthetic, no complications.</dd></div></dl>
+      </div>
+      <div class="dn-appt__footer"><p class="dn-appt__note">From your record at this practice.</p></div>
+    </article></div>
+    <div class="demo-block "><p class="dn-demo-label">Cancelled by the practice: dashed pill with its caption, a muted tile</p>
+    <article class="dn-card dn-card--round dn-appt dn-appt--past">
+      <div class="dn-appt__main"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Thu</span><span class="dn-date-tile__day">10</span><span class="dn-date-tile__month">Dec</span></span>
+        <div class="dn-appt__head"><div class="dn-appt__who"><h3 class="dn-appt__title">Dr. Amira Ben Salah</h3><p class="dn-appt__practice">Clinique Dentaire du Lac, Tunis</p></div><span class="dn-badge-group"><span class="dn-badge dn-badge--cancelled"><span class="dn-badge__dot" aria-hidden="true"></span>Cancelled</span><span class="dn-badge__caption">by the practice</span></span></div>
+        <dl class="dn-appt__details"><div class="dn-appt__item"><dt class="dn-appt__term">Time</dt><dd class="dn-appt__def">Thu 10 Dec 2026, 09:30</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Reason</dt><dd class="dn-appt__def">Check-up and cleaning (30 minutes)</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Price</dt><dd class="dn-appt__def"><span class="dn-appt__price"><span class="dn-appt__amount">40 DT</span><span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span></span></dd></div></dl>
+      </div>
+      
+    </article></div>
+    <div class="demo-block "><p class="dn-demo-label">Completed, free</p>
+    <article class="dn-card dn-card--round dn-appt dn-appt--past">
+      <div class="dn-appt__main"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Tue</span><span class="dn-date-tile__day">10</span><span class="dn-date-tile__month">Nov</span></span>
+        <div class="dn-appt__head"><div class="dn-appt__who"><h3 class="dn-appt__title">Dr. Amira Ben Salah</h3><p class="dn-appt__practice">Clinique Dentaire du Lac, Tunis</p></div><span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Completed</span></div>
+        <dl class="dn-appt__details"><div class="dn-appt__item"><dt class="dn-appt__term">Time</dt><dd class="dn-appt__def">Tue 10 Nov 2026, 11:00</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Reason</dt><dd class="dn-appt__def">Check-up and cleaning (30 minutes)</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Price</dt><dd class="dn-appt__def"><span class="dn-appt__price"><span class="dn-appt__amount">0 DT</span><span class="dn-badge dn-badge--neutral"><span class="dn-badge__dot" aria-hidden="true"></span>Free</span></span></dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Your note</dt><dd class="dn-appt__def">Control visit after the fillings.</dd></div></dl>
+      </div>
+      
+    </article></div>
+    </div>
+
+  </section>
+  <section class="dn-demo-section" aria-labelledby="ap-phone">
+    <h2 class="dn-demo-title" id="ap-phone">Phone form</h2>
+    <div class="demo-col demo-narrow">
+    <div class="demo-block "><p class="dn-demo-label">390 wide: details in one column under the tile row, the cancel button full width and 44px high</p>
+    <article class="dn-card dn-card--round dn-appt">
+      <div class="dn-appt__main"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Tue</span><span class="dn-date-tile__day">15</span><span class="dn-date-tile__month">Dec</span></span>
+        <div class="dn-appt__head"><div class="dn-appt__who"><h3 class="dn-appt__title">Dr. Amira Ben Salah</h3><p class="dn-appt__practice">Clinique Dentaire du Lac, Tunis</p></div><span class="dn-badge dn-badge--info"><span class="dn-badge__dot" aria-hidden="true"></span>Booked</span></div>
+        <dl class="dn-appt__details"><div class="dn-appt__item"><dt class="dn-appt__term">Time</dt><dd class="dn-appt__def">Tue 15 Dec 2026, 09:00</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Reason</dt><dd class="dn-appt__def">Check-up and cleaning (30 minutes)</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Price</dt><dd class="dn-appt__def"><span class="dn-appt__price"><span class="dn-appt__amount">40 DT</span><span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span></span></dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Your note</dt><dd class="dn-appt__def">First visit, I have a sensitive tooth.</dd></div></dl>
+      </div>
+      <div class="dn-appt__footer"><p class="dn-appt__note">You can cancel it online until Mon 14 Dec 2026, 09:00.</p><button type="button" class="dn-button dn-button--destructive-outline dn-button--sm dn-appt__cancel">Cancel appointment</button></div>
+    </article></div>
+    <div class="demo-block "><p class="dn-demo-label">Cancelled, narrow</p>
+    <article class="dn-card dn-card--round dn-appt dn-appt--past">
+      <div class="dn-appt__main"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Thu</span><span class="dn-date-tile__day">10</span><span class="dn-date-tile__month">Dec</span></span>
+        <div class="dn-appt__head"><div class="dn-appt__who"><h3 class="dn-appt__title">Dr. Amira Ben Salah</h3><p class="dn-appt__practice">Clinique Dentaire du Lac, Tunis</p></div><span class="dn-badge-group"><span class="dn-badge dn-badge--cancelled"><span class="dn-badge__dot" aria-hidden="true"></span>Cancelled</span><span class="dn-badge__caption">by the practice</span></span></div>
+        <dl class="dn-appt__details"><div class="dn-appt__item"><dt class="dn-appt__term">Time</dt><dd class="dn-appt__def">Thu 10 Dec 2026, 09:30</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Reason</dt><dd class="dn-appt__def">Check-up and cleaning (30 minutes)</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Price</dt><dd class="dn-appt__def"><span class="dn-appt__price"><span class="dn-appt__amount">40 DT</span><span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span></span></dd></div></dl>
+      </div>
+      
+    </article></div>
+    </div>
+    <p class="dn-demo-note">The card measures its own width (container query at 440px), so the same markup works in a page column and on a phone.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="ap-dark">
+    <h2 class="dn-demo-title" id="ap-dark">In the dark theme</h2>
+    <div class="demo-col">
+    <div class="demo-block "><p class="dn-demo-label">Upcoming</p>
+    <article class="dn-card dn-card--round dn-appt">
+      <div class="dn-appt__main"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Tue</span><span class="dn-date-tile__day">15</span><span class="dn-date-tile__month">Dec</span></span>
+        <div class="dn-appt__head"><div class="dn-appt__who"><h3 class="dn-appt__title">Dr. Amira Ben Salah</h3><p class="dn-appt__practice">Clinique Dentaire du Lac, Tunis</p></div><span class="dn-badge dn-badge--info"><span class="dn-badge__dot" aria-hidden="true"></span>Booked</span></div>
+        <dl class="dn-appt__details"><div class="dn-appt__item"><dt class="dn-appt__term">Time</dt><dd class="dn-appt__def">Tue 15 Dec 2026, 09:00</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Reason</dt><dd class="dn-appt__def">Check-up and cleaning (30 minutes)</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Price</dt><dd class="dn-appt__def"><span class="dn-appt__price"><span class="dn-appt__amount">40 DT</span><span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span></span></dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Your note</dt><dd class="dn-appt__def">First visit, I have a sensitive tooth.</dd></div></dl>
+      </div>
+      <div class="dn-appt__footer"><p class="dn-appt__note">You can cancel it online until Mon 14 Dec 2026, 09:00.</p><button type="button" class="dn-button dn-button--destructive-outline dn-button--sm dn-appt__cancel">Cancel appointment</button></div>
+    </article></div>
+    <div class="demo-block "><p class="dn-demo-label">Cancelled by the practice</p>
+    <article class="dn-card dn-card--round dn-appt dn-appt--past">
+      <div class="dn-appt__main"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Thu</span><span class="dn-date-tile__day">10</span><span class="dn-date-tile__month">Dec</span></span>
+        <div class="dn-appt__head"><div class="dn-appt__who"><h3 class="dn-appt__title">Dr. Amira Ben Salah</h3><p class="dn-appt__practice">Clinique Dentaire du Lac, Tunis</p></div><span class="dn-badge-group"><span class="dn-badge dn-badge--cancelled"><span class="dn-badge__dot" aria-hidden="true"></span>Cancelled</span><span class="dn-badge__caption">by the practice</span></span></div>
+        <dl class="dn-appt__details"><div class="dn-appt__item"><dt class="dn-appt__term">Time</dt><dd class="dn-appt__def">Thu 10 Dec 2026, 09:30</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Reason</dt><dd class="dn-appt__def">Check-up and cleaning (30 minutes)</dd></div><div class="dn-appt__item"><dt class="dn-appt__term">Price</dt><dd class="dn-appt__def"><span class="dn-appt__price"><span class="dn-appt__amount">40 DT</span><span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span></span></dd></div></dl>
+      </div>
+      
+    </article></div>
+    </div>
+
+  </section>
+</div>
+</body>
+</html>

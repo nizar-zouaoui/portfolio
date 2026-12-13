@@ -1,0 +1,74 @@
+/* 76-Breadcrumb.css: where you are in the dashboard, "Clinic > Patients" (board 04, top bar). P67e. */
+
+.dn-breadcrumb {
+  min-width: 0;
+  font-family: var(--font-sans);
+}
+
+.dn-breadcrumb__list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.dn-breadcrumb__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  color: var(--text-subtle);
+}
+
+/* Parents shrink and end in an ellipsis before the current page does. */
+.dn-breadcrumb__link,
+.dn-breadcrumb__text,
+.dn-breadcrumb__current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dn-breadcrumb__link,
+.dn-breadcrumb__text {
+  border-radius: var(--radius-6);
+  color: var(--text-subtle);
+  text-decoration: none;
+}
+
+.dn-breadcrumb__link:hover,
+.dn-breadcrumb__link.is-hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dn-breadcrumb__current {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.dn-breadcrumb__item:not(:last-child) {
+  flex: 0 1 auto;
+}
+
+.dn-breadcrumb__item:last-child {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.dn-breadcrumb__sep {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-subtle);
+}
+
+.dn-breadcrumb__sep .dn-icon {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}

@@ -1,0 +1,304 @@
+/* 74-Sidebar.css: the dashboard sidebar in three forms: expanded (264), collapsed rail (76), phone drawer on a scrim (board 04). P67e.
+   Built on Brand, Tooltip and Badge-free count pill. */
+
+.dn-sidebar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-24);
+  width: var(--sidebar-width);
+  max-width: 100%;
+  padding: var(--space-16) var(--space-16) var(--space-20);
+  background: var(--surface);
+  border-right: var(--line) solid var(--border);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.dn-sidebar__brand {
+  display: flex;
+  align-items: center;
+  height: var(--control-md);
+  padding: 0 var(--space-8);
+}
+
+.dn-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+
+/* Group title: overline, 12/16 bold, capitals. */
+/* One titled group of links. */
+.dn-sidebar__group {
+  display: block;
+}
+
+.dn-sidebar__group-title {
+  margin: 0;
+  padding: 0 var(--space-12) var(--space-6);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.dn-sidebar__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Item: 40 high, 20px icon, 15px semibold. */
+.dn-sidebar__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: var(--control-md);
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-10);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-sidebar__item .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--text-subtle);
+}
+
+.dn-sidebar__item:hover,
+.dn-sidebar__item.is-hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.dn-sidebar__item:hover .dn-icon,
+.dn-sidebar__item.is-hover .dn-icon {
+  color: var(--text-muted);
+}
+
+.dn-sidebar__item:active,
+.dn-sidebar__item.is-pressed {
+  background: var(--outline-pressed);
+  color: var(--text);
+}
+
+.dn-sidebar__item[aria-current="page"],
+.dn-sidebar__item.is-current {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-weight: var(--weight-bold);
+}
+
+.dn-sidebar__item[aria-current="page"] .dn-icon,
+.dn-sidebar__item.is-current .dn-icon {
+  color: var(--primary-text);
+}
+
+.dn-sidebar__label {
+  min-width: 0;
+}
+
+/* Count pill (Online bookings): how many bookings wait. 20 high, 12px bold on the action colour. */
+.dn-sidebar__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+}
+
+/* Between groups in the rail only. */
+.dn-sidebar__rule {
+  display: none;
+  height: var(--line);
+  margin: var(--space-8) var(--space-6);
+  background: var(--border);
+}
+
+/* Foot: the practice block. */
+.dn-sidebar__foot {
+  margin-top: auto;
+}
+
+.dn-sidebar__practice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-12);
+  border-radius: var(--radius-12);
+  background: var(--surface-muted);
+}
+
+.dn-sidebar__practice-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-10);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.dn-sidebar__practice-icon .dn-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.dn-sidebar__practice-text {
+  min-width: 0;
+}
+
+.dn-sidebar__practice-name {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-sidebar__practice-place {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+/* ---------- Collapsed rail: 76 wide, icons only, the name in a tooltip ---------- */
+.dn-sidebar--rail {
+  align-items: center;
+  gap: var(--space-20);
+  width: var(--rail-width);
+  padding: var(--space-16) 0;
+}
+
+.dn-sidebar--rail .dn-sidebar__brand {
+  height: auto;
+  padding: 0;
+}
+
+.dn-sidebar--rail .dn-sidebar__nav {
+  gap: 0;
+}
+
+.dn-sidebar--rail .dn-sidebar__list {
+  gap: var(--space-4);
+}
+
+.dn-sidebar--rail .dn-sidebar__rule {
+  display: block;
+}
+
+.dn-sidebar--rail .dn-sidebar__item {
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  padding: 0;
+  border-radius: var(--radius-12);
+}
+
+.dn-sidebar--rail .dn-sidebar__item .dn-icon {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+}
+
+/* Words stay for screen readers and the title of each group; they are not drawn. */
+.dn-sidebar--rail .dn-sidebar__label,
+.dn-sidebar--rail .dn-sidebar__count,
+.dn-sidebar--rail .dn-sidebar__group-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dn-sidebar--rail .dn-sidebar__foot {
+  display: none;
+}
+
+/* ---------- Phone drawer: the full sidebar over a scrim, with a close button beside it ----------
+   Put it inside a positioned frame (the dashboard shell is one). Shown only while .is-open. */
+.dn-sidebar-drawer {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+}
+
+.dn-sidebar-drawer:not(.is-open) {
+  display: none;
+}
+
+.dn-sidebar-drawer__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+
+.dn-sidebar-drawer__panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  box-shadow: var(--shadow-3);
+}
+
+.dn-sidebar-drawer__panel .dn-sidebar {
+  height: 100%;
+}
+
+.dn-sidebar-drawer__close {
+  position: absolute;
+  top: var(--space-16);
+  left: calc(var(--sidebar-width) + var(--space-12));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dn-sidebar-drawer__close .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.dn-sidebar-drawer__close:hover,
+.dn-sidebar-drawer__close.is-hover {
+  background: var(--surface-muted);
+}

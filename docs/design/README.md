@@ -4,14 +4,15 @@ The approved design of Dentini, direction "Clinical calm". The designs (the desi
 
 ## What is here
 
-| File                   | What it holds                                                                                                                                                                      | Use it when                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `brand.md`             | The brand book: voice and wording, colour, type, space, states, icons, the layout of the patient site and the dashboard, light and dark, accessibility                             | Always, before any UI work                            |
-| `tokens.json`          | Every design token (colours for light and dark, type, spacing, radius, shadow, sizes, line widths, weights), each with a note on where it is used. The source of the tokens        | You need a value: take its token, never the raw value |
-| `stylesheet.md`        | How the component stylesheet is written: which token for which surface, type classes, radius and shadow by surface, control heights, focus, state classes, icons, measured details | You change or add a rule in the stylesheet            |
-| `components/<Name>.md` | One guideline per component: when to use it, structure, variants, states, phone, content, accessibility, classes, tokens                                                           | You use, build or change a component                  |
-| `pages.md`             | The rules pages follow: coverage of both widths, the two shells, the states every page has, how a failure is shown, flows, booking, proposals, content, and the email layout       | You build or change a page or an email                |
-| `flows.md`             | Every flow (f00 to f15) and the emails: steps in order, branches, the other messages of the same screen, the proposals with what each needs in code                                | You work on any page: find every flow it is part of   |
+| File                   | What it holds                                                                                                                                                                                                 | Use it when                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `brand.md`             | The brand book: voice and wording, colour, type, space, states, icons, the layout of the patient site and the dashboard, light and dark, accessibility                                                        | Always, before any UI work                                         |
+| `tokens.json`          | Every design token (colours for light and dark, type, spacing, radius, shadow, sizes, line widths, weights), each with a note on where it is used. The source of the tokens                                   | You need a value: take its token, never the raw value              |
+| `stylesheet.md`        | How the component stylesheet is written: which token for which surface, type classes, radius and shadow by surface, control heights, focus, state classes, icons, measured details                            | You change or add a rule in the stylesheet                         |
+| `components/<Name>.md` | One guideline per component: when to use it, structure, variants, states, phone, content, accessibility, classes, tokens                                                                                      | You use, build or change a component                               |
+| `previews/<Name>.html` | The approved markup of each component in every state, as drawn in the design: the exact elements, classes and attributes the shared component must render. Plain HTML that needs the stylesheet to look right | You build or change a component: its output must match this markup |
+| `pages.md`             | The rules pages follow: coverage of both widths, the two shells, the states every page has, how a failure is shown, flows, booking, proposals, content, and the email layout                                  | You build or change a page or an email                             |
+| `flows.md`             | Every flow (f00 to f15) and the emails: steps in order, branches, the other messages of the same screen, the proposals with what each needs in code                                                           | You work on any page: find every flow it is part of                |
 
 Words used in the guidelines: "A" or "direction A" is the chosen direction, Clinical calm; "board" is one designed screen at one width (desktop 1440 or phone 390); "board 03" and similar numbers name the drawings of direction A that the system was measured from.
 
@@ -21,7 +22,7 @@ Words used in the guidelines: "A" or "direction A" is the chosen direction, Clin
 - **Stylesheet**: the component stylesheet (the `dn-` classes, one file per component, as `stylesheet.md` describes) is under `packages/browser/ui/src/styles/`.
 - **Components**: the shared React components that render that markup are in `packages/browser/ui` (and `packages/browser/Toast`, `packages/browser/Authenticator`), used by `apps/client` (the patient site) and `apps/dashboard`.
 - **Page layout**: Tailwind, bound to the tokens (`packages/configs/config/tailwind`).
-- **Font**: Nunito Sans, weights 400, 600 and 700, from font files committed in the repo and served by the app itself.
+- **Font**: Nunito Sans, weights 400, 600 and 700, from the font files in `packages/browser/ui/src/fonts/`, served by the app itself.
 - **Emails**: `apps/APIs/notifications/src/templates` (`layout.ts` holds the one layout; `pages.md` gives its rules).
 
 ## How to use it

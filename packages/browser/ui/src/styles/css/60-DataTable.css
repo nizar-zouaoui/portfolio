@@ -1,0 +1,298 @@
+/* 60-DataTable.css: the table card of the dashboard lists (board 03 "Data table", board 06). P67f.
+   Markup: div.dn-table-card > div.dn-table-card__toolbar, div.dn-table-card__scroll > table.dn-table, div.dn-table-card__footer.
+   Sort buttons, row actions, badges, avatars, search and switch are the components of their own files. */
+
+.dn-table-card {
+  min-width: 0;
+  overflow: hidden;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-14);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* Toolbar: search on the left, switch on the right, wraps on a narrow card. */
+.dn-table-card__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  border-bottom: var(--line) solid var(--border);
+}
+
+/* The table scrolls sideways inside this box; the page never does. */
+.dn-table-card__scroll {
+  position: relative;
+  overflow-x: auto;
+}
+
+.dn-table-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-12) var(--space-16);
+  border-top: var(--line) solid var(--border);
+}
+
+.dn-table-card__count {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-subtle);
+}
+
+/* The state under the header row: loading line, empty state. */
+.dn-table-card__loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-14);
+}
+
+.dn-table-card__bone--long {
+  width: 70%;
+}
+
+.dn-table-card__bone--mid {
+  width: 55%;
+}
+
+.dn-table-card__bone--short {
+  width: 40%;
+}
+
+/* ---------- The table ---------- */
+.dn-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+}
+
+.dn-table__head {
+  height: var(--target-min);
+  padding: var(--space-6) var(--space-16);
+  border-bottom: var(--line) solid var(--border);
+  background: var(--surface-muted);
+  text-align: left;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-bold);
+  color: var(--text-muted);
+}
+
+.dn-table__head--actions {
+  text-align: right;
+}
+
+/* Column widths of the patients list; other tables size their columns by content. */
+.dn-table__head--name {
+  width: 29%;
+}
+
+.dn-table__head--contact {
+  width: 29%;
+}
+
+.dn-table__head--date {
+  width: 15%;
+}
+
+.dn-table__head--actions-wide {
+  width: 27%;
+}
+
+/* Sort button inside a header cell. aria-sort on the th draws the arrow. */
+.dn-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--control-sm);
+  margin: 0 0 0 calc(-1 * var(--space-8));
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-table__sort:hover,
+.dn-table__sort.is-hover {
+  background: var(--primary-soft);
+  color: var(--text);
+}
+
+.dn-table__sort:active,
+.dn-table__sort.is-pressed {
+  background: var(--primary-soft-strong);
+}
+
+.dn-table__sort-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--text-subtle);
+}
+
+.dn-table__head[aria-sort="ascending"] .dn-table__sort,
+.dn-table__head[aria-sort="descending"] .dn-table__sort {
+  color: var(--text);
+}
+
+.dn-table__head[aria-sort="ascending"] .dn-table__sort-icon,
+.dn-table__head[aria-sort="descending"] .dn-table__sort-icon {
+  color: var(--primary-text);
+}
+
+/* Descending reuses the up arrow, turned over. */
+.dn-table__head[aria-sort="descending"] .dn-table__sort-icon {
+  transform: rotate(180deg);
+}
+
+/* Body cells: 14 / 16 padding, a line under each row except the last. */
+.dn-table__cell {
+  padding: var(--space-14) var(--space-16);
+  border-bottom: var(--line) solid var(--border);
+  background: var(--surface);
+  vertical-align: middle;
+  text-align: left;
+  font-weight: var(--weight-regular);
+}
+
+.dn-table__row:last-child .dn-table__cell {
+  border-bottom: 0;
+}
+
+.dn-table__row:hover .dn-table__cell,
+.dn-table__row.is-hover .dn-table__cell {
+  background: var(--surface-muted);
+}
+
+.dn-table__cell--nowrap {
+  white-space: nowrap;
+}
+
+.dn-table__cell--top {
+  vertical-align: top;
+}
+
+.dn-table__cell--actions {
+  text-align: right;
+}
+
+/* Row actions: quiet buttons side by side, wrapping if they must. */
+.dn-table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* The patient's name: bold link, never underlined until hovered. */
+.dn-table__name {
+  display: block;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.dn-table__name:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dn-table__name .dn-badge,
+.dn-table__name + .dn-badge {
+  margin-top: var(--space-4);
+}
+
+/* Two-line cells: a main line and a smaller one. */
+.dn-table__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dn-table__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-table__line--sub {
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.dn-table__line .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--text-subtle);
+}
+
+.dn-table__line--sub .dn-icon {
+  margin-top: 1px;
+}
+
+.dn-table__primary {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-table__primary--bold {
+  font-weight: var(--weight-bold);
+}
+
+.dn-table__secondary {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+/* A cell with free text (a patient's note): wraps, never grows without limit. */
+.dn-table__text {
+  min-width: 160px;
+  max-width: 280px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+/* Archived row: the name stays readable, the avatar steps back. */
+.dn-table__row--archived .dn-avatar {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+/* A cell marked nowrap keeps its actions on one line. */
+.dn-table__cell--nowrap .dn-table__actions {
+  flex-wrap: nowrap;
+}

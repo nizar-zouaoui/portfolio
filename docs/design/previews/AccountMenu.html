@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>AccountMenu: preview</title></head>
+<body>
+<style>
+  .demo-stage { position: relative; overflow: hidden; border: var(--line) solid var(--border); border-radius: var(--radius-16); background: var(--bg); }
+  .demo-stage--open { height: 450px; }
+  .demo-stage--open-tall { height: 480px; }
+  .demo-phones { display: flex; flex-wrap: wrap; gap: var(--space-24); align-items: flex-start; }
+  .demo-phone { position: relative; overflow: hidden; width: 390px; max-width: 100%; border: var(--line) solid var(--border); border-radius: var(--radius-20); background: var(--bg); box-shadow: var(--shadow-1); }
+  .demo-block { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: var(--space-12); border: var(--line) dashed var(--border-control); border-radius: var(--radius-14); background: var(--surface-muted); color: var(--text-muted); font-size: 14px; line-height: 20px; font-weight: var(--weight-semibold); text-align: center; }
+  .demo-block--tall { min-height: 220px; }
+  .demo-block--fill { flex: 1; }
+  .demo-strip { padding: var(--space-24) var(--space-32); }
+  .demo-pad { padding: var(--space-16) var(--space-24); background: var(--surface); }
+  .demo-row-stack { display: flex; flex-direction: column; gap: var(--space-16); }
+  .demo-box-flush { width: 100%; max-width: 440px; padding: var(--space-8); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-narrow { box-sizing: border-box; padding: var(--space-12) var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-12); }
+  .demo-w240 { width: 240px; max-width: 100%; }
+  .demo-w160 { width: 160px; max-width: 100%; }
+  .demo-ground { padding: var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-fit { min-width: 0; }
+  .demo-visible { overflow: visible; }
+  @media (max-width: 760px) { .demo-fit { zoom: 0.34; } }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="s12">
+    <h2 class="dn-demo-title" id="s12">The panel (patient)</h2>
+    <div class="demo-ground"><div class="dn-account-menu" aria-label="Account">
+  <div class="dn-account-menu__header"><span class="dn-avatar dn-avatar--lg" aria-hidden="true">NF</span><div class="dn-account-menu__who"><p class="dn-account-menu__name">Nadia Ferchichi</p><p class="dn-account-menu__email">nadia.ferchichi@example.test</p></div></div>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <ul class="dn-account-menu__list">
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span><span class="dn-account-menu__dot" aria-hidden="true"></span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li>
+  </ul>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <button type="button" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span>Sign out</span></button>
+</div></div>
+    <p class="dn-demo-note">304 wide, raised, radius 16, the deepest shadow. A 44px avatar with the name and the email, 44px rows with icons, a divider, then a plain Sign out row. The current page is a soft teal pill with a bold word and a dot.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s13">
+    <h2 class="dn-demo-title" id="s13">Row states</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="max-width:304px;width:304px"><ul class="dn-account-menu__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li></ul></div><span class="dn-demo-label">Default</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="max-width:304px;width:304px"><ul class="dn-account-menu__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-account-menu__row dn-focus-inset is-hover"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li></ul></div><span class="dn-demo-label">Hover</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="max-width:304px;width:304px"><ul class="dn-account-menu__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-account-menu__row dn-focus-inset is-focus"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li></ul></div><span class="dn-demo-label">Focus (2px inner ring)</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="max-width:304px;width:304px"><ul class="dn-account-menu__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-account-menu__row dn-focus-inset" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span><span class="dn-account-menu__dot" aria-hidden="true"></span></a></li></ul></div><span class="dn-demo-label">Current</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="max-width:304px;width:304px"><ul class="dn-account-menu__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span>Dashboard</span><span class="dn-account-menu__end"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 16 16 8"/><path d="M9.5 8H16v6.5"/></svg></span></a></li></ul></div><span class="dn-demo-label">With the outward arrow</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="max-width:304px;width:304px"><button type="button" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span>Sign out</span></button></div><span class="dn-demo-label">Sign out (a button)</span></span>
+    </div>
+    <p class="dn-demo-note">44px rows, icon plus word. Focus is a 2px ring drawn inside the row so it is never cut off by the panel.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s14">
+    <h2 class="dn-demo-title" id="s14">Who sees which rows</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><div class="dn-account-menu" aria-label="Account">
+  <div class="dn-account-menu__header"><span class="dn-avatar dn-avatar--lg" aria-hidden="true">NF</span><div class="dn-account-menu__who"><p class="dn-account-menu__name">Nadia Ferchichi</p><p class="dn-account-menu__email">nadia.ferchichi@example.test</p></div></div>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <ul class="dn-account-menu__list">
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span><span class="dn-account-menu__dot" aria-hidden="true"></span></a></li>
+  </ul>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <button type="button" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span>Sign out</span></button>
+</div><span class="dn-demo-label">Patient</span></span>
+      <span class="dn-demo-cell"><div class="dn-account-menu" aria-label="Account">
+  <div class="dn-account-menu__header"><span class="dn-avatar dn-avatar--lg" aria-hidden="true">OZ</span><div class="dn-account-menu__who"><p class="dn-account-menu__name">Omar Zouari</p><p class="dn-account-menu__email">omar.zouari@example.test</p></div></div>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <ul class="dn-account-menu__list">
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.5-1.3 1.6-2 3-2s2.5.7 3 2"/><path d="M14.5 10h3.5"/><path d="M14.5 13.5h2.5"/></svg><span>My application</span><span class="dn-account-menu__dot" aria-hidden="true"></span></a></li>
+  </ul>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <button type="button" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span>Sign out</span></button>
+</div><span class="dn-demo-label">Applicant who has sent an application</span></span>
+      <span class="dn-demo-cell"><div class="dn-account-menu" aria-label="Account">
+  <div class="dn-account-menu__header"><span class="dn-avatar dn-avatar--lg" aria-hidden="true">AB</span><div class="dn-account-menu__who"><p class="dn-account-menu__name">Amira Ben Salah</p><p class="dn-account-menu__email">amira.bensalah@example.test</p></div></div>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <ul class="dn-account-menu__list">
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span>Dashboard</span><span class="dn-account-menu__end"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 16 16 8"/><path d="M9.5 8H16v6.5"/></svg></span></a></li>
+  </ul>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <button type="button" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span>Sign out</span></button>
+</div><span class="dn-demo-label">Dentist (or administrator)</span></span>
+    </div>
+    <p class="dn-demo-note">Every account sees Find a dentist, My appointments, Profile and Sign out. "My application" shows only for an applicant without dashboard access who has sent an application. "Dashboard" shows only when the role opens the dashboard.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s15">
+    <h2 class="dn-demo-title" id="s15">Trigger</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><button type="button" class="dn-account-trigger" aria-haspopup="true" aria-expanded="false"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">NF</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Nadia Ferchichi</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></span></button><span class="dn-demo-label">Default</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-account-trigger is-hover" aria-haspopup="true" aria-expanded="false"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">NF</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Nadia Ferchichi</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></span></button><span class="dn-demo-label">Hover</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-account-trigger is-focus" aria-haspopup="true" aria-expanded="false"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">NF</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Nadia Ferchichi</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></span></button><span class="dn-demo-label">Focus</span></span>
+      <span class="dn-demo-cell"><button type="button" class="dn-account-trigger is-open" aria-haspopup="true" aria-expanded="true"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">NF</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Nadia Ferchichi</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 14.5 5.5-5.5 5.5 5.5"/></svg></span></button><span class="dn-demo-label">Open</span></span>
+      <span class="dn-demo-cell"><div class="demo-w160"><button type="button" class="dn-account-trigger" aria-haspopup="true" aria-expanded="false"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">MA</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Mohamed Amine Ben Abdelkader El Ouaer</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></span></button></div><span class="dn-demo-label">Long name, cut with an ellipsis</span></span>
+    </div>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s16">
+    <h2 class="dn-demo-title" id="s16">Opened under its trigger</h2>
+<div class="demo-stage demo-fit demo-stage--open"><div class="demo-strip" style="display:flex;justify-content:flex-end"><div class="dn-account-anchor is-open"><button type="button" class="dn-account-trigger is-open" aria-haspopup="true" aria-expanded="true"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">NF</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Nadia Ferchichi</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 14.5 5.5-5.5 5.5 5.5"/></svg></span></button><div class="dn-account-anchor__panel"><div class="dn-account-menu" aria-label="Account">
+  <div class="dn-account-menu__header"><span class="dn-avatar dn-avatar--lg" aria-hidden="true">NF</span><div class="dn-account-menu__who"><p class="dn-account-menu__name">Nadia Ferchichi</p><p class="dn-account-menu__email">nadia.ferchichi@example.test</p></div></div>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <ul class="dn-account-menu__list">
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span><span class="dn-account-menu__dot" aria-hidden="true"></span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li>
+  </ul>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <button type="button" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span>Sign out</span></button>
+</div></div></div></div></div>
+    <p class="dn-demo-note">The anchor holds the trigger and the panel; the panel opens 16px under it, right edges aligned, when the anchor has is-open.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="s17">
+    <h2 class="dn-demo-title" id="s17">In the dark theme</h2>
+    <div class="dn-demo-row dn-demo-row--top"><span class="dn-demo-cell"><div class="dn-account-menu" aria-label="Account">
+  <div class="dn-account-menu__header"><span class="dn-avatar dn-avatar--lg" aria-hidden="true">NF</span><div class="dn-account-menu__who"><p class="dn-account-menu__name">Nadia Ferchichi</p><p class="dn-account-menu__email">nadia.ferchichi@example.test</p></div></div>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <ul class="dn-account-menu__list">
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span><span class="dn-account-menu__dot" aria-hidden="true"></span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset is-hover"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li>
+  </ul>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <button type="button" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span>Sign out</span></button>
+</div><span class="dn-demo-label">Panel (Profile hovered)</span></span><span class="dn-demo-cell"><button type="button" class="dn-account-trigger" aria-haspopup="true" aria-expanded="false"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">NF</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Nadia Ferchichi</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></span></button><br><button type="button" class="dn-account-trigger is-open" aria-haspopup="true" aria-expanded="true"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">NF</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Nadia Ferchichi</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 14.5 5.5-5.5 5.5 5.5"/></svg></span></button><span class="dn-demo-label">Trigger</span></span></div>
+  </section>
+</div>
+</body>
+</html>

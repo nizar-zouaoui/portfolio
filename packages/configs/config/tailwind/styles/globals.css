@@ -1,12 +1,26 @@
 /*
- * Shared Tailwind CSS 4 stylesheet for both clinic frontends: the theme, the
- * global base styles and the unified-* component classes. Each app imports
- * this file from its own entry stylesheet and registers its own sources there.
+ * Shared Tailwind CSS 4 stylesheet for both clinic frontends. Each app
+ * imports this file, then the design system's stylesheet, from its own entry
+ * stylesheet and registers its own sources there:
  *
- * Several blocks below keep the exact Tailwind 3 rendering the apps were
- * designed with; each one says which v4 change it compensates for.
+ *   @import "@nizar-repo/tailwindcss-config/tailwind/styles/globals.css";
+ *   @import "@nizar-repo/ui/src/styles/index.css";
+ *
+ * Two parts:
+ *
+ * 1. THE SYSTEM (top of this file): Tailwind's theme bound to the design
+ *    tokens (packages/browser/ui/src/styles/tailwind-theme.css, generated
+ *    from docs/design/tokens.json) and the system's one breakpoint. Pages use
+ *    Tailwind for layout only, with these utilities.
+ *
+ * 2. OLD (everything below the "OLD" banner): the previous look's theme
+ *    scales, base styles and unified-* / component classes, kept only so the
+ *    old components and pages keep working until they are rebuilt on the
+ *    system. Never use them in new code; delete the whole part once the
+ *    components and pages are rebuilt.
  */
 @import "tailwindcss" source(none);
+@import "../../../../browser/ui/src/styles/tailwind-theme.css";
 
 /* Classes used inside the shared browser packages (the former v3 "content"
    globs). The apps add their own source folder in their entry stylesheet. */
@@ -16,20 +30,108 @@
 @source "../../../../browser/Authenticator/*.{js,jsx,ts,tsx}";
 @source "../../../../browser/Authenticator/{LoginForm,SignUpForm}/*.{js,jsx,ts,tsx}";
 
-/* Dark mode stays class based: a `dark` class on <html> turns on `dark:`
-   for its descendants. Same selector and specificity as v3's
-   darkMode: "class" (`.x:is(.dark *)`). */
-@custom-variant dark (&:is(.dark *));
+/* The system's one breakpoint: phone layouts below 600px (the stylesheet's
+   `@media (max-width: 599px)`), desktop from 600px. `desktop:` applies from
+   600px, `max-desktop:` below it. */
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-desktop: 600px;
+}
 
 /* v3 applied `hover:` on every device; v4 wraps it in
    @media (hover: hover). Keep the v3 behaviour on touch screens. */
 @custom-variant hover (&:hover);
 
-/* Theme values that point at runtime CSS variables are inlined, as v3 did,
-   so utilities read the variable where they are used. */
+/* =====================================================================
+   OLD: the previous look. Kept for the old components and pages only;
+   delete everything from here to the end of the file once they are rebuilt
+   on the design system (and the `dark` class the theme scripts still put on
+   <html> with it).
+   ===================================================================== */
+
+/* Old: the `dark:` variant. The theme scripts put a `dark` class on <html>
+   beside data-theme="dark"; the system itself needs neither (its tokens
+   switch on data-theme). Same selector and specificity as v3's
+   darkMode: "class" (`.x:is(.dark *)`). */
+@custom-variant dark (&:is(.dark *));
+
+/* Old: the Tailwind default scales the old components use, which the token
+   theme cleared. Off the system's scales: never use them in new code. */
+@theme {
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+
+  --spacing-14: 3.5rem;
+  --spacing-20: 5rem;
+  --spacing-28: 7rem;
+  --spacing-32: 8rem;
+  --spacing-40: 10rem;
+  --spacing-48: 12rem;
+  --spacing-64: 16rem;
+  --spacing-80: 20rem;
+  --spacing-96: 24rem;
+
+  --container-md: 28rem;
+  --container-xl: 36rem;
+  --container-2xl: 42rem;
+  --container-3xl: 48rem;
+  --container-5xl: 64rem;
+  --container-7xl: 80rem;
+
+  --radius: 0.25rem;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+
+  /* Old font sizes, with the v3 absolute line heights (v4 uses a unitless
+     ratio, which children inherit differently). */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1;
+  --text-6xl: 3.75rem;
+  --text-6xl--line-height: 1;
+  --text-7xl: 4.5rem;
+  --text-7xl--line-height: 1;
+}
+
+/* Old colour scales. Theme values that point at runtime CSS variables are
+   inlined, as v3 did, so utilities read the variable where they are used. */
 @theme inline {
-  /* Both apps used to override the preset's Inter stack with this variable. */
-  --font-primary: var(--main-font);
+  /* `font-primary`, the old components' family: now the system's font. */
+  --font-primary: var(--font-sans);
 
   --color-primary-50: rgb(var(--tw-color-primary-50));
   --color-primary-100: rgb(var(--tw-color-primary-100));
@@ -110,12 +212,6 @@
 }
 
 @theme {
-  /* v3's default sans stack (Preflight's page font); v4.3 starts its own
-     with -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto. */
-  --font-sans:
-    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-    "Segoe UI Symbol", "Noto Color Emoji";
-
   --color-dark: #222222;
 
   /* v4's default palette is defined in OKLCH and differs slightly from v3's
@@ -167,18 +263,6 @@
   --color-blue-800: #1e40af;
   --color-blue-900: #1e3a8a;
   --color-blue-950: #172554;
-
-  /* v3 font sizes set an absolute line height (v4 uses a unitless ratio,
-     which children inherit differently). */
-  --text-xs--line-height: 1rem;
-  --text-sm--line-height: 1.25rem;
-  --text-base--line-height: 1.5rem;
-  --text-lg--line-height: 1.75rem;
-  --text-xl--line-height: 1.75rem;
-  --text-2xl--line-height: 2rem;
-  --text-3xl--line-height: 2.25rem;
-  --text-4xl--line-height: 2.5rem;
-  --text-5xl--line-height: 1;
 
   /* v3 ring defaults: 3px wide, blue-500 at 50% (v4: 1px, currentColor). */
   --default-ring-width: 3px;
@@ -264,15 +348,8 @@
    value to both lists before using a new one. */
 @source not inline("space-x-{2,4,6,8} space-y-{1,2,4,6,8}");
 
-/* Colour scales: the theme above reads these channels. */
+/* Old colour scales: the theme above reads these channels. */
 :root {
-  /* The one text face of both apps: Inter from the font file in this
-     package (the @font-face below), no network font. `font-primary` and
-     the page body read it. */
-  --main-font:
-    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-
   /* #region  /**=========== Enhanced Primary Color =========== */
   --tw-color-primary-50: 232 240 254;
   --tw-color-primary-100: 202 228 255;
@@ -428,21 +505,10 @@
   --color-gray-900: rgb(var(--tw-color-gray-900)); /* #111827 */
 }
 
+/* Old base styles: heading sizes, body text size and colour. The system's
+   own base (body font, ground and text colour, focus ring) is in the ui
+   package's css/00-base.css, in the components layer, so it wins over these. */
 @layer base {
-  /* inter var - latin */
-  @font-face {
-    font-family: "Inter";
-    font-style: normal;
-    font-weight: 100 900;
-    /* swap, not optional: the face is always used once loaded, so both apps
-       show Inter even on a first, slow load. */
-    font-display: swap;
-    src: url("../fonts/inter-var-latin.woff2") format("woff2");
-    unicode-range:
-      U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-      U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-      U+FEFF, U+FFFD;
-  }
   /* #region  /**=========== Typography =========== */
   .h0 {
     @apply font-primary text-3xl font-bold md:text-5xl;
@@ -491,41 +557,19 @@
 
   /* Class to adjust with sticky footer */
 
+  /* No html background and no custom scrollbars any more: the page ground
+     is the --bg the system puts on the body (00-base.css), which the canvas
+     takes as in the design, and the scrollbars are the browser's own,
+     themed by color-scheme. */
   html {
-    @apply bg-gray-50;
-    scrollbar-color: #00000080 transparent;
-    scrollbar-width: auto;
-    transition-property: background-color;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 150ms;
     scroll-padding-top: 6rem;
   }
 
   html[class*="dark"] {
-    @apply bg-dark;
-    /* Native parts (date picker icon, select arrows, scrollbars) in their
-       dark form, so they stay visible on the dark fields. */
+    /* Native parts (date picker icon, select arrows) in their dark form. */
     color-scheme: dark;
-    scrollbar-color: #110404b3 transparent;
-    scrollbar-width: auto;
   }
 
-  ::-webkit-scrollbar {
-    height: 10px;
-    width: 10px;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-gray-300 dark:bg-gray-900;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply rounded-full bg-black/50 dark:bg-white/70;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-black/60 dark:hover:bg-white/80;
-  }
   :root {
     @apply antialiased;
   }
@@ -1163,9 +1207,10 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Input darkmode fix for checkbox / radio */
-  .dark [type="checkbox"]:checked,
-  .dark [type="radio"]:checked {
+  /* Input darkmode fix for checkbox / radio (old controls only: the
+     system's dn- controls draw their own checked state). */
+  .dark [type="checkbox"]:checked:where(:not([class*="dn-"])),
+  .dark [type="radio"]:checked:where(:not([class*="dn-"])) {
     background-color: currentColor;
   }
 

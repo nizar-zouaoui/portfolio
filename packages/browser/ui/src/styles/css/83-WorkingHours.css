@@ -1,0 +1,206 @@
+/* 83-WorkingHours.css: the weekly hours editor (one row per weekday, each with its time ranges or "Closed") and the list of closed days. P74b.
+   Week: div.dn-hours > div.dn-hours__day (h3.dn-hours__name, div.dn-hours__ranges > div.dn-hours__range (Input type=time, span.dn-hours__to,
+   Input, IconButton.dn-hours__remove) + p.dn-field__error, button.dn-hours__add).
+   Closed days: ul.dn-hours-closed > li.dn-hours-closed__item (span.dn-hours-closed__icon, div.dn-hours-closed__text, the Remove button).
+   Both are containers: under 560px wide (every phone) the day name sits above its ranges and the controls grow to 44 / 48px. */
+
+/* ---------- The week ---------- */
+.dn-hours {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+.dn-hours__day {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  grid-template-areas: "name ranges add";
+  align-items: start;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-14) 0;
+}
+
+.dn-hours__day + .dn-hours__day {
+  border-top: var(--line) solid var(--border);
+}
+
+.dn-hours__name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  min-height: var(--control-md);
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.dn-hours__ranges {
+  grid-area: ranges;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.dn-hours__range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+/* A time box: the Input at a fixed width, figures aligned. */
+.dn-hours__time {
+  flex: 0 1 120px;
+  width: 120px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-hours__to {
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.dn-hours__remove {
+  margin-left: var(--space-2);
+}
+
+/* "Closed": the neutral badge, centred on the 40px line of the inputs. */
+.dn-hours__closed {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-md);
+}
+
+.dn-hours__ranges .dn-field__error {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+/* "Add range" is a quiet sm button centred on the first 40px line. */
+.dn-hours__add {
+  grid-area: add;
+  margin-top: var(--space-4);
+}
+
+/* The week's note on top and the save row below come from FormLayout (dn-form__description, dn-form__actions). */
+
+/* ---------- Closed days ---------- */
+.dn-hours-closed {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  font-family: var(--font-sans);
+}
+
+.dn-hours-closed__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  min-width: 0;
+  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
+}
+
+.dn-hours-closed__item + .dn-hours-closed__item {
+  border-top: var(--line) solid var(--border);
+}
+
+.dn-hours-closed__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  border-radius: var(--radius-10);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.dn-hours-closed__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dn-hours-closed__period {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-hours-closed__reason {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.dn-hours-closed__item > .dn-button {
+  flex-shrink: 0;
+}
+
+/* "No closed days." in the list's place. */
+.dn-hours-closed__empty {
+  padding: var(--space-16);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+/* ---------- Phone ---------- */
+@container (max-width: 559px) {
+  .dn-hours__day {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name add"
+      "ranges ranges";
+    padding: var(--space-16) 0;
+  }
+
+  .dn-hours__name {
+    min-height: var(--target-min);
+  }
+
+  .dn-hours__add {
+    height: var(--target-min);
+    margin-top: 0;
+  }
+
+  .dn-hours__time {
+    flex: 1 1 0;
+    width: auto;
+    height: var(--control-lg);
+  }
+
+  .dn-hours__remove {
+    width: var(--target-min);
+    height: var(--target-min);
+    margin-left: 0;
+  }
+
+  .dn-hours__closed {
+    min-height: 0;
+  }
+
+  .dn-hours-closed__item > .dn-button {
+    height: var(--target-min);
+  }
+}

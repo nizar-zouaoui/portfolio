@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SegmentedControl: preview</title></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="sg-states">
+    <h2 class="dn-demo-title" id="sg-states">States</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Day / Week</p>
+      <span class="dn-demo-cell"><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="false">Day</button><button type="button" class="dn-segmented__option" aria-pressed="true">Week</button></div><span class="dn-demo-label">Selected: Week</span></span>
+      <span class="dn-demo-cell"><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option is-hover" aria-pressed="false">Day</button><button type="button" class="dn-segmented__option" aria-pressed="true">Week</button></div><span class="dn-demo-label">Hover on Day</span></span>
+      <span class="dn-demo-cell"><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="false">Day</button><button type="button" class="dn-segmented__option is-focus" aria-pressed="true">Week</button></div><span class="dn-demo-label">Focus on Week</span></span>
+      <span class="dn-demo-cell"><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option is-pressed" aria-pressed="false">Day</button><button type="button" class="dn-segmented__option" aria-pressed="true">Week</button></div><span class="dn-demo-label">Pressed on Day</span></span>
+      <span class="dn-demo-cell"><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="false" disabled>Day</button><button type="button" class="dn-segmented__option" aria-pressed="true" disabled>Week</button></div><span class="dn-demo-label">Disabled</span></span>
+    </div>
+    <p class="dn-demo-note">Segments are buttons with aria-pressed inside a role="group" with a label. The selected one is raised and bold.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="sg-sizes">
+    <h2 class="dn-demo-title" id="sg-sizes">Sizes and number of choices</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Sizes</p>
+      <span class="dn-demo-cell"><div class="dn-segmented dn-segmented--sm" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="true">Day</button><button type="button" class="dn-segmented__option" aria-pressed="false">Week</button></div><span class="dn-demo-label">sm · 36 track, 28 segment</span></span>
+      <span class="dn-demo-cell"><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="true">Day</button><button type="button" class="dn-segmented__option" aria-pressed="false">Week</button></div><span class="dn-demo-label">md · 40 track, 32 segment (default)</span></span>
+      <span class="dn-demo-cell"><div class="dn-segmented dn-segmented--lg" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="true">Day</button><button type="button" class="dn-segmented__option" aria-pressed="false">Week</button></div><span class="dn-demo-label">lg · 52 track, 44 segment (phones)</span></span>
+    </div>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Three choices</p>
+      <span class="dn-demo-cell"><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="true">Day</button><button type="button" class="dn-segmented__option" aria-pressed="false">Week</button><button type="button" class="dn-segmented__option" aria-pressed="false">Month</button></div><span class="dn-demo-label">Three exclusive choices</span></span>
+    </div>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="sg-full">
+    <h2 class="dn-demo-title" id="sg-full">Full width</h2>
+    <div class="dn-demo-box"><div class="dn-segmented dn-segmented--lg dn-segmented--full" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="true">Day</button><button type="button" class="dn-segmented__option" aria-pressed="false">Week</button></div></div>
+    <p class="dn-demo-note">On a phone the control can fill its row; each segment takes an equal share.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="sg-dark">
+    <h2 class="dn-demo-title" id="sg-dark">In the dark theme</h2>
+    <div class="dn-demo-row">
+      <div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="false">Day</button><button type="button" class="dn-segmented__option" aria-pressed="true">Week</button></div><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option is-hover" aria-pressed="false">Day</button><button type="button" class="dn-segmented__option" aria-pressed="true">Week</button></div><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="false">Day</button><button type="button" class="dn-segmented__option is-focus" aria-pressed="true">Week</button></div><div class="dn-segmented" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="false" disabled>Day</button><button type="button" class="dn-segmented__option" aria-pressed="true" disabled>Week</button></div><div class="dn-segmented dn-segmented--sm" role="group" aria-label="View"><button type="button" class="dn-segmented__option" aria-pressed="true">Day</button><button type="button" class="dn-segmented__option" aria-pressed="false">Week</button></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,57 @@
+/* 43-Tooltip.css: the small inverse bubble (board 04, collapsed sidebar). P67c. */
+
+/* The trigger and its bubble share one anchor. The bubble shows on hover and keyboard focus, or with .is-open. */
+.dn-tooltip-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.dn-tooltip {
+  position: absolute;
+  z-index: 3;
+  padding: var(--space-6) var(--space-10);
+  border-radius: var(--radius-8);
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.dn-tooltip-anchor:hover .dn-tooltip,
+.dn-tooltip-anchor:focus-within .dn-tooltip,
+.dn-tooltip.is-open {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Placements: 8px from the trigger, centred. */
+.dn-tooltip--top {
+  bottom: calc(100% + var(--space-8));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dn-tooltip--bottom {
+  top: calc(100% + var(--space-8));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dn-tooltip--right {
+  left: calc(100% + var(--space-8));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.dn-tooltip--left {
+  right: calc(100% + var(--space-8));
+  top: 50%;
+  transform: translateY(-50%);
+}

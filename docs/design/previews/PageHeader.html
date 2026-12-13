@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PageHeader: preview</title></head>
+<body>
+<style>
+  .demo-phone { width: 100%; max-width: 358px; padding: var(--space-16); border: var(--line) solid var(--border); border-radius: var(--radius-20); background: var(--bg); }
+  .demo-list { display: flex; flex-direction: column; gap: var(--space-24); }
+  .demo-pair { display: flex; flex-wrap: wrap; gap: var(--space-32); align-items: flex-start; }
+  .demo-narrow { flex: 1 1 520px; min-width: 0; }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="ph-main">
+    <h2 class="dn-demo-title" id="ph-main">With one action</h2>
+    <header class="dn-page-header">
+      <span class="dn-page-header__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg></span>
+      <div class="dn-page-header__main">
+        <h1 class="dn-page-header__title">Patients</h1>
+        <p class="dn-page-header__count">11 patients</p>
+      </div>
+      <div class="dn-page-header__actions"><a href="#" class="dn-button dn-button--primary"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span class="dn-button__label">Add patient</span></a></div>
+    </header>
+    <p class="dn-demo-note">The page's only h1, on the page ground. The count line is a plain sentence ("1 patient", "11 patients"). The action goes to the right and wraps below the title when the row is too narrow.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="ph-more">
+    <h2 class="dn-demo-title" id="ph-more">Two actions, and none</h2>
+    <div class="demo-list">
+    <header class="dn-page-header">
+      <span class="dn-page-header__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span>
+      <div class="dn-page-header__main">
+        <h1 class="dn-page-header__title">Appointments</h1>
+        <p class="dn-page-header__count">Leila Trabelsi</p>
+      </div>
+      <div class="dn-page-header__actions">
+        <a href="#" class="dn-button dn-button--secondary">Patients</a>
+        <a href="#" class="dn-button dn-button--primary"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span class="dn-button__label">New appointment</span></a>
+      </div>
+    </header>
+    <header class="dn-page-header">
+      <span class="dn-page-header__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><rect x="9" y="3" width="6" height="3.2" rx="1.2"/><path d="M9 11h6"/><path d="M9 14.5h6"/><path d="M9 18h3"/></svg></span>
+      <div class="dn-page-header__main">
+        <h1 class="dn-page-header__title">Online bookings</h1>
+        <p class="dn-page-header__count">3 bookings</p>
+      </div>
+    </header>
+    </div>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="ph-phone">
+    <h2 class="dn-demo-title" id="ph-phone">On a phone (under 600px, or dn-page-header--phone)</h2>
+    <div class="demo-pair">
+      <div class="demo-phone">
+        <header class="dn-page-header dn-page-header--phone">
+          <span class="dn-page-header__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg></span>
+          <div class="dn-page-header__main">
+            <h1 class="dn-page-header__title">Patients</h1>
+            <p class="dn-page-header__count">11 patients</p>
+          </div>
+          <div class="dn-page-header__actions"><a href="#" class="dn-button dn-button--primary dn-button--lg dn-button--full"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span class="dn-button__label">Add patient</span></a></div>
+        </header>
+      </div>
+      <div class="demo-phone">
+        <header class="dn-page-header dn-page-header--phone">
+          <span class="dn-page-header__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span>
+          <div class="dn-page-header__main">
+            <h1 class="dn-page-header__title">Appointments</h1>
+            <p class="dn-page-header__count">Leila Trabelsi</p>
+          </div>
+          <div class="dn-page-header__actions">
+            <a href="#" class="dn-button dn-button--primary dn-button--lg dn-button--full"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span class="dn-button__label">New appointment</span></a>
+            <a href="#" class="dn-button dn-button--secondary dn-button--lg dn-button--full">Patients</a>
+          </div>
+        </header>
+      </div>
+    </div>
+    <p class="dn-demo-note">Icon tile 44, title 26/32, the buttons full width and 48px high (lg), main action first.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="ph-dark">
+    <h2 class="dn-demo-title" id="ph-dark">In the dark theme</h2>
+    <header class="dn-page-header">
+      <span class="dn-page-header__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg></span>
+      <div class="dn-page-header__main">
+        <h1 class="dn-page-header__title">Patients</h1>
+        <p class="dn-page-header__count">11 patients</p>
+      </div>
+      <div class="dn-page-header__actions"><a href="#" class="dn-button dn-button--primary"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span class="dn-button__label">Add patient</span></a></div>
+    </header>
+  </section>
+</div>
+</body>
+</html>

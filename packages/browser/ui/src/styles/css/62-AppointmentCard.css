@@ -1,0 +1,139 @@
+/* 62-AppointmentCard.css: the patient's "My appointments" card (board 03 "Cards", board 04). P67f.
+   Put it on .dn-card.dn-card--round. The card is its own container: below 440px wide the details go full width, one column. */
+
+.dn-appt {
+  container-type: inline-size;
+}
+
+.dn-appt__main {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: var(--space-16);
+  align-items: start;
+}
+
+.dn-appt__main > .dn-date-tile {
+  grid-row: 1 / span 2;
+  grid-column: 1;
+}
+
+.dn-appt__head {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.dn-appt__who {
+  min-width: 0;
+}
+
+.dn-appt__title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-appt__practice {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.dn-appt__details {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16) var(--space-24);
+  margin: 18px 0 0;
+}
+
+.dn-appt__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dn-appt__term {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+}
+
+.dn-appt__def {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.dn-appt__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.dn-appt__amount {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Foot: the deadline line and the cancel button, or the origin line of a past one. */
+.dn-appt__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin-top: var(--space-20);
+  padding-top: var(--space-16);
+  border-top: var(--line) solid var(--border);
+}
+
+.dn-appt__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+/* Past and cancelled cards are flat records: no footer action. */
+.dn-appt--past .dn-date-tile {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+/* Narrow card (a phone): details under the tile row, full width; the cancel button is a 44px target. */
+@container (max-width: 440px) {
+  .dn-appt__main > .dn-date-tile {
+    grid-row: 1;
+  }
+
+  .dn-appt__details {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--space-16);
+  }
+
+  .dn-appt__footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-12);
+  }
+
+  .dn-appt__cancel {
+    width: 100%;
+    height: var(--target-min);
+    font-size: 15px;
+  }
+}

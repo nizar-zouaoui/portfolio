@@ -32,6 +32,7 @@ const themeColor = () =>
 beforeEach(() => {
   systemDark = false;
   root().classList.remove("dark");
+  root().removeAttribute("data-theme");
   document.head.innerHTML = '<meta name="theme-color" content="#000000">';
   window.localStorage.clear();
   stubMatchMedia();
@@ -47,12 +48,14 @@ describe("theme init script", () => {
     systemDark = true;
     runScript();
     expect(root()).toHaveClass("dark");
-    expect(themeColor()).toBe("#111827");
+    expect(root()).toHaveAttribute("data-theme", "dark");
+    expect(themeColor()).toBe("#152527");
   });
 
   it("uses the light theme when the system is light and nothing is stored", () => {
     runScript();
     expect(root()).not.toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "light");
     expect(themeColor()).toBe("#ffffff");
   });
 
@@ -74,9 +77,11 @@ describe("theme init script", () => {
     runScript();
     (window as ThemeWindow).__setPreferredTheme!("dark");
     expect(root()).toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "dark");
     expect(window.localStorage.getItem("theme")).toBe("dark");
     (window as ThemeWindow).__setPreferredTheme!("light");
     expect(root()).not.toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "light");
     expect(window.localStorage.getItem("theme")).toBe("light");
   });
 

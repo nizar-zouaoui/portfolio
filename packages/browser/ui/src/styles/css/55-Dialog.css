@@ -1,0 +1,199 @@
+/* 55-Dialog.css: the one modal: scrim, panel, title, close, body, footer actions (board 03 "Dialogs"). P67d.
+   The scrim is a size container: the phone form follows the width of the scrim (the window), so a drawing in a narrow box shows the same.
+   Markup: div.dn-dialog-scrim > div.dn-dialog[role=dialog][aria-modal=true] > header.dn-dialog__header (h2.dn-dialog__title + button.dn-dialog__close)
+   + div.dn-dialog__body + div.dn-dialog__footer. */
+
+.dn-dialog-scrim {
+  container-type: inline-size;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+  overflow-y: auto;
+  background: var(--scrim);
+  font-family: var(--font-sans);
+}
+
+/* Drawn in the page (documentation, mock-ups): in the flow, rounded like A's stage, with roomy sides. */
+.dn-dialog-scrim--inline {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  width: 100%;
+  padding: min(var(--space-32), 5vw);
+  border-radius: var(--radius-20);
+  overflow: visible;
+}
+
+/* Drawn in the page the panel is never cut by the window height. */
+.dn-dialog-scrim--inline .dn-dialog {
+  max-height: none;
+  overflow: visible;
+}
+
+.dn-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--dialog-md);
+  max-height: calc(100vh - var(--space-32));
+  margin: 0;
+  padding: var(--space-24);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-20);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-3);
+  color: var(--text);
+  overflow-y: auto;
+}
+
+/* Widths: md 480 (default, forms) and sm 448 (questions). */
+.dn-dialog--md {
+  max-width: var(--dialog-md);
+}
+
+.dn-dialog--sm {
+  max-width: var(--dialog-sm);
+}
+
+.dn-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.dn-dialog__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+/* The Close icon button (IconButton, quiet): A draws it 36px with a 20px icon, at the right of the title. */
+.dn-dialog__close.dn-icon-button {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+}
+
+.dn-dialog__close .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.dn-dialog__body {
+  min-width: 0;
+  margin-top: var(--space-12);
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--text-muted);
+}
+
+/* A line of context under the title with a small icon: the date and time of a new appointment. */
+.dn-dialog__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+/* Read-only details: term over value, two columns. */
+.dn-dialog__terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16) var(--space-24);
+  margin: 0;
+}
+
+.dn-dialog__term {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+}
+
+.dn-dialog__value {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.dn-dialog__item {
+  min-width: 0;
+}
+
+.dn-dialog__item--wide {
+  grid-column: 1 / -1;
+}
+
+.dn-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  margin-top: var(--space-24);
+}
+
+/* One action pushed to the left edge of the footer (Delete in the Appointment dialog). */
+.dn-dialog__aside {
+  margin-right: auto;
+}
+
+/* ---------- Phone: the footer stacks, main action on top, every button 48 tall and full width ---------- */
+@container (max-width: 599px) {
+  .dn-dialog {
+    padding: var(--space-20);
+  }
+
+  .dn-dialog__close.dn-icon-button {
+    width: var(--target-min);
+    height: var(--target-min);
+    margin-right: calc(-1 * var(--space-4));
+  }
+
+  .dn-dialog__terms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dn-dialog .dn-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dn-dialog .dn-input,
+  .dn-dialog .dn-select,
+  .dn-dialog .dn-search,
+  .dn-dialog .dn-form__inline .dn-button {
+    height: var(--control-lg);
+  }
+
+  .dn-dialog__footer {
+    flex-direction: column-reverse;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .dn-dialog__aside {
+    margin-right: 0;
+  }
+
+  .dn-dialog__footer .dn-button {
+    width: 100%;
+    height: var(--control-lg);
+    border-radius: var(--radius-12);
+    font-size: 16px;
+  }
+}
