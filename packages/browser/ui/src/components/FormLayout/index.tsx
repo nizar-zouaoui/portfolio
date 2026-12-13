@@ -23,21 +23,32 @@ export type FormProps = React.FormHTMLAttributes<HTMLFormElement> & {
   plain?: boolean;
   /** The id of the form's title, which names it (`aria-labelledby`). */
   titleId?: string;
+  /**
+   * `section`: the same card for a block that holds no form of its own (an
+   * Account card, a choice of links) or that holds a form (a block with a
+   * second form inside). Form-only props are then left out.
+   */
+  as?: "form" | "section";
 };
 
 /** The form element (`dn-form`). Browser validation is off by default: the form shows its own errors. */
 export const Form = React.forwardRef<HTMLFormElement, FormProps>(
-  ({ plain = false, titleId, className, noValidate = true, children, ...rest }, ref) => (
-    <form
-      ref={ref}
-      className={cx("dn-form", plain && "dn-form--plain", className)}
-      aria-labelledby={titleId}
-      noValidate={noValidate}
-      {...rest}
-    >
-      {children}
-    </form>
-  ),
+  ({ plain = false, titleId, className, noValidate = true, as = "form", children, ...rest }, ref) => {
+    const classes = cx("dn-form", plain && "dn-form--plain", className);
+    if (as === "section") {
+      const { id, style, hidden, "aria-label": label } = rest;
+      return (
+        <section id={id} style={style} hidden={hidden} aria-label={label} className={classes} aria-labelledby={titleId}>
+          {children}
+        </section>
+      );
+    }
+    return (
+      <form ref={ref} className={classes} aria-labelledby={titleId} noValidate={noValidate} {...rest}>
+        {children}
+      </form>
+    );
+  },
 );
 Form.displayName = "Form";
 
@@ -49,11 +60,14 @@ export const FormHeader = ({
   icon,
   center = false,
   headingLevel = 2,
+  badge,
   className,
 }: {
   title: React.ReactNode;
   titleId?: string;
   description?: React.ReactNode;
+  /** A status Badge beside the title (the practice's "Active"); the two wrap together. */
+  badge?: React.ReactNode;
   /** A 48px tile with a 24px icon (sign-in), usually with `center`. */
   icon?: IconName;
   center?: boolean;
@@ -69,9 +83,18 @@ export const FormHeader = ({
           <Icon name={icon} />
         </span>
       )}
-      <Heading className="dn-form__title" id={titleId}>
-        {title}
-      </Heading>
+      {badge ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Heading className="dn-form__title" id={titleId}>
+            {title}
+          </Heading>
+          {badge}
+        </div>
+      ) : (
+        <Heading className="dn-form__title" id={titleId}>
+          {title}
+        </Heading>
+      )}
       {description && <p className="dn-form__description">{description}</p>}
     </header>
   );

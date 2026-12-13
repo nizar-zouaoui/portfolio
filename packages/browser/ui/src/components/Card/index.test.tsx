@@ -18,4 +18,20 @@ describe("Card", () => {
     expect(screen.getByRole("term")).toHaveTextContent("Phone");
     expect(screen.getByRole("definition")).toHaveTextContent("+216 71 234 567");
   });
+
+  it("has a body that holds its rows and a paragraph under them with as=div", () => {
+    const { container } = render(
+      <Card padding="none">
+        <CardBody as="div">
+          <dl>
+            <CardRow term="Languages">French, Arabic</CardRow>
+          </dl>
+          <p>Gentle, careful dentistry.</p>
+        </CardBody>
+      </Card>,
+    );
+    const body = container.querySelector(".dn-card__body");
+    expect(body?.tagName).toBe("DIV");
+    expect(body).toContainElement(screen.getByText("Gentle, careful dentistry."));
+  });
 });

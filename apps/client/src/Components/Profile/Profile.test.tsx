@@ -23,9 +23,20 @@ const PROFILE = {
 type Route = { status?: number; body: unknown };
 
 /** fetch as /api/profile answers: GET `get`, PATCH `patch` (records the bodies). */
-const serve = ({ get, patch }: { get: Route; patch?: Route }) => {
+const serve = ({
+  get,
+  patch,
+  applications,
+}: {
+  get: Route;
+  patch?: Route;
+  /** What GET /api/application answers (no application and no dashboard by default). */
+  applications?: { applications: unknown[]; hasDashboardAccess: boolean };
+}) => {
   const sent: unknown[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/application")
+      return new Response(JSON.stringify(applications ?? { applications: [], hasDashboardAccess: false }));
     if (url !== "/api/profile") throw new Error(`unexpected ${url}`);
     if (init?.method === "PATCH") {
       sent.push(JSON.parse(String(init.body)));
@@ -55,9 +66,9 @@ describe("/profile", () => {
 
     expect(await screen.findByText("ann@example.com")).toBeInTheDocument();
     expect(screen.getByText("ann")).toBeInTheDocument();
-    expect(screen.getByLabelText("Full name")).toHaveValue("Ann Lee");
-    expect(screen.getByLabelText("Birth date")).toHaveValue("1990-04-17");
-    expect(screen.getByLabelText("Phone number")).toHaveValue("+216 71 123 456");
+    expect(screen.getByLabelText(/^Full name/)).toHaveValue("Ann Lee");
+    expect(screen.getByLabelText(/^Birth date/)).toHaveValue("1990-04-17");
+    expect(screen.getByLabelText(/^Phone number/)).toHaveValue("+216 71 123 456");
     // The details form never sends the email: that has its own form.
     expect(
       within(screen.getByRole("form", { name: "Your details" })).queryByRole("textbox", { name: /email/i })
@@ -72,9 +83,9 @@ describe("/profile", () => {
     const user = userEvent.setup();
     render(<ProfilePage />);
 
-    await user.type(await screen.findByLabelText("Full name"), "  Ann   Lee ");
-    await user.type(screen.getByLabelText("Birth date"), "1990-04-17");
-    await user.type(screen.getByLabelText("Phone number"), "+216 71 123 456");
+    await user.type(await screen.findByLabelText(/^Full name/), "  Ann   Lee ");
+    await user.type(screen.getByLabelText(/^Birth date/), "1990-04-17");
+    await user.type(screen.getByLabelText(/^Phone number/), "+216 71 123 456");
     await user.click(screen.getByRole("button", { name: "Save profile" }));
 
     expect(await screen.findByText("Profile saved.")).toBeInTheDocument();
@@ -89,11 +100,11 @@ describe("/profile", () => {
     const user = userEvent.setup();
     render(<ProfilePage />);
 
-    const name = await screen.findByLabelText("Full name");
+    const name = await screen.findByLabelText(/^Full name/);
     await user.clear(name);
     await user.type(name, "R2-D2");
-    await user.clear(screen.getByLabelText("Phone number"));
-    await user.type(screen.getByLabelText("Phone number"), "call me");
+    await user.clear(screen.getByLabelText(/^Phone number/));
+    await user.type(screen.getByLabelText(/^Phone number/), "call me");
     await user.click(screen.getByRole("button", { name: "Save profile" }));
 
     expect(await screen.findByText(/letters, spaces, hyphens/)).toBeInTheDocument();
@@ -115,7 +126,7 @@ describe("/profile", () => {
     await user.click(await screen.findByRole("button", { name: "Save profile" }));
 
     expect(await screen.findByText("Birth date from the API")).toBeInTheDocument();
-    expect(screen.getByLabelText("Birth date")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/^Birth date/)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("asks for every detail when coming from a booking, and goes back after saving", async () => {
@@ -131,8 +142,8 @@ describe("/profile", () => {
     await user.click(screen.getByRole("button", { name: "Save and continue" }));
     expect(await screen.findByText("Birth date is required")).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("Birth date"), "1990-04-17");
-    await user.type(screen.getByLabelText("Phone number"), "+216 71 123 456");
+    await user.type(screen.getByLabelText(/^Birth date/), "1990-04-17");
+    await user.type(screen.getByLabelText(/^Phone number/), "+216 71 123 456");
     await user.click(screen.getByRole("button", { name: "Save and continue" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/book?doctor=amira"));
@@ -150,11 +161,50 @@ describe("/profile", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("says when the profile cannot be loaded", async () => {
-    serve({ get: { status: 502, body: { message: "The service could not be reached. Please try again." } } });
+  it("says when the profile cannot be loaded, with a way to try again (f05-01c)", async () => {
+    const { fetchMock } = serve({
+      get: { status: 502, body: { message: "The service could not be reached. Please try again." } },
+    });
+    const user = userEvent.setup();
 
     render(<ProfilePage />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("The service could not be reached");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Your profile could not be loaded");
+    expect(alert).toHaveTextContent("The service could not be reached");
+    const profileCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/profile").length;
+    const before = profileCalls();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(profileCalls()).toBe(before + 1));
+  });
+
+  it("shows the account card, and offers to apply to an account with no application (P13)", async () => {
+    serve({ get: { body: PROFILE } });
+    render(<ProfilePage />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Your profile" })).toBeInTheDocument();
+    const account = screen.getByRole("region", { name: "Account" });
+    expect(within(account).getByText("ann")).toBeInTheDocument();
+    expect(await within(account).findByRole("link", { name: "Apply as a dentist" })).toHaveAttribute(
+      "href",
+      "/application"
+    );
+  });
+
+  it("does not offer to apply to an account that applied or has the dashboard", async () => {
+    serve({ get: { body: PROFILE }, applications: { applications: [], hasDashboardAccess: true } });
+    render(<ProfilePage />);
+
+    await screen.findByRole("region", { name: "Account" });
+    await waitFor(() => expect(screen.queryByText(/Are you a dentist\?/)).not.toBeInTheDocument());
+  });
+
+  it("marks the details optional, and starred when a booking needs them", async () => {
+    serve({ get: { body: PROFILE } });
+    render(<ProfilePage />);
+
+    expect(await screen.findByLabelText(/^Full name/)).not.toHaveAttribute("aria-required");
+    expect(screen.getByText("The practice sees these details when you book an appointment.")).toBeInTheDocument();
+    expect(screen.getByText("The practice calls this number about your appointments.")).toBeInTheDocument();
   });
 });

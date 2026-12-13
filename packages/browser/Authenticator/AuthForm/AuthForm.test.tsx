@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import AuthForm from ".";
 import LoginForm from "../LoginForm";
 import NewPasswordForm from "../NewPasswordForm";
 import SignUpForm from "../SignUpForm";
@@ -78,5 +79,34 @@ describe("AuthForm cards", () => {
     render(<NewPasswordForm onSubmit={vi.fn()} bare />);
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Set new password" })).toBeInTheDocument();
+  });
+});
+
+describe("AuthForm without a form or a header", () => {
+  it("renders a section card (a choice, no submit) named by its title", () => {
+    render(
+      <AuthForm as="section" icon="users" title="Who are you?" footer="Already have an account?">
+        <p>The choices</p>
+      </AuthForm>,
+    );
+    const card = screen.getByRole("region", { name: "Who are you?" });
+    expect(card.tagName).toBe("SECTION");
+    expect(card).toHaveClass("dn-form", "dn-auth");
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("leaves the header out without a title and is named by the page's heading", () => {
+    render(
+      <>
+        <h1 id="page-title">Forgot your password?</h1>
+        <AuthForm titleId="page-title" submit={<button type="submit">Send me a reset link</button>}>
+          <input aria-label="Email address" />
+        </AuthForm>
+      </>,
+    );
+    const form = screen.getByRole("form", { name: "Forgot your password?" });
+    expect(form.querySelector(".dn-form__header")).toBeNull();
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 });

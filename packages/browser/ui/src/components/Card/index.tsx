@@ -80,11 +80,19 @@ export const CardHeader = ({
   );
 };
 
-/** The label and value rows of a card (`dn-card__body`, a `<dl>`). */
-export const CardBody = ({ className, children, ...rest }: React.HTMLAttributes<HTMLDListElement>) => (
-  <dl className={cx("dn-card__body", className)} {...rest}>
+/**
+ * The label and value rows of a card (`dn-card__body`, a `<dl>`). With
+ * `as="div"` the body holds its own `<dl>` and more (a paragraph under the rows).
+ */
+export const CardBody = ({
+  as: Tag = "dl",
+  className,
+  children,
+  ...rest
+}: React.HTMLAttributes<HTMLElement> & { as?: "dl" | "div" }) => (
+  <Tag className={cx("dn-card__body", className)} {...rest}>
     {children}
-  </dl>
+  </Tag>
 );
 
 /** One row of a card's body: a term and its value. */

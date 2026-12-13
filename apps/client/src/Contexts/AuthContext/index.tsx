@@ -61,6 +61,11 @@ interface AuthContextType {
   logout: () => void;
   login: (props: LoginProps) => void;
   classicLoginLoading: boolean;
+  /**
+   * Why the last login was refused (a SignInError with the route's status
+   * and answer), until the next try; null otherwise.
+   */
+  loginError?: Error | null;
   userData: UserData | null;
   classicSignUp: UseMutateFunction<
     SignInAnswer,
@@ -69,6 +74,8 @@ interface AuthContextType {
     unknown
   >;
   classicSignUpLoading: boolean;
+  /** Why the last sign-up was refused, until the next try; null otherwise. */
+  signUpError?: Error | null;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(
@@ -177,8 +184,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
   const refreshSession = useCallback(() => renewSessionOnce(), []);
 
-  const { mutate: classicLoginMutation, isPending: classicLoginLoading } =
-    useMutation({
+  const {
+    mutate: classicLoginMutation,
+    isPending: classicLoginLoading,
+    error: loginError,
+  } = useMutation({
       // The password goes as typed, over TLS, to this app's server, which
       // asks the auth API and keeps the tokens in httpOnly cookies: the page
       // never sees a token.
@@ -191,13 +201,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // Back to where the visitor was sent from (?next=, same-site only).
         router.push(returnPathFromLocation() ?? "/");
       },
-      onError: (error) => {
-        toast({
-          type: "error",
-          message: generateApiMessage(error),
-          timer: 2000,
-        });
-      },
+      // A refusal is shown inside the form (Components/Auth/authErrors), not as a toast.
     });
   const login = useCallback(
     ({ authMethod, data }: LoginProps) => {
@@ -210,8 +214,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [classicLoginMutation]
   );
 
-  const { mutate: classicSignUpMutation, isPending: classicSignUpLoading } =
-    useMutation({
+  const {
+    mutate: classicSignUpMutation,
+    isPending: classicSignUpLoading,
+    error: signUpError,
+  } = useMutation({
       mutationFn: (data: SignUpVariables) =>
         signUpThroughServer({
           username: data.username,
@@ -257,13 +264,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           });
         router.push("/application");
       },
-      onError: (error) => {
-        toast({
-          type: "error",
-          message: generateApiMessage(error),
-          timer: 2000,
-        });
-      },
+      // A refusal is shown inside the form (Components/Auth/authErrors), not as a toast.
     });
 
   const logout = useCallback(async () => {
@@ -285,9 +286,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       classicLoginLoading,
       classicSignUp: classicSignUpMutation,
       classicSignUpLoading,
+      loginError,
+      signUpError,
       userData,
     }),
     [
+      loginError,
+      signUpError,
       claims,
       refreshSession,
       isAuthenticated,

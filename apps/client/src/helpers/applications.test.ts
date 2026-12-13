@@ -9,6 +9,7 @@ import {
   sendApplication,
 } from "./applicationClient";
 import {
+  applicationFieldError,
   emptyApplication,
   PHONE_NUMBER_PATTERN,
   toApplicationBody,
@@ -100,5 +101,43 @@ describe("drafts", () => {
   it("ignores a damaged draft", () => {
     window.sessionStorage.setItem(DRAFT_KEY, "{not json");
     expect(readDraft()).toBeNull();
+  });
+});
+
+describe("applicationFieldError", () => {
+  it("names the form's field and its sentence for a path the API named", () => {
+    expect(applicationFieldError("phoneNumber")).toEqual({
+      name: "phoneNumber",
+      message: "Enter a phone number: 3 to 30 digits, spaces and + ( ) - .",
+    });
+    expect(applicationFieldError("city")?.name).toBe("address.city");
+    expect(applicationFieldError("address.city")?.message).toBe("City must not exceed 200 characters");
+  });
+
+  it("is null for a path the form does not hold", () => {
+    expect(applicationFieldError("status")).toBeNull();
+  });
+});
+
+describe("sendApplication field paths", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the paths of a 422", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ message: "Validation failed", fields: [{ path: "practiceName", msg: "x" }] }), {
+            status: 422,
+          })
+      )
+    );
+    const result = await sendApplication({
+      practiceName: "x",
+      address: { city: "Tunis" },
+      phoneNumber: "71",
+      licenceNumber: "TN",
+    });
+    expect(result).toMatchObject({ ok: false, status: 422, fields: ["practiceName"] });
   });
 });

@@ -49,4 +49,13 @@ describe("AppointmentCard", () => {
     rerender(<AppointmentCard {...props} cancelling />);
     expect(screen.getByRole("button", { name: /Cancelling\.\.\./ })).toBeInTheDocument();
   });
+
+  it("shows what it is given as children inside the card, under the foot line", () => {
+    render(
+      <AppointmentCard date={{ weekday: "Tue", day: 15, month: "Dec" }} status="Booked" details={details} note="Call the practice.">
+        <p>It is too late to cancel online.</p>
+      </AppointmentCard>,
+    );
+    expect(screen.getByRole("article")).toContainElement(screen.getByText("It is too late to cancel online."));
+  });
 });

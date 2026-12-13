@@ -62,8 +62,8 @@ describe("EmailSettings", () => {
     render(<EmailSettings profile={CONFIRMED} onChanged={onChanged} />);
 
     expect(screen.getByText(/The change takes effect once you open it/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText("New email address"), "new@example.com");
-    await user.type(screen.getByLabelText("Current password"), "my password");
+    await user.type(screen.getByLabelText(/^New email address/), "new@example.com");
+    await user.type(screen.getByLabelText(/^Current password/), "my password");
     await user.click(screen.getByRole("button", { name: "Change email address" }));
 
     expect(await screen.findByText(/We sent a confirmation link to new@example.com/)).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe("EmailSettings", () => {
       },
     ]);
     expect(onChanged).toHaveBeenCalled();
-    expect(screen.getByLabelText("Current password")).toHaveValue("");
+    expect(screen.getByLabelText(/^Current password/)).toHaveValue("");
   });
 
   it("checks the fields before sending: a valid, different address and a password", async () => {
@@ -83,13 +83,33 @@ describe("EmailSettings", () => {
     const user = userEvent.setup();
     render(<EmailSettings profile={CONFIRMED} onChanged={vi.fn()} />);
 
-    await user.type(screen.getByLabelText("New email address"), "ANN@example.com");
+    await user.type(screen.getByLabelText(/^New email address/), "ANN@example.com");
     await user.click(screen.getByRole("button", { name: "Change email address" }));
 
     expect(screen.getByText("This is already your email address")).toBeInTheDocument();
     expect(screen.getByText("Enter your current password")).toBeInTheDocument();
-    expect(screen.getByLabelText("Current password")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/^Current password/)).toHaveAttribute("aria-invalid", "true");
     expect(calls).toHaveLength(0);
+  });
+
+  it("says a taken address in plain words under the field (P14)", async () => {
+    serve({
+      "POST /api/profile/email": {
+        status: 400,
+        body: { message: "Duplicate keys", fields: [{ path: "email", msg: "taken" }] },
+      },
+    });
+    const user = userEvent.setup();
+    render(<EmailSettings profile={CONFIRMED} onChanged={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/^New email address/), "bob@example.com");
+    await user.type(screen.getByLabelText(/^Current password/), "my password");
+    await user.click(screen.getByRole("button", { name: "Change email address" }));
+
+    expect(
+      await screen.findByText("This email address already has an account. Use another address.")
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^New email address/)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("shows a wrong password next to the password field", async () => {
@@ -97,12 +117,12 @@ describe("EmailSettings", () => {
     const user = userEvent.setup();
     render(<EmailSettings profile={CONFIRMED} onChanged={vi.fn()} />);
 
-    await user.type(screen.getByLabelText("New email address"), "new@example.com");
-    await user.type(screen.getByLabelText("Current password"), "wrong");
+    await user.type(screen.getByLabelText(/^New email address/), "new@example.com");
+    await user.type(screen.getByLabelText(/^Current password/), "wrong");
     await user.click(screen.getByRole("button", { name: "Change email address" }));
 
     expect(await screen.findByText("The current password is not correct")).toBeInTheDocument();
-    expect(screen.getByLabelText("Current password")).toHaveAttribute("aria-describedby", "current-password-error");
+    expect(screen.getByLabelText(/^Current password/)).toHaveAttribute("aria-describedby", "current-password-error");
   });
 
   it("shows a pending address with send again and cancel", async () => {
@@ -114,7 +134,7 @@ describe("EmailSettings", () => {
     const user = userEvent.setup();
     render(<EmailSettings profile={{ ...CONFIRMED, pendingEmail: "new@example.com" }} onChanged={onChanged} />);
 
-    expect(screen.getByText("new@example.com")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for confirmation: new@example.com")).toBeInTheDocument();
     expect(screen.getByText(/you sign in with ann@example.com/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send again" }));
     await screen.findByText("A new link is on its way.");

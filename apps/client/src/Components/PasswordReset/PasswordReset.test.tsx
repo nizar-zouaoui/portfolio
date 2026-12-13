@@ -60,7 +60,7 @@ describe("/forgot-password", () => {
     const user = userEvent.setup();
 
     render(<ForgotPasswordPage />);
-    await user.type(screen.getByLabelText("Email address"), "  ann@example.com ");
+    await user.type(screen.getByLabelText(/Email address/), "  ann@example.com ");
     await user.click(screen.getByRole("button", { name: "Send me a reset link" }));
 
     expect(await screen.findByText(FORGOT_PASSWORD_MESSAGE)).toBeInTheDocument();
@@ -80,11 +80,11 @@ describe("/forgot-password", () => {
     const user = userEvent.setup();
 
     render(<ForgotPasswordPage />);
-    await user.type(screen.getByLabelText("Email address"), "not-an-email");
+    await user.type(screen.getByLabelText(/Email address/), "not-an-email");
     await user.click(screen.getByRole("button", { name: "Send me a reset link" }));
 
     expect(await screen.findByText("Enter a valid email address")).toBeInTheDocument();
-    expect(screen.getByLabelText("Email address")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/Email address/)).toHaveAttribute("aria-invalid", "true");
     expect(calls).toEqual([]);
   });
 
@@ -99,12 +99,25 @@ describe("/forgot-password", () => {
     const user = userEvent.setup();
 
     render(<ForgotPasswordPage />);
-    await user.type(screen.getByLabelText("Email address"), "ann@example.com");
+    await user.type(screen.getByLabelText(/Email address/), "ann@example.com");
     await user.click(screen.getByRole("button", { name: "Send me a reset link" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Too many requests from your network for now. Please try again in 25 minutes."
     );
+  });
+
+  it("is one card named by the page heading, with what to enter (f02-02)", () => {
+    serve({});
+    render(<ForgotPasswordPage />);
+    expect(screen.getByRole("heading", { level: 1, name: "Forgot your password?" })).toBeInTheDocument();
+    expect(screen.getByRole("form", { name: "Forgot your password?" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Enter the email address of your account. If an account uses it, we send a link to choose a new password."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Enter your email address")).toBeInTheDocument();
   });
 
   it("links back to the sign-in page", () => {
@@ -116,7 +129,7 @@ describe("/forgot-password", () => {
 
 describe("/reset-password", () => {
   it("has a title and sends no referrer", () => {
-    expect(resetMetadata.title).toBe("Choose a new password - Dentini");
+    expect(resetMetadata.title).toBe("Your password - Dentini");
     expect(resetMetadata.referrer).toBe("no-referrer");
   });
 

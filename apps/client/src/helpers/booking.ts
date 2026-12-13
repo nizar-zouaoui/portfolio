@@ -10,6 +10,7 @@
 
 import {
   formatDateTime as sharedFormatDateTime,
+  formatDateWithWeekday,
   formatLongDay,
   formatTime as sharedFormatTime,
 } from "@nizar-repo/ui/src/format";
@@ -186,6 +187,25 @@ export const formatTime = (iso: string, timeZone: string) => sharedFormatTime(is
 /** "Tuesday 1 December": a local date (the shared long day wording, as in the calendar). */
 export const formatDay = (date: string) => formatLongDay(date);
 
+/** "Thu 17 Dec": the short form of a local date ("YYYY-MM-DD"), no time zone involved. */
+export const formatShortDay = (date: string) =>
+  formatDateWithWeekday(`${date}T12:00:00Z`, "UTC").split(" ").slice(0, 3).join(" ");
+
+/** The parts of a local date for a day button: "Thu" and "17". */
+export const dayParts = (date: string) => {
+  const [weekday = "", day = ""] = formatShortDay(date).split(" ");
+  return { weekday, day };
+};
+
+/**
+ * The length of an appointment in words, from its start and end:
+ * "30 minutes", "1 hour", "1 hour 30 minutes" (null when it cannot be told).
+ */
+export const durationLabel = (startsAt: string, endsAt: string) => {
+  const minutes = Math.round((Date.parse(endsAt) - Date.parse(startsAt)) / 60_000);
+  return Number.isFinite(minutes) && minutes > 0 ? minutesLabel(minutes) : null;
+};
+
 /** "Tue 1 Dec 2026, 09:30": an instant in the practice's zone (shared format). */
 export const formatDateTime = (iso: string, timeZone: string) => sharedFormatDateTime(iso, timeZone);
 
@@ -214,10 +234,14 @@ export const slotsByDay = (slots: string[], timeZone: string) => {
 /** "45 DT", "45.500 DT": a price in the app's one currency (shared format). */
 export { formatPrice } from "@nizar-repo/ui/src/format";
 
-export const minutesLabel = (minutes: number) =>
-  minutes >= 60 && minutes % 60 === 0
-    ? `${minutes / 60} hour${minutes === 60 ? "" : "s"}`
-    : `${minutes} minutes`;
+/** "30 minutes", "1 hour", "2 hours", "1 hour 30 minutes": a duration as forms write it. */
+export const minutesLabel = (minutes: number) => {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} minutes`;
+  const hourWords = `${hours} hour${hours === 1 ? "" : "s"}`;
+  return rest === 0 ? hourWords : `${hourWords} ${rest} minutes`;
+};
 
 /* ------------------------------------------------------------- the choice */
 

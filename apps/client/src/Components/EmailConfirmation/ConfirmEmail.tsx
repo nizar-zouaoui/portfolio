@@ -1,7 +1,7 @@
 "use client";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { APP_NAME, Button } from "@nizar-repo/ui";
+import { APP_NAME, Button, ButtonLink, PageMessage } from "@nizar-repo/ui";
 import { useAuth } from "Contexts/AuthContext";
 
 import Link from "next/link";
@@ -11,12 +11,12 @@ import {
   clearTokenFromAddressBar,
   confirmEmail,
   LinkPurpose,
+  resendEmailLink,
   takeTokenFromAddressBar,
 } from "helpers/emailConfirmation";
 import { loginHref, returnPathFrom } from "helpers/returnPath";
 
 import { CONFIRM_EMAIL_PAGE } from "./paths";
-import ResendLink from "./ResendLink";
 
 type State =
   | { kind: "reading" }
@@ -32,18 +32,27 @@ type State =
 if (typeof window !== "undefined" && window.location.pathname === CONFIRM_EMAIL_PAGE)
   clearTokenFromAddressBar();
 
-const Card = ({ children }: { children: ReactNode }) => (
-  <section className="unified-card p-6 space-y-4">{children}</section>
-);
-
-const Text = ({ children }: { children: ReactNode }) => (
-  <p className="text-gray-700 dark:text-gray-300">{children}</p>
-);
-
-const linkClass = "text-primary-600 dark:text-primary-300 font-medium";
+/**
+ * "Send the link again" / "Send me a new link" with its answer: the auth
+ * API's one message whether or not a link was sent, or why it could not be
+ * asked. The answer is shown under the buttons, in the card (PageMessage's
+ * status line).
+ */
+const useResend = () => {
+  const [sending, setSending] = useState(false);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const send = async () => {
+    setSending(true);
+    setAnswer(null);
+    const result = await resendEmailLink("email-confirmation");
+    setSending(false);
+    setAnswer(result.ok ? result.value.message : result.message);
+  };
+  return { sending, answer, send: () => void send() };
+};
 
 /**
- * The confirmation page's content.
+ * The confirmation page's content (flow f01, steps 03 to 05, and f05-03).
  *
  * With a link's token: the token is read from the fragment in the browser,
  * removed from the address bar at once (history.replaceState, before
@@ -64,6 +73,7 @@ const ConfirmEmail = () => {
   const searchParams = useSearchParams();
   const next = returnPathFrom(new URLSearchParams(searchParams?.toString() ?? ""));
   const [state, setState] = useState<State>({ kind: "reading" });
+  const resend = useResend();
   // The token, in memory only, taken once per page load (even if React
   // runs effects twice).
   const token = useRef<string | null>(null);
@@ -93,125 +103,135 @@ const ConfirmEmail = () => {
   };
 
   const signedIn = Boolean(claims || userData);
-  const onward = next ?? "/doctors";
+  const onward = (
+    <ButtonLink as={Link} href={next ?? "/doctors"}>
+      {next ? "Continue" : "Find a dentist"}
+    </ButtonLink>
+  );
+  const signIn = (path: string | null) => (
+    <ButtonLink as={Link} href={loginHref(path)}>
+      Sign in
+    </ButtonLink>
+  );
 
-  if (state.kind === "reading") return <Card>{null}</Card>;
+  if (state.kind === "reading") return null;
 
-  if (state.kind === "ready")
+  if (state.kind === "ready" || state.kind === "confirming")
     return (
-      <Card>
-        <h2 className="section-title">Confirm your email address</h2>
-        <Text>
-          This link confirms the email address of a {APP_NAME} account: the address of a new account, or
-          a new address the account asked for. Once confirmed, the account can book online, be linked
-          to a patient record, and apply as a dentist.
-        </Text>
-        <p className="font-medium text-gray-900 dark:text-white">
-          Confirm only if you created the {APP_NAME} account yourself (or asked for this change of
-          address). If you did not, close this page: nothing happens without the button.
-        </p>
-        <Button type="button" variant="primary" onClick={() => void confirm()}>
-          Confirm this email address
-        </Button>
-      </Card>
+      <PageMessage
+        icon="mail"
+        headingLevel={2}
+        title="Confirm your email address"
+        text={
+          <>
+            This link confirms the email address of a {APP_NAME} account: the address of a new account, or a new
+            address the account asked for. Once confirmed, the account can book online, be linked to a patient
+            record, and apply as a dentist.
+            <br />
+            <br />
+            <strong>
+              Confirm only if you created the {APP_NAME} account yourself (or asked for this change of address). If
+              you did not, close this page: nothing happens without the button.
+            </strong>
+          </>
+        }
+        actions={
+          <Button
+            type="button"
+            loading={state.kind === "confirming"}
+            loadingLabel="Confirming..."
+            onClick={() => void confirm()}
+          >
+            Confirm this email address
+          </Button>
+        }
+        status={state.kind === "confirming" ? "Confirming your email address..." : undefined}
+      />
     );
 
-  if (state.kind === "confirming")
+  if (state.kind === "confirmed") {
+    const change = state.purpose === "email-change";
     return (
-      <Card>
-        <p role="status" className="inline-message">
-          Confirming your email address...
-        </p>
-      </Card>
-    );
-
-  if (state.kind === "confirmed")
-    return (
-      <Card>
-        <div role="status">
-          <h2 className="section-title">
-            {state.purpose === "email-change"
-              ? "Your new email address is confirmed"
-              : "Your email address is confirmed"}
-          </h2>
-        </div>
-        <Text>
-          {state.purpose === "email-change"
+      <PageMessage
+        tone="success"
+        headingLevel={2}
+        role="status"
+        title={change ? "Your new email address is confirmed" : "Your email address is confirmed"}
+        text={
+          change
             ? "From now on, sign in with your new address."
-            : "You can now book appointments online, have your account linked to your patient record, and apply as a dentist."}
-        </Text>
-        {signedIn ? (
-          <Link href={onward} className={linkClass}>
-            {next ? "Continue" : "Find a dentist"}
-          </Link>
-        ) : (
-          <a href={loginHref(next)} className={linkClass}>
-            Sign in
-          </a>
-        )}
-      </Card>
+            : "You can now book appointments online, have your account linked to your patient record, and apply as a dentist."
+        }
+        actions={signedIn ? onward : signIn(next)}
+      />
     );
+  }
 
   if (state.kind === "failed")
     return (
-      <Card>
-        <h2 className="section-title">This link did not work</h2>
-        <p role="alert" className="inline-message inline-message-error">
-          {state.message}
-        </p>
-        {signedIn ? (
-          <ResendLink label="Send me a new link" />
-        ) : (
-          <Text>
-            <a href={loginHref(CONFIRM_EMAIL_PAGE)} className={linkClass}>
-              Sign in
-            </a>{" "}
-            to ask for a new link.
-          </Text>
-        )}
-      </Card>
+      <PageMessage
+        tone="error"
+        headingLevel={2}
+        role="alert"
+        title="This link did not work"
+        text={state.message}
+        foot={signedIn ? undefined : "Sign in to ask for a new link."}
+        actions={
+          signedIn ? (
+            <Button type="button" loading={resend.sending} loadingLabel="Sending..." onClick={resend.send}>
+              Send me a new link
+            </Button>
+          ) : (
+            signIn(CONFIRM_EMAIL_PAGE)
+          )
+        }
+        status={resend.answer}
+      />
     );
 
   // No token.
   if (signedIn && claims?.emailConfirmed === false)
     return (
-      <Card>
-        <h2 className="section-title">Check your inbox</h2>
-        <Text>
-          We sent a confirmation link to <strong>{userData?.email ?? claims.email}</strong>. Open it to
-          confirm your address; it works once, for a limited time. You can open it in any browser.
-        </Text>
-        <Text>
-          Until then you can look around, but you cannot book online, have your account linked to
-          your patient record, or apply as a dentist.
-        </Text>
-        <ResendLink />
-        <Link href={onward} className={linkClass}>
-          {next ? "Continue" : "Find a dentist"}
-        </Link>
-      </Card>
+      <PageMessage
+        icon="mail"
+        headingLevel={2}
+        title="Check your inbox"
+        text={
+          <>
+            We sent a confirmation link to <strong>{userData?.email ?? claims.email}</strong>. Open it to confirm
+            your address; it works once, for a limited time. You can open it in any browser.
+          </>
+        }
+        foot="Until then you can look around, but you cannot book online, have your account linked to your patient record, or apply as a dentist."
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              loading={resend.sending}
+              loadingLabel="Sending..."
+              onClick={resend.send}
+            >
+              Send the link again
+            </Button>
+            {onward}
+          </>
+        }
+        status={resend.answer}
+      />
     );
 
   if (signedIn)
-    return (
-      <Card>
-        <Text>Your email address is confirmed.</Text>
-        <Link href={onward} className={linkClass}>
-          {next ? "Continue" : "Find a dentist"}
-        </Link>
-      </Card>
-    );
+    return <PageMessage tone="success" headingLevel={2} title="Your email address is confirmed" actions={onward} />;
 
   return (
-    <Card>
-      <Text>
-        Open the link from the email we sent you to confirm your address. To ask for a new link,{" "}
-        <a href={loginHref(CONFIRM_EMAIL_PAGE)} className={linkClass}>
-          sign in
-        </a>
-        .
-      </Text>
-    </Card>
+    <PageMessage
+      icon="mail"
+      headingLevel={2}
+      title="Open the link from your email"
+      text="Open the link from the email we sent you to confirm your address. To ask for a new link, sign in."
+      actions={signIn(CONFIRM_EMAIL_PAGE)}
+    />
   );
 };
 

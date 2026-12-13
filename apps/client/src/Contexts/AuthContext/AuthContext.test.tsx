@@ -107,6 +107,8 @@ const Probe = () => {
     <div>
       <p data-testid="email">{auth.userData?.email ?? "none"}</p>
       <p data-testid="authenticated">{String(auth.isAuthenticated)}</p>
+      <p data-testid="login-error">{auth.loginError?.message ?? "none"}</p>
+      <p data-testid="sign-up-error">{auth.signUpError?.message ?? "none"}</p>
       <button
         onClick={() =>
           auth.login({
@@ -275,19 +277,22 @@ describe("AuthProvider login", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("shows the rate limit message of a refused login (429)", async () => {
+  it("keeps a refused login (429) for the form to show, without a toast", async () => {
     vi.mocked(login).mockRejectedValue(tooManyAttempts());
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "login" }));
-    expect(await screen.findByText(TOO_MANY)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("login-error")).not.toHaveTextContent("none"));
+    // No toast: the form shows it (Components/Auth/authErrors).
+    expect(screen.queryByText(TOO_MANY)).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("shows an error toast and stays on the page when the login fails", async () => {
+  it("keeps a failed login for the form and stays on the page, without a toast", async () => {
     vi.mocked(login).mockRejectedValue(new Error("bad"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "login" }));
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("login-error")).toHaveTextContent("bad"));
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 });
@@ -339,19 +344,22 @@ describe("AuthProvider sign-up", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/confirm-email"));
   });
 
-  it("shows the rate limit message of a refused sign-up (429)", async () => {
+  it("keeps a refused sign-up (429) for the form to show, without a toast", async () => {
     vi.mocked(signUp).mockRejectedValue(tooManyAttempts());
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up" }));
-    expect(await screen.findByText(TOO_MANY)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("sign-up-error")).not.toHaveTextContent("none"));
+    // No toast: the form shows it (Components/Auth/authErrors).
+    expect(screen.queryByText(TOO_MANY)).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("shows an error toast when the account cannot be created", async () => {
+  it("keeps a failed sign-up for the form, without a toast", async () => {
     vi.mocked(signUp).mockRejectedValue(new Error("taken"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up" }));
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("sign-up-error")).toHaveTextContent("taken"));
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 });
@@ -418,7 +426,7 @@ describe("AuthProvider sign-up as a dentist", () => {
     vi.mocked(signUp).mockRejectedValue(new Error("taken"));
     const user = setup();
     await user.click(await screen.findByRole("button", { name: "sign up as dentist" }));
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("sign-up-error")).toHaveTextContent("taken"));
     expect(sendApplication).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });

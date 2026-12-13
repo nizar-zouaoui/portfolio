@@ -12,7 +12,7 @@ import {
   useFormContext,
 } from "react-hook-form";
 
-import { errorId, FieldError, RequiredMark } from "../Field/parts";
+import { errorId, FieldError, FieldHelp, helpId, RequiredMark } from "../Field/parts";
 import { cx } from "../../../utils/classNames";
 
 export type RadioProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> & {
@@ -97,6 +97,8 @@ export type RadioGroupFieldProps<V extends string | number> = {
   disabled?: boolean;
   /** The error under the choices, announced; flags every input invalid. */
   error?: React.ReactNode;
+  /** A help line under the choices (`dn-field__help`), replaced by the error; the fieldset points at it. */
+  help?: React.ReactNode;
   /** The first input gets this ref (react-hook-form focuses it on an error). */
   inputRef?: React.Ref<HTMLInputElement>;
   /** Classes of the fieldset (`dn-radio-group`). */
@@ -119,6 +121,7 @@ export const RadioGroupField = <V extends string | number>({
   required = false,
   disabled = false,
   error,
+  help,
   inputRef,
   className,
 }: RadioGroupFieldProps<V>) => {
@@ -128,6 +131,7 @@ export const RadioGroupField = <V extends string | number>({
   return (
     <fieldset
       className={cx("dn-radio-group", layout !== "vertical" && `dn-radio-group--${layout}`, className)}
+      aria-describedby={help && !error ? helpId(baseId) : undefined}
     >
       <legend className="dn-radio-group__legend">
         {legend}
@@ -154,7 +158,11 @@ export const RadioGroupField = <V extends string | number>({
           />
         ))}
       </div>
-      {error && <FieldError id={baseId}>{error}</FieldError>}
+      {error ? (
+        <FieldError id={baseId}>{error}</FieldError>
+      ) : (
+        help && <FieldHelp id={baseId}>{help}</FieldHelp>
+      )}
     </fieldset>
   );
 };
@@ -172,6 +180,8 @@ export interface IRadioGroup<TFieldValues extends FieldValues> {
   defaultValue?: TFieldValues[Path<TFieldValues>];
   /** vertical (default), horizontal or cards. */
   layout?: RadioLayout;
+  /** A help line under the choices, replaced by the error. */
+  help?: React.ReactNode;
   /** @deprecated Use `layout`. */
   direction?: "horizontal" | "vertical";
   disabled?: boolean;
@@ -187,6 +197,7 @@ const RadioGroup = <TFieldValues extends FieldValues>({
   control,
   defaultValue,
   layout,
+  help,
   direction = "vertical",
   disabled,
   className,
@@ -214,6 +225,7 @@ const RadioGroup = <TFieldValues extends FieldValues>({
           layout={layout ?? direction}
           required={Boolean(rules?.required)}
           disabled={disabled}
+          help={help}
           error={error ? (typeof error.message === "string" && error.message) || " " : undefined}
           className={className}
         />

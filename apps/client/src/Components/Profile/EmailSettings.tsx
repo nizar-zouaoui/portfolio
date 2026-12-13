@@ -1,16 +1,28 @@
 "use client";
-import { FormEvent, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 
 import {
   Badge,
   Button,
+  describedBy,
   Field,
+  Fields,
+  Form,
+  FormActions,
+  FormBody,
+  FormHeader,
+  FormSection,
   Notice,
   TextField,
+  useIsPhone,
 } from "@nizar-repo/ui";
-import ResendLink from "Components/EmailConfirmation/ResendLink";
 
-import { cancelEmailChange, requestEmailChange } from "helpers/emailConfirmation";
+import {
+  cancelEmailChange,
+  LinkPurpose,
+  requestEmailChange,
+  resendEmailLink,
+} from "helpers/emailConfirmation";
 import { Profile } from "helpers/profile";
 
 type Props = {
@@ -21,25 +33,49 @@ type Props = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export const EMAIL_IN_USE = "This email address already has an account. Use another address.";
+
 type Errors = { email?: string; currentPassword?: string };
 
+/** A button that sends a link again, with its answer under it (`role="status"`). */
+const useResend = (purpose: LinkPurpose) => {
+  const [sending, setSending] = useState(false);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const send = async () => {
+    setSending(true);
+    setAnswer(null);
+    const result = await resendEmailLink(purpose);
+    setSending(false);
+    setAnswer(result.ok ? result.value.message : result.message);
+  };
+  return { sending, answer, send: () => void send() };
+};
+
 /**
- * The account's email address: whether it is confirmed, a pending new
- * address (with "send again" and "cancel"), and the form to ask for a new
- * one. A new address needs the current password and only replaces the old
- * one once the link sent to it is used; until then the account signs in
- * with its current address.
+ * The account's email address (f05-01, f05-02): whether it is confirmed, a
+ * pending new address (with "Send again" and "Cancel the change"), and the
+ * form to ask for a new one. A new address needs the current password and
+ * only replaces the old one once the link sent to it is used; until then the
+ * account signs in with its current address.
  */
 const EmailSettings = ({ profile, onChanged }: Props) => {
+  const titleId = useId();
+  const changeId = useId();
+  const phone = useIsPhone();
+  const small = phone ? "lg" : "sm";
+  const confirmation = useResend("email-confirmation");
+  const change = useResend("email-change");
   const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     setStatus(null);
     setFormError(null);
     const found: Errors = {};
@@ -49,7 +85,10 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
       found.email = "This is already your email address";
     if (!currentPassword) found.currentPassword = "Enter your current password";
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      document.getElementById(found.email ? "new-email" : "current-password")?.focus();
+      return;
+    }
 
     setBusy(true);
     const result = await requestEmailChange(wanted, currentPassword);
@@ -57,7 +96,8 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
     setCurrentPassword("");
     if (!result.ok) {
       if (result.status === 403) setErrors({ currentPassword: result.message });
-      else if (result.fields.email) setErrors({ email: result.message || result.fields.email });
+      else if (result.status === 400 && result.fields.email) setErrors({ email: EMAIL_IN_USE });
+      else if (result.fields.email) setErrors({ email: "Enter a valid email address" });
       else setFormError(result.message);
       return;
     }
@@ -69,9 +109,9 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
   const cancel = async () => {
     setStatus(null);
     setFormError(null);
-    setBusy(true);
+    setCancelling(true);
     const result = await cancelEmailChange();
-    setBusy(false);
+    setCancelling(false);
     if (!result.ok) {
       setFormError(result.message);
       return;
@@ -81,84 +121,137 @@ const EmailSettings = ({ profile, onChanged }: Props) => {
   };
 
   return (
-    <section aria-labelledby="email-heading" className="unified-card p-6 space-y-6">
-      <h2 id="email-heading" className="section-title">
-        Email address
-      </h2>
-
-      <div className="space-y-2">
-        <p className="text-gray-900 dark:text-white">
-          <span>{profile.email}</span>{" "}
-          <Badge tone={profile.emailConfirmed ? "green" : "amber"} className="ml-2">
-            {profile.emailConfirmed ? "Confirmed" : "Not confirmed"}
-          </Badge>
-        </p>
-        {!profile.emailConfirmed && <ResendLink />}
-      </div>
-
-      {profile.pendingEmail && (
-        <Notice tone="warning">
-          <div className="space-y-3">
-          <p>
-            Waiting for confirmation: <strong>{profile.pendingEmail}</strong>
-          </p>
-          <p>
-            The change takes effect once you open the link we sent to this address. Until then, you
-            sign in with {profile.email}.
-          </p>
-          <div className="flex flex-wrap items-start gap-3">
-            <ResendLink purpose="email-change" label="Send again" />
-            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void cancel()}>
-              Cancel the change
-            </Button>
+    <Form as="section" titleId={titleId}>
+      <FormHeader title="Email address" titleId={titleId} />
+      <FormBody className="gap-6">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="text-body font-semibold wrap-anywhere">{profile.email}</span>
+            <Badge tone={profile.emailConfirmed ? "success" : "warning"}>
+              {profile.emailConfirmed ? "Confirmed" : "Not confirmed"}
+            </Badge>
           </div>
-          </div>
-        </Notice>
-      )}
+          {!profile.emailConfirmed && (
+            <div className="flex flex-col items-start gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size={small}
+                full={phone}
+                loading={confirmation.sending}
+                loadingLabel="Sending..."
+                onClick={confirmation.send}
+              >
+                Send the link again
+              </Button>
+              <p role="status" className="m-0 text-small text-text-muted empty:hidden">
+                {confirmation.answer ?? ""}
+              </p>
+            </div>
+          )}
+        </div>
 
-      <form onSubmit={onSubmit} noValidate className="space-y-4" aria-label="Change your email address">
-        <h3 className="subsection-title">Change your email address</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          We send a link to the new address. The change takes effect once you open it; until then you
-          keep signing in with your current address, and we let it know about the request.
-        </p>
-        <Field id="new-email" label="New email address" error={errors.email}>
-          <TextField
-            id="new-email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? "new-email-error" : undefined}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </Field>
-        <Field id="current-password" label="Current password" error={errors.currentPassword}>
-          <TextField
-            id="current-password"
-            type="password"
-            autoComplete="current-password"
-            value={currentPassword}
-            invalid={Boolean(errors.currentPassword)}
-            aria-describedby={errors.currentPassword ? "current-password-error" : undefined}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-          />
-        </Field>
+        {status && (
+          <Notice role="status" tone="success">
+            {status}
+          </Notice>
+        )}
+
+        {profile.pendingEmail && (
+          <Notice
+            tone="warning"
+            title={`Waiting for confirmation: ${profile.pendingEmail}`}
+            actions={
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size={small}
+                  loading={change.sending}
+                  loadingLabel="Sending..."
+                  onClick={change.send}
+                >
+                  Send again
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size={small}
+                  loading={cancelling}
+                  loadingLabel="Cancelling..."
+                  onClick={() => void cancel()}
+                >
+                  Cancel the change
+                </Button>
+              </>
+            }
+          >
+            {`The change takes effect once you open the link we sent to this address. Until then, you sign in with ${profile.email}.`}
+          </Notice>
+        )}
+        {change.answer && (
+          <p role="status" className="m-0 text-small text-text-muted">
+            {change.answer}
+          </p>
+        )}
+
         {formError && (
           <Notice role="alert" tone="error">
             {formError}
           </Notice>
         )}
-        <p role="status" className="inline-message inline-message-success">
-          {status ?? ""}
-        </p>
-        <div className="unified-form-actions">
-          <Button type="submit" variant={busy ? "outline" : "primary"} disabled={busy}>
-            {busy ? "Sending..." : "Change email address"}
-          </Button>
-        </div>
-      </form>
-    </section>
+
+        <form onSubmit={onSubmit} noValidate aria-labelledby={changeId}>
+          <FormSection
+            title="Change your email address"
+            titleId={changeId}
+            description="We send a link to the new address. The change takes effect once you open it; until then you keep signing in with your current address, and we let it know about the request."
+          >
+            <Fields>
+              <Field id="new-email" label="New email address" required error={errors.email}>
+                <TextField
+                  id="new-email"
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={email}
+                  invalid={Boolean(errors.email)}
+                  aria-required="true"
+                  aria-describedby={describedBy("new-email", { error: errors.email })}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (errors.email) setErrors({ ...errors, email: undefined });
+                  }}
+                />
+              </Field>
+              <Field id="current-password" label="Current password" required error={errors.currentPassword}>
+                <TextField
+                  id="current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  invalid={Boolean(errors.currentPassword)}
+                  aria-required="true"
+                  aria-describedby={describedBy("current-password", { error: errors.currentPassword })}
+                  onChange={(event) => {
+                    setCurrentPassword(event.target.value);
+                    if (errors.currentPassword) setErrors({ ...errors, currentPassword: undefined });
+                  }}
+                />
+              </Field>
+            </Fields>
+            <FormActions className="border-t-0 pt-0">
+              {/* While working it is a plain button: Enter does not send the form twice. */}
+              <Button type={busy ? "button" : "submit"} loading={busy} loadingLabel="Sending...">
+                Change email address
+              </Button>
+            </FormActions>
+          </FormSection>
+        </form>
+      </FormBody>
+    </Form>
   );
 };
 

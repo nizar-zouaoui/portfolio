@@ -1,3 +1,9 @@
+import { useContext } from "react";
+
+import {
+  ToastContext,
+  ToastProvider,
+} from "@nizar-repo/toast/Context/ToastContext";
 import { ConfirmProvider } from "@nizar-repo/ui";
 import {
   render as renderPlain,
@@ -19,9 +25,30 @@ import MyAppointments, {
 // userEvent typing in a busy full run takes seconds; keep far from the 5 s default.
 vi.setConfig({ testTimeout: 20_000 });
 
-/** The app layout holds the confirmation dialog. */
+/** The toasts asked for, as a list (the shell shows them; here, their words). */
+const ToastWords = () => {
+  const toasts = useContext(ToastContext)?.toasts ?? [];
+  return (
+    <ul aria-label="Toasts">
+      {toasts.map((toast) => (
+        <li key={toast.id}>
+          {String(toast.message)}: {toast.text}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+/** The app layout holds the toasts and the confirmation dialog. */
 const render = (ui: React.ReactNode) =>
-  renderPlain(<ConfirmProvider>{ui}</ConfirmProvider>);
+  renderPlain(
+    <ToastProvider>
+      <ConfirmProvider>{ui}</ConfirmProvider>
+      <ToastWords />
+    </ToastProvider>,
+  );
+
+const toastList = () => screen.getByRole("list", { name: "Toasts" });
 
 /** The open confirmation dialog. */
 const question = (name: string) =>
@@ -131,7 +158,7 @@ describe("/appointments, My appointments", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows upcoming then past, with doctor, practice and phone, reason, time in the practice's zone, status and price", async () => {
+  it("shows upcoming then past, with doctor, practice, time, reason with its length, status and price", async () => {
     const asked = serve({
       pages: [
         {
@@ -160,14 +187,12 @@ describe("/appointments, My appointments", () => {
         name: "Appointment with Dr. Amira Ben Salah",
       }),
     );
-    expect(card.getByText(/Smile Street/)).toBeInTheDocument();
-    expect(card.getByRole("link", { name: "+216 71 000 000" })).toHaveAttribute(
-      "href",
-      "tel:+21671000000",
-    );
-    expect(card.getByText("Check-up")).toBeInTheDocument();
-    expect(card.getByText(/Sat 5 Dec 2026, 09:30/)).toBeInTheDocument();
-    expect(card.getByText("Africa/Tunis (GMT+1)")).toBeInTheDocument();
+    expect(card.getByText("Smile Street")).toBeInTheDocument();
+    expect(card.getByText("Check-up (30 minutes)")).toBeInTheDocument();
+    expect(card.getByText("Sat 5 Dec 2026, 09:30")).toBeInTheDocument();
+    expect(
+      card.getByText("You can cancel it online until Fri 4 Dec 2026, 09:30."),
+    ).toBeInTheDocument();
     expect(card.getByText("Booked")).toBeInTheDocument();
     expect(card.getAllByText("45 DT")).not.toHaveLength(0);
     expect(card.getByText("To pay at the practice")).toBeInTheDocument();
@@ -182,7 +207,7 @@ describe("/appointments, My appointments", () => {
     );
   });
 
-  it("shows each act with the name and price stored on the appointment, and only those", async () => {
+  it("shows the acts with the names stored on the appointment, and only those", async () => {
     // What the practice stored when the act was put on the appointment; the
     // act may have been renamed, re-priced or archived since.
     const asked = serve({
@@ -206,14 +231,12 @@ describe("/appointments, My appointments", () => {
     const upcoming = within(
       await screen.findByRole("region", { name: "Upcoming" }),
     );
-    const reason = upcoming.getByText("Reason")
-      .nextElementSibling as HTMLElement;
-    expect(
-      within(reason).getByText("Scaling (2026 price)"),
-    ).toBeInTheDocument();
-    expect(within(reason).getByText("60 DT")).toBeInTheDocument();
-    expect(within(reason).getByText("Polishing")).toBeInTheDocument();
-    expect(within(reason).getByText("15.500 DT")).toBeInTheDocument();
+    expect(upcoming.getByText("Reason").nextElementSibling).toHaveTextContent(
+      "Scaling (2026 price), Polishing (30 minutes)",
+    );
+    expect(upcoming.getByText("Price").nextElementSibling).toHaveTextContent(
+      "75.500 DT",
+    );
     // No call reads the acts as they are now.
     expect(asked.some((url) => /\/acts|booking-info/.test(url))).toBe(false);
   });
@@ -252,7 +275,7 @@ describe("/appointments, My appointments", () => {
     const confirm = question("Cancel this appointment?");
     expect(
       confirm.getByText(
-        "Cancel this appointment? The time is freed for others.",
+        "Sat 5 Dec 2026, 09:30 with Dr. Amira Ben Salah. The time is freed for others.",
       ),
     ).toBeInTheDocument();
     await user.click(confirm.getByRole("button", { name: "Keep it" }));
@@ -272,6 +295,9 @@ describe("/appointments, My appointments", () => {
     );
 
     expect(await screen.findByText("by you")).toBeInTheDocument();
+    expect(toastList()).toHaveTextContent(
+      "Appointment cancelled: The practice is told, and we sent you an email.",
+    );
     expect(screen.getByText("Cancelled")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Cancel appointment" }),
@@ -322,6 +348,14 @@ describe("/appointments, My appointments", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "too late to cancel online",
     );
+    // The card follows: no button to press again, and the call-the-practice line.
+    expect(
+      screen.queryByRole("button", { name: "Cancel appointment" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/To cancel now, call the practice on \+216 71 000 000\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
   it("shows a cancellation by the practice", async () => {
@@ -417,9 +451,34 @@ describe("/appointments, My appointments", () => {
 
     render(<MyAppointments now={NOW} />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "could not be reached",
-    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Your appointments could not be loaded.");
+    expect(alert).toHaveTextContent("could not be reached");
+    expect(screen.queryByText("You have no appointments yet.")).not.toBeInTheDocument();
+  });
+
+  it("loads the list again with Try again", async () => {
+    serve({
+      pages: [
+        { status: 502, body: { message: "The service could not be reached." } },
+        { body: page([appointment()]) },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MyAppointments now={NOW} />);
+
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("region", { name: "Upcoming" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says it is loading the appointments", () => {
+    serve({ pages: [{ body: page([]) }] });
+    render(<MyAppointments now={NOW} />);
+    expect(screen.getByText("Loading your appointments...")).toBeInTheDocument();
   });
 });
 
@@ -445,7 +504,7 @@ describe("My appointments: the practice's record", () => {
 
     const past = within(await screen.findByRole("region", { name: "Past" }));
     expect(past.getByText(FROM_RECORD_LABEL)).toBeInTheDocument();
-    expect(past.getByText("Filling")).toBeInTheDocument();
+    expect(past.getByText("Filling (30 minutes)")).toBeInTheDocument();
     expect(
       past.getByRole("button", { name: REMOVE_CONNECTION_LABEL }),
     ).toBeInTheDocument();
@@ -500,6 +559,9 @@ describe("My appointments: the practice's record", () => {
 
     await waitFor(() =>
       expect(screen.queryByText(FROM_RECORD_LABEL)).not.toBeInTheDocument(),
+    );
+    expect(toastList()).toHaveTextContent(
+      "Connection removed: The appointments this practice entered are no longer listed here.",
     );
     expect(
       screen.queryByRole("region", { name: "Past" }),
