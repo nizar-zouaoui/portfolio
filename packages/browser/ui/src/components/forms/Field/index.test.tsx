@@ -28,7 +28,7 @@ describe("Field", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("City is required");
   });
 
-  it("gives every text field and select the same look", () => {
+  it("puts every text field and select in its box", () => {
     render(
       <>
         <TextField aria-label="A" />
@@ -37,12 +37,10 @@ describe("Field", () => {
         </SelectField>
       </>,
     );
-    expect(screen.getByRole("textbox", { name: "A" })).toHaveClass(
-      "field-control",
-    );
-    expect(screen.getByRole("combobox", { name: "B" })).toHaveClass(
-      "field-control",
-    );
+    expect(screen.getByRole("textbox", { name: "A" })).toHaveClass("dn-input__control");
+    expect(screen.getByRole("textbox", { name: "A" }).parentElement).toHaveClass("dn-input");
+    expect(screen.getByRole("combobox", { name: "B" })).toHaveClass("dn-select__control");
+    expect(screen.getByRole("combobox", { name: "B" }).parentElement).toHaveClass("dn-select");
   });
 
   it("announces a switch as a switch, with its state", async () => {

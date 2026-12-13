@@ -1,10 +1,35 @@
 /**
  * The status words of both apps, in one place: an appointment's status (and
  * who cancelled it), a payment, a doctor application and a practice, with
- * the badge colour of each. The values are the APIs' enum strings.
+ * the badge tone of each. The values are the APIs' enum strings.
  */
 
-export type BadgeTone = "blue" | "green" | "grey" | "amber" | "red";
+/** The tone of a status badge (`dn-badge--<tone>`). */
+export type BadgeDesignTone =
+  | "info"
+  | "success"
+  | "warning"
+  | "error"
+  | "neutral"
+  | "cancelled";
+
+/**
+ * A badge tone: one of the design's, or an old colour name kept for the pages
+ * that still pass one (blue info, green success, amber warning, red error,
+ * grey neutral).
+ */
+export type BadgeTone =
+  | BadgeDesignTone
+  /** @deprecated Use "info". */
+  | "blue"
+  /** @deprecated Use "success". */
+  | "green"
+  /** @deprecated Use "neutral". */
+  | "grey"
+  /** @deprecated Use "warning". */
+  | "amber"
+  /** @deprecated Use "error". */
+  | "red";
 
 export type AppointmentStatusValue =
   "BOOKED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
@@ -24,12 +49,12 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatusValue, string> =
 
 export const APPOINTMENT_STATUS_TONES: Record<
   AppointmentStatusValue,
-  BadgeTone
+  BadgeDesignTone
 > = {
-  BOOKED: "blue",
-  COMPLETED: "green",
-  CANCELLED: "grey",
-  NO_SHOW: "amber",
+  BOOKED: "info",
+  COMPLETED: "success",
+  CANCELLED: "cancelled",
+  NO_SHOW: "warning",
 };
 
 /** The statuses in the order lists and legends show them. */
@@ -63,10 +88,10 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatusValue, string> = {
   FREE: "Free",
 };
 
-export const PAYMENT_STATUS_TONES: Record<PaymentStatusValue, BadgeTone> = {
-  PAID: "green",
-  PENDING: "amber",
-  FREE: "grey",
+export const PAYMENT_STATUS_TONES: Record<PaymentStatusValue, BadgeDesignTone> = {
+  PAID: "success",
+  PENDING: "warning",
+  FREE: "neutral",
 };
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatusValue, string> =
@@ -78,11 +103,11 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatusValue, string> =
 
 export const APPLICATION_STATUS_TONES: Record<
   ApplicationStatusValue,
-  BadgeTone
+  BadgeDesignTone
 > = {
-  PENDING: "amber",
-  APPROVED: "green",
-  REJECTED: "red",
+  PENDING: "warning",
+  APPROVED: "success",
+  REJECTED: "error",
 };
 
 export const PRACTICE_STATUS_LABELS: Record<PracticeStatusValue, string> = {
@@ -90,7 +115,7 @@ export const PRACTICE_STATUS_LABELS: Record<PracticeStatusValue, string> = {
   SUSPENDED: "Suspended",
 };
 
-export const PRACTICE_STATUS_TONES: Record<PracticeStatusValue, BadgeTone> = {
-  ACTIVE: "green",
-  SUSPENDED: "red",
+export const PRACTICE_STATUS_TONES: Record<PracticeStatusValue, BadgeDesignTone> = {
+  ACTIVE: "success",
+  SUSPENDED: "error",
 };

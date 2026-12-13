@@ -57,12 +57,39 @@ describe("MultiSelect", () => {
     expect(screen.getAllByRole("option")).toHaveLength(3);
   });
 
-  it("labels the combobox with an element that exists", () => {
+  it("labels the combobox with the label, then its own words", () => {
     renderMulti();
-    const id = screen
+    const ids = screen
       .getByRole("combobox", { name: "Acts" })
-      .getAttribute("aria-labelledby");
-    expect(id && document.getElementById(id)).toHaveTextContent("Acts");
+      .getAttribute("aria-labelledby")
+      ?.split(" ");
+    expect(ids).toHaveLength(2);
+    expect(document.getElementById(ids?.[0] ?? "")).toHaveTextContent("Acts");
+  });
+
+  it("shows the chosen values as tags with a remove button, in the order chosen", async () => {
+    const user = userEvent.setup();
+    const { submitted } = renderMulti({}, { acts: ["a3", "a1"] });
+    expect(screen.getByText("Add more")).toBeInTheDocument();
+    const removes = screen.getAllByRole("button", { name: /^Remove / });
+    expect(removes.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Remove Crown",
+      "Remove Scaling",
+    ]);
+    await user.click(screen.getByRole("button", { name: "Remove Crown" }));
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    expect(submitted).toHaveBeenCalledWith({ acts: ["a1"] });
+  });
+
+  it("points at the active option while the keyboard moves", async () => {
+    const user = userEvent.setup();
+    renderMulti();
+    await user.tab();
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect(screen.getByRole("combobox", { name: "Acts" })).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getByRole("option", { name: "Filling" }).id,
+    );
   });
 
   it("selects and unselects options, reporting selection on each option", async () => {

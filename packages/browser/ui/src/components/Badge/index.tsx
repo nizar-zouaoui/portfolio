@@ -1,10 +1,12 @@
 import React from "react";
 
+import Icon, { type IconName } from "../Icon";
 import {
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_STATUS_TONES,
   AppointmentStatusValue,
-  BadgeTone,
+  type BadgeDesignTone,
+  type BadgeTone,
   cancelledByText,
   CancelledByValue,
   PAYMENT_STATUS_LABELS,
@@ -14,39 +16,50 @@ import {
   PRACTICE_STATUS_TONES,
   PracticeStatusValue,
 } from "../../status";
+import { cx } from "../../utils/classNames";
 
-export interface IBadge {
+/** The old colour names on the design's tones. */
+const TONE: Record<BadgeTone, BadgeDesignTone> = {
+  info: "info",
+  success: "success",
+  warning: "warning",
+  error: "error",
+  neutral: "neutral",
+  cancelled: "cancelled",
+  blue: "info",
+  green: "success",
+  grey: "neutral",
+  amber: "warning",
+  red: "error",
+};
+
+export interface IBadge extends React.HTMLAttributes<HTMLSpanElement> {
+  /** info, success, warning, error, neutral or cancelled (the old colour names still work). */
   tone: BadgeTone;
   children: React.ReactNode;
-  /** A second, smaller line under the badge ("by the patient"). */
+  /** An icon in place of the dot (the archive icon of "Archived"). */
+  icon?: IconName;
+  /** A caption under the pill ("by the patient"). */
   detail?: React.ReactNode;
-  className?: string;
 }
 
 /**
- * A status pill with a fixed colour per meaning (blue booked, green done or
- * paid or approved or active, grey cancelled or free, amber waiting or
- * no-show, red rejected or suspended), in light and dark mode. The word is
- * always written: never colour alone.
+ * A status pill (`dn-badge`): the word, with a dot of the tone's colour
+ * (a hollow ring for Cancelled). The word is always written: never colour
+ * alone. With `detail`, the pill and its caption sit in a `dn-badge-group`.
  */
-const Badge: React.FC<IBadge> = ({
-  tone,
-  children,
-  detail,
-  className = "",
-}) => {
+const Badge: React.FC<IBadge> = ({ tone, children, icon, detail, className, ...rest }) => {
   const pill = (
-    <span className={`badge badge-${tone} ${className}`.trim()}>
+    <span className={cx("dn-badge", `dn-badge--${TONE[tone]}`, !detail && className)} {...(detail ? {} : rest)}>
+      {icon ? <Icon name={icon} /> : <span className="dn-badge__dot" aria-hidden="true"></span>}
       {children}
     </span>
   );
   if (!detail) return pill;
   return (
-    <span className="inline-flex flex-col items-start gap-0.5">
+    <span className={cx("dn-badge-group", className)} {...rest}>
       {pill}
-      <span className="text-xs text-neutral-600 dark:text-neutral-300">
-        {detail}
-      </span>
+      <span className="dn-badge__caption">{detail}</span>
     </span>
   );
 };
@@ -58,16 +71,14 @@ export const AppointmentStatusBadge: React.FC<{
   status: AppointmentStatusValue | string;
   cancelledBy?: CancelledByValue | null;
   viewer?: "practice" | "patient";
-}> = ({ status, cancelledBy, viewer = "practice" }) => {
+  className?: string;
+}> = ({ status, cancelledBy, viewer = "practice", className }) => {
   const known = status as AppointmentStatusValue;
   return (
     <Badge
-      tone={APPOINTMENT_STATUS_TONES[known] ?? "grey"}
-      detail={
-        status === "CANCELLED"
-          ? cancelledByText(cancelledBy, viewer)
-          : undefined
-      }
+      tone={APPOINTMENT_STATUS_TONES[known] ?? "neutral"}
+      detail={status === "CANCELLED" ? cancelledByText(cancelledBy, viewer) : undefined}
+      className={className}
     >
       {APPOINTMENT_STATUS_LABELS[known] ?? status}
     </Badge>
@@ -78,21 +89,24 @@ export const AppointmentStatusBadge: React.FC<{
 export const PaymentStatusBadge: React.FC<{
   status: PaymentStatusValue | string;
   label?: string;
-}> = ({ status, label }) => {
+  className?: string;
+}> = ({ status, label, className }) => {
   const known = status as PaymentStatusValue;
   return (
-    <Badge tone={PAYMENT_STATUS_TONES[known] ?? "grey"}>
+    <Badge tone={PAYMENT_STATUS_TONES[known] ?? "neutral"} className={className}>
       {label ?? PAYMENT_STATUS_LABELS[known] ?? status}
     </Badge>
   );
 };
 
+/** A practice's status: Active or Suspended. */
 export const PracticeStatusBadge: React.FC<{
   status: PracticeStatusValue | string;
-}> = ({ status }) => {
+  className?: string;
+}> = ({ status, className }) => {
   const known = status as PracticeStatusValue;
   return (
-    <Badge tone={PRACTICE_STATUS_TONES[known] ?? "grey"}>
+    <Badge tone={PRACTICE_STATUS_TONES[known] ?? "neutral"} className={className}>
       {PRACTICE_STATUS_LABELS[known] ?? status}
     </Badge>
   );

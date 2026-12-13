@@ -1,51 +1,95 @@
-import React, { useCallback } from "react";
+import React, { useId, useRef } from "react";
 
-import { controlClasses } from "../Field";
-import Icons from "../../Icons";
+import Icon from "../../Icon";
+import { cx } from "../../../utils/classNames";
 
-interface ISearchInputProps {
-  searchTerm: string;
-  setSearchTerm: (searchTerm: string) => void;
+type InputProps = Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "type" | "value" | "defaultValue" | "onChange" | "size"
+>;
+
+export interface ISearchInputProps extends InputProps {
+  /**
+   * The accessible name, saying what is searched ("Search patients"); also
+   * the placeholder unless one is given. Without it the name stays the old
+   * "Search input" (the tables of the dashboard rely on it).
+   */
+  label?: string;
+  value?: string;
+  /** Called with the new text, and with "" when the clear button is used. */
+  onValueChange?: (value: string) => void;
+  /** default 40, "toolbar" (fills a table toolbar, at most 360), "lg" 48 (phones). */
+  variant?: "default" | "toolbar" | "lg";
+  /** @deprecated Use `value`. */
+  searchTerm?: string;
+  /** @deprecated Use `onValueChange`. */
+  setSearchTerm?: (searchTerm: string) => void;
+  /** Classes of the search (`dn-search`), the component's root. */
   className?: string;
-  maxLength?: number;
-  placeholder?: string;
-  disabled?: boolean;
 }
 
+/**
+ * A search field (`dn-search`, a `role="search"` landmark): the search icon,
+ * a `type="search"` input named by what it searches, and a clear button once
+ * something is typed. Names such as O'Brien or A&B are kept as typed. Other
+ * input props go to the `<input>`.
+ */
 const SearchInput: React.FC<ISearchInputProps> = ({
+  label,
+  value,
+  onValueChange,
+  variant = "default",
   searchTerm,
   setSearchTerm,
-  className = "",
-  maxLength = 255,
-  placeholder = "Search...",
-  disabled = false,
+  placeholder,
+  maxLength,
+  className,
+  disabled,
+  ...rest
 }) => {
-  const handleSearchChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      // No stripping: names such as O'Brien or A&B must be searchable, and
-      // React escapes whatever is rendered. maxLength limits the length.
-      setSearchTerm(e.target.value);
-    },
-    [setSearchTerm]
-  );
-
+  const input = useRef<HTMLInputElement>(null);
+  const generated = useId();
+  const text = value ?? searchTerm ?? "";
+  const report = (next: string) => {
+    onValueChange?.(next);
+    setSearchTerm?.(next);
+  };
+  const oldApi = setSearchTerm !== undefined && onValueChange === undefined;
+  const name = label ?? "Search input";
   return (
-    <div className={`relative ${className}`}>
+    <div
+      className={cx("dn-search", variant !== "default" && `dn-search--${variant}`, className)}
+      role="search"
+    >
+      <Icon name="search" className="dn-search__icon" />
       <input
-        type="text"
-        placeholder={placeholder}
-        value={searchTerm}
-        onChange={handleSearchChange}
-        maxLength={maxLength}
+        ref={input}
+        id={generated}
+        className="dn-search__control"
+        type="search"
+        aria-label={name}
+        placeholder={placeholder ?? (label ? label : "Search...")}
+        value={text}
+        // The old component capped the length at 255; the design sets no cap.
+        maxLength={maxLength ?? (oldApi ? 255 : undefined)}
         disabled={disabled}
-        className={controlClasses(false, "pr-10")}
-        aria-label="Search input"
-        role="searchbox"
+        onChange={(event) => report(event.target.value)}
+        {...rest}
       />
-      <Icons.Search
-        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400 pointer-events-none"
-        aria-hidden="true"
-      />
+      {text && !disabled && (
+        <button
+          type="button"
+          className="dn-search__clear"
+          aria-label="Clear search"
+          title="Clear search"
+          onClick={() => {
+            report("");
+            input.current?.focus();
+          }}
+        >
+          <Icon name="x" />
+        </button>
+      )}
     </div>
   );
 };

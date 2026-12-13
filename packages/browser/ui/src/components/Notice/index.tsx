@@ -1,40 +1,52 @@
 import React from "react";
 
-import Icons from "../Icons";
+import Icon, { type IconName } from "../Icon";
+import { cx } from "../../utils/classNames";
 
 export type NoticeTone = "info" | "success" | "warning" | "error";
 
+const ICONS: Record<NoticeTone, IconName> = {
+  info: "info",
+  success: "check-circle",
+  warning: "alert",
+  error: "x-circle",
+};
+
 export interface INotice {
   tone?: NoticeTone;
-  /** A bold first words ("Please confirm your email address."). */
+  /** The bold first line ("Please confirm your email address."). */
   title?: React.ReactNode;
+  /** The body text, in the muted colour. */
   children?: React.ReactNode;
-  /** Buttons under the text. */
+  /** Buttons (sm) under the text, or at the right of a bar. */
   actions?: React.ReactNode;
-  /** "bar": full width under the navbar; "box" (default): a rounded box in the page. */
+  /** "box" (default): a tinted box in the page; "bar": full width under the navbar. */
   variant?: "box" | "bar";
-  /** The landmark or live-region semantics: `section` with a name, or a role. */
+  /** The element: a `div`, or a `section` named by `aria-label`. */
   as?: "div" | "section";
+  /**
+   * Announced: "alert" for errors and warnings, "status" for the others.
+   * Leave it out for a notice that is on the page from the start.
+   */
   role?: "status" | "alert";
   "aria-label"?: string;
+  id?: string;
   className?: string;
-  /** Hide the tone icon. */
+  /** The tone icon; `false` leaves it out. Default: the tone's icon. */
+  icon?: IconName | false;
+  /** @deprecated Use `icon={false}`. */
   noIcon?: boolean;
-  /** The title on its own line, above the text (otherwise it starts the text). */
+  /** @deprecated The title is always on its own line now; this does nothing. */
   stacked?: boolean;
 }
 
-const ICONS: Record<NoticeTone, React.FC<{ className?: string }>> = {
-  info: Icons.InformationCircle,
-  success: Icons.CheckCircle,
-  warning: Icons.ExclamationTriangle,
-  error: Icons.XCircle,
-};
+/** Text is a paragraph; anything else (a list, several paragraphs) sits in a div with the same class. */
+const isPhrasing = (node: React.ReactNode) => typeof node === "string" || typeof node === "number";
 
 /**
- * A message in the page: information, success, a warning or an error. The
- * text wraps anywhere (a long address never widens the page) and the dark
- * palette is a solid surface with a coloured edge, readable on both themes.
+ * A message in the page (`dn-notice`): information, success, a warning or an
+ * error, as a tinted box with the tone's icon, a title, the text and actions;
+ * or as the full-width bar under the navbar.
  */
 const Notice: React.FC<INotice> = ({
   tone = "info",
@@ -42,50 +54,56 @@ const Notice: React.FC<INotice> = ({
   children,
   actions,
   variant = "box",
-  as = "div",
+  as: Tag = "div",
   role,
-  className = "",
+  className,
+  icon,
   noIcon = false,
-  stacked = false,
+  stacked,
   ...rest
 }) => {
-  const Icon = ICONS[tone];
-  const Tag = as;
+  void stacked;
+  const iconName = noIcon || icon === false ? null : (icon ?? ICONS[tone]);
+  const iconPart = iconName ? (
+    <span className="dn-notice__icon">
+      <Icon name={iconName} size="lg" />
+    </span>
+  ) : null;
+  const hasText = children !== undefined && children !== null && children !== false && children !== "";
+  const text = hasText ? (
+    isPhrasing(children) ? (
+      <p className="dn-notice__text">{children}</p>
+    ) : (
+      <div className="dn-notice__text">{children}</div>
+    )
+  ) : null;
+  const actionsPart = actions ? <div className="dn-notice__actions">{actions}</div> : null;
+  const body = (
+    <div className="dn-notice__body">
+      {title && <p className="dn-notice__title">{title}</p>}
+      {text}
+      {variant === "box" && actionsPart}
+    </div>
+  );
+
   return (
     <Tag
+      className={cx("dn-notice", `dn-notice--${tone}`, variant === "bar" && "dn-notice--bar", className)}
       role={role}
-      aria-label={rest["aria-label"]}
-      className={`notice notice-${tone} ${variant === "bar" ? "notice-bar" : ""} ${className}`
-        .replace(/\s+/g, " ")
-        .trim()}
+      {...rest}
     >
-      <div
-        className={
-          variant === "bar" ? "mx-auto flex max-w-7xl gap-3" : "flex gap-3"
-        }
-      >
-        {!noIcon && (
-          <span aria-hidden="true" className="notice-icon mt-0.5 shrink-0">
-            <Icon className="h-5 w-5" />
-          </span>
-        )}
-        <div className="min-w-0 flex-1 space-y-2">
-          {(title || children) && (
-            <div className="text-sm wrap-anywhere">
-              {title && (
-                <strong className={`font-semibold ${stacked ? "block" : ""}`}>
-                  {title}
-                </strong>
-              )}
-              {title && children && !stacked ? " " : null}
-              {children}
-            </div>
-          )}
-          {actions && (
-            <div className="flex flex-wrap items-center gap-3">{actions}</div>
-          )}
+      {variant === "bar" ? (
+        <div className="dn-notice__inner">
+          {iconPart}
+          {body}
+          {actionsPart}
         </div>
-      </div>
+      ) : (
+        <>
+          {iconPart}
+          {body}
+        </>
+      )}
     </Tag>
   );
 };

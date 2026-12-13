@@ -66,3 +66,23 @@ describe("SearchInput", () => {
     expect(screen.getByPlaceholderText("Find a patient")).toBeDisabled();
   });
 });
+
+describe("SearchInput, as designed", () => {
+  it("is a search landmark named by what it searches, with a clear button once something is typed", async () => {
+    const user = userEvent.setup();
+    const Harness = () => {
+      const [term, setTerm] = useState("");
+      return <SearchInput label="Search patients" value={term} onValueChange={setTerm} />;
+    };
+    render(<Harness />);
+    expect(screen.getByRole("search")).toHaveClass("dn-search");
+    const box = screen.getByRole("searchbox", { name: "Search patients" });
+    expect(box).toHaveAttribute("placeholder", "Search patients");
+    expect(box).not.toHaveAttribute("maxlength");
+    expect(screen.queryByRole("button", { name: "Clear search" })).not.toBeInTheDocument();
+    await user.type(box, "Leila");
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(box).toHaveValue("");
+    expect(box).toHaveFocus();
+  });
+});

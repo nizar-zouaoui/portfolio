@@ -27,10 +27,10 @@ const renderRadios = (defaultValues?: Partial<Values>, required = false) =>
   );
 
 describe("RadioInput", () => {
-  it("renders a radio group named by its label", () => {
+  it("renders a group (fieldset) named by its legend", () => {
     renderRadios();
     expect(
-      screen.getByRole("radiogroup", { name: "Payment status" })
+      screen.getByRole("group", { name: "Payment status" })
     ).toBeInTheDocument();
   });
 

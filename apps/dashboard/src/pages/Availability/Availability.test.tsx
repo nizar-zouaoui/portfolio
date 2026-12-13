@@ -612,9 +612,11 @@ describe("Booking settings page", () => {
 
     openSettings();
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      /suspended by an administrator/,
-    );
+    expect(
+      (await screen.findByText(/suspended by an administrator/)).closest(
+        '[role="status"]',
+      ),
+    ).not.toBeNull();
   });
 
   it("is read-only without WRITE on AVAILABILITY", async () => {
