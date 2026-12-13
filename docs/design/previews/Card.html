@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Card: preview</title></head>
+<body>
+<style>
+  .demo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: var(--space-24); align-items: start; }
+  .demo-cards--appt { grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr)); }
+  .demo-head { display: flex; gap: var(--space-16); align-items: flex-start; }
+  .demo-name { margin: 0; font-size: 18px; line-height: 26px; font-weight: var(--weight-bold); color: var(--text); }
+  .demo-sub { margin: 2px 0 0; font-size: 14px; line-height: 22px; color: var(--text-muted); }
+  .demo-place { display: flex; gap: var(--space-6); align-items: center; margin: var(--space-10) 0 0; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+  .demo-bio { margin: var(--space-16) 0 0; font-size: 15px; line-height: 24px; color: var(--text-muted); }
+  .demo-name-link { color: inherit; text-decoration: none; }
+  .demo-pad { padding: var(--space-16) var(--space-24); }
+  .demo-min { min-width: 0; }
+  .demo-appt { display: flex; gap: var(--space-16); align-items: flex-start; }
+  .demo-appt__main { flex: 1; min-width: 0; }
+  .demo-appt__top { display: flex; justify-content: space-between; gap: var(--space-12); align-items: flex-start; }
+  .demo-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-16) var(--space-24); margin: 18px 0 0; }
+  .demo-fact { display: flex; flex-direction: column; gap: var(--space-4); }
+  .demo-fact dt { font-size: 13px; line-height: 18px; font-weight: var(--weight-semibold); color: var(--text-subtle); }
+  .demo-fact dd { margin: 0; font-size: 15px; line-height: 22px; color: var(--text); }
+  .demo-price { display: flex; gap: var(--space-10); align-items: center; flex-wrap: wrap; }
+  .demo-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); flex-wrap: wrap; margin-top: var(--space-20); padding-top: var(--space-16); border-top: var(--line) solid var(--border); }
+  .demo-foot p { margin: 0; font-size: 13px; line-height: 18px; color: var(--text-subtle); }
+  .demo-fill { display: flex; flex-direction: column; gap: var(--space-8); align-items: stretch; min-width: 0; }
+  .demo-p { margin: 0; font-size: 15px; line-height: 24px; color: var(--text-muted); }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="cd-basic">
+    <h2 class="dn-demo-title" id="cd-basic">Plain card, and the card with a header and actions</h2>
+    <div class="demo-cards">
+      <div class="demo-fill">
+        <article class="dn-card">
+          <div class="demo-head">
+            <span class="dn-avatar dn-avatar--2xl" aria-hidden="true">AB</span>
+            <div class="demo-min">
+              <h3 class="demo-name"><a href="#" class="demo-name-link">Dr. Amira Ben Salah</a></h3>
+              <p class="demo-sub">General dentistry, Orthodontics</p>
+              <p class="demo-place"><svg class="dn-icon dn-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Clinique Dentaire du Lac, Tunis</p>
+            </div>
+          </div>
+          <p class="demo-bio">Gentle, careful dentistry for the whole family. Thirteen years of practice in Tunis, with a particular interest in children's first visits and in orthodontic care for teenagers.</p>
+        </article>
+        <span class="dn-demo-label">Plain card (doctor search result)</span>
+      </div>
+      <div class="demo-fill">
+        <section class="dn-card dn-card--flush" aria-labelledby="cd-practice">
+          <div class="dn-card__header">
+            <h3 class="dn-card__title" id="cd-practice">Clinique Dentaire du Lac</h3>
+            <span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Active</span>
+            <div class="dn-card__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm"><svg class="dn-icon dn-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.5 18.5z"/><path d="M13.5 7.5l3 3"/></svg><span class="dn-button__label">Edit</span></button></div>
+          </div>
+          <dl class="dn-card__body">
+            <div class="dn-card__row"><dt class="dn-card__term">Address</dt><dd class="dn-card__def">12 Avenue Habib Bourguiba, 1000 Tunis, Tunisia</dd></div>
+            <div class="dn-card__row"><dt class="dn-card__term">Phone</dt><dd class="dn-card__def">+216 71 234 567</dd></div>
+            <div class="dn-card__row"><dt class="dn-card__term">Time zone</dt><dd class="dn-card__def">Africa/Tunis</dd></div>
+          </dl>
+          <div class="dn-card__footer">
+            <a href="#" class="dn-button dn-button--quiet">Public profile</a>
+            <a href="#" class="dn-button dn-button--secondary"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="dn-button__label">Working hours</span></a>
+          </div>
+        </section>
+        <span class="dn-demo-label">Header with a badge and an action, rows, footer</span>
+      </div>
+    </div>
+    <p class="dn-demo-note">One card: surface ground, 14px radius, 1px line, level 1 shadow. Headers and footers divide with lines; the footer's quiet ground (surface-muted) is the only fill. Use dn-card--flush when the card is made of header, body and footer.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="cd-appt">
+    <h2 class="dn-demo-title" id="cd-appt">Composed: the patient's appointment card (rounder, 16px)</h2>
+    <div class="demo-cards demo-cards--appt">
+      <article class="dn-card dn-card--round">
+        <div class="demo-appt">
+          <div class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Tue</span><span class="dn-date-tile__day">15</span><span class="dn-date-tile__month">Dec</span></div>
+          <div class="demo-appt__main">
+            <div class="demo-appt__top">
+              <div>
+                <h3 class="demo-name">Dr. Amira Ben Salah</h3>
+                <p class="demo-sub">Clinique Dentaire du Lac, Tunis</p>
+              </div>
+              <span class="dn-badge dn-badge--info"><span class="dn-badge__dot" aria-hidden="true"></span>Booked</span>
+            </div>
+            <dl class="demo-facts">
+              <div class="demo-fact"><dt>Time</dt><dd>Tue 15 Dec 2026, 09:00</dd></div>
+              <div class="demo-fact"><dt>Reason</dt><dd>Check-up and cleaning (30 minutes)</dd></div>
+              <div class="demo-fact"><dt>Price</dt><dd><span class="demo-price"><strong>40 DT</strong><span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span></span></dd></div>
+              <div class="demo-fact"><dt>Your note</dt><dd>First visit, I have a sensitive tooth.</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="demo-foot">
+          <p>You can cancel it online until Mon 14 Dec 2026, 09:00.</p>
+          <button type="button" class="dn-button dn-button--destructive-outline dn-button--sm">Cancel appointment</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="cd-var">
+    <h2 class="dn-demo-title" id="cd-var">Padding and hover</h2>
+    <div class="demo-cards">
+      <div class="demo-fill"><div class="dn-card"><p class="demo-p">Default padding: 24px.</p></div><span class="dn-demo-label">Default</span></div>
+      <div class="demo-fill"><div class="dn-card dn-card--roomy"><p class="demo-p">Roomy padding: 28px.</p></div><span class="dn-demo-label">dn-card--roomy</span></div>
+      <div class="demo-fill"><div class="dn-card dn-card--flush"><p class="demo-p demo-pad">No padding: the content sets its own.</p></div><span class="dn-demo-label">dn-card--flush</span></div>
+      <div class="demo-fill"><div class="dn-card dn-card--hover"><p class="demo-p">Hover form, resting.</p></div><span class="dn-demo-label">dn-card--hover</span></div>
+      <div class="demo-fill"><div class="dn-card dn-card--hover is-hover"><p class="demo-p">Hover form, hovered: level 2 shadow.</p></div><span class="dn-demo-label">dn-card--hover is-hover</span></div>
+    </div>
+    <p class="dn-demo-note">Use the hover form only when the whole card is a link or a button (a doctor result). A card that holds its own buttons stays still.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="cd-dark">
+    <h2 class="dn-demo-title" id="cd-dark">In the dark theme</h2>
+    <div class="demo-cards">
+      <article class="dn-card">
+        <div class="demo-head">
+          <span class="dn-avatar dn-avatar--2xl" aria-hidden="true">AB</span>
+          <div class="demo-min"><h3 class="demo-name">Dr. Amira Ben Salah</h3><p class="demo-sub">General dentistry, Orthodontics</p></div>
+        </div>
+      </article>
+      <section class="dn-card dn-card--flush" aria-labelledby="cd-practice-d">
+        <div class="dn-card__header">
+          <h3 class="dn-card__title" id="cd-practice-d">Clinique Dentaire du Lac</h3>
+          <span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Active</span>
+        </div>
+        <dl class="dn-card__body"><div class="dn-card__row"><dt class="dn-card__term">Phone</dt><dd class="dn-card__def">+216 71 234 567</dd></div></dl>
+        <div class="dn-card__footer"><a href="#" class="dn-button dn-button--secondary"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="dn-button__label">Working hours</span></a></div>
+      </section>
+    </div>
+  </section>
+</div>
+</body>
+</html>

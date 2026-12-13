@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sidebar: preview</title></head>
+<body>
+<style>
+  .demo-stage { position: relative; overflow: hidden; border: var(--line) solid var(--border); border-radius: var(--radius-16); background: var(--bg); }
+  .demo-stage--open { height: 450px; }
+  .demo-stage--open-tall { height: 480px; }
+  .demo-phones { display: flex; flex-wrap: wrap; gap: var(--space-24); align-items: flex-start; }
+  .demo-phone { position: relative; overflow: hidden; width: 390px; max-width: 100%; border: var(--line) solid var(--border); border-radius: var(--radius-20); background: var(--bg); box-shadow: var(--shadow-1); }
+  .demo-block { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: var(--space-12); border: var(--line) dashed var(--border-control); border-radius: var(--radius-14); background: var(--surface-muted); color: var(--text-muted); font-size: 14px; line-height: 20px; font-weight: var(--weight-semibold); text-align: center; }
+  .demo-block--tall { min-height: 220px; }
+  .demo-block--fill { flex: 1; }
+  .demo-strip { padding: var(--space-24) var(--space-32); }
+  .demo-pad { padding: var(--space-16) var(--space-24); background: var(--surface); }
+  .demo-row-stack { display: flex; flex-direction: column; gap: var(--space-16); }
+  .demo-box-flush { width: 100%; max-width: 440px; padding: var(--space-8); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-narrow { box-sizing: border-box; padding: var(--space-12) var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-12); }
+  .demo-w240 { width: 240px; max-width: 100%; }
+  .demo-w160 { width: 160px; max-width: 100%; }
+  .demo-ground { padding: var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-fit { min-width: 0; }
+  .demo-visible { overflow: visible; }
+  @media (max-width: 760px) { .demo-fit { zoom: 0.34; } }
+.demo-side { height: 780px; }
+  .demo-side .dn-sidebar { height: 100%; }
+  .demo-side--frame { overflow: visible; }
+  .demo-phone-tall { height: 780px; }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="s31">
+    <h2 class="dn-demo-title" id="s31">Three forms</h2>
+    <div class="dn-demo-row dn-demo-row--top" style="column-gap:40px">
+      <span class="dn-demo-cell"><div class="demo-side demo-stage demo-visible" style="width:264px;max-width:100%"><aside class="dn-sidebar" aria-label="Clinic menu">
+    <div class="dn-sidebar__brand"><a href="#" class="dn-brand dn-brand--sm" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span><span class="dn-brand__tag">Dashboard</span></a></div>
+    <nav class="dn-sidebar__nav" aria-label="Dashboard">
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg22">Clinic</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg22">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span class="dn-sidebar__label">Home</span></a></li>
+          <li><a href="#" class="dn-sidebar__item is-current" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><rect x="9" y="3" width="6" height="3.2" rx="1.2"/><path d="M9 11h6"/><path d="M9 14.5h6"/><path d="M9 18h3"/></svg><span class="dn-sidebar__label">Acts</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span class="dn-sidebar__label">Online bookings</span><span class="dn-sidebar__count" aria-label="3 new">3</span></a></li>
+          <li><a href="#" class="dn-sidebar__item is-hover"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span class="dn-sidebar__label">Calendar</span></a></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg23">Practice</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg23">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg><span class="dn-sidebar__label">Practice</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span class="dn-sidebar__label">Public profile</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="dn-sidebar__label">Working hours</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h9"/><path d="M17 7h3"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="dn-sidebar__label">Booking settings</span></a></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg24">Administration</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg24">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20.5h18"/><path d="M4.5 20.5V11l5-2.5v12"/><path d="M9.5 20.5V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15.5"/><path d="M13 8h3"/><path d="M13 11.5h3"/><path d="M13 15h3"/></svg><span class="dn-sidebar__label">All practices</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.5-1.3 1.6-2 3-2s2.5.7 3 2"/><path d="M14.5 10h3.5"/><path d="M14.5 13.5h2.5"/></svg><span class="dn-sidebar__label">Applications</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="dn-sidebar__foot">
+      <div class="dn-sidebar__practice">
+        <span class="dn-sidebar__practice-icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg></span>
+        <div class="dn-sidebar__practice-text"><p class="dn-sidebar__practice-name">Clinique Dentaire du Lac</p><p class="dn-sidebar__practice-place">Tunis · Africa/Tunis</p></div>
+      </div>
+    </div>
+  </aside></div><span class="dn-demo-label">Expanded: Patients current, Calendar hovered</span></span>
+      <span class="dn-demo-cell" style="width:150px"><div class="demo-side demo-stage demo-visible" style="width:76px"><aside class="dn-sidebar dn-sidebar--rail" aria-label="Clinic menu">
+    <div class="dn-sidebar__brand"><a href="#" class="dn-brand dn-brand--rail" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span></a></div>
+    <nav class="dn-sidebar__nav" aria-label="Dashboard">
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg25">Clinic</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg25">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span class="dn-sidebar__label">Home</span></a></li>
+          <li><a href="#" class="dn-sidebar__item is-current" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><rect x="9" y="3" width="6" height="3.2" rx="1.2"/><path d="M9 11h6"/><path d="M9 14.5h6"/><path d="M9 18h3"/></svg><span class="dn-sidebar__label">Acts</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span class="dn-sidebar__label">Online bookings</span><span class="dn-sidebar__count" aria-label="3 new">3</span></a></li>
+          <li class="dn-tooltip-anchor"><a href="#" class="dn-sidebar__item is-hover"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span class="dn-sidebar__label">Calendar</span></a><span class="dn-tooltip dn-tooltip--right is-open" role="tooltip">Calendar</span></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__rule" aria-hidden="true"></div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg26">Practice</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg26">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg><span class="dn-sidebar__label">Practice</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span class="dn-sidebar__label">Public profile</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="dn-sidebar__label">Working hours</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h9"/><path d="M17 7h3"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="dn-sidebar__label">Booking settings</span></a></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__rule" aria-hidden="true"></div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg27">Administration</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg27">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20.5h18"/><path d="M4.5 20.5V11l5-2.5v12"/><path d="M9.5 20.5V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15.5"/><path d="M13 8h3"/><path d="M13 11.5h3"/><path d="M13 15h3"/></svg><span class="dn-sidebar__label">All practices</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.5-1.3 1.6-2 3-2s2.5.7 3 2"/><path d="M14.5 10h3.5"/><path d="M14.5 13.5h2.5"/></svg><span class="dn-sidebar__label">Applications</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="dn-sidebar__foot">
+      <div class="dn-sidebar__practice">
+        <span class="dn-sidebar__practice-icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg></span>
+        <div class="dn-sidebar__practice-text"><p class="dn-sidebar__practice-name">Clinique Dentaire du Lac</p><p class="dn-sidebar__practice-place">Tunis · Africa/Tunis</p></div>
+      </div>
+    </div>
+  </aside></div><span class="dn-demo-label">Collapsed rail (tooltip on hover)</span></span>
+      <span class="dn-demo-cell"><div class="demo-phone demo-phone-tall"><div class="demo-strip"><div class="demo-block demo-block--tall">Page content</div></div><div class="dn-sidebar-drawer is-open">
+    <div class="dn-sidebar-drawer__scrim"></div>
+    <div class="dn-sidebar-drawer__panel"><aside class="dn-sidebar" aria-label="Clinic menu">
+    <div class="dn-sidebar__brand"><a href="#" class="dn-brand dn-brand--sm" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span><span class="dn-brand__tag">Dashboard</span></a></div>
+    <nav class="dn-sidebar__nav" aria-label="Dashboard">
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg28">Clinic</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg28">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span class="dn-sidebar__label">Home</span></a></li>
+          <li><a href="#" class="dn-sidebar__item is-current" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><rect x="9" y="3" width="6" height="3.2" rx="1.2"/><path d="M9 11h6"/><path d="M9 14.5h6"/><path d="M9 18h3"/></svg><span class="dn-sidebar__label">Acts</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span class="dn-sidebar__label">Online bookings</span><span class="dn-sidebar__count" aria-label="3 new">3</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span class="dn-sidebar__label">Calendar</span></a></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg29">Practice</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg29">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg><span class="dn-sidebar__label">Practice</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span class="dn-sidebar__label">Public profile</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="dn-sidebar__label">Working hours</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h9"/><path d="M17 7h3"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="dn-sidebar__label">Booking settings</span></a></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg30">Administration</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg30">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20.5h18"/><path d="M4.5 20.5V11l5-2.5v12"/><path d="M9.5 20.5V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15.5"/><path d="M13 8h3"/><path d="M13 11.5h3"/><path d="M13 15h3"/></svg><span class="dn-sidebar__label">All practices</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.5-1.3 1.6-2 3-2s2.5.7 3 2"/><path d="M14.5 10h3.5"/><path d="M14.5 13.5h2.5"/></svg><span class="dn-sidebar__label">Applications</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="dn-sidebar__foot">
+      <div class="dn-sidebar__practice">
+        <span class="dn-sidebar__practice-icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg></span>
+        <div class="dn-sidebar__practice-text"><p class="dn-sidebar__practice-name">Clinique Dentaire du Lac</p><p class="dn-sidebar__practice-place">Tunis · Africa/Tunis</p></div>
+      </div>
+    </div>
+  </aside></div>
+    <button type="button" class="dn-sidebar-drawer__close" aria-label="Close the menu" title="Close the menu"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button>
+  </div></div><span class="dn-demo-label">Phone drawer over a scrim</span></span>
+    </div>
+    <p class="dn-demo-note">Eleven items in three groups, each in the code's order: Clinic (daily work), Practice (settings of one practice), Administration (administrators only). The rail is 76 wide, groups split by thin lines, the name in a tooltip. On a phone the full sidebar slides in over a dim backdrop with its own close button.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s32">
+    <h2 class="dn-demo-title" id="s32">Item states</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="width:232px"><ul class="dn-sidebar__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li></ul></div><span class="dn-demo-label">Default</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="width:232px"><ul class="dn-sidebar__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-sidebar__item is-hover"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li></ul></div><span class="dn-demo-label">Hover</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="width:232px"><ul class="dn-sidebar__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-sidebar__item is-focus"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li></ul></div><span class="dn-demo-label">Focus</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="width:232px"><ul class="dn-sidebar__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-sidebar__item is-current" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li></ul></div><span class="dn-demo-label">Current</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="width:232px"><ul class="dn-sidebar__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span class="dn-sidebar__label">Online bookings</span><span class="dn-sidebar__count" aria-label="3 new">3</span></a></li></ul></div><span class="dn-demo-label">Count pill (3 bookings wait)</span></span>
+      <span class="dn-demo-cell"><div class="demo-box-flush" style="width:232px"><ul class="dn-sidebar__list" style="margin:0;padding:0;list-style:none"><li><a href="#" class="dn-sidebar__item is-current" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span class="dn-sidebar__label">Online bookings</span><span class="dn-sidebar__count" aria-label="12 new">12</span></a></li></ul></div><span class="dn-demo-label">Current with a count</span></span>
+    </div>
+    <p class="dn-demo-note">Current is a soft teal pill with a bold teal word and icon; hover is a pale grey pill. The count pill is in the action colour and only Online bookings carries one.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s33">
+    <h2 class="dn-demo-title" id="s33">Practice block</h2>
+    <div class="demo-box-flush" style="width:232px"><div class="dn-sidebar__practice"><span class="dn-sidebar__practice-icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg></span><div class="dn-sidebar__practice-text"><p class="dn-sidebar__practice-name">Clinique Dentaire du Lac</p><p class="dn-sidebar__practice-place">Tunis · Africa/Tunis</p></div></div></div>
+    <p class="dn-demo-note">The foot of the sidebar: the practice the dashboard is showing, on a muted ground, radius 12.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="s34">
+    <h2 class="dn-demo-title" id="s34">In the dark theme</h2>
+    <div class="dn-demo-row dn-demo-row--top" style="column-gap:40px"><span class="dn-demo-cell"><div class="demo-side demo-stage demo-visible" style="width:264px;max-width:100%"><aside class="dn-sidebar" aria-label="Clinic menu">
+    <div class="dn-sidebar__brand"><a href="#" class="dn-brand dn-brand--sm" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span><span class="dn-brand__tag">Dashboard</span></a></div>
+    <nav class="dn-sidebar__nav" aria-label="Dashboard">
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg22">Clinic</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg22">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span class="dn-sidebar__label">Home</span></a></li>
+          <li><a href="#" class="dn-sidebar__item is-current" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><rect x="9" y="3" width="6" height="3.2" rx="1.2"/><path d="M9 11h6"/><path d="M9 14.5h6"/><path d="M9 18h3"/></svg><span class="dn-sidebar__label">Acts</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span class="dn-sidebar__label">Online bookings</span><span class="dn-sidebar__count" aria-label="3 new">3</span></a></li>
+          <li><a href="#" class="dn-sidebar__item is-hover"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span class="dn-sidebar__label">Calendar</span></a></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg23">Practice</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg23">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg><span class="dn-sidebar__label">Practice</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span class="dn-sidebar__label">Public profile</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="dn-sidebar__label">Working hours</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h9"/><path d="M17 7h3"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="dn-sidebar__label">Booking settings</span></a></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg24">Administration</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg24">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20.5h18"/><path d="M4.5 20.5V11l5-2.5v12"/><path d="M9.5 20.5V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15.5"/><path d="M13 8h3"/><path d="M13 11.5h3"/><path d="M13 15h3"/></svg><span class="dn-sidebar__label">All practices</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.5-1.3 1.6-2 3-2s2.5.7 3 2"/><path d="M14.5 10h3.5"/><path d="M14.5 13.5h2.5"/></svg><span class="dn-sidebar__label">Applications</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="dn-sidebar__foot">
+      <div class="dn-sidebar__practice">
+        <span class="dn-sidebar__practice-icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg></span>
+        <div class="dn-sidebar__practice-text"><p class="dn-sidebar__practice-name">Clinique Dentaire du Lac</p><p class="dn-sidebar__practice-place">Tunis · Africa/Tunis</p></div>
+      </div>
+    </div>
+  </aside></div><span class="dn-demo-label">Expanded</span></span><span class="dn-demo-cell" style="width:150px"><div class="demo-side demo-stage demo-visible" style="width:76px"><aside class="dn-sidebar dn-sidebar--rail" aria-label="Clinic menu">
+    <div class="dn-sidebar__brand"><a href="#" class="dn-brand dn-brand--rail" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span></a></div>
+    <nav class="dn-sidebar__nav" aria-label="Dashboard">
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg25">Clinic</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg25">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span class="dn-sidebar__label">Home</span></a></li>
+          <li><a href="#" class="dn-sidebar__item is-current" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg><span class="dn-sidebar__label">Patients</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><rect x="9" y="3" width="6" height="3.2" rx="1.2"/><path d="M9 11h6"/><path d="M9 14.5h6"/><path d="M9 18h3"/></svg><span class="dn-sidebar__label">Acts</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span class="dn-sidebar__label">Online bookings</span><span class="dn-sidebar__count" aria-label="3 new">3</span></a></li>
+          <li class="dn-tooltip-anchor"><a href="#" class="dn-sidebar__item is-hover"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span class="dn-sidebar__label">Calendar</span></a><span class="dn-tooltip dn-tooltip--right is-open" role="tooltip">Calendar</span></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__rule" aria-hidden="true"></div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg26">Practice</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg26">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg><span class="dn-sidebar__label">Practice</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span class="dn-sidebar__label">Public profile</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="dn-sidebar__label">Working hours</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h9"/><path d="M17 7h3"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="dn-sidebar__label">Booking settings</span></a></li>
+        </ul>
+      </div>
+      <div class="dn-sidebar__rule" aria-hidden="true"></div>
+      <div class="dn-sidebar__group">
+        <p class="dn-sidebar__group-title" id="sg27">Administration</p>
+        <ul class="dn-sidebar__list" aria-labelledby="sg27">
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20.5h18"/><path d="M4.5 20.5V11l5-2.5v12"/><path d="M9.5 20.5V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15.5"/><path d="M13 8h3"/><path d="M13 11.5h3"/><path d="M13 15h3"/></svg><span class="dn-sidebar__label">All practices</span></a></li>
+          <li><a href="#" class="dn-sidebar__item"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.5-1.3 1.6-2 3-2s2.5.7 3 2"/><path d="M14.5 10h3.5"/><path d="M14.5 13.5h2.5"/></svg><span class="dn-sidebar__label">Applications</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="dn-sidebar__foot">
+      <div class="dn-sidebar__practice">
+        <span class="dn-sidebar__practice-icon" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20.5V6a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 15 6v14.5"/><path d="M15 10h3a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M3 20.5h18"/><path d="M8.5 8.5h3"/><path d="M8.5 12h3"/><path d="M8.5 15.5h3"/></svg></span>
+        <div class="dn-sidebar__practice-text"><p class="dn-sidebar__practice-name">Clinique Dentaire du Lac</p><p class="dn-sidebar__practice-place">Tunis · Africa/Tunis</p></div>
+      </div>
+    </div>
+  </aside></div><span class="dn-demo-label">Rail</span></span></div>
+  </section>
+</div>
+</body>
+</html>

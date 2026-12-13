@@ -1,0 +1,163 @@
+/* 46-Toast.css: transient feedback, bottom right (board 03, "Toasts"). P67c. */
+
+.dn-toast {
+  --dn-toast-soft: var(--info-soft);
+  --dn-toast-tone: var(--info);
+  --dn-toast-time: 4s;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  width: var(--toast-width);
+  max-width: 100%;
+  overflow: hidden;
+  padding: 14px var(--space-12) var(--space-16) var(--space-14);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-14);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-3);
+  font-family: var(--font-sans);
+}
+
+.dn-toast--success {
+  --dn-toast-soft: var(--success-soft);
+  --dn-toast-tone: var(--success);
+}
+
+.dn-toast--info {
+  --dn-toast-soft: var(--info-soft);
+  --dn-toast-tone: var(--info);
+}
+
+.dn-toast--warning {
+  --dn-toast-soft: var(--warning-soft);
+  --dn-toast-tone: var(--warning);
+}
+
+.dn-toast--error {
+  --dn-toast-soft: var(--error-soft);
+  --dn-toast-tone: var(--error);
+}
+
+.dn-toast__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border-radius: var(--radius-full);
+  background: var(--dn-toast-soft);
+  color: var(--dn-toast-tone);
+}
+
+.dn-toast__body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 5px;
+}
+
+.dn-toast__title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.dn-toast__text {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.dn-toast__close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.dn-toast__close:hover,
+.dn-toast__close.is-hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.dn-toast__close:active,
+.dn-toast__close.is-pressed {
+  background: var(--outline-pressed);
+  color: var(--text);
+}
+
+/* The timer line along the bottom: its width is the time left (set from the timer, or run the animation). */
+.dn-toast__timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--surface-muted);
+}
+
+.dn-toast__bar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  background: var(--dn-toast-tone);
+  opacity: 0.55;
+}
+
+.dn-toast__bar--run {
+  animation: dn-toast-timer var(--dn-toast-time) linear forwards;
+}
+
+@keyframes dn-toast-timer {
+  to {
+    width: 0;
+  }
+}
+
+/* A stack: newest at the bottom, 12px between. Put it where the page wants it; --fixed pins it bottom right. */
+.dn-toast-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-12);
+  max-width: 100%;
+}
+
+.dn-toast-stack--fixed {
+  position: fixed;
+  right: var(--space-32);
+  bottom: var(--space-32);
+  z-index: 10;
+}
+
+/* On a phone the toast takes the width, with a 16px margin each side. */
+@media (max-width: 599px) {
+  .dn-toast-stack--fixed {
+    right: var(--space-16);
+    bottom: var(--space-16);
+    left: var(--space-16);
+  }
+
+  .dn-toast-stack--fixed .dn-toast {
+    width: 100%;
+  }
+
+  /* A finger needs 44px: the close button grows on a phone. */
+  .dn-toast__close {
+    width: var(--target-min);
+    height: var(--target-min);
+  }
+}

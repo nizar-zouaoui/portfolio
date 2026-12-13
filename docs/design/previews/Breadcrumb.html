@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Breadcrumb: preview</title></head>
+<body>
+<style>
+  .demo-stage { position: relative; overflow: hidden; border: var(--line) solid var(--border); border-radius: var(--radius-16); background: var(--bg); }
+  .demo-stage--open { height: 450px; }
+  .demo-stage--open-tall { height: 480px; }
+  .demo-phones { display: flex; flex-wrap: wrap; gap: var(--space-24); align-items: flex-start; }
+  .demo-phone { position: relative; overflow: hidden; width: 390px; max-width: 100%; border: var(--line) solid var(--border); border-radius: var(--radius-20); background: var(--bg); box-shadow: var(--shadow-1); }
+  .demo-block { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: var(--space-12); border: var(--line) dashed var(--border-control); border-radius: var(--radius-14); background: var(--surface-muted); color: var(--text-muted); font-size: 14px; line-height: 20px; font-weight: var(--weight-semibold); text-align: center; }
+  .demo-block--tall { min-height: 220px; }
+  .demo-block--fill { flex: 1; }
+  .demo-strip { padding: var(--space-24) var(--space-32); }
+  .demo-pad { padding: var(--space-16) var(--space-24); background: var(--surface); }
+  .demo-row-stack { display: flex; flex-direction: column; gap: var(--space-16); }
+  .demo-box-flush { width: 100%; max-width: 440px; padding: var(--space-8); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-narrow { box-sizing: border-box; padding: var(--space-12) var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-12); }
+  .demo-w240 { width: 240px; max-width: 100%; }
+  .demo-w160 { width: 160px; max-width: 100%; }
+  .demo-ground { padding: var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-fit { min-width: 0; }
+  .demo-visible { overflow: visible; }
+  @media (max-width: 760px) { .demo-fit { zoom: 0.34; } }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="s40">
+    <h2 class="dn-demo-title" id="s40">Two and three levels</h2>
+    <div class="demo-row-stack">
+      <div class="demo-narrow"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Patients</span></li></ol></nav></div>
+      <div class="demo-narrow"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link">Patients</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Leila Trabelsi</span></li></ol></nav></div>
+      <div class="demo-narrow"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link">Patients</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link">Leila Trabelsi</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Appointments</span></li></ol></nav></div>
+    </div>
+    <p class="dn-demo-note">A real nav with an ordered list. Parents are quiet; the last item is the current page, semibold in the main text colour, with aria-current="page". A group that has no page of its own (Clinic) is plain text.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s41">
+    <h2 class="dn-demo-title" id="s41">States</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link">Patients</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Leila Trabelsi</span></li></ol></nav><span class="dn-demo-label">Default</span></span>
+      <span class="dn-demo-cell"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link is-hover">Patients</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Leila Trabelsi</span></li></ol></nav><span class="dn-demo-label">Link hovered</span></span>
+      <span class="dn-demo-cell"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link is-focus">Patients</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Leila Trabelsi</span></li></ol></nav><span class="dn-demo-label">Link focused</span></span>
+    </div>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s42">
+    <h2 class="dn-demo-title" id="s42">Narrow: it truncates</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><div class="demo-narrow demo-w240"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link">Patients</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Mohamed Amine Ben Abdelkader El Ouaer</span></li></ol></nav></div><span class="dn-demo-label">240 wide: the last item is cut</span></span>
+      <span class="dn-demo-cell"><div class="demo-narrow demo-w160"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link">Patients</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Leila Trabelsi</span></li></ol></nav></div><span class="dn-demo-label">160 wide: the parents give way first</span></span>
+    </div>
+    <p class="dn-demo-note">Every item is one line with an ellipsis. The parents shrink before the current page does.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="s43">
+    <h2 class="dn-demo-title" id="s43">In the dark theme</h2>
+    <div class="demo-narrow"><nav class="dn-breadcrumb" aria-label="Breadcrumb"><ol class="dn-breadcrumb__list"><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__text">Clinic</span><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><a href="#" class="dn-breadcrumb__link">Patients</a><span class="dn-breadcrumb__sep" aria-hidden="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></span></li><li class="dn-breadcrumb__item"><span class="dn-breadcrumb__current" aria-current="page">Leila Trabelsi</span></li></ol></nav></div>
+  </section>
+</div>
+</body>
+</html>

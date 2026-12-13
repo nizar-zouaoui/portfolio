@@ -1,0 +1,157 @@
+/* 15-Checkbox.css: single checkbox, label on the right, optional help text (board 02 "Checkbox"). P67a.
+   Markup: label.dn-checkbox > span.dn-checkbox__control (input.dn-checkbox__input + svg.dn-checkbox__mark) + span.dn-checkbox__text. */
+
+.dn-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.dn-checkbox__control {
+  position: relative;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: var(--line);
+}
+
+/* The real input is the box; it stays focusable and keyboard-operable. */
+.dn-checkbox__input {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: var(--line-strong) solid var(--border-control);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.dn-checkbox__mark {
+  position: absolute;
+  inset: 0;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+  stroke: var(--on-primary);
+  stroke-width: 3;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dn-checkbox__input:checked + .dn-checkbox__mark {
+  opacity: 1;
+}
+
+.dn-checkbox__text {
+  display: block;
+  min-width: 0;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+}
+
+.dn-checkbox__help {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--text-subtle);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-regular);
+}
+
+.dn-checkbox__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+  color: var(--error);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+}
+
+.dn-checkbox__error .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: var(--space-2);
+}
+
+/* Hover */
+.dn-checkbox:hover .dn-checkbox__input,
+.dn-checkbox.is-hover .dn-checkbox__input {
+  border-color: var(--border-control-hover);
+}
+
+.dn-checkbox:hover .dn-checkbox__input:checked,
+.dn-checkbox.is-hover .dn-checkbox__input:checked {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+/* Checked */
+.dn-checkbox__input:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* Focus: the shared ring, drawn around the box even when the focus class sits on the label (the label itself draws none). */
+.dn-checkbox.is-focus {
+  outline: none;
+}
+
+.dn-checkbox.is-focus .dn-checkbox__input {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+/* Invalid */
+.dn-checkbox__input[aria-invalid="true"],
+.dn-checkbox.is-invalid .dn-checkbox__input {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--halo-width) var(--error-soft);
+}
+
+.dn-checkbox__input[aria-invalid="true"]:checked,
+.dn-checkbox.is-invalid .dn-checkbox__input:checked {
+  background: var(--danger);
+}
+
+.dn-checkbox__input[aria-invalid="true"]:checked + .dn-checkbox__mark,
+.dn-checkbox.is-invalid .dn-checkbox__input:checked + .dn-checkbox__mark {
+  stroke: var(--on-danger);
+}
+
+/* Disabled (both checked and unchecked) */
+.dn-checkbox:has(.dn-checkbox__input:disabled),
+.dn-checkbox.is-disabled {
+  cursor: not-allowed;
+}
+
+.dn-checkbox__input:disabled,
+.dn-checkbox.is-disabled .dn-checkbox__input,
+.dn-checkbox:hover .dn-checkbox__input:disabled,
+.dn-checkbox.is-disabled:hover .dn-checkbox__input {
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.dn-checkbox__input:disabled + .dn-checkbox__mark,
+.dn-checkbox.is-disabled .dn-checkbox__mark {
+  stroke: var(--text-disabled);
+}
+
+.dn-checkbox:has(.dn-checkbox__input:disabled) .dn-checkbox__text,
+.dn-checkbox.is-disabled .dn-checkbox__text,
+.dn-checkbox:has(.dn-checkbox__input:disabled) .dn-checkbox__help,
+.dn-checkbox.is-disabled .dn-checkbox__help {
+  color: var(--text-disabled);
+}

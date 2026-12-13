@@ -11,14 +11,19 @@ export const THEME_INIT_SCRIPT = `(function () {
     if (meta) meta.setAttribute("content", color);
   }
 
+  // The design system switches every token on data-theme. The dark class is
+  // for the old components only (their dark: utilities). The colours are the
+  // --surface token of each theme (the bars): the meta tag needs a literal.
   function changeTheme(newTheme) {
     window.__theme = newTheme;
-    if (newTheme === "light") {
+    var dark = newTheme !== "light";
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    if (dark) {
+      document.documentElement.classList.add("dark");
+      setThemeColor("#152527");
+    } else {
       document.documentElement.classList.remove("dark");
       setThemeColor("#ffffff");
-    } else {
-      document.documentElement.classList.add("dark");
-      setThemeColor("#111827");
     }
   }
 

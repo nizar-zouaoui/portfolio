@@ -1,0 +1,172 @@
+/* 61-PatientCard.css: the phone form of a patients row (board 08). P67f.
+   Markup: ul.dn-patient-list > li.dn-patient-card > div.dn-patient-card__body + div.dn-patient-card__actions. */
+
+.dn-patient-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+/* Above the list: "Show archived" on the left, the sort button on the right. 44px tall. */
+.dn-patient-list__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: var(--target-min);
+}
+
+.dn-patient-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--target-min);
+  margin: 0;
+  padding: 0 var(--space-10);
+  border: 0;
+  border-radius: var(--radius-10);
+  background: transparent;
+  color: var(--primary-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-patient-sort .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.dn-patient-sort:hover,
+.dn-patient-sort.is-hover {
+  background: var(--primary-soft);
+}
+
+.dn-patient-sort:active,
+.dn-patient-sort.is-pressed {
+  background: var(--primary-soft-strong);
+}
+
+/* ---------- The card ---------- */
+.dn-patient-card {
+  min-width: 0;
+  overflow: hidden;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-16);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.dn-patient-card__body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-16) var(--space-12);
+}
+
+.dn-patient-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The name is a link; its tap area is padded up to 44px without moving the layout. */
+.dn-patient-card__name {
+  display: block;
+  margin: calc(-1 * (var(--target-min) - 22px) / 2) 0;
+  padding: calc((var(--target-min) - 22px) / 2) 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.dn-patient-card__name:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dn-patient-card__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-4) 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-patient-card__line--sub {
+  align-items: flex-start;
+  margin-top: var(--space-2);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.dn-patient-card__line .dn-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--text-subtle);
+}
+
+.dn-patient-card__line--sub .dn-icon {
+  margin-top: var(--space-2);
+}
+
+.dn-patient-card__born {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+.dn-patient-card .dn-badge {
+  margin-top: var(--space-6);
+}
+
+/* Actions: a row of 48px buttons along the foot, divided by lines. */
+.dn-patient-card__actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  border-top: var(--line) solid var(--border);
+}
+
+.dn-patient-card__actions--two {
+  grid-template-columns: 1.4fr 1fr;
+}
+
+.dn-patient-card__action {
+  height: var(--control-lg);
+  padding: 0 var(--space-8);
+  border-radius: 0;
+  font-size: 15px;
+}
+
+.dn-patient-card__action + .dn-patient-card__action {
+  border-left: var(--line) solid var(--border);
+}
+
+.dn-patient-card__action .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+/* Archived: the avatar steps back. */
+.dn-patient-card--archived .dn-avatar {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}

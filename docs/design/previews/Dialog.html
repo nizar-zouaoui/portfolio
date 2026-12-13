@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Dialog: preview</title>
+<style>
+.demo-stages { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+.demo-phone { max-width: 390px; }
+</style></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="d-form">
+    <h2 class="dn-demo-title" id="d-form">Form dialog: New appointment</h2>
+    <div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--md" role="dialog" aria-modal="true" aria-labelledby="dl1-t">
+        <header class="dn-dialog__header"><h2 class="dn-dialog__title" id="dl1-t">New appointment</h2><button type="button" class="dn-icon-button dn-icon-button--quiet dn-dialog__close" aria-label="Close" title="Close"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></header>
+        <div class="dn-dialog__body">
+          <p class="dn-dialog__meta"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>Thu 17 Dec 2026 at 10:30</p>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="dl1-q">Search the practice's patients by name</label><div class="dn-form__inline"><div class="dn-search is-focus" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="dl1-q" type="search" value="Ben"></div><button type="button" class="dn-button dn-button--secondary">Search</button></div></div>
+            <div class="dn-field"><label class="dn-field__label" for="dl1-a">Medical act<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-select"><select class="dn-select__control" id="dl1-a" aria-required="true"><option selected>Check-up and cleaning</option><option>Filling</option><option>Root canal treatment</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div>
+            <div class="dn-form__row"><div class="dn-field"><label class="dn-field__label" for="dl1-d">Duration</label><div class="dn-select"><select class="dn-select__control" id="dl1-d"><option>15 minutes</option><option selected>30 minutes</option><option>45 minutes</option><option>1 hour</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div><div class="dn-field"><label class="dn-field__label" for="dl1-p">Payment</label><div class="dn-select"><select class="dn-select__control" id="dl1-p"><option selected>Pending</option><option>Paid</option><option>Free</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div></div>
+            <div class="dn-field"><label class="dn-field__label" for="dl1-n">Note for the practice<span class="dn-field__optional">(optional)</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="dl1-n" rows="3" placeholder="Anything the practice should know"></textarea></div></div>
+          </div>
+        </div>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary">Save appointment</button></div>
+      </div></div>
+    <p class="dn-demo-note">The panel is 480px wide (--dialog-md): title with the Close icon button on the right, the body 12px below, the actions 24px below, main action last. The grey field is the scrim; the stage around it is only the drawing.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="d-details">
+    <h2 class="dn-demo-title" id="d-details">Details dialog: Appointment</h2>
+    <div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--md" role="dialog" aria-modal="true" aria-labelledby="dl2-t">
+        <header class="dn-dialog__header"><h2 class="dn-dialog__title" id="dl2-t">Appointment</h2><button type="button" class="dn-icon-button dn-icon-button--quiet dn-dialog__close is-focus" aria-label="Close" title="Close"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></header>
+        <div class="dn-dialog__body">
+          <dl class="dn-dialog__terms">
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Patient</dt><dd class="dn-dialog__value">Karim Mansour</dd></div>
+            <div class="dn-dialog__item dn-dialog__item--wide"><dt class="dn-dialog__term">Time</dt><dd class="dn-dialog__value">Mon 14 Dec 2026, 10:00 to 11:30</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Reason</dt><dd class="dn-dialog__value">Root canal treatment, tooth 46</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Status</dt><dd class="dn-dialog__value">Booked</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Price</dt><dd class="dn-dialog__value">250 DT, pending</dd></div>
+            <div class="dn-dialog__item dn-dialog__item--wide"><dt class="dn-dialog__term">Note</dt><dd class="dn-dialog__value">Second session of the root canal.</dd></div>
+          </dl>
+        </div>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--destructive-quiet dn-dialog__aside">Delete</button><button type="button" class="dn-button dn-button--secondary">Close</button><button type="button" class="dn-button dn-button--primary">Edit</button></div>
+      </div></div>
+    <p class="dn-demo-note">Read-only details as terms over values. "Delete" is pushed to the left edge with dn-dialog__aside. Focus (drawn on Close) starts on the first control in the panel.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="d-phone">
+    <h2 class="dn-demo-title" id="d-phone">On a phone</h2>
+    <div class="demo-stages"><div class="dn-dialog-scrim dn-dialog-scrim--inline demo-phone"><div class="dn-dialog dn-dialog--md" role="dialog" aria-modal="true" aria-labelledby="dl3-t">
+        <header class="dn-dialog__header"><h2 class="dn-dialog__title" id="dl3-t">New appointment</h2><button type="button" class="dn-icon-button dn-icon-button--quiet dn-dialog__close" aria-label="Close" title="Close"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></header>
+        <div class="dn-dialog__body">
+          <p class="dn-dialog__meta"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>Thu 17 Dec 2026 at 10:30</p>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="dl3-q">Search the practice's patients by name</label><div class="dn-form__inline"><div class="dn-search is-focus" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="dl3-q" type="search" value="Ben"></div><button type="button" class="dn-button dn-button--secondary">Search</button></div></div>
+            <div class="dn-field"><label class="dn-field__label" for="dl3-a">Medical act<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-select"><select class="dn-select__control" id="dl3-a" aria-required="true"><option selected>Check-up and cleaning</option><option>Filling</option><option>Root canal treatment</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div>
+            <div class="dn-form__row"><div class="dn-field"><label class="dn-field__label" for="dl3-d">Duration</label><div class="dn-select"><select class="dn-select__control" id="dl3-d"><option>15 minutes</option><option selected>30 minutes</option><option>45 minutes</option><option>1 hour</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div><div class="dn-field"><label class="dn-field__label" for="dl3-p">Payment</label><div class="dn-select"><select class="dn-select__control" id="dl3-p"><option selected>Pending</option><option>Paid</option><option>Free</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div></div>
+            <div class="dn-field"><label class="dn-field__label" for="dl3-n">Note for the practice<span class="dn-field__optional">(optional)</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="dl3-n" rows="3" placeholder="Anything the practice should know"></textarea></div></div>
+          </div>
+        </div>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary is-loading" aria-busy="true"><svg class="dn-icon dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg><span class="dn-button__label">Saving...</span></button></div>
+      </div></div><div class="dn-dialog-scrim dn-dialog-scrim--inline demo-phone"><div class="dn-dialog dn-dialog--md" role="dialog" aria-modal="true" aria-labelledby="dl4-t">
+        <header class="dn-dialog__header"><h2 class="dn-dialog__title" id="dl4-t">Appointment</h2><button type="button" class="dn-icon-button dn-icon-button--quiet dn-dialog__close" aria-label="Close" title="Close"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></header>
+        <div class="dn-dialog__body">
+          <dl class="dn-dialog__terms">
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Patient</dt><dd class="dn-dialog__value">Karim Mansour</dd></div>
+            <div class="dn-dialog__item dn-dialog__item--wide"><dt class="dn-dialog__term">Time</dt><dd class="dn-dialog__value">Mon 14 Dec 2026, 10:00 to 11:30</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Reason</dt><dd class="dn-dialog__value">Root canal treatment, tooth 46</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Status</dt><dd class="dn-dialog__value">Booked</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Price</dt><dd class="dn-dialog__value">250 DT, pending</dd></div>
+            <div class="dn-dialog__item dn-dialog__item--wide"><dt class="dn-dialog__term">Note</dt><dd class="dn-dialog__value">Second session of the root canal.</dd></div>
+          </dl>
+        </div>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--destructive-quiet dn-dialog__aside">Delete</button><button type="button" class="dn-button dn-button--secondary">Close</button><button type="button" class="dn-button dn-button--primary">Edit</button></div>
+      </div></div></div>
+    <p class="dn-demo-note">Under 600px the panel has 20px padding, the footer stacks with the main action on top, every button is full width and 48px tall, the Close button is 44px and inputs are 48px. The first one also shows the loading main action.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="d-dark">
+    <h2 class="dn-demo-title" id="d-dark">In the dark theme</h2>
+    <div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--md" role="dialog" aria-modal="true" aria-labelledby="dd1-t">
+        <header class="dn-dialog__header"><h2 class="dn-dialog__title" id="dd1-t">New appointment</h2><button type="button" class="dn-icon-button dn-icon-button--quiet dn-dialog__close" aria-label="Close" title="Close"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></header>
+        <div class="dn-dialog__body">
+          <p class="dn-dialog__meta"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>Thu 17 Dec 2026 at 10:30</p>
+          <div class="dn-fields">
+            <div class="dn-field"><label class="dn-field__label" for="dd1-q">Search the practice's patients by name</label><div class="dn-form__inline"><div class="dn-search is-focus" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="dd1-q" type="search" value="Ben"></div><button type="button" class="dn-button dn-button--secondary">Search</button></div></div>
+            <div class="dn-field"><label class="dn-field__label" for="dd1-a">Medical act<span class="dn-field__required" aria-hidden="true">*</span></label><div class="dn-select"><select class="dn-select__control" id="dd1-a" aria-required="true"><option selected>Check-up and cleaning</option><option>Filling</option><option>Root canal treatment</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div>
+            <div class="dn-form__row"><div class="dn-field"><label class="dn-field__label" for="dd1-d">Duration</label><div class="dn-select"><select class="dn-select__control" id="dd1-d"><option>15 minutes</option><option selected>30 minutes</option><option>45 minutes</option><option>1 hour</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div><div class="dn-field"><label class="dn-field__label" for="dd1-p">Payment</label><div class="dn-select"><select class="dn-select__control" id="dd1-p"><option selected>Pending</option><option>Paid</option><option>Free</option></select><svg class="dn-icon dn-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></div></div></div>
+            <div class="dn-field"><label class="dn-field__label" for="dd1-n">Note for the practice<span class="dn-field__optional">(optional)</span></label><div class="dn-textarea"><textarea class="dn-textarea__control" id="dd1-n" rows="3" placeholder="Anything the practice should know"></textarea></div></div>
+          </div>
+        </div>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--secondary">Cancel</button><button type="button" class="dn-button dn-button--primary">Save appointment</button></div>
+      </div></div>
+    <div class="dn-dialog-scrim dn-dialog-scrim--inline"><div class="dn-dialog dn-dialog--md" role="dialog" aria-modal="true" aria-labelledby="dd2-t">
+        <header class="dn-dialog__header"><h2 class="dn-dialog__title" id="dd2-t">Appointment</h2><button type="button" class="dn-icon-button dn-icon-button--quiet dn-dialog__close" aria-label="Close" title="Close"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></header>
+        <div class="dn-dialog__body">
+          <dl class="dn-dialog__terms">
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Patient</dt><dd class="dn-dialog__value">Karim Mansour</dd></div>
+            <div class="dn-dialog__item dn-dialog__item--wide"><dt class="dn-dialog__term">Time</dt><dd class="dn-dialog__value">Mon 14 Dec 2026, 10:00 to 11:30</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Reason</dt><dd class="dn-dialog__value">Root canal treatment, tooth 46</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Status</dt><dd class="dn-dialog__value">Booked</dd></div>
+            <div class="dn-dialog__item"><dt class="dn-dialog__term">Price</dt><dd class="dn-dialog__value">250 DT, pending</dd></div>
+            <div class="dn-dialog__item dn-dialog__item--wide"><dt class="dn-dialog__term">Note</dt><dd class="dn-dialog__value">Second session of the root canal.</dd></div>
+          </dl>
+        </div>
+        <div class="dn-dialog__footer"><button type="button" class="dn-button dn-button--destructive-quiet dn-dialog__aside">Delete</button><button type="button" class="dn-button dn-button--secondary">Close</button><button type="button" class="dn-button dn-button--primary">Edit</button></div>
+      </div></div>
+  </section>
+</div>
+</body>
+</html>

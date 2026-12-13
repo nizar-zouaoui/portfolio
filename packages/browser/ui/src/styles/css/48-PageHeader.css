@@ -1,0 +1,122 @@
+/* 48-PageHeader.css: the top of every dashboard page (boards 03, 06, 08). P67c. */
+
+.dn-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-16);
+  font-family: var(--font-sans);
+}
+
+.dn-page-header__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-48);
+  height: var(--space-48);
+  border-radius: var(--radius-14);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.dn-page-header__icon .dn-icon {
+  width: var(--icon-2xl);
+  height: var(--icon-2xl);
+}
+
+.dn-page-header__main {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.dn-page-header__title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.dn-page-header__count {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+.dn-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+/* Phone (under 600px, or the --phone class to show it at any width): icon and title in a row, the actions full width below, one under the other. */
+@media (max-width: 599px) {
+  .dn-page-header {
+    gap: var(--space-14) var(--space-14);
+  }
+
+  .dn-page-header__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-12);
+  }
+
+  .dn-page-header__icon .dn-icon {
+    width: var(--icon-xl);
+    height: var(--icon-xl);
+  }
+
+  .dn-page-header__main {
+    flex-basis: 0;
+  }
+
+  .dn-page-header__title {
+    font-size: 26px;
+    line-height: 32px;
+  }
+
+  .dn-page-header__count {
+    margin-top: 0;
+  }
+
+  .dn-page-header__actions {
+    flex: 1 1 100%;
+    flex-direction: column;
+  }
+}
+
+.dn-page-header--phone {
+  gap: var(--space-14) var(--space-14);
+}
+
+.dn-page-header--phone .dn-page-header__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-12);
+}
+
+.dn-page-header--phone .dn-page-header__icon .dn-icon {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+}
+
+.dn-page-header--phone .dn-page-header__main {
+  flex-basis: 0;
+}
+
+.dn-page-header--phone .dn-page-header__title {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.dn-page-header--phone .dn-page-header__count {
+  margin-top: 0;
+}
+
+.dn-page-header--phone .dn-page-header__actions {
+  flex: 1 1 100%;
+  flex-direction: column;
+}

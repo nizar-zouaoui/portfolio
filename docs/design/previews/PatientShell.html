@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PatientShell: preview</title></head>
+<body>
+<style>
+  .demo-stage { position: relative; overflow: hidden; border: var(--line) solid var(--border); border-radius: var(--radius-16); background: var(--bg); }
+  .demo-stage--open { height: 450px; }
+  .demo-stage--open-tall { height: 480px; }
+  .demo-phones { display: flex; flex-wrap: wrap; gap: var(--space-24); align-items: flex-start; }
+  .demo-phone { position: relative; overflow: hidden; width: 390px; max-width: 100%; border: var(--line) solid var(--border); border-radius: var(--radius-20); background: var(--bg); box-shadow: var(--shadow-1); }
+  .demo-block { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: var(--space-12); border: var(--line) dashed var(--border-control); border-radius: var(--radius-14); background: var(--surface-muted); color: var(--text-muted); font-size: 14px; line-height: 20px; font-weight: var(--weight-semibold); text-align: center; }
+  .demo-block--tall { min-height: 220px; }
+  .demo-block--fill { flex: 1; }
+  .demo-strip { padding: var(--space-24) var(--space-32); }
+  .demo-pad { padding: var(--space-16) var(--space-24); background: var(--surface); }
+  .demo-row-stack { display: flex; flex-direction: column; gap: var(--space-16); }
+  .demo-box-flush { width: 100%; max-width: 440px; padding: var(--space-8); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-narrow { box-sizing: border-box; padding: var(--space-12) var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-12); }
+  .demo-w240 { width: 240px; max-width: 100%; }
+  .demo-w160 { width: 160px; max-width: 100%; }
+  .demo-ground { padding: var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-fit { min-width: 0; }
+  .demo-visible { overflow: visible; }
+  @media (max-width: 760px) { .demo-fit { zoom: 0.34; } }
+.demo-shell { height: 860px; overflow: hidden; }
+  .demo-shell--phone { height: 980px; }
+  .demo-col { box-sizing: border-box; width: 100%; padding: var(--space-24) 0; }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="s60">
+    <h2 class="dn-demo-title" id="s60">Desktop</h2>
+<div class="demo-stage demo-fit demo-shell"><div class="dn-patient-shell">
+    <header class="dn-navbar">
+  <nav class="dn-navbar__inner" aria-label="Main">
+    <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+    <ul class="dn-navbar__links">
+      <li><a href="#" class="dn-navbar__link" aria-current="page">Home</a></li>
+      <li><a href="#" class="dn-navbar__link">Find a dentist</a></li>
+      <li><a href="#" class="dn-navbar__link">About us</a></li>
+    </ul>
+    <div class="dn-navbar__end">
+      <div class="dn-segmented dn-theme-switch dn-segmented--sm" role="group" aria-label="Colour theme"><button type="button" class="dn-segmented__option" aria-pressed="true" aria-label="Light" title="Light"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v1.5"/><path d="M12 19.5V21"/><path d="M3 12h1.5"/><path d="M19.5 12H21"/><path d="m5.6 5.6 1.1 1.1"/><path d="m17.3 17.3 1.1 1.1"/><path d="m5.6 18.4 1.1-1.1"/><path d="m17.3 6.7 1.1-1.1"/></svg></button><button type="button" class="dn-segmented__option" aria-pressed="false" aria-label="Dark" title="Dark"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg></button><button type="button" class="dn-segmented__option" aria-pressed="false" aria-label="System" title="System"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20h6"/><path d="M12 16.5V20"/></svg></button></div>
+      <a href="#" class="dn-button dn-button--primary">Sign in</a>
+    </div>
+  </nav>
+</header>
+    <div class="dn-notice dn-notice--warning dn-notice--bar" role="alert">
+      <div class="dn-notice__inner">
+        <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg></span>
+        <div class="dn-notice__body">
+          <p class="dn-notice__title">Please confirm your email address.</p>
+          <p class="dn-notice__text">We sent a link to nadia.ferchichi@example.test. Until you open it, you cannot book online, have your account linked to your patient record, or apply as a dentist.</p>
+        </div>
+        <div class="dn-notice__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm">Send the link again</button></div>
+      </div>
+    </div>
+    <main class="dn-patient-shell__main">
+      <div class="dn-patient-shell__page"><div class="demo-block demo-block--tall">Page content</div><div class="demo-block">Page content</div></div>
+    </main>
+    <footer class="dn-footer">
+  <div class="dn-footer__inner">
+    <div class="dn-footer__top">
+      <div class="dn-footer__about">
+        <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+        <p class="dn-footer__tagline">Dental clinic management: patients, treatments, appointments and payments in one place.</p>
+      </div>
+      <nav class="dn-footer__column" aria-labelledby="fc57">
+        <p class="dn-footer__title" id="fc57">For patients</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Find a dentist</a></li><li><a href="#" class="dn-footer__link">My appointments</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc58">
+        <p class="dn-footer__title" id="fc58">For dentists</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Sign up as a dentist</a></li><li><a href="#" class="dn-footer__link">Go to the dashboard</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc59">
+        <p class="dn-footer__title" id="fc59">Dentini</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">About us</a></li><li><a href="#" class="dn-footer__link">Sign in</a></li></ul>
+      </nav>
+    </div>
+    <p class="dn-footer__bottom">© 2026 Dentini</p>
+  </div>
+</footer>
+  </div></div>
+    <p class="dn-demo-note">Navbar 72 high, the optional notice bar (the confirm-your-email warning, signed-in accounts only), the main area, the footer. The grey blocks stand for page content.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s61">
+    <h2 class="dn-demo-title" id="s61">Page widths</h2>
+    <div class="demo-row-stack">
+      <div><p class="dn-demo-label">Default page: content up to --content-max (1200), 32px sides, 40px above and below</p><div class="demo-stage demo-fit"><div class="dn-patient-shell"><main class="dn-patient-shell__main"><div class="dn-patient-shell__page"><div class="demo-block">Page content</div></div></main></div></div></div>
+      <div><p class="dn-demo-label">Form page: content --content-form (576), centred</p><div class="demo-stage demo-fit"><div class="dn-patient-shell"><main class="dn-patient-shell__main"><div class="dn-patient-shell__page dn-patient-shell__page--form"><div class="demo-block">Page content</div></div></main></div></div></div>
+      <div><p class="dn-demo-label">Reading page (About us, a bio): content --content-reading (768), centred</p><div class="demo-stage demo-fit"><div class="dn-patient-shell"><main class="dn-patient-shell__main"><div class="dn-patient-shell__page dn-patient-shell__page--reading"><div class="demo-block">Page content</div></div></main></div></div></div>
+    </div>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s70">
+    <h2 class="dn-demo-title" id="s70">Phone</h2>
+    <div class="demo-phones">
+      <span class="dn-demo-cell"><div class="demo-phone demo-shell--phone"><div class="dn-patient-shell dn-patient-shell--phone">
+    <header class="dn-navbar dn-navbar--phone">
+    <div class="dn-navbar__inner">
+      <a href="#" class="dn-brand dn-brand--sm" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+      <button type="button" class="dn-navbar__toggle" aria-label="Open the menu" title="Open the menu" aria-expanded="false"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>
+    </div>
+    <div class="dn-navbar__sheet" id="sheet62">
+    <ul class="dn-navbar__sheet-list">
+      <li><a href="#" class="dn-navbar__sheet-link" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span>Home</span></a></li>
+      <li><a href="#" class="dn-navbar__sheet-link"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+      <li><a href="#" class="dn-navbar__sheet-link"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.9v.1"/></svg><span>About us</span></a></li>
+    </ul>
+    <div class="dn-navbar__sheet-divider" role="separator"></div>
+    <div class="dn-theme-row"><span class="dn-theme-row__label">Theme</span><div class="dn-segmented dn-theme-switch dn-segmented--lg" role="group" aria-label="Colour theme"><button type="button" class="dn-segmented__option" aria-pressed="true" aria-label="Light" title="Light"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v1.5"/><path d="M12 19.5V21"/><path d="M3 12h1.5"/><path d="M19.5 12H21"/><path d="m5.6 5.6 1.1 1.1"/><path d="m17.3 17.3 1.1 1.1"/><path d="m5.6 18.4 1.1-1.1"/><path d="m17.3 6.7 1.1-1.1"/></svg></button><button type="button" class="dn-segmented__option" aria-pressed="false" aria-label="Dark" title="Dark"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg></button><button type="button" class="dn-segmented__option" aria-pressed="false" aria-label="System" title="System"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20h6"/><path d="M12 16.5V20"/></svg></button></div></div>
+    <div class="dn-navbar__sheet-cta"><a href="#" class="dn-button dn-button--primary dn-button--lg dn-button--full">Sign in</a></div>
+  </div>
+  </header>
+    
+    <main class="dn-patient-shell__main">
+      <div class="dn-patient-shell__page"><div class="demo-block demo-block--tall">Page content</div><div class="demo-block">Page content</div></div>
+    </main>
+    <footer class="dn-footer dn-footer--phone">
+  <div class="dn-footer__inner">
+    <div class="dn-footer__top">
+      <div class="dn-footer__about">
+        <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+        <p class="dn-footer__tagline">Dental clinic management: patients, treatments, appointments and payments in one place.</p>
+      </div>
+      <nav class="dn-footer__column" aria-labelledby="fc63">
+        <p class="dn-footer__title" id="fc63">For patients</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Find a dentist</a></li><li><a href="#" class="dn-footer__link">My appointments</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc64">
+        <p class="dn-footer__title" id="fc64">For dentists</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Sign up as a dentist</a></li><li><a href="#" class="dn-footer__link">Go to the dashboard</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc65">
+        <p class="dn-footer__title" id="fc65">Dentini</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">About us</a></li><li><a href="#" class="dn-footer__link">Sign in</a></li></ul>
+      </nav>
+    </div>
+    <p class="dn-footer__bottom">© 2026 Dentini</p>
+  </div>
+</footer>
+  </div></div><span class="dn-demo-label">Bar closed</span></span>
+      <span class="dn-demo-cell"><div class="demo-phone demo-shell--phone"><div class="dn-patient-shell dn-patient-shell--phone">
+    <header class="dn-navbar dn-navbar--phone is-open">
+    <div class="dn-navbar__inner">
+      <a href="#" class="dn-brand dn-brand--sm" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+      <button type="button" class="dn-navbar__toggle is-open" aria-label="Close the menu" title="Close the menu" aria-expanded="true"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button>
+    </div>
+    <div class="dn-navbar__sheet" id="sheet66">
+    <div class="dn-navbar__sheet-account"><span class="dn-avatar dn-avatar--lg" aria-hidden="true">NF</span><div><p class="dn-navbar__sheet-name">Nadia Ferchichi</p><p class="dn-navbar__sheet-email">nadia.ferchichi@example.test</p></div></div>
+    <ul class="dn-navbar__sheet-list">
+      <li><a href="#" class="dn-navbar__sheet-link"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+      <li><a href="#" class="dn-navbar__sheet-link" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span></a></li>
+      <li><a href="#" class="dn-navbar__sheet-link"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li>
+      <li><a href="#" class="dn-navbar__sheet-link"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span>Dashboard</span><span class="dn-navbar__sheet-end"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 16 16 8"/><path d="M9.5 8H16v6.5"/></svg></span></a></li>
+    </ul>
+    <div class="dn-navbar__sheet-divider" role="separator"></div>
+    <ul class="dn-navbar__sheet-list">
+      <li><a href="#" class="dn-navbar__sheet-link"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v9.5A1.5 1.5 0 0 0 7 20h3.5v-5.5h3V20H17a1.5 1.5 0 0 0 1.5-1.5V9"/></svg><span>Home</span></a></li>
+      <li><a href="#" class="dn-navbar__sheet-link"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.9v.1"/></svg><span>About us</span></a></li>
+    </ul>
+    <div class="dn-navbar__sheet-divider" role="separator"></div>
+    <div class="dn-theme-row"><span class="dn-theme-row__label">Theme</span><div class="dn-segmented dn-theme-switch dn-segmented--lg" role="group" aria-label="Colour theme"><button type="button" class="dn-segmented__option" aria-pressed="true" aria-label="Light" title="Light"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v1.5"/><path d="M12 19.5V21"/><path d="M3 12h1.5"/><path d="M19.5 12H21"/><path d="m5.6 5.6 1.1 1.1"/><path d="m17.3 17.3 1.1 1.1"/><path d="m5.6 18.4 1.1-1.1"/><path d="m17.3 6.7 1.1-1.1"/></svg></button><button type="button" class="dn-segmented__option" aria-pressed="false" aria-label="Dark" title="Dark"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg></button><button type="button" class="dn-segmented__option" aria-pressed="false" aria-label="System" title="System"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20h6"/><path d="M12 16.5V20"/></svg></button></div></div>
+    <div class="dn-navbar__sheet-cta"><button type="button" class="dn-button dn-button--secondary dn-button--lg dn-button--full"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span class="dn-button__label">Sign out</span></button></div>
+  </div>
+  </header>
+    
+    <main class="dn-patient-shell__main">
+      <div class="dn-patient-shell__page"><div class="demo-block demo-block--tall">Page content</div><div class="demo-block">Page content</div></div>
+    </main>
+    <footer class="dn-footer dn-footer--phone">
+  <div class="dn-footer__inner">
+    <div class="dn-footer__top">
+      <div class="dn-footer__about">
+        <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+        <p class="dn-footer__tagline">Dental clinic management: patients, treatments, appointments and payments in one place.</p>
+      </div>
+      <nav class="dn-footer__column" aria-labelledby="fc67">
+        <p class="dn-footer__title" id="fc67">For patients</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Find a dentist</a></li><li><a href="#" class="dn-footer__link">My appointments</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc68">
+        <p class="dn-footer__title" id="fc68">For dentists</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Sign up as a dentist</a></li><li><a href="#" class="dn-footer__link">Go to the dashboard</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc69">
+        <p class="dn-footer__title" id="fc69">Dentini</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">About us</a></li><li><a href="#" class="dn-footer__link">Sign in</a></li></ul>
+      </nav>
+    </div>
+    <p class="dn-footer__bottom">© 2026 Dentini</p>
+  </div>
+</footer>
+  </div></div><span class="dn-demo-label">Menu sheet open, signed in</span></span>
+    </div>
+    <p class="dn-demo-note">The 64px bar, sides 20, the footer in its phone form. The open sheet covers the page and drops from the bar.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="s74">
+    <h2 class="dn-demo-title" id="s74">In the dark theme</h2>
+<div class="demo-stage demo-fit demo-shell"><div class="dn-patient-shell">
+    <header class="dn-navbar">
+  <nav class="dn-navbar__inner" aria-label="Main">
+    <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+    <ul class="dn-navbar__links">
+      <li><a href="#" class="dn-navbar__link">Home</a></li>
+      <li><a href="#" class="dn-navbar__link">About us</a></li>
+    </ul>
+    <div class="dn-navbar__end">
+      <div class="dn-segmented dn-theme-switch dn-segmented--sm" role="group" aria-label="Colour theme"><button type="button" class="dn-segmented__option" aria-pressed="true" aria-label="Light" title="Light"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v1.5"/><path d="M12 19.5V21"/><path d="M3 12h1.5"/><path d="M19.5 12H21"/><path d="m5.6 5.6 1.1 1.1"/><path d="m17.3 17.3 1.1 1.1"/><path d="m5.6 18.4 1.1-1.1"/><path d="m17.3 6.7 1.1-1.1"/></svg></button><button type="button" class="dn-segmented__option" aria-pressed="false" aria-label="Dark" title="Dark"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg></button><button type="button" class="dn-segmented__option" aria-pressed="false" aria-label="System" title="System"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20h6"/><path d="M12 16.5V20"/></svg></button></div>
+      <div class="dn-account-anchor"><button type="button" class="dn-account-trigger" aria-haspopup="true" aria-expanded="false"><span class="dn-avatar dn-avatar--sm" aria-hidden="true">NF</span><span class="dn-account-trigger__text"><span class="dn-account-trigger__name">Nadia Ferchichi</span></span><span class="dn-account-trigger__chevron"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></span></button><div class="dn-account-anchor__panel"><div class="dn-account-menu" aria-label="Account">
+  <div class="dn-account-menu__header"><span class="dn-avatar dn-avatar--lg" aria-hidden="true">NF</span><div class="dn-account-menu__who"><p class="dn-account-menu__name">Nadia Ferchichi</p><p class="dn-account-menu__email">nadia.ferchichi@example.test</p></div></div>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <ul class="dn-account-menu__list">
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Find a dentist</span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset" aria-current="page"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="m9 15.2 2 2 4-4"/></svg><span>My appointments</span><span class="dn-account-menu__dot" aria-hidden="true"></span></a></li>
+    <li><a href="#" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3.1-3.2 5.4-3.2s4.2 1.2 5.4 3.2"/></svg><span>Profile</span></a></li>
+  </ul>
+  <div class="dn-account-menu__divider" role="separator"></div>
+  <button type="button" class="dn-account-menu__row dn-focus-inset"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12h9"/></svg><span>Sign out</span></button>
+</div></div></div>
+    </div>
+  </nav>
+</header>
+    <div class="dn-notice dn-notice--warning dn-notice--bar" role="alert">
+      <div class="dn-notice__inner">
+        <span class="dn-notice__icon"><svg class="dn-icon dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 10v4"/><path d="M12 17v.1"/></svg></span>
+        <div class="dn-notice__body">
+          <p class="dn-notice__title">Please confirm your email address.</p>
+          <p class="dn-notice__text">We sent a link to nadia.ferchichi@example.test. Until you open it, you cannot book online, have your account linked to your patient record, or apply as a dentist.</p>
+        </div>
+        <div class="dn-notice__actions"><button type="button" class="dn-button dn-button--secondary dn-button--sm">Send the link again</button></div>
+      </div>
+    </div>
+    <main class="dn-patient-shell__main">
+      <div class="dn-patient-shell__page"><div class="demo-block demo-block--tall">Page content</div><div class="demo-block">Page content</div></div>
+    </main>
+    <footer class="dn-footer">
+  <div class="dn-footer__inner">
+    <div class="dn-footer__top">
+      <div class="dn-footer__about">
+        <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+        <p class="dn-footer__tagline">Dental clinic management: patients, treatments, appointments and payments in one place.</p>
+      </div>
+      <nav class="dn-footer__column" aria-labelledby="fc71">
+        <p class="dn-footer__title" id="fc71">For patients</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Find a dentist</a></li><li><a href="#" class="dn-footer__link">My appointments</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc72">
+        <p class="dn-footer__title" id="fc72">For dentists</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Sign up as a dentist</a></li><li><a href="#" class="dn-footer__link">Go to the dashboard</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc73">
+        <p class="dn-footer__title" id="fc73">Dentini</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">About us</a></li><li><a href="#" class="dn-footer__link">Sign in</a></li></ul>
+      </nav>
+    </div>
+    <p class="dn-footer__bottom">© 2026 Dentini</p>
+  </div>
+</footer>
+  </div></div>
+  </section>
+</div>
+</body>
+</html>

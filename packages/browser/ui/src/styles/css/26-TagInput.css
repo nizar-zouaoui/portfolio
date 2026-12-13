@@ -1,0 +1,216 @@
+/* 26-TagInput.css: type-and-add tags with suggestion chips (board 02, "Tag input with suggestions"). P67b.
+   .dn-taginput is the whole control (box + suggestions); the states go on it and reach the box. */
+
+.dn-taginput {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--text);
+}
+
+.dn-taginput__box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  min-height: 44px;
+  /* 7px 8px: A's padding around 28px tags. */
+  padding: 7px var(--space-8);
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-10);
+  background: var(--surface);
+}
+
+.dn-taginput__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  max-width: 100%;
+  padding: 0 var(--space-4) 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.dn-taginput__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--primary-text);
+  cursor: pointer;
+}
+
+.dn-taginput__remove .dn-icon {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.dn-taginput__remove:hover,
+.dn-taginput__remove.is-hover {
+  background: var(--primary-soft-strong);
+}
+
+.dn-taginput__control {
+  flex: 1;
+  min-width: 140px;
+  height: 28px;
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-regular);
+}
+
+.dn-taginput__control:focus-visible,
+.dn-taginput__control.is-focus {
+  outline: none;
+}
+
+.dn-taginput__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.dn-taginput__suggestions-label {
+  margin-right: var(--space-4);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+}
+
+/* A suggestion: dashed pill with a plus; pressing it adds the tag. */
+.dn-taginput__suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--control-sm);
+  margin: 0;
+  padding: 0 var(--space-12) 0 var(--space-8);
+  border: var(--line) dashed var(--border-control);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dn-taginput__suggestion .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.dn-taginput__suggestion:hover,
+.dn-taginput__suggestion.is-hover {
+  border-color: var(--border-control-hover);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.dn-taginput__suggestion:active,
+.dn-taginput__suggestion.is-pressed {
+  background: var(--outline-pressed);
+}
+
+/* ---------- States on the box ---------- */
+.dn-taginput.is-focus {
+  outline: none;
+}
+
+.dn-taginput:hover .dn-taginput__box,
+.dn-taginput.is-hover .dn-taginput__box {
+  border-color: var(--border-control-hover);
+}
+
+.dn-taginput:has(.dn-taginput__control:focus-visible) .dn-taginput__box,
+.dn-taginput.is-focus .dn-taginput__box {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--halo-width) var(--primary-soft-strong);
+}
+
+.dn-taginput:has(.dn-taginput__control[aria-invalid="true"]) .dn-taginput__box,
+.dn-taginput.is-invalid .dn-taginput__box {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--halo-width) var(--error-soft);
+}
+
+/* Disabled last so it wins. */
+.dn-taginput:has(.dn-taginput__control:disabled) .dn-taginput__box,
+.dn-taginput.is-disabled .dn-taginput__box {
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.dn-taginput__control:disabled,
+.dn-taginput.is-disabled .dn-taginput__control {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.dn-taginput:has(.dn-taginput__control:disabled) .dn-taginput__tag,
+.dn-taginput.is-disabled .dn-taginput__tag {
+  background: var(--surface-muted);
+  color: var(--text-disabled);
+}
+
+.dn-taginput:has(.dn-taginput__control:disabled) .dn-taginput__remove,
+.dn-taginput.is-disabled .dn-taginput__remove,
+.dn-taginput:has(.dn-taginput__control:disabled) .dn-taginput__suggestion,
+.dn-taginput.is-disabled .dn-taginput__suggestion {
+  color: var(--text-disabled);
+  pointer-events: none;
+}
+
+.dn-taginput:has(.dn-taginput__control:disabled) .dn-taginput__suggestion,
+.dn-taginput.is-disabled .dn-taginput__suggestion {
+  border-color: var(--border);
+  background: transparent;
+}
+
+/* ---------- Tap areas: 44px around the small remove button and the suggestion pills, without moving the layout. ---------- */
+.dn-taginput__remove,
+.dn-taginput__suggestion {
+  position: relative;
+}
+
+.dn-taginput__remove::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+
+.dn-taginput__suggestion::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}

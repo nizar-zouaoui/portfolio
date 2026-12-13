@@ -1,0 +1,84 @@
+/* 23-Textarea.css: multi-line text (board 02, "Textarea with character count"). P67b.
+   The box is .dn-textarea; the native <textarea> is .dn-textarea__control. The count lives in the Field (dn-field__meta). */
+
+.dn-textarea {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 112px;
+  padding: 10px var(--space-12);
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-10);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.dn-textarea__control {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-regular);
+  resize: none;
+}
+
+.dn-textarea__control:focus-visible,
+.dn-textarea__control.is-focus {
+  outline: none;
+}
+
+/* ---------- States (hover, focus, invalid, read-only, disabled) ---------- */
+.dn-textarea:hover,
+.dn-textarea.is-hover {
+  border-color: var(--border-control-hover);
+}
+
+/* Focus: no outline; teal border + 3px soft halo (board 02). */
+.dn-textarea:has(.dn-textarea__control:focus-visible),
+.dn-textarea.is-focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--halo-width) var(--primary-soft-strong);
+}
+
+/* Invalid: red border + 3px soft red halo. Use aria-invalid="true" on the control (is-invalid for static drawings). */
+.dn-textarea:has(.dn-textarea__control[aria-invalid="true"]),
+.dn-textarea.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--halo-width) var(--error-soft);
+}
+
+/* Read-only: not operable, so a quiet fill and a decorative edge instead of the control edge. */
+.dn-textarea:has(.dn-textarea__control[readonly]),
+.dn-textarea.is-readonly {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  box-shadow: none;
+}
+
+/* Disabled last so it wins. */
+.dn-textarea:has(.dn-textarea__control:disabled),
+.dn-textarea.is-disabled {
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  box-shadow: none;
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.dn-textarea__control:disabled,
+.dn-textarea.is-disabled .dn-textarea__control {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}

@@ -1,0 +1,154 @@
+/* 11-IconButton.css: square icon-only button (board 02 "Icon only"; close, remove, menu, collapse). P67a. */
+
+.dn-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 0;
+  margin: 0;
+  border: var(--line) solid transparent;
+  border-radius: var(--radius-10);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  vertical-align: middle;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-icon-button .dn-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+/* Sizes: md (40) is the default; lg (44) is the phone target. */
+.dn-icon-button--sm {
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border-radius: var(--radius-8);
+}
+
+.dn-icon-button--sm .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.dn-icon-button--lg {
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: var(--radius-10);
+}
+
+.dn-icon-button--lg .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.dn-icon-button:active,
+.dn-icon-button.is-pressed {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* ---------- Quiet (close, remove, collapse) ---------- */
+.dn-icon-button--quiet {
+  color: var(--text-muted);
+}
+
+.dn-icon-button--quiet:hover,
+.dn-icon-button--quiet.is-hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.dn-icon-button--quiet:active,
+.dn-icon-button--quiet.is-pressed {
+  background: var(--outline-pressed);
+  color: var(--text);
+}
+
+/* ---------- Outline (open the menu, edit) ---------- */
+.dn-icon-button--outline {
+  border-color: var(--border-control);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+.dn-icon-button--outline:hover,
+.dn-icon-button--outline.is-hover {
+  border-color: var(--border-control-hover);
+  background: var(--surface-muted);
+}
+
+.dn-icon-button--outline:active,
+.dn-icon-button--outline.is-pressed {
+  border-color: var(--border-control-hover);
+  background: var(--outline-pressed);
+}
+
+/* ---------- Primary (add) ---------- */
+.dn-icon-button--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-1);
+}
+
+.dn-icon-button--primary:hover,
+.dn-icon-button--primary.is-hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  color: var(--on-primary);
+}
+
+.dn-icon-button--primary:active,
+.dn-icon-button--primary.is-pressed {
+  border-color: var(--primary-pressed);
+  background: var(--primary-pressed);
+  color: var(--on-primary);
+}
+
+/* ---------- Destructive quiet (archive, remove) ---------- */
+.dn-icon-button--destructive-quiet {
+  color: var(--danger);
+}
+
+.dn-icon-button--destructive-quiet:hover,
+.dn-icon-button--destructive-quiet.is-hover {
+  background: var(--error-soft);
+  color: var(--danger);
+}
+
+.dn-icon-button--destructive-quiet:active,
+.dn-icon-button--destructive-quiet.is-pressed {
+  background: var(--error-border);
+  color: var(--error);
+}
+
+/* ---------- Disabled: flat grey, no shadow, no movement ---------- */
+.dn-icon-button:disabled,
+.dn-icon-button.is-disabled,
+.dn-icon-button[aria-disabled="true"] {
+  border-color: var(--fill-disabled);
+  background: var(--fill-disabled);
+  color: var(--text-disabled);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.dn-icon-button--quiet:disabled,
+.dn-icon-button--quiet.is-disabled,
+.dn-icon-button--quiet[aria-disabled="true"],
+.dn-icon-button--destructive-quiet:disabled,
+.dn-icon-button--destructive-quiet.is-disabled,
+.dn-icon-button--destructive-quiet[aria-disabled="true"] {
+  border-color: transparent;
+  background: transparent;
+}

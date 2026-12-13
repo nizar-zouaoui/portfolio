@@ -1,0 +1,93 @@
+/* 20-Field.css: the frame every form control sits in: label, control slot, help, error (board 02). P67b. */
+
+.dn-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A column of fields: the system's field gap is 24. */
+.dn-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+}
+
+.dn-field__label {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+/* The red star, hidden from screen readers; the control carries aria-required="true". */
+.dn-field__required {
+  color: var(--error);
+  font-weight: var(--weight-semibold);
+}
+
+/* "(optional)" in words, regular weight, after the label. */
+.dn-field__optional {
+  color: var(--text-subtle);
+  font-weight: var(--weight-regular);
+}
+
+.dn-field__help {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-regular);
+  color: var(--text-subtle);
+}
+
+.dn-field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+  color: var(--error);
+}
+
+.dn-field__error .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: 1px;
+}
+
+/* Help on the left, a count on the right (textarea with a maximum). */
+.dn-field__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-16);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+.dn-field__meta .dn-field__help {
+  min-width: 0;
+}
+
+.dn-field__count {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A disabled field dims nothing but its control; the label stays readable. */

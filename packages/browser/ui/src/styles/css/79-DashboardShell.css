@@ -1,0 +1,60 @@
+/* 79-DashboardShell.css: the page frame of the dashboard: sidebar or rail, top bar, main with a page header (boards 06, 08). P67e.
+   Slots: a Sidebar (expanded or rail), then __body holding a TopBar and <main class="dn-dashboard-shell__main">.
+   A wrapping row: on a narrow width the sidebar stacks above the content. The phone drawer sits inside the shell. */
+
+.dn-dashboard-shell {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.dn-dashboard-shell__body {
+  display: flex;
+  flex: 1 1 480px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dn-dashboard-shell__main {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-28);
+  width: 100%;
+  max-width: calc(var(--dashboard-content-max) + 2 * var(--space-40));
+  margin: 0 auto;
+  padding: var(--space-32) var(--space-40) var(--space-48);
+}
+
+/* While a page loads, the loader fills the content area and the shell stays. */
+.dn-dashboard-shell__main > .dn-loader {
+  flex: 1;
+}
+
+/* Phone (under 600px, or the --phone class): no sidebar column, main padding 20 16, gap 20. */
+@media (max-width: 599px) {
+  .dn-dashboard-shell__main {
+    gap: var(--space-20);
+    padding: var(--space-20) var(--space-16);
+  }
+}
+
+.dn-dashboard-shell--phone {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+.dn-dashboard-shell--phone .dn-dashboard-shell__body {
+  flex: 1 1 auto;
+}
+
+.dn-dashboard-shell--phone .dn-dashboard-shell__main {
+  gap: var(--space-20);
+  padding: var(--space-20) var(--space-16);
+}

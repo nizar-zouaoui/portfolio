@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Loader: preview</title></head>
+<body>
+<style>
+  .demo-spin { display: inline-flex; align-items: center; justify-content: center; height: 24px; }
+  .demo-stack { display: flex; flex-direction: column; gap: var(--space-16); }
+  .demo-shell { display: flex; flex-direction: column; height: 260px; max-width: 360px; overflow: hidden; border: var(--line) solid var(--border); border-radius: var(--radius-16); background: var(--bg); }
+  .demo-shell__bar { display: flex; align-items: center; flex-shrink: 0; height: 52px; padding: 0 var(--space-20); border-bottom: var(--line) solid var(--border); background: var(--surface); font-weight: var(--weight-bold); }
+  .demo-flush { padding: 0; overflow: hidden; }
+  .demo-pad { padding: var(--space-14); display: flex; justify-content: center; }
+  .demo-w70 { width: 70%; } .demo-w62 { width: 62%; } .demo-w55 { width: 55%; } .demo-w50 { width: 50%; } .demo-w65 { width: 65%; } .demo-w45 { width: 45%; }
+  .demo-narrow { width: 200px; }
+  .demo-dark-shell { width: 180px; background: var(--bg); }
+  .demo-dark-shell .dn-loader { min-height: 140px; }
+  .demo-dark-table { width: 280px; padding: 0; }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="ld-inline">
+    <h2 class="dn-demo-title" id="ld-inline">Spinner and inline loading</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><span class="demo-spin"><svg class="dn-icon dn-spinner dn-icon--spin dn-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg></span><span class="dn-demo-label">16</span></span>
+      <span class="dn-demo-cell"><span class="demo-spin"><svg class="dn-icon dn-spinner dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg></span><span class="dn-demo-label">18</span></span>
+      <span class="dn-demo-cell"><span class="demo-spin"><svg class="dn-icon dn-spinner dn-icon--spin dn-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg></span><span class="dn-demo-label">20</span></span>
+      <span class="dn-demo-cell"><span class="demo-spin"><svg class="dn-icon dn-spinner dn-icon--spin dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg></span><span class="dn-demo-label">24</span></span>
+    </div>
+    <div class="dn-demo-box demo-stack">
+      <div class="dn-loader-inline" role="status"><svg class="dn-icon dn-spinner dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg><span>Loading your appointments...</span></div>
+      <div class="dn-loader-inline" role="status"><svg class="dn-icon dn-spinner dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg><span>Loading the free times...</span></div>
+    </div>
+    <p class="dn-demo-note">A small line where the content will appear. A button that waits uses its own loading state instead (see Button).</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="ld-page">
+    <h2 class="dn-demo-title" id="ld-page">Full-page loader: inside the shell, no jump</h2>
+    <div class="demo-shell">
+      <div class="demo-shell__bar">Dentini</div>
+      <div class="dn-loader" role="status">
+        <span class="dn-loader__ring"><span class="dn-loader__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span></span>
+        <span>Loading</span>
+      </div>
+    </div>
+    <p class="dn-demo-note">The bar above stands for the navbar or sidebar and top bar, which stay. The loader fills only the content area. "Loading" is a status word, not a heading.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="ld-skel">
+    <h2 class="dn-demo-title" id="ld-skel">Skeleton blocks</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <div class="dn-demo-box demo-stack demo-narrow"><span class="dn-skeleton dn-skeleton--text"></span><span class="dn-skeleton dn-skeleton--avatar"></span></div>
+    </div>
+    <div class="dn-demo-box demo-flush" aria-busy="true">
+      <div class="demo-pad"><div class="dn-loader-inline" role="status"><svg class="dn-icon dn-spinner dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg><span>Loading data...</span></div></div>
+      <div class="dn-skeleton-row"><span class="dn-skeleton dn-skeleton--avatar"></span><span class="dn-skeleton demo-w70"></span><span class="dn-skeleton demo-w55"></span><span class="dn-skeleton"></span></div>
+      <div class="dn-skeleton-row"><span class="dn-skeleton dn-skeleton--avatar"></span><span class="dn-skeleton demo-w50"></span><span class="dn-skeleton demo-w65"></span><span class="dn-skeleton"></span></div>
+      <div class="dn-skeleton-row"><span class="dn-skeleton dn-skeleton--avatar"></span><span class="dn-skeleton demo-w62"></span><span class="dn-skeleton demo-w45"></span><span class="dn-skeleton"></span></div>
+    </div>
+    <p class="dn-demo-note">Table row of placeholders: avatar, two cells and a short one. They pulse gently; with reduced motion they stand still.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="ld-dark">
+    <h2 class="dn-demo-title" id="ld-dark">In the dark theme</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <div class="dn-loader-inline" role="status"><svg class="dn-icon dn-spinner dn-icon--spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" opacity=".25"/><path d="M20.5 12A8.5 8.5 0 0 0 12 3.5"/></svg><span>Loading the free times...</span></div>
+      <div class="demo-dark-shell"><div class="dn-loader" role="status"><span class="dn-loader__ring"><span class="dn-loader__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span></span><span>Loading</span></div></div>
+      <div class="dn-demo-box demo-dark-table"><div class="dn-skeleton-row"><span class="dn-skeleton dn-skeleton--avatar"></span><span class="dn-skeleton demo-w70"></span><span class="dn-skeleton demo-w55"></span><span class="dn-skeleton"></span></div></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

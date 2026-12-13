@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Footer: preview</title></head>
+<body>
+<style>
+  .demo-stage { position: relative; overflow: hidden; border: var(--line) solid var(--border); border-radius: var(--radius-16); background: var(--bg); }
+  .demo-stage--open { height: 450px; }
+  .demo-stage--open-tall { height: 480px; }
+  .demo-phones { display: flex; flex-wrap: wrap; gap: var(--space-24); align-items: flex-start; }
+  .demo-phone { position: relative; overflow: hidden; width: 390px; max-width: 100%; border: var(--line) solid var(--border); border-radius: var(--radius-20); background: var(--bg); box-shadow: var(--shadow-1); }
+  .demo-block { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: var(--space-12); border: var(--line) dashed var(--border-control); border-radius: var(--radius-14); background: var(--surface-muted); color: var(--text-muted); font-size: 14px; line-height: 20px; font-weight: var(--weight-semibold); text-align: center; }
+  .demo-block--tall { min-height: 220px; }
+  .demo-block--fill { flex: 1; }
+  .demo-strip { padding: var(--space-24) var(--space-32); }
+  .demo-pad { padding: var(--space-16) var(--space-24); background: var(--surface); }
+  .demo-row-stack { display: flex; flex-direction: column; gap: var(--space-16); }
+  .demo-box-flush { width: 100%; max-width: 440px; padding: var(--space-8); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-narrow { box-sizing: border-box; padding: var(--space-12) var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-12); }
+  .demo-w240 { width: 240px; max-width: 100%; }
+  .demo-w160 { width: 160px; max-width: 100%; }
+  .demo-ground { padding: var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-fit { min-width: 0; }
+  .demo-visible { overflow: visible; }
+  @media (max-width: 760px) { .demo-fit { zoom: 0.34; } }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="s47">
+    <h2 class="dn-demo-title" id="s47">Desktop</h2>
+    <div class="demo-stage demo-fit"><footer class="dn-footer">
+  <div class="dn-footer__inner">
+    <div class="dn-footer__top">
+      <div class="dn-footer__about">
+        <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+        <p class="dn-footer__tagline">Dental clinic management: patients, treatments, appointments and payments in one place.</p>
+      </div>
+      <nav class="dn-footer__column" aria-labelledby="fc44">
+        <p class="dn-footer__title" id="fc44">For patients</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Find a dentist</a></li><li><a href="#" class="dn-footer__link">My appointments</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc45">
+        <p class="dn-footer__title" id="fc45">For dentists</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Sign up as a dentist</a></li><li><a href="#" class="dn-footer__link">Go to the dashboard</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc46">
+        <p class="dn-footer__title" id="fc46">Dentini</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">About us</a></li><li><a href="#" class="dn-footer__link">Sign in</a></li></ul>
+      </nav>
+    </div>
+    <p class="dn-footer__bottom">© 2026 Dentini</p>
+  </div>
+</footer></div>
+    <p class="dn-demo-note">The brand and the tagline on the left, three link columns with overline titles. Padding 56px 32px, content at most 1200 wide.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s51">
+    <h2 class="dn-demo-title" id="s51">Phone</h2>
+    <div class="demo-phones"><span class="dn-demo-cell"><div class="demo-phone" style="height:auto"><footer class="dn-footer dn-footer--phone">
+  <div class="dn-footer__inner">
+    <div class="dn-footer__top">
+      <div class="dn-footer__about">
+        <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+        <p class="dn-footer__tagline">Dental clinic management: patients, treatments, appointments and payments in one place.</p>
+      </div>
+      <nav class="dn-footer__column" aria-labelledby="fc48">
+        <p class="dn-footer__title" id="fc48">For patients</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Find a dentist</a></li><li><a href="#" class="dn-footer__link">My appointments</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc49">
+        <p class="dn-footer__title" id="fc49">For dentists</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Sign up as a dentist</a></li><li><a href="#" class="dn-footer__link">Go to the dashboard</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc50">
+        <p class="dn-footer__title" id="fc50">Dentini</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">About us</a></li><li><a href="#" class="dn-footer__link">Sign in</a></li></ul>
+      </nav>
+    </div>
+    <p class="dn-footer__bottom">© 2026 Dentini</p>
+  </div>
+</footer></div><span class="dn-demo-label">Padding 40px 20px, columns two by two, 44px link rows</span></span></div>
+    <p class="dn-demo-note">The footer is not drawn for a phone on A's boards; this form is built here from the desktop one.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="s52">
+    <h2 class="dn-demo-title" id="s52">Link states</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><a href="#" class="dn-footer__link">Find a dentist</a><span class="dn-demo-label">Default</span></span>
+      <span class="dn-demo-cell"><a href="#" class="dn-footer__link is-hover">Find a dentist</a><span class="dn-demo-label">Hover</span></span>
+      <span class="dn-demo-cell"><a href="#" class="dn-footer__link is-focus">Find a dentist</a><span class="dn-demo-label">Focus</span></span>
+      <span class="dn-demo-cell"><a href="#" class="dn-footer__link" aria-current="page">About us</a><span class="dn-demo-label">Current page</span></span>
+    </div>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="s56">
+    <h2 class="dn-demo-title" id="s56">In the dark theme</h2>
+    <div class="demo-stage demo-fit"><footer class="dn-footer">
+  <div class="dn-footer__inner">
+    <div class="dn-footer__top">
+      <div class="dn-footer__about">
+        <a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a>
+        <p class="dn-footer__tagline">Dental clinic management: patients, treatments, appointments and payments in one place.</p>
+      </div>
+      <nav class="dn-footer__column" aria-labelledby="fc53">
+        <p class="dn-footer__title" id="fc53">For patients</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Find a dentist</a></li><li><a href="#" class="dn-footer__link">My appointments</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc54">
+        <p class="dn-footer__title" id="fc54">For dentists</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">Sign up as a dentist</a></li><li><a href="#" class="dn-footer__link">Go to the dashboard</a></li></ul>
+      </nav>
+      <nav class="dn-footer__column" aria-labelledby="fc55">
+        <p class="dn-footer__title" id="fc55">Dentini</p>
+        <ul class="dn-footer__list"><li><a href="#" class="dn-footer__link">About us</a></li><li><a href="#" class="dn-footer__link">Sign in</a></li></ul>
+      </nav>
+    </div>
+    <p class="dn-footer__bottom">© 2026 Dentini</p>
+  </div>
+</footer></div>
+  </section>
+</div>
+</body>
+</html>

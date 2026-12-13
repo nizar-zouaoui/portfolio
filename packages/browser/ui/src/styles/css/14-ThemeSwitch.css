@@ -1,0 +1,39 @@
+/* 14-ThemeSwitch.css: visible light / dark / system control (boards 04, 06) and its labelled row in menus.
+   Built on the segmented control: <div class="dn-segmented dn-theme-switch"> with square icon options. P67a. */
+
+.dn-theme-switch {
+  flex-shrink: 0;
+}
+
+/* Icon-only options are square: the segment height is the track height minus padding and edge. */
+.dn-theme-switch .dn-segmented__option {
+  width: calc(var(--control-md) - 8px);
+  padding: 0;
+}
+
+.dn-theme-switch.dn-segmented--sm .dn-segmented__option {
+  width: calc(var(--control-sm) - 4px);
+  padding: 0;
+}
+
+.dn-theme-switch.dn-segmented--lg .dn-segmented__option {
+  width: calc(var(--target-min));
+  padding: 0;
+}
+
+/* Labelled row: "Theme" on the left, the switch on the right (dashboard user menu, phone menu). */
+.dn-theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-14);
+}
+
+.dn-theme-row__label {
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+}

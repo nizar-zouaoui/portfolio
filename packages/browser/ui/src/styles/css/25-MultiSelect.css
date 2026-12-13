@@ -1,0 +1,272 @@
+/* 25-MultiSelect.css: pick several values from a list (not drawn on A: designed from Input, the tag chip of the tag input and the menu look). P67b.
+   .dn-multiselect is the wrapper (position anchor); .dn-multiselect__box is the bordered box; .dn-multiselect__menu the option list. */
+
+.dn-multiselect {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--text);
+}
+
+.dn-multiselect__box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-md);
+  /* 7px: the vertical padding that centres a 24px chip in 40px (A's tag input uses 7px 8px). Right side leaves room for the chevron. */
+  padding: 7px var(--space-40) 7px var(--space-8);
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-10);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dn-multiselect--lg .dn-multiselect__box {
+  min-height: var(--control-lg);
+}
+
+/* Picked values: small removable chips. */
+.dn-multiselect__tag {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 24px;
+  max-width: 100%;
+  padding: 0 var(--space-4) 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.dn-multiselect__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--primary-text);
+  cursor: pointer;
+}
+
+.dn-multiselect__remove .dn-icon {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.dn-multiselect__remove:hover,
+.dn-multiselect__remove.is-hover {
+  background: var(--primary-soft-strong);
+}
+
+/* The trigger button covers the whole box (behind the chips): a click anywhere opens the list. It holds the placeholder and the chevron. */
+.dn-multiselect__trigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0 var(--space-40) 0 var(--space-12);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-regular);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dn-multiselect__trigger:focus-visible,
+.dn-multiselect__trigger.is-focus {
+  outline: none;
+}
+
+.dn-multiselect__placeholder {
+  /* centres the 22px line in the 40px box */
+  margin-top: calc((var(--control-md) - var(--line) * 2 - 22px) / 2);
+  color: var(--text-subtle);
+}
+
+.dn-multiselect--lg .dn-multiselect__placeholder {
+  margin-top: calc((var(--control-lg) - var(--line) * 2 - 22px) / 2);
+}
+
+/* The chevron stays at the top right while the chips wrap. */
+.dn-multiselect__chevron {
+  position: absolute;
+  top: calc((var(--control-md) - var(--line) * 2 - var(--icon-md)) / 2);
+  right: var(--space-12);
+  color: var(--text-muted);
+}
+
+.dn-multiselect--lg .dn-multiselect__chevron {
+  top: calc((var(--control-lg) - var(--line) * 2 - var(--icon-md)) / 2);
+}
+
+/* The chevron turns over when the list is open (replaces the old text glyphs). */
+.dn-multiselect.is-open .dn-multiselect__chevron,
+.dn-multiselect__trigger[aria-expanded="true"] .dn-multiselect__chevron {
+  transform: rotate(180deg);
+}
+
+/* ---------- The option list ---------- */
+.dn-multiselect__menu {
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-8);
+  list-style: none;
+  background: var(--surface-raised);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-16);
+  box-shadow: var(--shadow-3);
+}
+
+.dn-multiselect__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--target-min);
+  margin: 0;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-10);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.dn-multiselect__option:hover,
+.dn-multiselect__option.is-hover {
+  background: var(--surface-muted);
+}
+
+.dn-multiselect__option[aria-selected="true"],
+.dn-multiselect__option.is-selected {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.dn-multiselect__check {
+  margin-left: auto;
+  color: var(--primary-text);
+}
+
+.dn-multiselect__option[aria-disabled="true"] {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+/* ---------- States (hover, focus, invalid, read-only, disabled) ---------- */
+.dn-multiselect__box:hover,
+.dn-multiselect__box.is-hover {
+  border-color: var(--border-control-hover);
+}
+
+/* Focus: no outline; teal border + 3px soft halo (board 02). */
+.dn-multiselect__box:has(.dn-multiselect__trigger:focus-visible),
+.dn-multiselect__box.is-focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--halo-width) var(--primary-soft-strong);
+}
+
+/* Invalid: red border + 3px soft red halo. Use aria-invalid="true" on the control (is-invalid for static drawings). */
+.dn-multiselect__box:has(.dn-multiselect__trigger[aria-invalid="true"]),
+.dn-multiselect__box.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--halo-width) var(--error-soft);
+}
+
+/* Disabled last so it wins. */
+.dn-multiselect__box:has(.dn-multiselect__trigger:disabled),
+.dn-multiselect__box.is-disabled {
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  box-shadow: none;
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+/* State classes on the wrapper reach the box. */
+.dn-multiselect:hover .dn-multiselect__box,
+.dn-multiselect.is-hover .dn-multiselect__box {
+  border-color: var(--border-control-hover);
+}
+
+.dn-multiselect.is-focus,
+.dn-multiselect.is-open {
+  outline: none;
+}
+
+.dn-multiselect.is-focus .dn-multiselect__box,
+.dn-multiselect.is-open .dn-multiselect__box {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--halo-width) var(--primary-soft-strong);
+}
+
+.dn-multiselect.is-invalid .dn-multiselect__box {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 var(--halo-width) var(--error-soft);
+}
+
+.dn-multiselect.is-disabled .dn-multiselect__box {
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.dn-multiselect__trigger:disabled,
+.dn-multiselect.is-disabled .dn-multiselect__trigger {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.dn-multiselect__trigger:disabled .dn-multiselect__placeholder,
+.dn-multiselect.is-disabled .dn-multiselect__placeholder,
+.dn-multiselect__trigger:disabled .dn-multiselect__chevron,
+.dn-multiselect.is-disabled .dn-multiselect__chevron {
+  color: var(--text-disabled);
+}
+
+.dn-multiselect__box:has(.dn-multiselect__trigger:disabled) .dn-multiselect__tag,
+.dn-multiselect.is-disabled .dn-multiselect__tag {
+  background: var(--fill-disabled);
+  color: var(--text-disabled);
+}
+
+.dn-multiselect__box:has(.dn-multiselect__trigger:disabled) .dn-multiselect__remove,
+.dn-multiselect.is-disabled .dn-multiselect__remove {
+  color: var(--text-disabled);
+  pointer-events: none;
+}

@@ -1,0 +1,133 @@
+/* 12-Chip.css: pickable choice. Time chip (default) and small suggestion chip (board 02 "Free booking times", "Suggestions"). P67a. */
+
+.dn-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  height: var(--control-md);
+  min-width: 76px;
+  max-width: 100%;
+  padding: 0 var(--space-14);
+  margin: 0;
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-10);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-chip .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+/* Phone size: 48px tall. */
+.dn-chip--lg {
+  height: var(--control-lg);
+  border-radius: var(--radius-12);
+  font-size: 16px;
+}
+
+/* Suggestion chip: small, pill, dashed edge, plus icon (speciality suggestions). */
+.dn-chip--suggestion {
+  gap: var(--space-4);
+  min-width: 0;
+  height: var(--control-sm);
+  padding: 0 var(--space-12) 0 var(--space-8);
+  border-style: dashed;
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  font-size: 14px;
+  font-variant-numeric: normal;
+}
+
+.dn-chip--suggestion .dn-icon {
+  stroke-width: 1.75;
+}
+
+.dn-chip:hover,
+.dn-chip.is-hover {
+  border-color: var(--border-control-hover);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.dn-chip:active,
+.dn-chip.is-pressed {
+  border-color: var(--border-control-hover);
+  background: var(--outline-pressed);
+  transform: translateY(1px);
+}
+
+/* Selected: soft tint, 1.5px teal edge, check icon before the time. */
+.dn-chip[aria-pressed="true"],
+.dn-chip.is-selected {
+  border-style: solid;
+  border-width: var(--line-strong);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.dn-chip[aria-pressed="true"]:hover,
+.dn-chip[aria-pressed="true"].is-hover,
+.dn-chip.is-selected:hover,
+.dn-chip.is-selected.is-hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-soft-strong);
+  color: var(--primary-text);
+}
+
+.dn-chip[aria-pressed="true"]:active,
+.dn-chip[aria-pressed="true"].is-pressed,
+.dn-chip.is-selected:active,
+.dn-chip.is-selected.is-pressed {
+  border-color: var(--primary-pressed);
+  background: var(--primary-soft-strong);
+  color: var(--primary-text);
+}
+
+/* Groups: a wrapping row, and the 3-column grid of the booking card. */
+.dn-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.dn-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.dn-chip-grid .dn-chip {
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--space-8);
+}
+
+/* Disabled (a taken time): flat grey, struck through, no movement. */
+.dn-chip:disabled,
+.dn-chip.is-disabled,
+.dn-chip[aria-disabled="true"] {
+  border-style: solid;
+  border-width: var(--line);
+  border-color: var(--border);
+  background: var(--fill-disabled);
+  color: var(--text-disabled);
+  text-decoration: line-through;
+  transform: none;
+  cursor: not-allowed;
+}

@@ -1,0 +1,82 @@
+/* 57-TablePager.css: Previous, the page, Next, under a table or list (board 03 and 06 footer). P67d.
+   Markup: nav.dn-table-pager[aria-label="Pages"] > div.dn-table-pager__bar > span.dn-table-pager__summary + div.dn-table-pager__controls
+   (button.dn-button--secondary.dn-button--sm "Previous", span.dn-table-pager__page, button "Next").
+   The nav is a size container: below 600px the bar stacks, whatever the window. */
+
+.dn-table-pager {
+  container-type: inline-size;
+  min-width: 0;
+  font-family: var(--font-sans);
+}
+
+.dn-table-pager__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-12) var(--space-16);
+}
+
+/* Inside a table card: a line above, flush with the card edges. */
+.dn-table-pager--footer {
+  border-top: var(--line) solid var(--border);
+}
+
+/* Centred form: controls only, in the middle, under a table with no card. */
+.dn-table-pager--centred .dn-table-pager__bar {
+  justify-content: center;
+}
+
+.dn-table-pager__summary {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-subtle);
+}
+
+.dn-table-pager__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.dn-table-pager__page {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ---------- Phone: the summary above, the controls across the full width, buttons 48 tall ---------- */
+@container (max-width: 599px) {
+  .dn-table-pager__bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-12);
+  }
+
+  .dn-table-pager__summary {
+    text-align: center;
+  }
+
+  /* The page count takes its own line above the two buttons, so long labels ("Previous page") never push past the edge. */
+  .dn-table-pager__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .dn-table-pager__page {
+    grid-column: 1 / -1;
+    order: -1;
+    text-align: center;
+  }
+
+  .dn-table-pager__controls .dn-button {
+    flex: 1;
+    height: var(--control-lg);
+    border-radius: var(--radius-12);
+    font-size: 16px;
+  }
+}

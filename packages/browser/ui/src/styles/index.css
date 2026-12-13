@@ -1,0 +1,74 @@
+/* The Dentini design system's stylesheet: the entry file both apps load,
+   after the shared Tailwind stylesheet:
+
+     @import "@nizar-repo/tailwindcss-config/tailwind/styles/globals.css";
+     @import "@nizar-repo/ui/src/styles/index.css";
+
+   - fonts.css: Nunito Sans from the files in ../fonts;
+   - tokens.css: the token variables of both themes (switched by
+     data-theme="light" / "dark" on <html>) and the type classes, generated
+     from docs/design/tokens.json (`pnpm tokens`);
+   - browser-defaults.css: rolls the system's markup back to the browser's
+     defaults (no Preflight, no old base styles), as the stylesheet expects;
+   - css/NN-Name.css: one file per component, the system's `dn-` classes,
+     copied from the design system unchanged (00-base.css without the
+     preview-only rules and the Google Fonts import).
+
+   Everything is in Tailwind's `components` layer: above Tailwind's base
+   (Preflight), below the utilities, so a layout utility on a component
+   (`dn-card mt-6`) applies. */
+@import "./fonts.css";
+@import "./tokens.css" layer(components);
+@import "./browser-defaults.css" layer(components);
+@import "./css/00-base.css" layer(components);
+@import "./css/10-Button.css" layer(components);
+@import "./css/11-IconButton.css" layer(components);
+@import "./css/12-Chip.css" layer(components);
+@import "./css/13-SegmentedControl.css" layer(components);
+@import "./css/14-ThemeSwitch.css" layer(components);
+@import "./css/15-Checkbox.css" layer(components);
+@import "./css/16-RadioGroup.css" layer(components);
+@import "./css/17-Switch.css" layer(components);
+@import "./css/20-Field.css" layer(components);
+@import "./css/21-Input.css" layer(components);
+@import "./css/22-Select.css" layer(components);
+@import "./css/23-Textarea.css" layer(components);
+@import "./css/24-SearchInput.css" layer(components);
+@import "./css/25-MultiSelect.css" layer(components);
+@import "./css/26-TagInput.css" layer(components);
+@import "./css/40-Badge.css" layer(components);
+@import "./css/41-Avatar.css" layer(components);
+@import "./css/42-Loader.css" layer(components);
+@import "./css/43-Tooltip.css" layer(components);
+@import "./css/44-Notice.css" layer(components);
+@import "./css/45-EmptyState.css" layer(components);
+@import "./css/46-Toast.css" layer(components);
+@import "./css/47-Card.css" layer(components);
+@import "./css/48-PageHeader.css" layer(components);
+@import "./css/49-DateTile.css" layer(components);
+@import "./css/55-Dialog.css" layer(components);
+@import "./css/56-ConfirmDialog.css" layer(components);
+@import "./css/57-TablePager.css" layer(components);
+@import "./css/58-FormLayout.css" layer(components);
+@import "./css/59-AuthForm.css" layer(components);
+@import "./css/60-DataTable.css" layer(components);
+@import "./css/61-PatientCard.css" layer(components);
+@import "./css/62-AppointmentCard.css" layer(components);
+@import "./css/63-BookingCard.css" layer(components);
+@import "./css/64-FeatureCard.css" layer(components);
+@import "./css/65-Calendar.css" layer(components);
+@import "./css/70-Brand.css" layer(components);
+@import "./css/71-NavBar.css" layer(components);
+@import "./css/72-AccountMenu.css" layer(components);
+@import "./css/73-UserMenu.css" layer(components);
+@import "./css/74-Sidebar.css" layer(components);
+@import "./css/75-TopBar.css" layer(components);
+@import "./css/76-Breadcrumb.css" layer(components);
+@import "./css/77-Footer.css" layer(components);
+@import "./css/78-PatientShell.css" layer(components);
+@import "./css/79-DashboardShell.css" layer(components);
+@import "./css/80-DoctorCard.css" layer(components);
+@import "./css/81-SlotPicker.css" layer(components);
+@import "./css/82-PageMessage.css" layer(components);
+@import "./css/83-WorkingHours.css" layer(components);
+@import "./css/84-PickList.css" layer(components);

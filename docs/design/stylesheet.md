@@ -132,3 +132,15 @@ The design system's previews use demo helpers (`dn-preview`, `dn-demo-*`). They 
 ## 12. Widths taken from the product
 
 - Widths the direction does not draw, taken from the product as it is today: a form card or single-column form page is at most `--content-form` (576px); long reading text (About us, a bio) at most `--content-reading` (768px).
+
+## 13. The stylesheet in the code
+
+- Everything is in `packages/browser/ui/src/styles/`. `index.css` is the entry file; both apps import it right after the shared Tailwind stylesheet (`packages/configs/config/tailwind/styles/globals.css`).
+- `tokens.css` and `tailwind-theme.css` are generated from `docs/design/tokens.json`: change the json, then run `pnpm tokens` in `packages/browser/ui`. A unit test fails when they are out of date. Never edit them by hand.
+- `css/NN-Name.css` holds one file per component, as approved. A change to a component's look is made there and in its guideline and preview, together.
+- `fonts.css` declares Nunito Sans from the files in `packages/browser/ui/src/fonts/` (with their licence). Nothing is loaded from another host.
+- Themes: `data-theme="light"` or `"dark"` on `<html>`, set by each app's theme script from the stored or system choice. Never write `dark:` classes or theme-specific colours.
+- Layers: the tokens and the `dn-` classes are in Tailwind's `components` layer, above Preflight and below the utilities, so a layout utility on a component applies (`dn-card mt-6`).
+- Browser defaults: the stylesheet was written against the browser's own defaults, not Tailwind's Preflight. `browser-defaults.css` therefore rolls every element that carries a `dn-` class, or sits inside one, back to the browser default before the system's rules apply. Inside a component or a shell, an element with no class looks as the browser draws it (a heading has its margins, a list its bullets) unless a `dn-` rule or a utility says otherwise.
+- Tailwind utilities read the tokens: colours by token name (`bg-surface`, `text-text-muted`, `border-border-control`), radius by number (`rounded-14`), shadows (`shadow-1`), named sizes (`h-control-md`, `max-w-content-max`, `min-h-target-min`). Spacing keeps Tailwind's numbering, one step is 4px: `p-4` is `--space-16`, `gap-6` is `--space-24`.
+- One breakpoint: `desktop:` applies from 600px, `max-desktop:` below it (the phone layout).

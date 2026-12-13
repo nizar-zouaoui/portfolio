@@ -1,0 +1,222 @@
+/* 72-AccountMenu.css: the account trigger and the account menu panel of the patient site (board 04).
+   The trigger, the anchor and the rows are also used by UserMenu. P67e. */
+
+/* ---------- Trigger: a pill with the avatar, the name and a chevron ---------- */
+.dn-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-10);
+  height: var(--target-min);
+  max-width: 100%;
+  padding: 0 var(--space-10) 0 var(--space-4);
+  margin: 0;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-account-trigger__text {
+  min-width: 0;
+  max-width: 180px;
+  text-align: left;
+}
+
+.dn-account-trigger__name {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Second line in the dashboard's user menu trigger. */
+.dn-account-trigger__role {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-subtle);
+}
+
+.dn-account-trigger__chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.dn-account-trigger__chevron .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.dn-account-trigger:hover,
+.dn-account-trigger.is-hover {
+  background: var(--surface-muted);
+}
+
+.dn-account-trigger:active,
+.dn-account-trigger.is-pressed {
+  background: var(--outline-pressed);
+}
+
+.dn-account-trigger[aria-expanded="true"],
+.dn-account-trigger.is-open {
+  border-color: var(--border-control);
+  background: var(--surface-muted);
+}
+
+/* ---------- Anchor: the trigger and the panel that opens under it ---------- */
+.dn-account-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.dn-account-anchor__panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + var(--space-16));
+  right: 0;
+  display: none;
+}
+
+.dn-account-anchor.is-open .dn-account-anchor__panel {
+  display: block;
+}
+
+/* ---------- Panel: 304 wide, raised, radius 16 ---------- */
+.dn-account-menu {
+  box-sizing: border-box;
+  width: var(--menu-width);
+  max-width: 100%;
+  padding: var(--space-8);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-16);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-3);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.dn-account-menu__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-10) var(--space-10) var(--space-12);
+}
+
+.dn-account-menu__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.dn-account-menu__name {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-account-menu__email {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.dn-account-menu__divider {
+  height: var(--line);
+  margin: var(--space-6) var(--space-4);
+  background: var(--border);
+}
+
+.dn-account-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Row: 44 high, icon + word, radius 10. A link, or a button for Sign out. */
+.dn-account-menu__row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  height: var(--target-min);
+  padding: 0 var(--space-12);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-10);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-account-menu__row .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--text-muted);
+}
+
+.dn-account-menu__row:hover,
+.dn-account-menu__row.is-hover {
+  background: var(--surface-muted);
+}
+
+.dn-account-menu__row:active,
+.dn-account-menu__row.is-pressed {
+  background: var(--outline-pressed);
+}
+
+.dn-account-menu__row[aria-current="page"],
+.dn-account-menu__row.is-current {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-weight: var(--weight-bold);
+}
+
+.dn-account-menu__row[aria-current="page"] .dn-icon,
+.dn-account-menu__row.is-current .dn-icon {
+  color: var(--primary-text);
+}
+
+/* Right end of a row: the outward arrow of a link to the other app. */
+.dn-account-menu__end {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--text-subtle);
+}
+
+.dn-account-menu__row .dn-account-menu__end .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: inherit;
+}
+
+/* The small dot that marks the current page in the menu. */
+.dn-account-menu__dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}

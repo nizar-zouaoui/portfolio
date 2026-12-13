@@ -1,0 +1,29 @@
+/* 73-UserMenu.css: the dashboard's user menu: trigger with name and role, panel with the role chip and the Theme row (board 04).
+   Built on the trigger, the anchor and the rows of AccountMenu (72). P67e. */
+
+/* Panel: the account menu panel at 320 wide. Use both classes: dn-account-menu dn-user-menu. */
+.dn-user-menu {
+  width: var(--user-menu-width);
+}
+
+/* Role chip under the email: "Dentist", "Administrator". */
+.dn-user-menu__role {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 22px;
+  margin-top: var(--space-6);
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.dn-user-menu__role .dn-icon {
+  width: 12px;
+  height: 12px;
+}

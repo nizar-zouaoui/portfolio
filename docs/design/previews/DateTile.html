@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>DateTile: preview</title></head>
+<body>
+<style>
+  .demo-line { display: flex; align-items: center; gap: var(--space-16); }
+  .demo-line p { margin: 0; font-size: 15px; line-height: 22px; color: var(--text); }
+  .demo-line strong { display: block; font-size: 18px; line-height: 26px; }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="dt-main">
+    <h2 class="dn-demo-title" id="dt-main">The tile</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Tue</span><span class="dn-date-tile__day">15</span><span class="dn-date-tile__month">Dec</span></span><span class="dn-demo-label">Tue 15 Dec</span></span>
+      <span class="dn-demo-cell"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Thu</span><span class="dn-date-tile__day">3</span><span class="dn-date-tile__month">Dec</span></span><span class="dn-demo-label">Thu 3 Dec</span></span>
+      <span class="dn-demo-cell"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Mon</span><span class="dn-date-tile__day">28</span><span class="dn-date-tile__month">Dec</span></span><span class="dn-demo-label">Two-digit day</span></span>
+    </div>
+    <p class="dn-demo-note">Always decorative: the full date and time are written next to it ("Tue 15 Dec 2026, 09:00"), so the tile is hidden from screen readers.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="dt-use">
+    <h2 class="dn-demo-title" id="dt-use">Beside its text</h2>
+    <div class="dn-demo-box">
+      <div class="demo-line">
+        <span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Tue</span><span class="dn-date-tile__day">15</span><span class="dn-date-tile__month">Dec</span></span>
+        <p><strong>Dr. Amira Ben Salah</strong>Tue 15 Dec 2026, 09:00</p>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="dt-dark">
+    <h2 class="dn-demo-title" id="dt-dark">In the dark theme</h2>
+    <div class="dn-demo-row"><span class="dn-date-tile" aria-hidden="true"><span class="dn-date-tile__weekday">Tue</span><span class="dn-date-tile__day">15</span><span class="dn-date-tile__month">Dec</span></span></div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Brand: preview</title></head>
+<body>
+<style>
+  .demo-stage { position: relative; overflow: hidden; border: var(--line) solid var(--border); border-radius: var(--radius-16); background: var(--bg); }
+  .demo-stage--open { height: 450px; }
+  .demo-stage--open-tall { height: 480px; }
+  .demo-phones { display: flex; flex-wrap: wrap; gap: var(--space-24); align-items: flex-start; }
+  .demo-phone { position: relative; overflow: hidden; width: 390px; max-width: 100%; border: var(--line) solid var(--border); border-radius: var(--radius-20); background: var(--bg); box-shadow: var(--shadow-1); }
+  .demo-block { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: var(--space-12); border: var(--line) dashed var(--border-control); border-radius: var(--radius-14); background: var(--surface-muted); color: var(--text-muted); font-size: 14px; line-height: 20px; font-weight: var(--weight-semibold); text-align: center; }
+  .demo-block--tall { min-height: 220px; }
+  .demo-block--fill { flex: 1; }
+  .demo-strip { padding: var(--space-24) var(--space-32); }
+  .demo-pad { padding: var(--space-16) var(--space-24); background: var(--surface); }
+  .demo-row-stack { display: flex; flex-direction: column; gap: var(--space-16); }
+  .demo-box-flush { width: 100%; max-width: 440px; padding: var(--space-8); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-narrow { box-sizing: border-box; padding: var(--space-12) var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-12); }
+  .demo-w240 { width: 240px; max-width: 100%; }
+  .demo-w160 { width: 160px; max-width: 100%; }
+  .demo-ground { padding: var(--space-16); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius-14); }
+  .demo-fit { min-width: 0; }
+  .demo-visible { overflow: visible; }
+  @media (max-width: 760px) { .demo-fit { zoom: 0.34; } }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="s1">
+    <h2 class="dn-demo-title" id="s1">The wordmark</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Sizes</p>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a><span class="dn-demo-label">Navbar and footer: 32 mark, 20 word</span></span>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand dn-brand--sm" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a><span class="dn-demo-label">Sidebar and phone bars: 30, 19</span></span>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand dn-brand--rail" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span></a><span class="dn-demo-label">Rail: mark only, 34</span></span>
+    </div>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">With the Dashboard tag</p>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand dn-brand--sm" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span><span class="dn-brand__tag">Dashboard</span></a><span class="dn-demo-label">Sidebar header</span></span>
+    </div>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">States (a link to the home page)</p>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a><span class="dn-demo-label">Default</span></span>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand is-focus" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a><span class="dn-demo-label">Focus</span></span>
+    </div>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Large</p>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand dn-brand--lg" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a><span class="dn-demo-label">76 mark, 60 word: sheets and the cover</span></span>
+    </div>
+    <p class="dn-demo-note">The mark and the word are one link to the home page, named "Dentini, home", at least 44px high (the large form is not a link target). The "d" is drawn from tokens: the tile is the action colour and the letter its on-colour, so the same markup is right in light and dark. Never recolour, stretch or add a tooth.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="s2">
+    <h2 class="dn-demo-title" id="s2">In the dark theme</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><a href="#" class="dn-brand" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span></a><span class="dn-demo-label">Navbar</span></span>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand dn-brand--sm" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span><span class="dn-brand__word">Dentini</span><span class="dn-brand__tag">Dashboard</span></a><span class="dn-demo-label">Sidebar</span></span>
+      <span class="dn-demo-cell"><a href="#" class="dn-brand dn-brand--rail" aria-label="Dentini, home"><span class="dn-brand__mark" aria-hidden="true"><svg class="dn-brand__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="14" r="5"/><path d="M15.5 4.5V19"/></svg></span></a><span class="dn-demo-label">Rail</span></span>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>RadioGroup: preview</title></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="rg-states">
+    <h2 class="dn-demo-title" id="rg-states">Radio states</h2>
+    <div class="dn-demo-grid">
+      <span class="dn-demo-cell"><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg1"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Unchecked</span></span>
+      <span class="dn-demo-cell"><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg2" checked><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Checked</span></span>
+      <span class="dn-demo-cell"><label class="dn-radio is-hover"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg3"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Hover</span></span>
+      <span class="dn-demo-cell"><label class="dn-radio is-hover"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg4" checked><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Hover, checked</span></span>
+      <span class="dn-demo-cell"><label class="dn-radio is-focus"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg5"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Focus</span></span>
+      <span class="dn-demo-cell"><label class="dn-radio is-focus"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg6" checked><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Focus, checked</span></span>
+      <span class="dn-demo-cell"><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg7" aria-invalid="true"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Invalid</span></span>
+      <span class="dn-demo-cell"><label class="dn-radio is-disabled"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg8" disabled><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Disabled</span></span>
+      <span class="dn-demo-cell"><label class="dn-radio is-disabled"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg9" checked disabled><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up</span></label><span class="dn-demo-label">Disabled, checked</span></span>
+    </div>
+    <p class="dn-demo-note">Same 20px box as the checkbox, round, with a 10px teal dot.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="rg-layout">
+    <h2 class="dn-demo-title" id="rg-layout">Vertical and horizontal</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-box"><fieldset class="dn-radio-group"><legend class="dn-radio-group__legend">Payment</legend><div class="dn-radio-group__options"><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg10" checked><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Paid</span></label><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg10"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Pending</span></label><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg10"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">To pay at the practice<span class="dn-radio__help">The dentist records the payment after the visit.</span></span></label></div></fieldset></div>
+      <div class="dn-demo-box"><fieldset class="dn-radio-group dn-radio-group--horizontal"><legend class="dn-radio-group__legend">Language</legend><div class="dn-radio-group__options"><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg11" checked><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">French</span></label><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg11"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Arabic</span></label><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg11"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">English</span></label></div></fieldset></div>
+    </div>
+    <p class="dn-demo-note">Vertical is the default; use horizontal for two or three short words. The legend names the question.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="rg-cards">
+    <h2 class="dn-demo-title" id="rg-cards">Card rows</h2>
+    <div class="dn-demo-box"><fieldset class="dn-radio-group dn-radio-group--cards"><legend class="dn-radio-group__legend">Reason for the visit</legend><div class="dn-radio-group__options"><label class="dn-radio dn-radio--card"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg12" checked><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up and cleaning<span class="dn-radio__detail"> (30 minutes, price 40 DT)</span></span></label><label class="dn-radio dn-radio--card"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg12"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Filling<span class="dn-radio__detail"> (60 minutes, price 70 DT)</span></span></label></div></fieldset></div>
+    <p class="dn-demo-note">When each choice carries a duration and price (booking an act), the whole row is the target; the selected row gets the soft tint and a teal edge.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="rg-dark">
+    <h2 class="dn-demo-title" id="rg-dark">In the dark theme</h2>
+    <div class="dn-demo-box"><fieldset class="dn-radio-group dn-radio-group--cards"><legend class="dn-radio-group__legend">Reason for the visit</legend><div class="dn-radio-group__options"><label class="dn-radio dn-radio--card"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg14" checked><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Check-up and cleaning<span class="dn-radio__detail"> (30 minutes, price 40 DT)</span></span></label><label class="dn-radio dn-radio--card"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg14"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Filling<span class="dn-radio__detail"> (60 minutes, price 70 DT)</span></span></label></div></fieldset></div>
+    <div class="dn-demo-row"><label class="dn-radio"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg15" checked><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">French</span></label><label class="dn-radio is-focus"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg15"><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">Arabic</span></label><label class="dn-radio is-disabled"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg16" disabled><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">English</span></label><label class="dn-radio is-disabled"><span class="dn-radio__control"><input class="dn-radio__input" type="radio" name="rg17" checked disabled><span class="dn-radio__dot" aria-hidden="true"></span></span><span class="dn-radio__text">English</span></label></div>
+  </section>
+</div>
+</body>
+</html>

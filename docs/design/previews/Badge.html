@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Badge: preview</title></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="bg-status">
+    <h2 class="dn-demo-title" id="bg-status">Every status of the product</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Appointment</p>
+      <span class="dn-badge dn-badge--info"><span class="dn-badge__dot" aria-hidden="true"></span>Booked</span>
+      <span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Completed</span>
+      <span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>No-show</span>
+      <span class="dn-badge-group"><span class="dn-badge dn-badge--cancelled"><span class="dn-badge__dot" aria-hidden="true"></span>Cancelled</span><span class="dn-badge__caption">by the patient</span></span>
+      <span class="dn-badge-group"><span class="dn-badge dn-badge--cancelled"><span class="dn-badge__dot" aria-hidden="true"></span>Cancelled</span><span class="dn-badge__caption">by the practice</span></span>
+    </div>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Payment</p>
+      <span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Paid</span>
+      <span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>Pending</span>
+      <span class="dn-badge dn-badge--neutral"><span class="dn-badge__dot" aria-hidden="true"></span>Free</span>
+      <span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span>
+    </div>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Application</p>
+      <span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>Pending</span>
+      <span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Approved</span>
+      <span class="dn-badge dn-badge--error"><span class="dn-badge__dot" aria-hidden="true"></span>Rejected</span>
+    </div>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Practice</p>
+      <span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Active</span>
+      <span class="dn-badge dn-badge--error"><span class="dn-badge__dot" aria-hidden="true"></span>Suspended</span>
+    </div>
+    <div class="dn-demo-row dn-demo-row--top">
+      <p class="dn-demo-label dn-demo-label--row">Act</p>
+      <span class="dn-badge dn-badge--neutral"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>Archived</span>
+    </div>
+    <p class="dn-demo-note">Each status has its own dot: Booked blue, Completed green (darker), No-show amber (lighter), Cancelled a hollow ring on a dashed edge. The word always says the status; colour only helps the eye.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="bg-tones">
+    <h2 class="dn-demo-title" id="bg-tones">Tones</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-demo-cell"><span class="dn-badge dn-badge--info"><span class="dn-badge__dot" aria-hidden="true"></span>Booked</span><span class="dn-demo-label">info</span></span>
+      <span class="dn-demo-cell"><span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Completed</span><span class="dn-demo-label">success</span></span>
+      <span class="dn-demo-cell"><span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>No-show</span><span class="dn-demo-label">warning</span></span>
+      <span class="dn-demo-cell"><span class="dn-badge dn-badge--error"><span class="dn-badge__dot" aria-hidden="true"></span>Rejected</span><span class="dn-demo-label">error</span></span>
+      <span class="dn-demo-cell"><span class="dn-badge dn-badge--neutral"><span class="dn-badge__dot" aria-hidden="true"></span>Free</span><span class="dn-demo-label">neutral</span></span>
+      <span class="dn-demo-cell"><span class="dn-badge dn-badge--cancelled"><span class="dn-badge__dot" aria-hidden="true"></span>Cancelled</span><span class="dn-demo-label">cancelled (dashed)</span></span>
+    </div>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="bg-use">
+    <h2 class="dn-demo-title" id="bg-use">In use: a price line on the patient's card</h2>
+    <div class="dn-demo-row">
+      <strong>40 DT</strong>
+      <span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>To pay at the practice</span>
+    </div>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="bg-dark">
+    <h2 class="dn-demo-title" id="bg-dark">In the dark theme</h2>
+    <div class="dn-demo-row dn-demo-row--top">
+      <span class="dn-badge dn-badge--info"><span class="dn-badge__dot" aria-hidden="true"></span>Booked</span>
+      <span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Completed</span>
+      <span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>No-show</span>
+      <span class="dn-badge-group"><span class="dn-badge dn-badge--cancelled"><span class="dn-badge__dot" aria-hidden="true"></span>Cancelled</span><span class="dn-badge__caption">by the patient</span></span>
+      <span class="dn-badge dn-badge--success"><span class="dn-badge__dot" aria-hidden="true"></span>Paid</span>
+      <span class="dn-badge dn-badge--warning"><span class="dn-badge__dot" aria-hidden="true"></span>Pending</span>
+      <span class="dn-badge dn-badge--neutral"><span class="dn-badge__dot" aria-hidden="true"></span>Free</span>
+      <span class="dn-badge dn-badge--error"><span class="dn-badge__dot" aria-hidden="true"></span>Rejected</span>
+      <span class="dn-badge dn-badge--error"><span class="dn-badge__dot" aria-hidden="true"></span>Suspended</span>
+      <span class="dn-badge dn-badge--neutral"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>Archived</span>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,301 @@
+/* 81-SlotPicker.css: the free times on a dentist's page: week navigation, the time zone, one square button per day of the week
+   that has a free time, the picked day's times as chips, the line saying what was picked, and the way on ("Continue to book",
+   or "Sign in to book" when signed out). P74b; days first since the owner's review of the pages (2026-12-13).
+   Markup: section.dn-slots > div.dn-slots__bar (Previous week, h3.dn-slots__range, Next week) + p.dn-slots__zone
+   + div.dn-slots__days[role=group] > button.dn-slots__day[aria-pressed] (span.dn-slots__weekday, span.dn-slots__daynum, span.dn-slots__count)
+   + div.dn-slots__panel (p.dn-slots__hint | h4.dn-slots__date + div.dn-slots__times > button.dn-chip ...)
+   + div.dn-slots__footer (p.dn-slots__summary, div.dn-slots__actions).
+   The block is its own container: under 440px wide (every phone) the day buttons form a grid of four (on wider screens: squares up to 72px, seven to a row), the chips are 48px in a grid
+   of three, and the buttons go full width at 48px. */
+
+.dn-slots {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+/* ---------- Week navigation ---------- */
+.dn-slots__bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.dn-slots__bar > .dn-button:first-child {
+  justify-self: start;
+}
+
+.dn-slots__bar > .dn-button:last-child {
+  justify-self: end;
+}
+
+.dn-slots__range {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--weight-bold);
+  text-align: center;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-slots__zone {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+.dn-slots__zone .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: 1px;
+}
+
+/* ---------- Days: only the days with a free time, one square button each ---------- */
+.dn-slots__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 72px));
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.dn-slots__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-14);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-slots__weekday {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Today's button says "Today" in place of the weekday. */
+.dn-slots__today {
+  color: var(--primary-text);
+}
+
+.dn-slots__daynum {
+  display: block;
+  font-size: 22px;
+  line-height: 24px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-slots__count {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.dn-slots__day:hover,
+.dn-slots__day.is-hover {
+  border-color: var(--border-control-hover);
+  background: var(--surface-muted);
+}
+
+.dn-slots__day:active,
+.dn-slots__day.is-pressed {
+  border-color: var(--border-control-hover);
+  background: var(--outline-pressed);
+  transform: translateY(1px);
+}
+
+/* The picked day: the Chip's selected look (soft tint, 1.5px teal edge). */
+.dn-slots__day[aria-pressed="true"] {
+  border-width: var(--line-strong);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.dn-slots__day[aria-pressed="true"] .dn-slots__weekday,
+.dn-slots__day[aria-pressed="true"] .dn-slots__count {
+  color: var(--primary-text);
+}
+
+.dn-slots__day[aria-pressed="true"]:hover,
+.dn-slots__day[aria-pressed="true"].is-hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-soft-strong);
+}
+
+/* ---------- The picked day's times (or the line asking for a day) ---------- */
+.dn-slots__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: var(--space-16) 0;
+  border-top: var(--line) solid var(--border);
+  border-bottom: var(--line) solid var(--border);
+}
+
+.dn-slots__hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-subtle);
+}
+
+.dn-slots__date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-8);
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-slots__date > span + span {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-regular);
+  color: var(--text-subtle);
+}
+
+.dn-slots__times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+/* Loading, no free time this week, or the error notice take the place of the days. */
+.dn-slots__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 176px;
+  border-top: var(--line) solid var(--border);
+  border-bottom: var(--line) solid var(--border);
+}
+
+.dn-slots__state > .dn-notice {
+  align-self: stretch;
+}
+
+/* ---------- What was picked, and the way on ---------- */
+.dn-slots__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-24);
+}
+
+.dn-slots__summary {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+.dn-slots__summary strong {
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.dn-slots__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+/* ---------- Phone ---------- */
+@container (max-width: 439px) {
+  .dn-slots__bar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dn-slots__range {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .dn-slots__bar > .dn-button {
+    width: 100%;
+    height: var(--control-lg);
+    border-radius: var(--radius-12);
+    font-size: 16px;
+  }
+
+  .dn-slots__days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dn-slots__times {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dn-slots__times .dn-chip {
+    width: 100%;
+    min-width: 0;
+    height: var(--control-lg);
+    padding: 0 var(--space-8);
+    border-radius: var(--radius-12);
+    font-size: 16px;
+  }
+
+  .dn-slots__footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Main action last in the DOM, first on the phone. */
+  .dn-slots__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .dn-slots__summary {
+    flex: 0 0 auto;
+  }
+
+  .dn-slots__actions .dn-button {
+    width: 100%;
+    height: var(--control-lg);
+    border-radius: var(--radius-12);
+    font-size: 16px;
+  }
+}

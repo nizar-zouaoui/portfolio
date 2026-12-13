@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>EmptyState: preview</title></head>
+<body>
+<style>
+  .demo-pair { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--space-24); align-items: start; }
+  .demo-table-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-12) var(--space-16); background: var(--surface-muted); font-size: 13px; line-height: 18px; font-weight: var(--weight-bold); color: var(--text); }
+  .demo-table-body { border-top: var(--line) solid var(--border); }
+  .demo-card-pad { padding: var(--space-8); }
+</style>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="es-page">
+    <h2 class="dn-demo-title" id="es-page">Page form: one sentence, at most one action</h2>
+    <div class="demo-pair">
+      <div class="dn-card demo-card-pad">
+        <div class="dn-empty">
+          <span class="dn-empty__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span>
+          <p class="dn-empty__text">You have no appointments yet.</p>
+          <a href="#" class="dn-button dn-button--primary"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span class="dn-button__label">Find a dentist</span></a>
+        </div>
+      </div>
+      <div class="dn-card demo-card-pad">
+        <div class="dn-empty">
+          <span class="dn-empty__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span>
+          <p class="dn-empty__text">No online bookings yet.</p>
+        </div>
+      </div>
+    </div>
+    <p class="dn-demo-note">The second one has no action: when the user cannot fix it, say it and stop.</p>
+  </section>
+
+  <section class="dn-demo-section" aria-labelledby="es-compact">
+    <h2 class="dn-demo-title" id="es-compact">Compact: inside a table or a card</h2>
+    <div class="demo-pair">
+      <div class="dn-card dn-card--flush">
+        <div class="demo-table-head"><span>Patient name</span><span>Contact information</span></div>
+        <div class="demo-table-body">
+          <div class="dn-empty dn-empty--compact">
+            <span class="dn-empty__icon" aria-hidden="true"><svg class="dn-icon dn-icon--xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg></span>
+            <p class="dn-empty__text">No patients yet.</p>
+            <a href="#" class="dn-button dn-button--primary dn-button--sm"><svg class="dn-icon dn-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span class="dn-button__label">Add patient</span></a>
+          </div>
+        </div>
+      </div>
+      <div class="dn-card dn-card--flush">
+        <div class="demo-table-head"><span>Patient name</span><span>Contact information</span></div>
+        <div class="demo-table-body">
+          <div class="dn-empty dn-empty--compact">
+            <span class="dn-empty__icon" aria-hidden="true"><svg class="dn-icon dn-icon--xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span>
+            <p class="dn-empty__text">Nothing matches "Hamza".</p>
+          </div>
+        </div>
+      </div>
+      <div class="dn-card dn-card--flush">
+        <div class="demo-table-head"><span>Patient name</span><span>Contact information</span></div>
+        <div class="demo-table-body">
+          <div class="dn-empty dn-empty--compact">
+            <span class="dn-empty__icon" aria-hidden="true"><svg class="dn-icon dn-icon--xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span>
+            <p class="dn-empty__text">Nothing matches "Hamza".</p>
+            <button type="button" class="dn-button dn-button--quiet dn-button--sm">Clear the search</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="dn-demo-note">Left: nothing exists yet (the action creates the first one). Middle: no search result, as board 03 draws it. Right: the same with a "Clear the search" action, a small addition by this system.</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="es-dark">
+    <h2 class="dn-demo-title" id="es-dark">In the dark theme</h2>
+    <div class="demo-pair">
+      <div class="dn-card demo-card-pad">
+        <div class="dn-empty">
+          <span class="dn-empty__icon" aria-hidden="true"><svg class="dn-icon dn-icon--2xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span>
+          <p class="dn-empty__text">You have no appointments yet.</p>
+          <a href="#" class="dn-button dn-button--primary"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span class="dn-button__label">Find a dentist</span></a>
+        </div>
+      </div>
+      <div class="dn-card dn-card--flush">
+        <div class="dn-empty dn-empty--compact">
+          <span class="dn-empty__icon" aria-hidden="true"><svg class="dn-icon dn-icon--xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.3a3.2 3.2 0 0 1 0 6.4"/><path d="M17.6 14.8c1.8.7 3 2.3 3.4 4.7"/></svg></span>
+          <p class="dn-empty__text">No patients yet.</p>
+          <a href="#" class="dn-button dn-button--primary dn-button--sm"><svg class="dn-icon dn-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span class="dn-button__label">Add patient</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

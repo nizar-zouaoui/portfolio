@@ -1,0 +1,55 @@
+/* 56-ConfirmDialog.css: the question before an action (board 03, "Archive this patient?"). P67d.
+   Built on Dialog: div.dn-dialog.dn-dialog--sm.dn-confirm[role=alertdialog] > div.dn-confirm__head (span.dn-confirm__disc + h2.dn-confirm__title)
+   + p.dn-confirm__message + div.dn-dialog__footer. */
+
+.dn-confirm {
+  --dn-confirm-ground: var(--primary-soft);
+  --dn-confirm-tone: var(--primary-text);
+}
+
+/* Destructive: red disc, red action, focus starts on Cancel. */
+.dn-confirm--destructive {
+  --dn-confirm-ground: var(--error-soft);
+  --dn-confirm-tone: var(--error);
+}
+
+.dn-confirm__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+
+.dn-confirm__disc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: var(--radius-full);
+  background: var(--dn-confirm-ground);
+  color: var(--dn-confirm-tone);
+}
+
+.dn-confirm__disc .dn-icon {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+}
+
+/* 8px above the 28px line centres the title on the 44px disc (A). */
+.dn-confirm__title {
+  flex: 1;
+  min-width: 0;
+  margin: var(--space-8) 0 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-confirm__message {
+  margin: var(--space-12) 0 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--text-muted);
+}

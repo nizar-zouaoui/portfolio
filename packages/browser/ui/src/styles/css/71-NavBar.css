@@ -1,0 +1,245 @@
+/* 71-NavBar.css: the patient site's top navigation, desktop bar and phone bar with its sheet (board 04). P67e.
+   Built on Brand, Button, ThemeSwitch, Avatar and the account trigger of AccountMenu. */
+
+.dn-navbar {
+  background: var(--surface);
+  border-bottom: var(--line) solid var(--border);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.dn-navbar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-28);
+  max-width: var(--content-max);
+  height: var(--navbar-height);
+  margin: 0 auto;
+  padding: 0 var(--space-32);
+}
+
+.dn-navbar__links {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Nav link: 40 high, 15px semibold; hover is a pale grey pill, current a soft teal pill in bold. */
+.dn-navbar__link {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-md);
+  padding: 0 var(--space-14);
+  border-radius: var(--radius-10);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dn-navbar__link:hover,
+.dn-navbar__link.is-hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.dn-navbar__link:active,
+.dn-navbar__link.is-pressed {
+  background: var(--outline-pressed);
+  color: var(--text);
+}
+
+.dn-navbar__link[aria-current="page"],
+.dn-navbar__link.is-current {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-weight: var(--weight-bold);
+}
+
+/* Right side: theme switch, then Sign in or the account trigger. */
+.dn-navbar__end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-left: auto;
+}
+
+/* ---------- Phone bar: 64 high, brand left, one menu button right ---------- */
+.dn-navbar--phone {
+  position: relative;
+  border-bottom: 0;
+}
+
+.dn-navbar--phone .dn-navbar__inner {
+  justify-content: space-between;
+  gap: var(--space-12);
+  max-width: none;
+  height: var(--topbar-height);
+  padding: 0 var(--space-16) 0 var(--space-20);
+  border-bottom: var(--line) solid var(--border);
+}
+
+/* The menu button: 44 square, bordered, radius 12; open shows a muted fill and a control edge. */
+.dn-navbar__toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  padding: 0;
+  margin: 0;
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dn-navbar__toggle .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.dn-navbar__toggle:hover,
+.dn-navbar__toggle.is-hover {
+  background: var(--surface-muted);
+  border-color: var(--border-control);
+}
+
+.dn-navbar__toggle:active,
+.dn-navbar__toggle.is-pressed {
+  background: var(--outline-pressed);
+  border-color: var(--border-control-hover);
+}
+
+.dn-navbar__toggle[aria-expanded="true"],
+.dn-navbar__toggle.is-open {
+  background: var(--surface-muted);
+  border-color: var(--border-control);
+}
+
+/* The sheet drops down under the bar and covers the page; it is shown only while the bar is open. */
+.dn-navbar__sheet {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16) var(--space-20);
+  background: var(--surface);
+  border-bottom: var(--line) solid var(--border);
+  box-shadow: var(--shadow-2);
+}
+
+.dn-navbar--phone:not(.is-open) .dn-navbar__sheet {
+  display: none;
+}
+
+.dn-navbar__sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Sheet rows are 48 high (a phone target), 16px semibold, radius 12. */
+.dn-navbar__sheet-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  height: var(--control-lg);
+  padding: 0 var(--space-14);
+  border-radius: var(--radius-12);
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.dn-navbar__sheet-link .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--text-muted);
+}
+
+.dn-navbar__sheet-link:hover,
+.dn-navbar__sheet-link.is-hover {
+  background: var(--surface-muted);
+}
+
+.dn-navbar__sheet-link:active,
+.dn-navbar__sheet-link.is-pressed {
+  background: var(--outline-pressed);
+}
+
+.dn-navbar__sheet-link[aria-current="page"],
+.dn-navbar__sheet-link.is-current {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-weight: var(--weight-bold);
+}
+
+.dn-navbar__sheet-link[aria-current="page"] .dn-icon,
+.dn-navbar__sheet-link.is-current .dn-icon {
+  color: var(--primary-text);
+}
+
+.dn-navbar__sheet-end {
+  margin-left: auto;
+  color: var(--text-subtle);
+}
+
+.dn-navbar__sheet-end .dn-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: inherit;
+}
+
+.dn-navbar__sheet-divider {
+  height: var(--line);
+  margin: var(--space-8) 0;
+  background: var(--border);
+}
+
+/* Signed-in head of the sheet: avatar, name, email. */
+.dn-navbar__sheet-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-4) var(--space-6) var(--space-10);
+}
+
+.dn-navbar__sheet-name {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-navbar__sheet-email {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.dn-navbar__sheet-cta {
+  margin-top: var(--space-8);
+}

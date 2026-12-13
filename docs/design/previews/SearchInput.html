@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SearchInput: preview</title></head>
+<body>
+<div class="dn-preview">
+  <section class="dn-demo-section" aria-labelledby="q-states">
+    <h2 class="dn-demo-title" id="q-states">States</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-search" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="q1" type="search" aria-label="Search patients" placeholder="Search patients"></div><span class="dn-demo-label">Empty, with placeholder</span></div>
+      <div class="dn-demo-cell"><div class="dn-search is-hover" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="q2" type="search" aria-label="Search patients" placeholder="Search patients"></div><span class="dn-demo-label">Hover</span></div>
+      <div class="dn-demo-cell"><div class="dn-search is-focus" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="q3" type="search" aria-label="Search patients" placeholder="Search patients" value="Leila"><button type="button" class="dn-search__clear" aria-label="Clear search" title="Clear search"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></div><span class="dn-demo-label">Typed, in focus, with the clear button</span></div>
+      <div class="dn-demo-cell"><div class="dn-search" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="q4" type="search" aria-label="Search patients" placeholder="Search patients" value="Trabelsi"><button type="button" class="dn-search__clear" aria-label="Clear search" title="Clear search"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></div><span class="dn-demo-label">Filled</span></div>
+      <div class="dn-demo-cell"><div class="dn-search" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="q5" type="search" aria-label="Search patients" placeholder="Search patients" disabled></div><span class="dn-demo-label">Disabled</span></div>
+    </div>
+
+    <p class="dn-demo-note">The magnifier sits on the left and turns teal while the box has focus. The clear cross appears only while there is text; it is a real button with aria-label "Clear search". There is no visible label: the input carries aria-label and the wrapper role="search".</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="q-toolbar">
+    <h2 class="dn-demo-title" id="q-toolbar">Table toolbar: 320px</h2>
+    <div class="dn-demo-box">
+      <div class="dn-search dn-search--toolbar" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="q6" type="search" aria-label="Search patients" placeholder="Search patients"></div>
+    </div>
+
+    <p class="dn-demo-note">In a table's toolbar the box is 320px wide (--search-width) and never wider than its container.</p>
+  </section>
+  <section class="dn-demo-section" aria-labelledby="q-phone">
+    <h2 class="dn-demo-title" id="q-phone">Phone: full width, 48 high</h2>
+    <div class="dn-demo-box">
+      <div class="dn-search dn-search--lg" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="q7" type="search" aria-label="Search patients" placeholder="Search patients"></div>
+    </div>
+
+    <p class="dn-demo-note">On a phone the box fills the row and is lg (48px).</p>
+  </section>
+</div>
+<div class="dn-preview" data-theme="dark">
+  <section class="dn-demo-section" aria-labelledby="q-dark">
+    <h2 class="dn-demo-title" id="q-dark">In the dark theme</h2>
+    <div class="dn-demo-grid">
+      <div class="dn-demo-cell"><div class="dn-search" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="d1" type="search" aria-label="Search patients" placeholder="Search patients"></div><span class="dn-demo-label">Empty</span></div>
+      <div class="dn-demo-cell"><div class="dn-search is-focus" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="d2" type="search" aria-label="Search patients" placeholder="Search patients" value="Leila"><button type="button" class="dn-search__clear" aria-label="Clear search" title="Clear search"><svg class="dn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button></div><span class="dn-demo-label">Typed, in focus</span></div>
+      <div class="dn-demo-cell"><div class="dn-search" role="search"><svg class="dn-icon dn-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="dn-search__control" id="d3" type="search" aria-label="Search patients" placeholder="Search patients" disabled></div><span class="dn-demo-label">Disabled</span></div>
+    </div>
+
+  </section>
+</div>
+</body>
+</html>

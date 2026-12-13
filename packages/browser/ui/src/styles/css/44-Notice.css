@@ -1,0 +1,122 @@
+/* 44-Notice.css: message in the page, as a box or a full-width bar (board 03, "Notices"). P67c. */
+
+.dn-notice {
+  --dn-notice-ground: var(--info-soft);
+  --dn-notice-edge: var(--info-border);
+  --dn-notice-tone: var(--info);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-14) var(--space-16);
+  border: var(--line) solid var(--dn-notice-edge);
+  border-radius: var(--radius-12);
+  background: var(--dn-notice-ground);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+}
+
+.dn-notice--info {
+  --dn-notice-ground: var(--info-soft);
+  --dn-notice-edge: var(--info-border);
+  --dn-notice-tone: var(--info);
+}
+
+.dn-notice--success {
+  --dn-notice-ground: var(--success-soft);
+  --dn-notice-edge: var(--success-border);
+  --dn-notice-tone: var(--success);
+}
+
+.dn-notice--warning {
+  --dn-notice-ground: var(--warning-soft);
+  --dn-notice-edge: var(--warning-border);
+  --dn-notice-tone: var(--warning);
+}
+
+.dn-notice--error {
+  --dn-notice-ground: var(--error-soft);
+  --dn-notice-edge: var(--error-border);
+  --dn-notice-tone: var(--error);
+}
+
+.dn-notice__icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--dn-notice-tone);
+}
+
+.dn-notice__icon .dn-icon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.dn-notice__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.dn-notice__title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.dn-notice__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+.dn-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+
+/* ---------- Bar: full width under the navbar, one line of words and one action ---------- */
+.dn-notice--bar {
+  display: block;
+  padding: var(--space-12) var(--space-32);
+  border-width: 0 0 var(--line) 0;
+  border-radius: 0;
+}
+
+.dn-notice__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-14);
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
+
+.dn-notice__inner .dn-notice__icon {
+  margin-top: 0;
+}
+
+.dn-notice__inner .dn-notice__body {
+  display: flex;
+  flex: 1 1 420px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-8);
+}
+
+.dn-notice__inner .dn-notice__actions {
+  margin-top: 0;
+}
+
+@media (max-width: 599px) {
+  .dn-notice--bar {
+    padding: var(--space-12) var(--space-16);
+  }
+
+  /* A finger needs 44px: the bar's action grows on a phone. */
+  .dn-notice--bar .dn-notice__actions .dn-button {
+    height: var(--target-min);
+  }
+}
