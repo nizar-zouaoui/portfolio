@@ -5,11 +5,12 @@
  * typed; a link to the dashboard, no token.
  */
 import { dashboardLink } from "./accountFields";
-import { BUTTON_STYLE } from "./appointmentFields";
+import { button, emailBody, fallbackLine, heading, paragraphs, smallPrint } from "../parts";
 import type { EmailTemplate } from "../registry";
-import { html } from "../safeText";
 
 export type DoctorApplicationApprovedData = Record<string, never>;
+
+const NOT_YET = "If it does not open for you yet, sign out and sign in again.";
 
 export const doctorApplicationApproved: EmailTemplate<DoctorApplicationApprovedData> = {
   name: "doctor-application-approved",
@@ -26,11 +27,16 @@ export const doctorApplicationApproved: EmailTemplate<DoctorApplicationApprovedD
           "Open the dashboard:",
           dashboardLink(context),
           "",
-          "If it does not open for you yet, sign out and sign in again.",
+          NOT_YET,
         ].join("\n"),
-      html: (_data, context) => html`<p style="margin:0 0 16px;">Your doctor application on ${context.appName} was approved. The dashboard is now available to your account.</p>
-<p style="margin:0 0 16px;"><a href="${dashboardLink(context)}" style="${BUTTON_STYLE}">Open the dashboard</a></p>
-<p style="margin:0;font-size:14px;color:#52606d;">If it does not open for you yet, sign out and sign in again.</p>`,
+      html: (_data, context) =>
+        emailBody(
+          heading("Your doctor application was approved"),
+          paragraphs("The dashboard is now available to your account."),
+          button("Open the dashboard", dashboardLink(context)),
+          fallbackLine(dashboardLink(context)),
+          smallPrint(NOT_YET)
+        ),
     },
   },
 };

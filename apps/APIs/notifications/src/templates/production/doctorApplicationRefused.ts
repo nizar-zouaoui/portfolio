@@ -5,9 +5,8 @@
  * is to see to the applicant.
  */
 import { applicationLink } from "./accountFields";
-import { BUTTON_STYLE } from "./appointmentFields";
+import { button, emailBody, fallbackLine, heading, paragraphs } from "../parts";
 import type { EmailTemplate } from "../registry";
-import { html } from "../safeText";
 
 export type DoctorApplicationRefusedData = Record<string, never>;
 
@@ -26,9 +25,13 @@ export const doctorApplicationRefused: EmailTemplate<DoctorApplicationRefusedDat
           "The details are on your application page:",
           applicationLink(context),
         ].join("\n"),
-      html: (_data, context) => html`<p style="margin:0 0 16px;">Your doctor application on ${context.appName} was not approved.</p>
-<p style="margin:0 0 16px;">The details are on your application page.</p>
-<p style="margin:0;"><a href="${applicationLink(context)}" style="${BUTTON_STYLE}">My application</a></p>`,
+      html: (_data, context) =>
+        emailBody(
+          heading("Your doctor application was not approved"),
+          paragraphs("The details are on your application page."),
+          button("My application", applicationLink(context)),
+          fallbackLine(applicationLink(context))
+        ),
     },
   },
 };

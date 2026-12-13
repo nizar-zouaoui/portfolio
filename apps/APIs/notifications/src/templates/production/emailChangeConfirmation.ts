@@ -5,10 +5,17 @@
  * works.
  */
 import { confirmLink, hoursText, tokenField, validHoursField } from "./fields";
+import { button, emailBody, fallbackLine, heading, paragraphs, smallPrint } from "../parts";
 import type { EmailTemplate } from "../registry";
-import { html } from "../safeText";
 
 export type EmailChangeConfirmationData = { token: string; validHours: number };
+
+const CONFIRM_STEP =
+  'Please confirm it: open the link below, then press "Confirm this email address" on the page.';
+const UNTIL_THEN = (validHours: number) =>
+  `Until then, you keep signing in with your current address. The link works once, for ${hoursText(validHours)}.`;
+const IGNORE =
+  "If you did not ask for this, you can ignore this email: the account does not change without the link.";
 
 export const emailChangeConfirmation: EmailTemplate<EmailChangeConfirmationData> = {
   name: "email-change-confirmation",
@@ -20,21 +27,23 @@ export const emailChangeConfirmation: EmailTemplate<EmailChangeConfirmationData>
       subject: (_data, { appName }) => `Confirm your new email address for ${appName}`,
       text: ({ token, validHours }, context) =>
         [
-          `You asked to use this address for your ${context.appName} account.`,
+          "Confirm your new email address",
           "",
-          "Please confirm it: open this link, then press \"Confirm this email address\" on the page.",
+          `You asked to use this address for your ${context.appName} account.`,
+          CONFIRM_STEP,
           confirmLink(token, context),
           "",
-          `Until then, you keep signing in with your current address. The link works once, for ${hoursText(validHours)}.`,
-          "",
-          "If you did not ask for this, you can ignore this email: the account does not change without the link.",
+          UNTIL_THEN(validHours),
+          IGNORE,
         ].join("\n"),
-      html: ({ token, validHours }, context) => html`<p style="margin:0 0 16px;">You asked to use this address for your ${context.appName} account.</p>
-<p style="margin:0 0 16px;">Please confirm it: open this link, then press "Confirm this email address" on the page.</p>
-<p style="margin:0 0 16px;"><a href="${confirmLink(token, context)}" style="display:inline-block;background:#0b6e75;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;">Confirm my new address</a></p>
-<p style="margin:0 0 16px;font-size:14px;color:#52606d;">Or copy this link into your browser: ${confirmLink(token, context)}</p>
-<p style="margin:0 0 16px;">Until then, you keep signing in with your current address. The link works once, for ${hoursText(validHours)}.</p>
-<p style="margin:0;font-size:14px;color:#52606d;">If you did not ask for this, you can ignore this email: the account does not change without the link.</p>`,
+      html: ({ token, validHours }, context) =>
+        emailBody(
+          heading("Confirm your new email address"),
+          paragraphs(`You asked to use this address for your ${context.appName} account.`, CONFIRM_STEP),
+          button("Confirm my new address", confirmLink(token, context)),
+          fallbackLine(confirmLink(token, context)),
+          smallPrint(UNTIL_THEN(validHours), IGNORE)
+        ),
     },
   },
 };

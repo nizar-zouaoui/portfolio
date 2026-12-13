@@ -5,10 +5,14 @@
  * the forgot-password page, where they ask for a link of their own. No data.
  */
 import { forgotPasswordLink } from "./fields";
+import { button, callout, emailBody, fallbackLine, heading, paragraphs } from "../parts";
 import type { EmailTemplate } from "../registry";
-import { html } from "../safeText";
 
 export type PasswordChangedData = Record<string, never>;
+
+const IF_YOU = "If it was you, there is nothing to do: sign in with your new password.";
+const IF_NOT_YOU =
+  "Someone else can read your email or knew how to reach this account. Reset your password now, and also secure this mailbox (change its password).";
 
 export const passwordChanged: EmailTemplate<PasswordChangedData> = {
   name: "password-changed",
@@ -22,16 +26,25 @@ export const passwordChanged: EmailTemplate<PasswordChangedData> = {
       subject: (_data, { appName }) => `Your ${appName} password was changed`,
       text: (_data, context) =>
         [
-          `The password of your ${context.appName} account was just changed, and every device that was signed in to it was signed out.`,
+          "Password changed",
           "",
-          "If it was you, there is nothing to do: sign in with your new password.",
-          "If it was not you, someone else can read your email or knew how to reach this account. Reset your password now, from this page:",
+          `The password of your ${context.appName} account was just changed, and every device that was signed in to it was signed out.`,
+          IF_YOU,
+          "",
+          `Was this not you? ${IF_NOT_YOU}`,
           forgotPasswordLink(context),
-          "and also secure this mailbox (change its password).",
         ].join("\n"),
-      html: (_data, context) => html`<p style="margin:0 0 16px;">The password of your ${context.appName} account was just changed, and every device that was signed in to it was signed out.</p>
-<p style="margin:0 0 16px;">If it was you, there is nothing to do: sign in with your new password.</p>
-<p style="margin:0;">If it was not you, someone else can read your email or knew how to reach this account. <a href="${forgotPasswordLink(context)}" style="color:#0b6e75;">Reset your password now</a>, and also secure this mailbox (change its password).</p>`,
+      html: (_data, context) =>
+        emailBody(
+          heading("Password changed"),
+          paragraphs(
+            `The password of your ${context.appName} account was just changed, and every device that was signed in to it was signed out.`,
+            IF_YOU
+          ),
+          callout({ tone: "warning", title: "Was this not you?", body: IF_NOT_YOU }),
+          button("Reset your password now", forgotPasswordLink(context)),
+          fallbackLine(forgotPasswordLink(context))
+        ),
     },
   },
 };

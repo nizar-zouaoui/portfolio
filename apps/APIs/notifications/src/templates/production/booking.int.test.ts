@@ -180,7 +180,9 @@ describe("the doctor's and the practice's names in the patient's emails", () => 
       practiceName: "Lac & Co",
     });
     const sent = await message(email);
-    expect(sent.HTML).toContain("with Dr. &lt;i&gt;Amira&lt;/i&gt; at Lac &amp; Co");
+    // The names are rows of the detail list (With, Where), each escaped on its own.
+    expect(sent.HTML).toContain("Dr. &lt;i&gt;Amira&lt;/i&gt;");
+    expect(sent.HTML).toContain("Lac &amp; Co");
     expect(sent.HTML).not.toContain("<i>Amira</i>");
   });
 

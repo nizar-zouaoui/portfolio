@@ -79,7 +79,7 @@ All fourteen emails use one layout, in the Clinical calm look. It was designed w
 
 Rules the layout keeps:
 
-- Tables and inline styles only: no classes, no stylesheet, no media query except one optional rule that makes the button full width on a phone.
+- Tables and inline styles only: no classes and no stylesheet, except one `<style>` block with one media query (at most 600px wide) that sets the phone values: card padding 24, title 24/30, button full width. The inline styles are the desktop values, so a mail client that drops the block still shows a correct, fluid email.
 - Width: a 100% table with a maximum width of 600px, fluid below.
 - No images, no background images, no web-font file, no script, no tracking pixel. The header's "d" tile is a table cell with a letter, not a picture.
 - Colours are literal hex values taken from the light-theme tokens. Every cell sets its own colour and font, since clients do not inherit, and nothing is transparent, so a client that recolours the email in dark mode recolours all of it together.

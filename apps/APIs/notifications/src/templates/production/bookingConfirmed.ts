@@ -1,12 +1,13 @@
 /**
  * booking-confirmed: to the patient, when their online booking is made.
- * Data: the start (an instant) and the practice's time zone. No act, price,
- * note or phone number; a link to the patient's appointments page.
+ * Data: the start (an instant) and the practice's time zone, and the names
+ * of the doctor and the practice when known. No act, price, note or phone
+ * number; a link to the patient's appointments page.
  */
 import {
+  appointmentDetails,
   AppointmentNames,
   AppointmentTime,
-  BUTTON_STYLE,
   formatAppointmentTime,
   optionalNameField,
   patientAppointmentsLink,
@@ -14,10 +15,12 @@ import {
   timeZoneField,
   withWhom,
 } from "./appointmentFields";
+import { button, detailsTable, emailBody, fallbackLine, heading, paragraphs, smallPrint } from "../parts";
 import type { EmailTemplate } from "../registry";
-import { html } from "../safeText";
 
 export type BookingConfirmedData = AppointmentTime & AppointmentNames;
+
+const SEE_IT = "You can see it, and cancel it while the practice allows, in your appointments.";
 
 export const bookingConfirmed: EmailTemplate<BookingConfirmedData> = {
   name: "booking-confirmed",
@@ -36,15 +39,22 @@ export const bookingConfirmed: EmailTemplate<BookingConfirmedData> = {
         [
           `Your appointment${withWhom(data)} is booked for ${formatAppointmentTime(data)}.`,
           "",
-          "You can see it, and cancel it while the practice allows, in your appointments:",
+          `${SEE_IT} Your appointments:`,
           patientAppointmentsLink(context),
           "",
           `If you did not book this appointment, sign in to ${context.appName} and cancel it, or call the practice.`,
         ].join("\n"),
-      html: (data, context) => html`<p style="margin:0 0 16px;">Your appointment${withWhom(data)} is booked for <strong>${formatAppointmentTime(data)}</strong>.</p>
-<p style="margin:0 0 16px;">You can see it, and cancel it while the practice allows, in your appointments.</p>
-<p style="margin:0 0 16px;"><a href="${patientAppointmentsLink(context)}" style="${BUTTON_STYLE}">My appointments</a></p>
-<p style="margin:0;font-size:14px;color:#52606d;">If you did not book this appointment, sign in to ${context.appName} and cancel it, or call the practice.</p>`,
+      html: (data, context) =>
+        emailBody(
+          heading("Your appointment is booked"),
+          paragraphs(SEE_IT),
+          detailsTable(appointmentDetails(data)),
+          button("My appointments", patientAppointmentsLink(context)),
+          fallbackLine(patientAppointmentsLink(context)),
+          smallPrint(
+            `If you did not book this appointment, sign in to ${context.appName} and cancel it, or call the practice.`
+          )
+        ),
     },
   },
 };
