@@ -63,6 +63,7 @@ const Probe = () => {
       <p data-testid="access">{String(auth.hasClinicAccess)}</p>
       <p data-testid="email">{auth.userData?.email ?? "none"}</p>
       <p data-testid="practice">{practiceId ?? "none"}</p>
+      <p data-testid="login-error">{auth.loginError ?? "none"}</p>
       <p data-testid="can-read-acts">
         {String(can({ privilege: ACCESS_PRIVILEGE.READ_ALL, resource: RESOURCE.ACTS }))}
       </p>
@@ -106,6 +107,7 @@ const state = (id: string) => screen.getByTestId(id).textContent;
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
   vi.mocked(deleteSession).mockResolvedValue(undefined);
 });
 
@@ -182,12 +184,29 @@ describe("AuthProvider session refresh", () => {
     expect(screen.queryByText("Welcome to Dentini")).not.toBeInTheDocument();
   });
 
-  it("stays signed out and asks to sign in when there is no session", async () => {
+  it("stays signed out without a toast when there is no session", async () => {
     vi.mocked(updateSession).mockResolvedValue(signedOut);
     setup();
     await waitFor(() => expect(state("authenticated")).toBe("false"));
     expect(state("access")).toBe("false");
-    expect(await screen.findByText("Please sign in to continue")).toBeInTheDocument();
+    expect(screen.queryByText("Please sign in to continue")).not.toBeInTheDocument();
+  });
+
+  it("sends a signed-out visitor to the sign-in with the page asked for in next", async () => {
+    window.history.replaceState(null, "", "/dashboard/patients?page=2");
+    vi.mocked(updateSession).mockResolvedValue(signedOut);
+    setup();
+    await waitFor(() => expect(state("authenticated")).toBe("false"));
+    expect(window.location.pathname).toBe("/dashboard/login");
+    expect(new URLSearchParams(window.location.search).get("next")).toBe("/patients?page=2");
+  });
+
+  it("leaves a signed-out visitor on an open page", async () => {
+    window.history.replaceState(null, "", "/dashboard/about-us");
+    vi.mocked(updateSession).mockResolvedValue(signedOut);
+    setup();
+    await waitFor(() => expect(state("authenticated")).toBe("false"));
+    expect(window.location.pathname).toBe("/dashboard/about-us");
   });
 
   it("stays signed out when the session answer is empty", async () => {
@@ -255,6 +274,7 @@ describe("AuthProvider login", () => {
     await waitFor(() => expect(state("authenticated")).toBe("true"));
     expect(state("access")).toBe("true");
     expect(state("email")).toBe("doctor@example.com");
+    expect(state("login-error")).toBe("none");
     // Nothing a script can read holds a token.
     expect(document.cookie).not.toMatch(/__Host-AUTH_SESSION|__Host-AUTH_REFRESH|API_TOKEN/);
     expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/eyJ/);
@@ -276,21 +296,51 @@ describe("AuthProvider login", () => {
     expect(state("access")).toBe("false");
   });
 
-  it("shows the rate limit message of a refused login (429)", async () => {
+  it("opens the page in next once signed in", async () => {
+    window.history.replaceState(null, "", "/dashboard/login?next=%2Fpatients%2Fp1");
+    vi.mocked(login).mockResolvedValue({
+      userData: { email: "doctor@example.com", username: "doctor" },
+      claims: doctorClaims,
+    });
+    vi.mocked(updateSession).mockResolvedValueOnce(signedOut).mockResolvedValue(signedIn());
+    const user = setup();
+    await waitFor(() => expect(state("authenticated")).toBe("false"));
+    await user.click(screen.getByRole("button", { name: "login" }));
+    await waitFor(() => expect(state("authenticated")).toBe("true"));
+    expect(window.location.pathname).toBe("/dashboard/patients/p1");
+  });
+
+  it("never follows a next to another site", async () => {
+    window.history.replaceState(null, "", "/dashboard/login?next=%2F%2Fevil.example");
+    vi.mocked(login).mockResolvedValue({
+      userData: { email: "doctor@example.com", username: "doctor" },
+      claims: doctorClaims,
+    });
+    vi.mocked(updateSession).mockResolvedValueOnce(signedOut).mockResolvedValue(signedIn());
+    const user = setup();
+    await waitFor(() => expect(state("authenticated")).toBe("false"));
+    await user.click(screen.getByRole("button", { name: "login" }));
+    await waitFor(() => expect(state("authenticated")).toBe("true"));
+    expect(window.location.pathname).toBe("/dashboard/login");
+  });
+
+  it("gives the sign-in form the rate limit message of a refused login (429), not a toast", async () => {
     vi.mocked(login).mockRejectedValue(new LoginError(429, { message: TOO_MANY }));
     const user = setup();
     await waitFor(() => expect(state("authenticated")).toBe("false"));
     await user.click(screen.getByRole("button", { name: "login" }));
-    expect(await screen.findByText(TOO_MANY)).toBeInTheDocument();
+    await waitFor(() => expect(state("login-error")).toBe(TOO_MANY));
+    expect(screen.getAllByText(TOO_MANY)).toHaveLength(1);
     expect(state("authenticated")).toBe("false");
   });
 
-  it("stays signed out and shows an error toast when the login fails", async () => {
+  it("stays signed out and says the login did not work when the server gave no reason", async () => {
     vi.mocked(login).mockRejectedValue(new Error("bad"));
     const user = setup();
     await waitFor(() => expect(state("authenticated")).toBe("false"));
     await user.click(screen.getByRole("button", { name: "login" }));
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    await waitFor(() => expect(state("login-error")).toBe("The login did not work"));
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
     expect(state("authenticated")).toBe("false");
   });
 });
@@ -320,7 +370,10 @@ describe("AuthProvider when the session ends", () => {
 
     await waitFor(() => expect(state("authenticated")).toBe("false"));
     expect(state("access")).toBe("false");
-    expect(await screen.findByText("Your session has ended. Please sign in again.")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(state("login-error")).toBe("Your session has ended. Please sign in again.")
+    );
+    expect(screen.getAllByText("Your session has ended. Please sign in again.").length).toBeGreaterThan(1);
   });
 
   it("treats a renewal the auth API could not answer as signed out, without ending the session", async () => {

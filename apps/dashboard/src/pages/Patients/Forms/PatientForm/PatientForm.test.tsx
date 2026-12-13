@@ -123,7 +123,7 @@ describe("PatientForm validation", () => {
     setup();
     expect(screen.getAllByText(/Optional/)).toHaveLength(1);
     expect(
-      screen.getByText("Optional: Used for appointment notifications"),
+      screen.getByText("Optional: used for appointment notifications"),
     ).toBeInTheDocument();
   });
 
@@ -160,9 +160,9 @@ describe("PatientForm submit", () => {
     expect(onSubmit.mock.calls[0][0].birthDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("disables the button and says Saving while loading", () => {
+  it("marks the button busy and says Saving while loading", () => {
     setup({ loading: true });
-    expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Saving..." })).toHaveAttribute("aria-busy", "true");
   });
 });
 
@@ -196,10 +196,26 @@ describe("PatientForm editing", () => {
     expect(onSubmit.mock.calls[0][0]).toEqual({});
   });
 
-  it("restores the values with Reset form", async () => {
-    const { user } = setup({ defaultValues });
-    await fill(user, { fullName: "Someone Else" });
-    await user.click(screen.getByRole("button", { name: "Reset form" }));
-    expect(field(/Full name/)).toHaveValue("Ann O'Brien");
+  it("leaves without saving through Cancel, a link back to the patient list", () => {
+    setup({ defaultValues });
+    expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
+      "href",
+      "/patients",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Reset form" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("is named by its title, the patient's name when editing", () => {
+    setup({ defaultValues, title: "Ann O'Brien" });
+    expect(screen.getByRole("form", { name: "Ann O'Brien" })).toBeInTheDocument();
+  });
+
+  it("shows the form-level notice above the fields", () => {
+    setup({ notice: <p>This patient is already in your list</p> });
+    expect(
+      screen.getByText("This patient is already in your list"),
+    ).toBeInTheDocument();
   });
 });

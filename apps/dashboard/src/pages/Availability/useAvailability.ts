@@ -105,6 +105,8 @@ export const useWeek = (enabled: boolean) => {
     isSaving: mutation.isPending,
     isLoading: enabled && query.isPending,
     loadFailed: !!query.error,
+    /** Asks again after a failed load ("Try again"). */
+    retry: () => void query.refetch(),
   };
 };
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useParams } from "react-router";
 
@@ -21,6 +22,8 @@ const useApplicationDetail = () => {
   const rejectForm = useForm<RejectFormValues>({
     defaultValues: { reason: "" },
   });
+  /** The reject dialog (it asks for the reason and confirms). */
+  const [rejectOpen, setRejectOpen] = useState(false);
 
   const queryKey = [...APPLICATIONS_QUERY_KEY, "one", id];
   const {
@@ -65,9 +68,12 @@ const useApplicationDetail = () => {
       queryClient.setQueryData(queryKey, rejected);
       refresh();
       rejectForm.reset({ reason: "" });
+      setRejectOpen(false);
       toast({ type: "success", message: "Application rejected", timer: 2000 });
     },
     onError: (error) => {
+      // The page shows the application's new state (already decided).
+      setRejectOpen(false);
       refresh();
       toast({ type: "error", message: generateApiMessage(error), timer: 4000 });
     },
@@ -101,6 +107,14 @@ const useApplicationDetail = () => {
     retry,
     rejectForm,
     onReject,
+    rejectOpen,
+    openReject: () => setRejectOpen(true),
+    closeReject: () => {
+      setRejectOpen(false);
+      rejectForm.clearErrors();
+    },
+    isRejecting: rejectMutation.isPending,
+    isApproving: approveMutation.isPending,
     isBusy: approveMutation.isPending || rejectMutation.isPending,
   };
 };

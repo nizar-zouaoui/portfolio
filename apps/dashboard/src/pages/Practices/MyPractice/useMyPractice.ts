@@ -68,6 +68,7 @@ const useMyPractice = () => {
     data: practice,
     isPending: isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: MY_PRACTICE_QUERY_KEY,
     queryFn: () => Api.practicesSDK.getMyPractice(),
@@ -109,6 +110,8 @@ const useMyPractice = () => {
     /** The account is in no practice, or its practice no longer exists. */
     hasNoPractice: isNotFound(error),
     loadFailed: !!error && !isNotFound(error),
+    /** Asks again after a failed load ("Try again"). */
+    retry: () => void refetch(),
     formMethods,
     onSubmit: formMethods.handleSubmit((values) => mutate(values)),
     isSaving,

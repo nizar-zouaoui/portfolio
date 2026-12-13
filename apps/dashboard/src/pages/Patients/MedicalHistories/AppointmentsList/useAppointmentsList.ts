@@ -12,7 +12,10 @@ import { useMutation } from "@tanstack/react-query";
 import Api from "sdks";
 
 import deleteConfirmation from "helpers/confirmDelete";
-import generateApiMessage from "helpers/generateApiMessage";
+import generateApiMessage, {
+  apiErrorMessage,
+  apiErrorStatus,
+} from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 import useOwnSearchParams from "helpers/useOwnSearchParams";
 
@@ -23,6 +26,10 @@ export const UNLINK_CONFIRMATION =
 /** What the page says about an archived patient (build step 6b). */
 export const ARCHIVED_PATIENT_NOTICE =
   "This patient is archived: hidden from the patient list and from matching suggestions. The medical history, the appointments and any link to an online account are kept, and you can still manage them here.";
+
+/** The API's words when a live online booking is not deleted (used if the answer has none). */
+export const LIVE_BOOKING_DELETE_REFUSED =
+  "This online booking has not been cancelled and has not begun. Cancel it first, so the patient is told; it can be deleted once cancelled.";
 
 export const STILL_LINKED_MESSAGE =
   "This record was linked to an online account again meanwhile. Check it before unlinking again.";
@@ -63,15 +70,25 @@ const useAppointmentsList = () => {
   const { toast } = useToastContext();
   const confirm = useConfirm();
 
-  const { mutate: deleteAppointmentMutation, isPending: isDeleteLoading } =
-    useMutation({
-      mutationFn: async (id: string) => {
+  /** The refused delete of a live online booking (proposal P30): shown as a notice above the list. */
+  const [refusedDelete, setRefusedDelete] = useState<{
+    label: string;
+    message: string;
+  } | null>(null);
+
+  const {
+    mutate: deleteAppointmentMutation,
+    isPending: isDeleteLoading,
+    variables: deleting,
+  } = useMutation({
+      mutationFn: async ({ id }: { id: string; label: string }) => {
         await Api.medicalHistoriesSDK.deleteAppointmentData({
           params: {
             id,
           },
         });
       },
+      onMutate: () => setRefusedDelete(null),
       onSuccess: () => {
         revalidator.revalidate();
         toast({
@@ -80,9 +97,16 @@ const useAppointmentsList = () => {
           timer: 2000,
         });
       },
-      // The server's message, for example "cancel it first" for an online
-      // booking that is still booked: long enough to be read.
-      onError: (error) => {
+      // A live online booking (409): the server's words in a notice above
+      // the list, with the way to Online bookings. Anything else: a toast.
+      onError: (error, { label }) => {
+        if (apiErrorStatus(error) === 409) {
+          setRefusedDelete({
+            label,
+            message: apiErrorMessage(error) ?? LIVE_BOOKING_DELETE_REFUSED,
+          });
+          return;
+        }
         toast({
           type: "error",
           message: generateApiMessage(error),
@@ -101,7 +125,7 @@ const useAppointmentsList = () => {
         ),
       )
     )
-      deleteAppointmentMutation(id);
+      deleteAppointmentMutation({ id, label });
   };
 
   const { mutate: unlinkMutation, isPending: isUnlinking } = useMutation({
@@ -170,6 +194,9 @@ const useAppointmentsList = () => {
     setQuery,
     deleteAppointment,
     isDeleteLoading,
+    /** The appointment being deleted: its button shows the spinner. */
+    deletingId: isDeleteLoading ? deleting?.id : undefined,
+    refusedDelete,
     unlinkAccount,
     isUnlinking,
     restorePatient: () => restorePatientMutation(),

@@ -1,5 +1,6 @@
 import React from "react";
 import { Controller, FormProvider } from "react-hook-form";
+import { Link } from "react-router";
 
 import {
   ACT_DURATION_LIMITS,
@@ -8,12 +9,19 @@ import {
 } from "@nizar-repo/medical-histories-types";
 import {
   Button,
+  ButtonLink,
+  Fields,
+  Form,
+  FormActions,
+  FormBody,
+  FormRow,
+  FormTip,
   IBasicForm,
   Input,
-  SwitchField,
+  Switch,
   Textarea,
+  useIsPhone,
 } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 
 import {
   DURATION_HELP,
@@ -27,44 +35,54 @@ export type AddActType = ActRouteTypes["/acts/"]["POST"]["body"];
 export type EditActType = ActRouteTypes["/acts/:id"]["PATCH"]["body"];
 
 type IActFormProps = IBasicForm<AddActType> & {
-  /** The last failed request: its 422 fields are shown on their inputs. */
+  /** The last failed request: its 422 fields (and a taken name) are shown on their inputs. */
   error?: unknown;
 };
 
+export const BOOKABLE_HELP =
+  "Patients can choose this procedure when they book online, once your practice switches online booking on.";
+
+const GUIDELINES = [
+  "Use clear, professional names that patients can understand",
+  "Provide detailed descriptions for insurance and billing purposes",
+  "Set competitive pricing based on market standards and costs",
+] as const;
+
+/**
+ * The form of an act (add and edit): name, description, price and duration
+ * side by side, "Bookable online", and the guidelines; Cancel goes back to
+ * the acts, "Save act" saves. Every field error shows under its field.
+ */
 const ActForm: React.FC<IActFormProps> = ({
   defaultValues,
   onSubmit,
   loading,
   error,
 }) => {
+  const phone = useIsPhone();
+  const size = phone ? "lg" : "md";
   const { formMethods, handleSubmit } = useActForm({
     defaultValues,
     onSubmit,
     error,
   });
 
-  const isEdit = !!defaultValues;
-
   return (
     <FormProvider {...formMethods}>
-      <form
+      <Form
         onSubmit={handleSubmit}
-        noValidate
-        className="unified-form-container"
+        aria-label={defaultValues ? "Edit act" : "Add act"}
       >
-        {/* Form Fields */}
-        <div className="space-y-6">
-          {/* Act Name Field */}
-          <div>
+        <FormBody>
+          <Fields>
             <Input
               control={formMethods.control}
               name="name"
               label="Procedure name"
               defaultValue=""
-              displayName="Name"
               placeholder="Enter procedure name (e.g., root canal treatment)"
               autoComplete="off"
-              size="lg"
+              size={size}
               rules={{
                 required: "Procedure name is required",
                 minLength: {
@@ -81,17 +99,15 @@ const ActForm: React.FC<IActFormProps> = ({
                     "Name can only contain letters, numbers, spaces, and basic punctuation",
                 },
               }}
-              helpText="Official name of the medical procedure or treatment"
+              help="Official name of the medical procedure or treatment"
             />
-          </div>
 
-          {/* Description Field */}
-          <div>
             <Textarea
               control={formMethods.control}
               name="description"
               label="Procedure description"
               defaultValue=""
+              rows={4}
               placeholder="Detailed description of the procedure, its purpose, and what it involves..."
               rules={{
                 required: "Description is required",
@@ -104,145 +120,99 @@ const ActForm: React.FC<IActFormProps> = ({
                   message: "Description must not exceed 1000 characters",
                 },
               }}
-              helpText="Provide a comprehensive description for patient understanding and billing purposes"
+              help="Provide a comprehensive description for patient understanding and billing purposes"
             />
-          </div>
 
-          {/* Price Field */}
-          <div>
-            <Input
-              control={formMethods.control}
-              name="price"
-              label="Procedure cost"
-              defaultValue=""
-              displayName="Price"
-              placeholder="0.00"
-              autoComplete="off"
-              type="number"
-              size="lg"
-              rules={{
-                required: "Price is required",
-                min: {
-                  value: 0,
-                  message: "Price cannot be negative",
-                },
-                max: {
-                  value: 99999.99,
-                  message: "Price is too high",
-                },
-                validate: (value) => {
-                  const numValue = parseFloat(String(value));
-                  if (isNaN(numValue)) {
-                    return "Please enter a valid price";
-                  }
-                  // Check for max 2 decimal places
-                  if (!/^\d+(\.\d{1,2})?$/.test(String(value))) {
-                    return "Price can have maximum 2 decimal places";
-                  }
-                  return true;
-                },
-              }}
-              helpText="Standard price for this procedure (can be adjusted per patient)"
-            />
-          </div>
-
-          {/* Duration Field */}
-          <div>
-            <Input
-              control={formMethods.control}
-              name="durationMinutes"
-              label="Duration (minutes)"
-              displayName="Duration"
-              placeholder="e.g. 30"
-              autoComplete="off"
-              type="number"
-              step={TIME_STEP_MINUTES}
-              min={ACT_DURATION_LIMITS.MIN}
-              max={ACT_DURATION_LIMITS.MAX}
-              size="lg"
-              rules={{
-                required: DURATION_REQUIRED_MESSAGE,
-                validate: (value) =>
-                  isDuration(value) || DURATION_INVALID_MESSAGE,
-              }}
-              helpText={DURATION_HELP}
-            />
-          </div>
-
-          {/* Bookable Online Switch */}
-          <Controller
-            name="bookableOnline"
-            control={formMethods.control}
-            defaultValue={false}
-            render={({ field }) => (
-              <SwitchField
-                id="bookable-online"
-                label="Bookable online"
-                help="Patients can choose this procedure when they book online, once your practice switches online booking on."
-                checked={!!field.value}
-                onChange={(event) => field.onChange(event.target.checked)}
-                onBlur={field.onBlur}
+            <FormRow>
+              <Input
+                control={formMethods.control}
+                name="price"
+                label="Procedure cost"
+                defaultValue=""
+                placeholder="0.00"
+                autoComplete="off"
+                type="number"
+                size={size}
+                rules={{
+                  required: "Price is required",
+                  min: {
+                    value: 0,
+                    message: "Price cannot be negative",
+                  },
+                  max: {
+                    value: 99999.99,
+                    message: "Price is too high",
+                  },
+                  validate: (value) => {
+                    const numValue = parseFloat(String(value));
+                    if (isNaN(numValue)) {
+                      return "Please enter a valid price";
+                    }
+                    // At most 2 decimal places.
+                    if (!/^\d+(\.\d{1,2})?$/.test(String(value))) {
+                      return "Price can have maximum 2 decimal places";
+                    }
+                    return true;
+                  },
+                }}
+                help="Standard price for this procedure (can be adjusted per patient)"
               />
-            )}
-          />
-        </div>
 
-        {/* Form Actions */}
-        <div className="unified-form-actions">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={loading}
-            onClick={() => formMethods.reset()}
-          >
-            <Icons.XCircle className="w-4 h-4" />
-            Reset
-          </Button>
+              <Input
+                control={formMethods.control}
+                name="durationMinutes"
+                label="Duration (minutes)"
+                placeholder="e.g. 30"
+                autoComplete="off"
+                type="number"
+                step={TIME_STEP_MINUTES}
+                min={ACT_DURATION_LIMITS.MIN}
+                max={ACT_DURATION_LIMITS.MAX}
+                size={size}
+                rules={{
+                  required: DURATION_REQUIRED_MESSAGE,
+                  validate: (value) =>
+                    isDuration(value) || DURATION_INVALID_MESSAGE,
+                }}
+                help={DURATION_HELP}
+              />
+            </FormRow>
 
+            <Controller
+              name="bookableOnline"
+              control={formMethods.control}
+              defaultValue={false}
+              render={({ field }) => (
+                <Switch
+                  id="bookable-online"
+                  label="Bookable online"
+                  help={BOOKABLE_HELP}
+                  checked={!!field.value}
+                  onCheckedChange={field.onChange}
+                  onBlur={field.onBlur}
+                />
+              )}
+            />
+          </Fields>
+
+          <FormTip title="Medical act guidelines" items={GUIDELINES} />
+        </FormBody>
+
+        <FormActions>
+          <ButtonLink as={Link} to="/acts" variant="secondary" size={size}>
+            Cancel
+          </ButtonLink>
           <Button
             type="submit"
-            variant={loading ? "outline" : "primary"}
-            disabled={loading}
-            className="min-w-[120px]"
+            size={size}
+            icon="check"
+            loading={loading}
+            loadingLabel="Saving..."
           >
-            {loading ? (
-              <>
-                <Icons.LoadingSpinner className="w-4 h-4" />
-                {isEdit ? "Updating..." : "Creating..."}
-              </>
-            ) : (
-              <>
-                <Icons.Save className="w-4 h-4" />
-                {isEdit ? "Save act" : "Save act"}
-              </>
-            )}
+            Save act
           </Button>
-        </div>
-
-        {/* Form Help */}
-        <div className="unified-form-help">
-          <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            <p className="font-medium mb-1">Medical act guidelines:</p>
-            <ul className="list-disc list-inside space-y-1">
-              <li>
-                Use clear, professional names that patients can understand
-              </li>
-              <li>
-                Provide detailed descriptions for insurance and billing purposes
-              </li>
-              <li>
-                Set competitive pricing based on market standards and costs
-              </li>
-              <li>Ensure the procedure complies with medical regulations</li>
-              <li>
-                Consider creating standard variations for different complexity
-                levels
-              </li>
-            </ul>
-          </div>
-        </div>
-      </form>
+        </FormActions>
+      </Form>
     </FormProvider>
   );
 };

@@ -7,6 +7,7 @@ import { SectionIcon } from "components/Layout/sectionIcons";
 import AddPatient from "./AddPatient";
 import EditPatient from "./EditPatient";
 import medicalHistoryRoutes, { appointmentsLinks } from "./MedicalHistories";
+import PatientRouteError from "./PatientRouteError";
 import PatientsList from "./PatientsList";
 
 const fetchPatient = async (id: string) =>
@@ -34,7 +35,7 @@ const routes: RouteObject[] = [
         patient,
       };
     },
-    errorElement: <div>Failed to load data</div>,
+    errorElement: <PatientRouteError title="The patient could not be loaded" />,
   },
   {
     path: ":id/medical-histories",

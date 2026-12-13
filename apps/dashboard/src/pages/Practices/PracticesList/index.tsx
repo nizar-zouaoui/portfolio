@@ -1,30 +1,58 @@
 import { PRACTICE_STATUS, PracticeJson } from "@nizar-repo/practices-types";
 import {
   Button,
+  Card,
+  CardBody,
+  CardFooter,
+  CardHeader,
+  CardRow,
   ControlledDataTable,
   countLabel,
   PageHeader,
+  TableActions,
+  TablePrimary,
+  TableSecondary,
+  TableStack,
 } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
-import { SectionIcon } from "components/Layout/sectionIcons";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_ALL_PRACTICES } from "helpers/clinicAccess";
 
 import usePracticesList from "./usePracticesList";
 import { PracticeStatusBadge } from "../PracticeStatusBadge";
+import {
+  LoadFailedMessage,
+} from "../setupParts";
+import usePhoneSize from "../usePhoneSize";
 
 type Practice = PracticeJson;
 
-/** Every practice, for an administrator: name, city, status, suspend or reactivate. */
+const PRACTICE_NOUN = ["practice", "practices"] as const;
+
+/** The status, and under it a warning when online booking was not updated. */
+const PracticeStatus = ({ practice }: { practice: Practice }) => (
+  <>
+    <PracticeStatusBadge status={practice.status} />
+    {practice.onlineBookingSynced === false && (
+      <span className="mt-1 block text-caption text-error">
+        Online booking not updated
+      </span>
+    )}
+  </>
+);
+
+/** Every practice, for an administrator: name, city, status, suspend or reactivate (flow f15). */
 const PracticesList = () => {
   const { can } = useAccess();
   const canChangeStatus = can(WRITE_ALL_PRACTICES);
+  const { phone } = usePhoneSize();
   const {
     data,
     isLoading,
+    loadFailed,
+    retry,
     query,
     setQuery,
     toggleStatus,
@@ -32,114 +60,152 @@ const PracticesList = () => {
     isStatusLoading,
   } = usePracticesList();
 
-  return (
-    <div className="content-wide">
-      <SEOHelmet
-        description="Every practice"
-        title="All practices - Dashboard"
-      />
-      <PageHeader
-        icon={<SectionIcon.practices />}
-        title="All practices"
-        description={countLabel(data?.totalCount ?? 0, "practice")}
-      />
+  /** Suspend or Reactivate, and Retry after a failed online-booking update. */
+  const actions = (row: Practice) => {
+    const active = row.status === PRACTICE_STATUS.ACTIVE;
+    const size = phone ? "lg" : "sm";
+    return (
+      <>
+        <Button
+          type="button"
+          disabled={isStatusLoading}
+          variant={
+            active
+              ? phone
+                ? "destructive-outline"
+                : "destructive-quiet"
+              : phone
+                ? "secondary"
+                : "quiet"
+          }
+          size={size}
+          full={phone}
+          aria-label={`${active ? "Suspend" : "Reactivate"} ${row.name}`}
+          onClick={() => toggleStatus(row._id, row.name, row.status)}
+        >
+          {active ? "Suspend" : "Reactivate"}
+        </Button>
+        {row.onlineBookingSynced === false && (
+          <Button
+            type="button"
+            disabled={isStatusLoading}
+            variant="secondary"
+            size={size}
+            full={phone}
+            aria-label={`Retry updating online booking of ${row.name}`}
+            onClick={() => retryStatus(row._id, row.status)}
+          >
+            Retry
+          </Button>
+        )}
+      </>
+    );
+  };
 
+  const header = (
+    <PageHeader
+      icon="buildings"
+      title="All practices"
+      count={
+        loadFailed || isLoading
+          ? undefined
+          : countLabel(data?.totalCount ?? 0, "practice")
+      }
+    />
+  );
+  const seo = (
+    <SEOHelmet description="Every practice" title="All practices" />
+  );
+
+  if (loadFailed && !isLoading)
+    return (
+      <>
+        {seo}
+        {header}
+        <LoadFailedMessage
+          title="The practices could not be loaded"
+          text="The list did not load, so it may not be empty. Try again."
+          onRetry={retry}
+        />
+      </>
+    );
+
+  return (
+    <>
+      {seo}
+      {header}
       <ControlledDataTable<Practice>
+        title="All practices"
         columns={[
           {
             title: "Name",
+            rowHeader: true,
             cell: (row) => (
-              <div>
-                <div className="font-semibold text-gray-900 dark:text-white">
-                  {row.name}
-                </div>
-                <div className="text-sm text-gray-500 dark:text-gray-400 font-mono">
-                  {row.slug}
-                </div>
-              </div>
+              <TableStack>
+                <TablePrimary bold>{row.name}</TablePrimary>
+                <TableSecondary>{row.slug}</TableSecondary>
+              </TableStack>
             ),
             selector: "name",
             sortable: true,
-            className: "cell-text",
           },
           {
             title: "City",
-            cell: (row) => (
-              <span className="text-gray-900 dark:text-white">
-                {row.address?.city || "-"}
-              </span>
-            ),
+            cell: (row) => row.address?.city || "-",
           },
           {
             title: "Status",
-            cell: (row) => (
-              <div>
-                <PracticeStatusBadge status={row.status} />
-                {row.onlineBookingSynced === false && (
-                  <div className="text-xs text-error-600 dark:text-error-400 mt-1">
-                    Online booking not updated
-                  </div>
-                )}
-              </div>
-            ),
+            cell: (row) => <PracticeStatus practice={row} />,
             selector: "status",
             sortable: true,
-            className: "cell-nowrap",
+            nowrap: true,
           },
           ...(canChangeStatus
             ? [
                 {
                   title: "Actions",
-                  className: "cell-nowrap",
-                  cell: (row: Practice) => {
-                    const active = row.status === PRACTICE_STATUS.ACTIVE;
-                    return (
-                      <div className="flex gap-2">
-                        <Button
-                          disabled={isStatusLoading}
-                          variant={active ? "error-outline" : "outline"}
-                          size="sm"
-                          aria-label={`${active ? "Suspend" : "Reactivate"} ${row.name}`}
-                          onClick={() =>
-                            toggleStatus(
-                              row._id,
-                              row.name,
-                              row.status,
-                            )
-                          }
-                        >
-                          {active ? "Suspend" : "Reactivate"}
-                        </Button>
-                        {row.onlineBookingSynced === false && (
-                          <Button
-                            disabled={isStatusLoading}
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Retry updating online booking of ${row.name}`}
-                            onClick={() =>
-                              retryStatus(row._id, row.status)
-                            }
-                          >
-                            Retry
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  },
+                  actions: true,
+                  cell: (row: Practice) => (
+                    <TableActions>{actions(row)}</TableActions>
+                  ),
                 },
               ]
             : []),
         ]}
         keyExtractor={(item) => item._id}
+        // The phone's search, filter, cards and count, 16px apart (board f15-01-p).
+        className={phone ? "flex flex-col gap-4" : undefined}
         showSearch
+        searchLabel="Search practices"
         data={data}
         isLoading={isLoading}
         query={query}
         setQuery={setQuery}
-        emptyIcon={<Icons.Folder size="lg" />}
+        emptyIcon="buildings"
         emptyStateMessage="No practices."
+        itemNoun={PRACTICE_NOUN}
+        cardListLabel="All practices"
+        renderCard={(row) => (
+          <li>
+            <Card as="article" padding="none" round>
+              <CardHeader title={row.name} />
+              <CardBody>
+                <CardRow term="Web name">{row.slug}</CardRow>
+                <CardRow term="City">{row.address?.city || "-"}</CardRow>
+                <CardRow term="Status">
+                  <PracticeStatus practice={row} />
+                </CardRow>
+              </CardBody>
+              {canChangeStatus && (
+                <CardFooter className="flex-col items-stretch">
+                  {actions(row)}
+                </CardFooter>
+              )}
+            </Card>
+          </li>
+        )}
       />
-    </div>
+    </>
   );
 };
 

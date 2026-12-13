@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "testing/render";
 import { describe, expect, it, vi } from "vitest";
 
-import AwaitingAccess from ".";
+import AwaitingAccess, { STILL_WAITING_MESSAGE } from ".";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
@@ -46,6 +46,15 @@ describe("AwaitingAccess", () => {
     renderWithProviders(<AwaitingAccess />, { auth: { refreshSession } });
     await userEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(refreshSession).toHaveBeenCalledOnce();
+  });
+
+  it("says access is not granted yet when the check finds no access", async () => {
+    const refreshSession = vi.fn(async () => {});
+    renderWithProviders(<AwaitingAccess />, {
+      auth: { refreshSession, hasClinicAccess: false },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByText(STILL_WAITING_MESSAGE)).toBeInTheDocument();
   });
 
   it("links to no clinic page", () => {

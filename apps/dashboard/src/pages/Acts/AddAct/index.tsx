@@ -1,6 +1,6 @@
 import { PageHeader } from "@nizar-repo/ui";
 
-import { SectionIcon } from "components/Layout/sectionIcons";
+import SEOHelmet from "components/SEO";
 
 import useAddAct from "./useAddAct";
 import ActForm from "../Forms/ActForm";
@@ -8,14 +8,11 @@ import ActForm from "../Forms/ActForm";
 const AddAct = () => {
   const { onSubmit, isLoading, error } = useAddAct();
   return (
-    <div className="content-form">
-      <PageHeader
-        icon={<SectionIcon.acts />}
-        title="Add act"
-        description="A new medical act for the practice's catalogue."
-      />
+    <>
+      <SEOHelmet title="Add act" description="A new medical act for the practice's catalogue." />
+      <PageHeader icon="clipboard-list" title="Add act" />
       <ActForm loading={isLoading} onSubmit={onSubmit} error={error} />
-    </div>
+    </>
   );
 };
 

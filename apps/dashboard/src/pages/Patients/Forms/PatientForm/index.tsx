@@ -1,36 +1,67 @@
-import React from "react";
+import React, { useId } from "react";
 import { FormProvider } from "react-hook-form";
+import { Link } from "react-router";
 
-import { Button, IBasicForm, Input } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
+import {
+  Button,
+  ButtonLink,
+  Fields,
+  Form,
+  FormActions,
+  FormBody,
+  FormHeader,
+  FormRow,
+  FormSection,
+  IBasicForm,
+  Input,
+  useIsPhone,
+} from "@nizar-repo/ui";
 
 import { isValidNumber } from "libphonenumber-js";
 
 import usePatientForm, { AddPatientType } from "./usePatientForm";
 
-type IPatientFormProps = IBasicForm<AddPatientType>;
+type IPatientFormProps = IBasicForm<AddPatientType> & {
+  /** The form's title: "Patient details" (add) or the patient's name (edit). */
+  title?: React.ReactNode;
+  /** A message about the whole form, above the fields (the duplicate patient notice). */
+  notice?: React.ReactNode;
+  /** Where "Cancel" leads without saving (proposal P26): the patient list. */
+  cancelHref?: string;
+};
 
+/** Text that is not a valid email address. */
+const EMAIL_PATTERN = /^[A-Z0-9._%+-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)*\.[A-Z]{2,}$/i;
+
+/**
+ * The patient form (boards f08-04, f08-04a, f08-04b, f08-06): a FormLayout
+ * card with the sections "Details" and "Contact information", the
+ * form-level notice, and "Cancel" (to the list) beside "Save patient".
+ */
 const PatientForm: React.FC<IPatientFormProps> = ({
   defaultValues,
   onSubmit,
   loading,
+  title = "Patient details",
+  notice,
+  cancelHref = "/patients",
 }) => {
   const { formMethods, handleSubmit } = usePatientForm({
     defaultValues,
     onSubmit,
   });
+  const id = useId();
+  const phone = useIsPhone();
+  const size = phone ? "lg" : "md";
 
   return (
     <FormProvider {...formMethods}>
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="unified-form-container"
-      >
-        {/* Form Fields Grid */}
-        <div className="grid gap-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="md:col-span-2">
+      <Form onSubmit={handleSubmit} titleId={`${id}-title`}>
+        <FormHeader title={title} titleId={`${id}-title`} />
+        {notice && <div className="mb-6">{notice}</div>}
+        <FormBody>
+          <FormSection title="Details" titleId={`${id}-details`}>
+            <Fields>
               <Input
                 control={formMethods.control}
                 name="fullName"
@@ -38,7 +69,7 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 label="Full name"
                 placeholder="Enter patient's full name"
                 autoComplete="name"
-                size="lg"
+                size={size}
                 rules={{
                   required: "Full name is required",
                   minLength: {
@@ -46,56 +77,57 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                     message: "Name must be at least 2 characters",
                   },
                 }}
-                helpText="Enter the patient's complete legal name"
+                help="Enter the patient's complete legal name"
               />
-            </div>
-
-            <div>
-              <Input
-                control={formMethods.control}
-                name="birthDate"
-                label="Birth date"
-                placeholder="Select birth date"
-                autoComplete="bday"
-                type="date"
-                size="lg"
-                rules={{
-                  required: "Birth date is required",
-                  validate: (value) => {
-                    if (!value) return true; // "required" reports an empty value
-                    const birthDate = new Date(value as string);
-                    const today = new Date();
-                    const age = today.getFullYear() - birthDate.getFullYear();
-                    if (age > 150) return "Please enter a valid birth date";
-                    if (birthDate > today)
-                      return "Birth date cannot be in the future";
-                    return true;
-                  },
-                }}
-              />
-            </div>
-
-            <div>
-              <Input
-                control={formMethods.control}
-                name="phoneNumber"
-                defaultValue=""
-                label="Phone number"
-                placeholder="Enter phone number"
-                autoComplete="tel"
-                type="tel"
-                size="lg"
-                rules={{
-                  required: "Phone number is required",
-                  validate: (value) =>
-                    isValidNumber(`+216-${value}`) ||
-                    "Please enter a valid phone number",
-                }}
-                helpText="Tunisian number: the 8 digits, without the +216 prefix"
-              />
-            </div>
-
-            <div className="md:col-span-2">
+              <FormRow>
+                <Input
+                  control={formMethods.control}
+                  name="birthDate"
+                  label="Birth date"
+                  placeholder="14 Mar 1988"
+                  autoComplete="bday"
+                  type="date"
+                  icon="calendar"
+                  size={size}
+                  rules={{
+                    required: "Birth date is required",
+                    validate: (value) => {
+                      if (!value) return true; // "required" reports an empty value
+                      const birthDate = new Date(value as string);
+                      if (Number.isNaN(birthDate.getTime()))
+                        return "Please enter a valid birth date";
+                      const today = new Date();
+                      const age = today.getFullYear() - birthDate.getFullYear();
+                      if (age > 150) return "Please enter a valid birth date";
+                      if (birthDate > today)
+                        return "Birth date cannot be in the future";
+                      return true;
+                    },
+                  }}
+                />
+                <Input
+                  control={formMethods.control}
+                  name="phoneNumber"
+                  defaultValue=""
+                  label="Phone number"
+                  placeholder="Enter phone number"
+                  autoComplete="tel"
+                  type="tel"
+                  icon="phone"
+                  size={size}
+                  rules={{
+                    required: "Phone number is required",
+                    validate: (value) =>
+                      isValidNumber(`+216-${value}`) ||
+                      "Please enter a valid phone number",
+                  }}
+                  help="Tunisian number: the 8 digits, without the +216 prefix"
+                />
+              </FormRow>
+            </Fields>
+          </FormSection>
+          <FormSection title="Contact information" titleId={`${id}-contact`}>
+            <Fields>
               <Input
                 control={formMethods.control}
                 name="email"
@@ -103,42 +135,29 @@ const PatientForm: React.FC<IPatientFormProps> = ({
                 placeholder="Enter email address"
                 autoComplete="email"
                 type="email"
-                size="lg"
+                icon="mail"
+                optional
+                size={size}
                 rules={{
                   pattern: {
-                    value:
-                      /^[A-Z0-9._%+-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)*\.[A-Z]{2,}$/i,
+                    value: EMAIL_PATTERN,
                     message: "Please enter a valid email address",
                   },
                 }}
-                helpText="Optional: Used for appointment notifications"
+                help="Optional: used for appointment notifications"
               />
-            </div>
-          </div>
-        </div>
-
-        {/* Form Actions */}
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-6 border-t border-neutral-200 dark:border-neutral-700 mt-8">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => formMethods.reset()}
-            className="w-full sm:w-auto"
-          >
-            Reset form
+            </Fields>
+          </FormSection>
+        </FormBody>
+        <FormActions>
+          <ButtonLink as={Link} to={cancelHref} variant="secondary" size={size}>
+            Cancel
+          </ButtonLink>
+          <Button type="submit" size={size} loading={loading} loadingLabel="Saving...">
+            Save patient
           </Button>
-          <Button
-            type="submit"
-            variant={loading ? "disabled" : "primary"}
-            loading={loading}
-            disabled={loading}
-            className="w-full sm:w-auto min-w-32"
-            leftIcon={!loading && <Icons.Save className="w-4 h-4" />}
-          >
-            {loading ? "Saving..." : "Save patient"}
-          </Button>
-        </div>
-      </form>
+        </FormActions>
+      </Form>
     </FormProvider>
   );
 };

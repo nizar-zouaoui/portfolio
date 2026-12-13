@@ -271,7 +271,40 @@ describe("AppointmentsList delete of a live online booking", () => {
       ),
     );
     expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(
+      screen.getByText("The appointment of Wed 10 Apr 2030, 09:15 was not deleted"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open Online bookings" }),
+    ).toHaveAttribute("href", "/online-bookings");
     expect(screen.getByText("Wed 10 Apr 2030")).toBeInTheDocument();
+  });
+});
+
+describe("AppointmentsList page", () => {
+  it("names the patient and the count under the title, and the acts with their price", async () => {
+    open(LIST);
+    await screen.findByRole("table");
+    expect(screen.getByText("Ann O'Brien · 12 appointments")).toBeInTheDocument();
+    const row = screen.getByText("Tue 5 Mar 2030").closest("tr")!;
+    expect(within(row).getByText("12:00 to 12:45")).toBeInTheDocument();
+    expect(within(row).getByText("Tooth 11")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "New appointment" }),
+    ).toHaveAttribute("href", ADD);
+  });
+
+  it("shows an error page with a way back when the appointments cannot be loaded", async () => {
+    medical.getMedicalHistoryDataById.mockRejectedValue(new Error("Network Error"));
+    open(LIST);
+    expect(
+      await screen.findByRole("heading", {
+        name: "The appointments could not be loaded",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to patients" }),
+    ).toHaveAttribute("href", "/patients");
   });
 });
 
@@ -326,7 +359,18 @@ describe("AddAppointment", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows an error toast when the API refuses", async () => {
+  it("names the form after the patient and offers Cancel back to the list", async () => {
+    open(ADD);
+    await screen.findByRole("heading", { level: 1, name: "New appointment" });
+    expect(screen.getByRole("form", { name: "Appointment" })).toBeInTheDocument();
+    expect(screen.getAllByText("Ann O'Brien").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
+      "href",
+      LIST,
+    );
+  });
+
+  it("shows the refusal above the form when the API refuses", async () => {
     medical.addAppointmentData.mockRejectedValue(new Error("422"));
     const user = userEvent.setup();
     open(ADD);
@@ -345,6 +389,7 @@ describe("AddAppointment", () => {
     await user.click(screen.getByRole("radio", { name: "Paid" }));
     await user.click(screen.getByRole("button", { name: "Save appointment" }));
     expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("The appointment was not saved")).toBeInTheDocument();
   });
 });
 
@@ -573,8 +618,9 @@ describe("stored act names and prices (build step 6b)", () => {
     open(LIST);
     await screen.findByRole("table");
     const row = screen.getByText("Sat 1 Jun 2030").closest("tr")!;
-    expect(within(row).getByText("Scaling (old name)")).toBeInTheDocument();
-    expect(within(row).getByText("70 DT")).toBeInTheDocument();
+    expect(
+      within(row).getByText("Scaling (old name) · 70 DT"),
+    ).toBeInTheDocument();
     expect(
       within(row).getByText("Act no longer available"),
     ).toBeInTheDocument();
@@ -739,7 +785,7 @@ describe("EditAppointment with an archived act", () => {
     expect(select).toHaveValue("a9");
     expect(
       within(select).getByRole("option", {
-        name: "Whitening - 95 DT (archived)",
+        name: "Whitening · 95 DT (archived)",
       }),
     ).toBeInTheDocument();
   });
@@ -752,15 +798,15 @@ describe("EditAppointment with an archived act", () => {
     );
     const added = screen.getByRole("combobox", { name: "Medical act 2" });
     expect(
-      within(added).getByRole("option", { name: "Scaling - 80 DT" }),
+      within(added).getByRole("option", { name: "Scaling · 80 DT" }),
     ).toBeInTheDocument();
     expect(
       within(added).getByRole("option", {
-        name: "Whitening - 95 DT (archived)",
+        name: "Whitening · 95 DT (archived)",
       }),
     ).toBeInTheDocument();
     expect(
-      within(added).queryByRole("option", { name: "Whitening - 95 DT" }),
+      within(added).queryByRole("option", { name: "Whitening · 95 DT" }),
     ).not.toBeInTheDocument();
   });
 

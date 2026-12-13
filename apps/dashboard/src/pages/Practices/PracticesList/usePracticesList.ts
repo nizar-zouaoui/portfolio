@@ -41,7 +41,12 @@ const usePracticesList = () => {
     );
   }, [query, setSearchParams]);
 
-  const { data, isPending: isLoading } = useQuery({
+  const {
+    data,
+    isPending: isLoading,
+    isError: loadFailed,
+    refetch,
+  } = useQuery({
     queryKey: ["practices", "list", query],
     queryFn: () => Api.practicesSDK.getPracticesPaginated({ query }),
     placeholderData: keepPreviousData,
@@ -100,6 +105,9 @@ const usePracticesList = () => {
   return {
     data,
     isLoading,
+    loadFailed,
+    /** Asks again after a failed load ("Try again"). */
+    retry: () => void refetch(),
     query,
     setQuery,
     toggleStatus,

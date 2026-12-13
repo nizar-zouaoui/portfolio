@@ -36,3 +36,15 @@ export const formatBirthDate = (date: string | undefined) => sharedBirthDate(dat
 
 export const telHref = (phone: string) =>
   `tel:${phone.replace(/[^0-9+]/g, "")}`;
+
+/** "30 minutes", "1 hour", "1 hour 30 minutes": the length of a booking. */
+export const bookingLength = (startsAt: string, endsAt: string) => {
+  const minutes = Math.round(
+    (new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60000,
+  );
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const hourText = hours ? `${hours} ${hours === 1 ? "hour" : "hours"}` : "";
+  const minuteText = rest ? `${rest} ${rest === 1 ? "minute" : "minutes"}` : "";
+  return [hourText, minuteText].filter(Boolean).join(" ") || "0 minutes";
+};

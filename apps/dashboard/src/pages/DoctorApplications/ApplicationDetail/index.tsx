@@ -6,15 +6,19 @@ import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
 import {
   Button,
   ButtonLink,
+  Card,
+  CardBody,
+  CardFooter,
+  CardHeader,
+  CardRow,
+  Dialog,
   formatDateTime,
-  Input,
-  Loader,
   Notice,
   PageHeader,
+  Textarea,
 } from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
 
-import { SectionIcon } from "components/Layout/sectionIcons";
 import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
@@ -22,27 +26,29 @@ import { WRITE_ALL_APPLICATIONS } from "helpers/clinicAccess";
 
 import useApplicationDetail from "./useApplicationDetail";
 import { ApplicationStatusBadge } from "../ApplicationStatusBadge";
+import {
+  PageLoading,
+} from "../../Practices/setupParts";
+import usePhoneSize from "../../Practices/usePhoneSize";
 
 const { PENDING, APPROVED, REJECTED } = DOCTOR_APPLICATION_STATUS;
 
-const when = (date?: string) =>
-  date ? formatDateTime(date) : "-";
+const CARD_TITLE_ID = "application-title";
+const REJECT_FORM_ID = "reject-application";
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="py-2 sm:grid sm:grid-cols-3 sm:gap-4">
-    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">
-      {label}
-    </dt>
-    <dd className="text-sm text-gray-900 dark:text-white sm:col-span-2">
-      {children || "-"}
-    </dd>
-  </div>
+const when = (date?: string) => (date ? formatDateTime(date) : "-");
+
+const Row = ({ term, children }: { term: string; children: ReactNode }) => (
+  <CardRow term={term}>
+    <span className="wrap-anywhere">{children || "-"}</span>
+  </CardRow>
 );
 
-/** One doctor application with every field, and the administrator's decision. */
+/** One doctor application with every field, and the administrator's decision (flows f14-02 to f14-06). */
 const ApplicationDetail = () => {
   const { can } = useAccess();
   const canDecide = can(WRITE_ALL_APPLICATIONS);
+  const { phone, size } = usePhoneSize();
   const {
     application,
     isLoading,
@@ -51,136 +57,240 @@ const ApplicationDetail = () => {
     retry,
     rejectForm,
     onReject,
+    rejectOpen,
+    openReject,
+    closeReject,
+    isRejecting,
+    isApproving,
     isBusy,
   } = useApplicationDetail();
 
+  const seo = (
+    <SEOHelmet description="Doctor application" title="Application" />
+  );
+  const back = (
+    <ButtonLink
+      as={Link}
+      to="/applications"
+      variant="secondary"
+      size={size}
+      full={phone}
+    >
+      Applications
+    </ButtonLink>
+  );
+
   if (loadFailed)
     return (
-      <PageMessage
-        title="Application not found"
-        text="This application does not exist or was removed."
-        action={
-          <ButtonLink as={Link} to="/applications" variant="outline">
-            Applications
-          </ButtonLink>
-        }
-      />
+      <>
+        {seo}
+        <PageMessage
+          title="Application not found"
+          text="This application does not exist or was removed."
+          plain
+          actions={
+            <ButtonLink as={Link} to="/applications" size={size}>
+              Applications
+            </ButtonLink>
+          }
+        />
+      </>
     );
-  if (isLoading || !application) return <Loader />;
+  if (isLoading || !application)
+    return (
+      <>
+        {seo}
+        <PageLoading />
+      </>
+    );
 
   const roleNotGranted =
     application.status === APPROVED && !application.roleGranted;
+  const approved = application.status === APPROVED && !roleNotGranted;
+
+  let footer: ReactNode = null;
+  if (canDecide && application.status === PENDING)
+    footer = (
+      <>
+        <Button
+          type="button"
+          variant="destructive-outline"
+          size={size}
+          full={phone}
+          disabled={isBusy}
+          onClick={openReject}
+        >
+          Reject
+        </Button>
+        <Button
+          type="button"
+          size={size}
+          full={phone}
+          loading={isApproving}
+          loadingLabel="Approving..."
+          disabled={isRejecting}
+          onClick={approve}
+        >
+          Approve
+        </Button>
+      </>
+    );
+  else if (canDecide && roleNotGranted)
+    footer = (
+      <Button
+        type="button"
+        size={size}
+        full={phone}
+        loading={isApproving}
+        loadingLabel="Retrying..."
+        onClick={retry}
+      >
+        Retry
+      </Button>
+    );
+  else if (approved)
+    footer = (
+      <ButtonLink
+        as={Link}
+        to="/practices"
+        variant="secondary"
+        size={size}
+        full={phone}
+      >
+        See it in all practices
+      </ButtonLink>
+    );
 
   return (
-    <div className="content-reading">
-      <SEOHelmet
-        description="Doctor application"
-        title="Doctor application - Dashboard"
-      />
+    <>
+      {seo}
       <PageHeader
-        icon={<SectionIcon.applications />}
+        icon="id-card"
         title="Application"
-        description="Approve or reject a dentist's application."
+        count="Approve or reject a dentist's application."
+        actions={back}
       />
-      <div className="unified-form-container">
-        <div className="unified-form-header">
-          <div className="min-w-0 grow">
-            <h2 className="section-title wrap-anywhere">
-              {application.practiceName}
-            </h2>
-            <p className="text-sm text-neutral-600 wrap-anywhere dark:text-neutral-300">
-              {application.applicantEmail}
-            </p>
-          </div>
-          <ApplicationStatusBadge
-            status={application.status}
-            roleGranted={application.roleGranted}
-          />
-        </div>
-
-        <dl className="divide-y divide-neutral-200 dark:divide-neutral-700">
-          <Field label="Applicant email">{application.applicantEmail}</Field>
-          <Field label="Applicant account">
-            <span className="font-mono">{application.userId}</span>
-          </Field>
-          <Field label="Practice name">{application.practiceName}</Field>
-          <Field label="Street">{application.address?.street}</Field>
-          <Field label="Postal code">{application.address?.postalCode}</Field>
-          <Field label="City">{application.address?.city}</Field>
-          <Field label="Country">{application.address?.country}</Field>
-          <Field label="Phone number">{application.phoneNumber}</Field>
-          <Field label="Licence number">{application.licenceNumber}</Field>
-          <Field label="Submitted">{when(application.createdAt)}</Field>
-          {application.status !== PENDING && (
-            <>
-              <Field label="Decided">{when(application.decidedAt)}</Field>
-              <Field label="Decided by">
-                <span className="font-mono">{application.decidedBy}</span>
-              </Field>
-            </>
-          )}
-          {application.status === REJECTED && (
-            <Field label="Rejection reason">
-              {application.rejectionReason}
-            </Field>
-          )}
-          {application.practiceId && (
-            <Field label="Practice id">
-              <span className="font-mono">{application.practiceId}</span>
-            </Field>
-          )}
-        </dl>
-
+      <div className="flex w-full max-w-content-reading flex-col gap-6">
         {roleNotGranted && (
-          <Notice role="status" tone="warning" className="mt-6">
+          <Notice tone="warning">
             The application is approved and its practice exists, but the
             applicant has not been made its doctor yet: the role could not be
             granted. Retry to finish the approval; no second practice is
             created.
           </Notice>
         )}
-
-        {canDecide && application.status === PENDING && (
-          <div className="mt-6 space-y-6">
-            <div className="unified-form-actions">
-              <Button variant="primary" disabled={isBusy} onClick={approve}>
-                Approve
-              </Button>
-            </div>
-            <FormProvider {...rejectForm}>
-              <form onSubmit={onReject} noValidate className="space-y-4">
-                <Input
-                  control={rejectForm.control}
-                  name="reason"
-                  label="Reason for rejection"
-                  placeholder="Shown to the applicant"
-                  rules={{
-                    validate: (value) =>
-                      String(value).trim().length > 0 ||
-                      "A reason is required to reject an application",
-                    maxLength: {
-                      value: 1000,
-                      message: "The reason must not exceed 1000 characters",
-                    },
-                  }}
-                />
-                <Button type="submit" variant="error" disabled={isBusy}>
-                  Reject
-                </Button>
-              </form>
-            </FormProvider>
-          </div>
-        )}
-
-        {canDecide && roleNotGranted && (
-          <div className="unified-form-actions mt-6">
-            <Button variant="primary" disabled={isBusy} onClick={retry}>
-              Retry
-            </Button>
-          </div>
-        )}
+        <Card
+          as="section"
+          padding="none"
+          termsWide
+          aria-labelledby={CARD_TITLE_ID}
+        >
+          <CardHeader
+            title={
+              <span className="wrap-anywhere">{application.practiceName}</span>
+            }
+            titleId={CARD_TITLE_ID}
+            headingLevel={2}
+            badge={
+              <ApplicationStatusBadge
+                status={application.status}
+                roleGranted={application.roleGranted}
+                className="ml-auto"
+              />
+            }
+            className="flex-wrap gap-y-1"
+          >
+            <p className="order-last m-0 basis-full text-small text-text-muted wrap-anywhere">
+              {application.applicantEmail}
+            </p>
+          </CardHeader>
+          <CardBody>
+            <Row term="Applicant email">{application.applicantEmail}</Row>
+            <Row term="Applicant account">{application.userId}</Row>
+            <Row term="Practice name">{application.practiceName}</Row>
+            <Row term="Street">{application.address?.street}</Row>
+            <Row term="Postal code">{application.address?.postalCode}</Row>
+            <Row term="City">{application.address?.city}</Row>
+            <Row term="Country">{application.address?.country}</Row>
+            <Row term="Phone number">{application.phoneNumber}</Row>
+            <Row term="Licence number">{application.licenceNumber}</Row>
+            <Row term="Submitted">{when(application.createdAt)}</Row>
+            {application.status !== PENDING && (
+              <>
+                <Row term="Decided">{when(application.decidedAt)}</Row>
+                <Row term="Decided by">{application.decidedBy}</Row>
+              </>
+            )}
+            {application.status === REJECTED && (
+              <Row term="Rejection reason">{application.rejectionReason}</Row>
+            )}
+            {application.practiceId && (
+              <Row term="Practice id">{application.practiceId}</Row>
+            )}
+          </CardBody>
+          {footer && (
+            <CardFooter className="max-desktop:flex-col-reverse max-desktop:items-stretch">
+              {footer}
+            </CardFooter>
+          )}
+        </Card>
       </div>
-    </div>
+
+      {rejectOpen && (
+        <Dialog
+          title="Reject this application?"
+          onClose={closeReject}
+          busy={isRejecting}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isRejecting}
+                onClick={closeReject}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form={REJECT_FORM_ID}
+                variant="destructive"
+                loading={isRejecting}
+                loadingLabel="Rejecting..."
+              >
+                Reject
+              </Button>
+            </>
+          }
+        >
+          <FormProvider {...rejectForm}>
+            <form id={REJECT_FORM_ID} onSubmit={onReject} noValidate>
+              <p className="mb-4 text-body">
+                {`Reject the application of "${application.practiceName}"? The reason is shown to the applicant.`}
+              </p>
+              <Textarea
+                control={rejectForm.control}
+                name="reason"
+                id="reject-reason"
+                label="Reason for rejection"
+                placeholder="Shown to the applicant"
+                rows={4}
+                rules={{
+                  required: "A reason is required to reject an application",
+                  validate: (value) =>
+                    String(value).trim().length > 0 ||
+                    "A reason is required to reject an application",
+                  maxLength: {
+                    value: 1000,
+                    message: "The reason must not exceed 1000 characters",
+                  },
+                }}
+              />
+            </form>
+          </FormProvider>
+        </Dialog>
+      )}
+    </>
   );
 };
 

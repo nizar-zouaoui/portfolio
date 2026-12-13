@@ -94,6 +94,7 @@ const useDoctorProfile = ({ enabled }: { enabled: boolean }) => {
     data: profile,
     isPending,
     error,
+    refetch,
   } = useQuery({
     queryKey: DOCTOR_PROFILE_QUERY_KEY,
     queryFn: () => Api.practicesSDK.getMyDoctorProfile(),
@@ -135,6 +136,8 @@ const useDoctorProfile = ({ enabled }: { enabled: boolean }) => {
     isNew: isNotFound(error),
     isLoading: enabled && isPending && !error,
     loadFailed: !!error && !isNotFound(error),
+    /** Asks again after a failed load ("Try again"). */
+    retry: () => void refetch(),
     formMethods,
     onSubmit: formMethods.handleSubmit((values) => mutate(values)),
     isSaving,

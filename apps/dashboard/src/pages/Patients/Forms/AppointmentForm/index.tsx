@@ -1,4 +1,6 @@
+import React, { useId } from "react";
 import { FormProvider, useFieldArray } from "react-hook-form";
+import { Link } from "react-router";
 
 import {
   APPOINTMENT_STATUS,
@@ -7,18 +9,33 @@ import {
 import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
 import {
   Button,
+  ButtonLink,
   FieldError,
+  Fields,
+  Form,
+  FormActions,
   formatPrice,
+  FormBody,
+  FormHeader,
+  FormRow,
+  FormSection,
+  FormTip,
+  IconButton,
   Input,
   PAYMENT_STATUS_LABELS,
-  RadioInput,
+  RadioGroup,
   Select,
   Textarea,
+  useIsPhone,
 } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import { format } from "date-fns";
 
-import { appointmentStatusLabel, durationLabel } from "./labels";
+import {
+  APPOINTMENT_GUIDELINES,
+  appointmentStatusLabel,
+  durationLabel,
+  NOTES_MAX_LENGTH,
+} from "./labels";
 import useAppointmentForm, {
   ActChoice,
   AddAppointmentType,
@@ -35,9 +52,20 @@ type IAppointmentFormProps = {
   onSubmit: (body: AddAppointmentType | EditAppointmentType) => void;
   loading: boolean;
   acts: PaginatedResult<ActChoice>;
+  /** The form's title: "Appointment" (new) or the appointment's start (edit). */
+  title?: React.ReactNode;
+  /** The line under the title: the patient's name. */
+  description?: React.ReactNode;
+  /** Where "Cancel" leads without saving: the patient's appointments. */
+  cancelHref?: string;
 };
 
-const paymentStatusOptions = Object.values(PAYMENT_STATUS).map((status) => ({
+// In the board's order: Paid, Pending, Free.
+const paymentStatusOptions = [
+  PAYMENT_STATUS.PAID,
+  PAYMENT_STATUS.PENDING,
+  PAYMENT_STATUS.FREE,
+].map((status) => ({
   label: PAYMENT_STATUS_LABELS[status],
   value: status,
 }));
@@ -47,12 +75,21 @@ const statusOptions = Object.values(APPOINTMENT_STATUS).map((status) => ({
   value: status,
 }));
 
+/**
+ * The appointment form (boards f09-02, f09-02a, f09-04): a FormLayout card
+ * with the sections "Time and status", "Medical procedures", "Payment" and
+ * "Notes", "Cancel" beside "Save appointment", and the guidelines beside the
+ * form (under it on a phone).
+ */
 const AppointmentForm: React.FC<IAppointmentFormProps> = ({
   defaultValues,
   initialStart,
   onSubmit,
   loading,
   acts,
+  title = "Appointment",
+  description,
+  cancelHref = "/patients",
 }) => {
   const {
     formMethods,
@@ -68,6 +105,9 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
     onSubmit,
     acts,
   });
+  const id = useId();
+  const phone = useIsPhone();
+  const size = phone ? "lg" : "md";
 
   const { fields, append, remove } = useFieldArray({
     control: formMethods.control,
@@ -87,276 +127,226 @@ const AppointmentForm: React.FC<IAppointmentFormProps> = ({
   }));
 
   return (
-    <FormProvider {...formMethods}>
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="unified-form-container"
-      >
-        {/* Form Fields Grid */}
-        <div className="grid grid-cols-1 gap-6">
-          {/* Left Column - Basic Info */}
-          <div className="space-y-6">
-            <Input
-              control={formMethods.control}
-              name="startsAt"
-              label="Appointment start"
-              displayName="Start"
-              placeholder="Select appointment date and time"
-              autoComplete="off"
-              type="datetime-local"
-              size="lg"
-              leftIcon={<Icons.Clock className="w-4 h-4" />}
-              rules={{
-                required: "Appointment start is required",
-                validate: (value) => {
-                  if (typeof value !== "string") return true;
-                  // An existing appointment keeps its start, even a past one.
-                  if (isEdit && value === initialStartsAt) return true;
-                  // Any time today is fine; an earlier day is not.
-                  return (
-                    value.slice(0, 10) >= today ||
-                    "Appointment date cannot be in the past"
-                  );
-                },
-              }}
-              helpText="Select the date and time the appointment starts"
-            />
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+      <div className="w-full max-w-content-form">
+        <FormProvider {...formMethods}>
+          <Form onSubmit={handleSubmit} titleId={`${id}-title`}>
+            <FormHeader title={title} titleId={`${id}-title`} description={description} />
+            <FormBody>
+              <FormSection title="Time and status" titleId={`${id}-time`}>
+                <Fields>
+                  <Input
+                    control={formMethods.control}
+                    name="startsAt"
+                    label="Appointment start"
+                    displayName="Start"
+                    placeholder="Select appointment date and time"
+                    autoComplete="off"
+                    type="datetime-local"
+                    icon="clock"
+                    size={size}
+                    rules={{
+                      required: "Appointment start is required",
+                      validate: (value) => {
+                        if (typeof value !== "string") return true;
+                        // An existing appointment keeps its start, even a past one.
+                        if (isEdit && value === initialStartsAt) return true;
+                        // Any time today is fine; an earlier day is not.
+                        return (
+                          value.slice(0, 10) >= today ||
+                          "Appointment date cannot be in the past"
+                        );
+                      },
+                    }}
+                    help="Select the date and time the appointment starts"
+                  />
+                  <FormRow>
+                    <Select
+                      control={formMethods.control}
+                      name="duration"
+                      label="Duration"
+                      size={size}
+                      options={durationOptions}
+                      rules={{ required: "Duration is required" }}
+                    />
+                    <Select
+                      control={formMethods.control}
+                      name="status"
+                      label="Status"
+                      size={size}
+                      options={statusOptions}
+                      rules={{ required: "Status is required" }}
+                    />
+                  </FormRow>
+                </Fields>
+              </FormSection>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <Select
-                  control={formMethods.control}
-                  name="duration"
-                  label="Duration"
-                  options={durationOptions}
-                  rules={{ required: "Duration is required" }}
-                />
-              </div>
-              <div>
-                <Select
-                  control={formMethods.control}
-                  name="status"
-                  label="Status"
-                  options={statusOptions}
-                  rules={{ required: "Status is required" }}
-                />
-              </div>
-            </div>
+              <FormSection title="Medical procedures" titleId={`${id}-acts`}>
+                <Fields>
+                  {fields.map((field, index) => (
+                    <div
+                      key={field.id}
+                      role="group"
+                      aria-labelledby={`${id}-p${index}`}
+                      className="flex flex-col gap-3 rounded-12 border border-border bg-surface-muted p-4"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-label m-0" id={`${id}-p${index}`}>
+                          Procedure {index + 1}
+                        </p>
+                        <IconButton
+                          label={`Remove procedure ${index + 1}`}
+                          icon="trash"
+                          variant="destructive-quiet"
+                          size={phone ? "lg" : "md"}
+                          onClick={() => remove(index)}
+                        />
+                      </div>
+                      <FormRow>
+                        {/* One act per procedure: the value is the act id */}
+                        <Select
+                          control={formMethods.control}
+                          name={`acts.${index}.id`}
+                          label={`Medical act ${index + 1}`}
+                          size={size}
+                          options={actsOptions}
+                          placeholder="Select medical act"
+                          rules={{ required: "Medical act is required" }}
+                        />
+                        <Input
+                          control={formMethods.control}
+                          name={`acts.${index}.teeth`}
+                          label={`Affected teeth ${index + 1}`}
+                          displayName="Teeth"
+                          placeholder="e.g., 24, 25-26"
+                          size={size}
+                          rules={{
+                            pattern: {
+                              value: /^[\d\s\-,]+$/,
+                              message:
+                                "Use only numbers, spaces, hyphens, and commas",
+                            },
+                            maxLength: {
+                              value: 50,
+                              message: "Teeth notation too long",
+                            },
+                          }}
+                        />
+                      </FormRow>
+                    </div>
+                  ))}
 
-            <div className="space-y-1.5">
-              <RadioInput
-                control={formMethods.control}
-                name="paymentStatus"
-                label="Payment status"
-                direction="horizontal"
-                options={paymentStatusOptions}
-                rules={{
-                  required: "Payment status is required",
-                }}
-              />
-              <p className="field-help">
-                Choose the payment status for this appointment
-              </p>
-            </div>
-
-            <Input
-              control={formMethods.control}
-              name="confirmedPrice"
-              label="Total cost"
-              displayName="Confirmed price"
-              placeholder="0.00"
-              autoComplete="off"
-              type="number"
-              size="lg"
-              rules={{
-                required: "Total cost is required",
-                min: {
-                  value: 0,
-                  message: "Cost cannot be negative",
-                },
-                max: {
-                  value: 99999.99,
-                  message: "Cost is too high",
-                },
-              }}
-              helpText={
-                isFree
-                  ? `Set to ${formatPrice(0)} for a free appointment; you can still change it`
-                  : "Calculated from the selected acts; you can still change it"
-              }
-            />
-          </div>
-
-          {/* Right Column - Notes and Acts */}
-          <div className="space-y-6">
-            <Textarea
-              control={formMethods.control}
-              name="notes"
-              label="Appointment notes"
-              placeholder="Enter any relevant notes or observations..."
-              rules={{
-                required: "Appointment notes are required",
-                minLength: {
-                  value: 10,
-                  message: "Notes must be at least 10 characters",
-                },
-                maxLength: {
-                  value: 1000,
-                  message: "Notes must not exceed 1000 characters",
-                },
-              }}
-              helpText="Describe the patient's condition, symptoms, or treatment plan"
-            />
-
-            {/* Medical acts Section */}
-            <section className="space-y-4" aria-labelledby="procedures-heading">
-              <h3
-                id="procedures-heading"
-                className="subsection-title flex items-center gap-2 text-neutral-700 dark:text-neutral-300"
-              >
-                <Icons.ClipboardList className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
-                Medical procedures
-              </h3>
-
-              <div className="space-y-4">
-                {fields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="p-6 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 transition-all duration-200 hover:shadow-xs"
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    icon="plus"
+                    size={size}
+                    full
+                    onClick={() => append({ id: "", teeth: "" })}
                   >
-                    <div className="flex justify-between items-center mb-4">
-                      <h4 className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                        Procedure #{index + 1}
-                      </h4>
-                      <Button
-                        type="button"
-                        variant="error-outline"
-                        size="sm"
-                        onClick={() => remove(index)}
-                        aria-label={`Remove procedure ${index + 1}`}
-                        className="flex items-center gap-1"
-                      >
-                        <Icons.Delete className="w-3 h-3" />
-                        Remove
-                      </Button>
-                    </div>
+                    Add medical procedure
+                  </Button>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* One act per procedure: the value is the act id */}
-                      <Select
-                        control={formMethods.control}
-                        name={`acts.${index}.id`}
-                        label={`Medical act ${index + 1}`}
-                        options={actsOptions}
-                        placeholder="Select medical act"
-                        rules={{ required: "Medical act is required" }}
-                      />
-                      <Input
-                        control={formMethods.control}
-                        name={`acts.${index}.teeth`}
-                        label={`Affected teeth ${index + 1}`}
-                        displayName="Teeth"
-                        placeholder="e.g., 24, 25-26"
-                        size="lg"
-                        rules={{
-                          pattern: {
-                            value: /^[\d\s\-,]+$/,
-                            message:
-                              "Use only numbers, spaces, hyphens, and commas",
-                          },
-                          maxLength: {
-                            value: 50,
-                            message: "Teeth notation too long",
-                          },
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  {actsError && <FieldError id={`${id}-acts-list`}>{actsError}</FieldError>}
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => append({ id: "", teeth: "" })}
-                  className="w-full flex items-center justify-center gap-2 border-dashed border-2"
-                >
-                  <Icons.Plus className="w-4 h-4" />
-                  Add medical procedure
-                </Button>
-              </div>
+                  <p className="dn-field__help m-0">
+                    Add all medical procedures that will be performed during this
+                    appointment
+                  </p>
+                </Fields>
+              </FormSection>
 
-              {actsError && <FieldError id="acts">{actsError}</FieldError>}
+              <FormSection title="Payment" titleId={`${id}-payment`}>
+                <Fields>
+                  <RadioGroup
+                    control={formMethods.control}
+                    name="paymentStatus"
+                    label="Payment status"
+                    layout="horizontal"
+                    options={paymentStatusOptions}
+                    help="Choose the payment status for this appointment"
+                    rules={{
+                      required: "Payment status is required",
+                    }}
+                  />
+                  <Input
+                    control={formMethods.control}
+                    name="confirmedPrice"
+                    label="Total cost (DT)"
+                    displayName="Confirmed price"
+                    placeholder="0.00"
+                    autoComplete="off"
+                    type="number"
+                    size={size}
+                    rules={{
+                      required: "Total cost is required",
+                      min: {
+                        value: 0,
+                        message: "Cost cannot be negative",
+                      },
+                      max: {
+                        value: 99999.99,
+                        message: "Cost is too high",
+                      },
+                    }}
+                    help={
+                      isFree
+                        ? `Set to ${formatPrice(0)} for a free appointment; you can still change it`
+                        : "Calculated from the selected acts; you can still change it"
+                    }
+                  />
+                </Fields>
+              </FormSection>
 
-              <p className="field-help">
-                Add all medical procedures that will be performed during this
-                appointment
-              </p>
-            </section>
-          </div>
-        </div>
+              <FormSection title="Notes" titleId={`${id}-notes`}>
+                <Fields>
+                  <Textarea
+                    control={formMethods.control}
+                    name="notes"
+                    label="Appointment notes"
+                    placeholder="Enter any relevant notes or observations..."
+                    rows={4}
+                    maxLength={NOTES_MAX_LENGTH}
+                    showCount
+                    rules={{
+                      required: "Appointment notes are required",
+                      minLength: {
+                        value: 10,
+                        message: "Notes must be at least 10 characters",
+                      },
+                      maxLength: {
+                        value: NOTES_MAX_LENGTH,
+                        message: "Notes must not exceed 1000 characters",
+                      },
+                    }}
+                    help="Describe the patient's condition, symptoms, or treatment plan"
+                  />
+                </Fields>
+              </FormSection>
+            </FormBody>
 
-        {/* Form Actions */}
-        <div className="unified-form-actions">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={loading}
-            onClick={() => formMethods.reset()}
-            className="flex items-center gap-2"
-          >
-            <Icons.XCircle className="w-4 h-4" />
-            Reset form
-          </Button>
-
-          <Button
-            type="submit"
-            variant={loading ? "outline" : "primary"}
-            disabled={loading}
-            className="flex items-center gap-2 min-w-[140px]"
-          >
-            {loading ? (
-              <>
-                <Icons.LoadingSpinner className="w-4 h-4" />
-                {isEdit ? "Updating..." : "Scheduling..."}
-              </>
-            ) : (
-              <>
-                <Icons.Save className="w-4 h-4" />
-                {isEdit ? "Save appointment" : "Save appointment"}
-              </>
-            )}
-          </Button>
-        </div>
-
-        {/* Form Help */}
-        <div className="unified-form-help">
-          <Icons.InformationCircle className="w-5 h-5 text-info-500 shrink-0" />
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            <p className="font-medium mb-1">Appointment guidelines:</p>
-            <ul className="list-disc list-inside space-y-1">
-              <li>
-                Select the start and the duration; new appointments cannot be on
-                a past day
-              </li>
-              <li>
-                Provide detailed notes about the patient&apos;s condition or
-                treatment plan
-              </li>
-              <li>Add all medical procedures that will be performed</li>
-              <li>
-                Specify affected teeth using standard dental notation (e.g., 24,
-                25-26)
-              </li>
-              <li>
-                The total cost is calculated from the selected procedures, and
-                you can change it
-              </li>
-            </ul>
-          </div>
-        </div>
-      </form>
-    </FormProvider>
+            <FormActions>
+              <ButtonLink as={Link} to={cancelHref} variant="secondary" size={size}>
+                Cancel
+              </ButtonLink>
+              <Button
+                type="submit"
+                size={size}
+                loading={loading}
+                loadingLabel={isEdit ? "Updating..." : "Scheduling..."}
+              >
+                Save appointment
+              </Button>
+            </FormActions>
+          </Form>
+        </FormProvider>
+      </div>
+      <FormTip
+        title="Appointment guidelines:"
+        items={APPOINTMENT_GUIDELINES}
+        className="lg:w-1/3"
+      />
+    </div>
   );
 };
 

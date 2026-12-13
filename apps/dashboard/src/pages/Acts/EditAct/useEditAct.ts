@@ -8,7 +8,7 @@ import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
-import generateApiMessage from "helpers/generateApiMessage";
+import { saveFailedToast } from "../saveActToast";
 
 type EditActType = ActRouteTypes["/acts/:id"]["PATCH"]["body"];
 
@@ -33,19 +33,12 @@ const useEditAct = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["acts"] });
-      navigate(-1);
-      toast({
-        type: "success",
-        message: "Successfully updated the act",
-        timer: 2000,
-      });
+      navigate("/acts");
+      toast({ type: "success", message: "Successfully updated the act" });
     },
     onError: (error) => {
-      toast({
-        type: "error",
-        message: generateApiMessage(error),
-        timer: 2000,
-      });
+      const failed = saveFailedToast(error);
+      if (failed) toast(failed);
     },
   });
 

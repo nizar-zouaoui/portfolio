@@ -130,44 +130,38 @@ describe("Working hours page: the week", () => {
 
     openHours();
 
+    expect(
+      await screen.findByRole("heading", { name: "Working hours", level: 1 }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "When patients can be booked, and the days your practice is closed.",
+      ),
+    ).toBeInTheDocument();
     const monday = await screen.findByRole("group", { name: "Monday" });
     // The loaded hours reach the week one render after the page appears
     // (every day reads "Closed" until then), so wait for the first range.
     expect(
-      await within(monday).findByRole("combobox", { name: "Monday range 1 start" }),
+      await within(monday).findByRole("textbox", {
+        name: "Monday, range 1, start",
+      }),
     ).toHaveValue("08:00");
     expect(
-      within(monday).getByRole("combobox", { name: "Monday range 1 end" }),
+      within(monday).getByRole("textbox", { name: "Monday, range 1, end" }),
     ).toHaveValue("12:00");
     expect(
       within(screen.getByRole("group", { name: "Sunday" })).getByText("Closed"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /practice's time zone \(Africa\/Tunis\)\. Saving replaces/,
+        "Times are in the practice's time zone (Africa/Tunis). Saving replaces your whole week.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/grid/)).not.toBeInTheDocument();
     expect(screen.getByText("No closed days.")).toBeInTheDocument();
-  });
-
-  it("offers times in 15-minute steps", async () => {
-    loadHours({
-      rules: [{ weekday: 1, startTime: "09:00", endTime: "12:00" }],
-    });
-
-    openHours();
-
-    const start = await screen.findByRole("combobox", {
-      name: "Monday range 1 start",
-    });
-    const options = within(start)
-      .getAllByRole("option")
-      .map((option) => option.textContent);
-    expect(options).toHaveLength(96);
-    expect(options.slice(0, 3)).toEqual(["00:00", "00:15", "00:30"]);
-    expect(options).not.toContain("00:05");
-    expect(options[options.length - 1]).toBe("23:45");
+    expect(screen.getAllByRole("link", { name: "Cancel" })[0]).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 
   it("shows and keeps a stored time that is not on a 15-minute step", async () => {
@@ -180,19 +174,12 @@ describe("Working hours page: the week", () => {
     const user = userEvent.setup();
     openHours();
 
-    const start = await screen.findByRole("combobox", {
-      name: "Monday range 1 start",
-    });
-    expect(start).toHaveValue("08:05");
     expect(
-      screen.getByRole("combobox", { name: "Monday range 1 end" }),
+      await screen.findByRole("textbox", { name: "Monday, range 1, start" }),
+    ).toHaveValue("08:05");
+    expect(
+      screen.getByRole("textbox", { name: "Monday, range 1, end" }),
     ).toHaveValue("12:35");
-    const options = within(start)
-      .getAllByRole("option")
-      .map((option) => option.textContent);
-    expect(
-      options.slice(options.indexOf("08:00"), options.indexOf("08:00") + 3),
-    ).toEqual(["08:00", "08:05", "08:15"]);
     await user.click(
       screen.getByRole("button", { name: "Save working hours" }),
     );
@@ -215,10 +202,9 @@ describe("Working hours page: the week", () => {
     await user.click(
       await screen.findByRole("button", { name: "Add a range on Tuesday" }),
     );
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Tuesday range 1 end" }),
-      "13:30",
-    );
+    const end = screen.getByRole("textbox", { name: "Tuesday, range 1, end" });
+    await user.clear(end);
+    await user.type(end, "13:30");
     await user.click(
       screen.getByRole("button", { name: "Add a range on Monday" }),
     );
@@ -244,7 +230,9 @@ describe("Working hours page: the week", () => {
     openHours();
 
     await user.click(
-      await screen.findByRole("button", { name: "Remove Monday range 1" }),
+      await screen.findByRole("button", {
+        name: "Remove 08:00 to 12:00 on Monday",
+      }),
     );
     await user.click(
       screen.getByRole("button", { name: "Save working hours" }),
@@ -257,7 +245,62 @@ describe("Working hours page: the week", () => {
     );
   });
 
-  it("refuses an end before the start and overlapping ranges without calling the API", async () => {
+  it("refuses wrong ranges, each under its range, without calling the API", async () => {
+    loadHours({
+      rules: [
+        { weekday: 1, startTime: "08:00", endTime: "12:00" },
+        { weekday: 1, startTime: "14:00", endTime: "16:00" },
+        { weekday: 2, startTime: "09:00", endTime: "17:00" },
+        { weekday: 3, startTime: "09:00", endTime: "17:00" },
+        { weekday: 4, startTime: "09:00", endTime: "17:00" },
+      ],
+    });
+    const user = userEvent.setup();
+    openHours();
+
+    const type = async (name: string, value: string) => {
+      const box = screen.getByRole("textbox", { name });
+      await user.clear(box);
+      if (value) await user.type(box, value);
+    };
+    await screen.findByRole("textbox", { name: "Monday, range 1, end" });
+    await type("Monday, range 1, end", "07:00");
+    await type("Tuesday, range 1, end", "");
+    await type("Wednesday, range 1, start", "09:03");
+    await type("Thursday, range 1, end", "08:00");
+    await user.click(
+      screen.getByRole("button", { name: "Save working hours" }),
+    );
+
+    expect(
+      await within(screen.getByRole("group", { name: "Monday" })).findByText(
+        "The end must be after the start",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "Tuesday" })).getByText(
+        "Choose a start and an end",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "Wednesday" })).getByText(
+        "Times must be on 5-minute clock times",
+      ),
+    ).toBeInTheDocument();
+    // The box that is wrong is marked, the other is not.
+    expect(
+      screen.getByRole("textbox", { name: "Monday, range 1, end" }),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByRole("textbox", { name: "Monday, range 1, start" }),
+    ).not.toHaveAttribute("aria-invalid");
+    expect(
+      screen.getByRole("textbox", { name: "Wednesday, range 1, start" }),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(sdk.saveMyAvailability).not.toHaveBeenCalled();
+  });
+
+  it("refuses overlapping ranges", async () => {
     loadHours({
       rules: [
         { weekday: 1, startTime: "08:00", endTime: "12:00" },
@@ -267,21 +310,22 @@ describe("Working hours page: the week", () => {
     const user = userEvent.setup();
     openHours();
 
-    await user.selectOptions(
-      await screen.findByRole("combobox", { name: "Monday range 1 end" }),
-      "07:00",
-    );
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Monday range 2 start" }),
-      "12:00",
-    );
+    const start = await screen.findByRole("textbox", {
+      name: "Monday, range 2, start",
+    });
+    await user.clear(start);
+    await user.type(start, "12:00");
     await user.click(
       screen.getByRole("button", { name: "Save working hours" }),
     );
 
     expect(
-      await screen.findByText("The end must be after the start"),
-    ).toBeInTheDocument();
+      (
+        await screen.findAllByText(
+          "Ranges of one day must not overlap or touch; join them into one range",
+        )
+      ).length,
+    ).toBeGreaterThan(0);
     expect(sdk.saveMyAvailability).not.toHaveBeenCalled();
   });
 
@@ -324,13 +368,16 @@ describe("Working hours page: the week", () => {
     openHours(tokens.reader);
 
     expect(
-      await screen.findByRole("combobox", { name: "Monday range 1 start" }),
+      await screen.findByRole("textbox", { name: "Monday, range 1, start" }),
     ).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: "Save working hours" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Add a range/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Remove/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Add closed period" }),
@@ -368,6 +415,14 @@ describe("Working hours page: the week", () => {
     expect(
       await screen.findByText("Your working hours could not be loaded."),
     ).toBeInTheDocument();
+
+    sdk.getMyAvailability.mockResolvedValue({ rules: [] });
+    await userEvent.setup().click(
+      screen.getByRole("button", { name: "Try again" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Save working hours" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -393,10 +448,10 @@ describe("Working hours page: closed days", () => {
 
     const list = await screen.findByRole("list", { name: "Closed days" });
     expect(
-      within(list).getByText(/4 Jan 2027 to 8 Jan 2027/),
+      within(list).getByText("Mon 4 Jan 2027 to Fri 8 Jan 2027"),
     ).toBeInTheDocument();
-    expect(within(list).getByText("(Conference)")).toBeInTheDocument();
-    expect(within(list).getByText("1 Feb 2027")).toBeInTheDocument();
+    expect(within(list).getByText("Conference")).toBeInTheDocument();
+    expect(within(list).getByText("Mon 1 Feb 2027")).toBeInTheDocument();
   });
 
   it("adds a closed period with a reason", async () => {
@@ -409,7 +464,7 @@ describe("Working hours page: closed days", () => {
 
     await user.type(await screen.findByLabelText("First day"), "2027-03-01");
     await user.type(screen.getByLabelText("Last day"), "2027-03-02");
-    await user.type(screen.getByLabelText("Reason (optional)"), " Holiday ");
+    await user.type(screen.getByLabelText(/^Reason/), " Holiday ");
     await user.click(screen.getByRole("button", { name: "Add closed period" }));
 
     await waitFor(() =>
@@ -469,14 +524,14 @@ describe("Working hours page: closed days", () => {
     openHours();
 
     const remove = await screen.findByRole("button", {
-      name: "Remove closed period 1 Feb 2027",
+      name: "Remove the closed period Mon 1 Feb 2027",
     });
     await user.click(remove);
     expect(sdk.deleteAvailabilityException).not.toHaveBeenCalled();
     await user.click(remove);
 
     expect(confirm).toHaveBeenLastCalledWith(
-      "Remove the closed period 1 Feb 2027? This cannot be undone.",
+      "Remove the closed period Mon 1 Feb 2027? This cannot be undone.",
     );
     await waitFor(() =>
       expect(sdk.deleteAvailabilityException).toHaveBeenCalledWith({
@@ -612,11 +667,33 @@ describe("Booking settings page", () => {
 
     openSettings();
 
+    // On the page from the start, so not a live message.
     expect(
-      (await screen.findByText(/suspended by an administrator/)).closest(
-        '[role="status"]',
+      await screen.findByText(
+        "Your practice is suspended by an administrator: online booking stays off until it is reactivated.",
       ),
-    ).not.toBeNull();
+    ).toBeInTheDocument();
+  });
+
+  it("says the settings could not be loaded and tries again", async () => {
+    sdk.getBookingSettings
+      .mockRejectedValueOnce(axiosError(500, { message: "boom" }))
+      .mockResolvedValue(settings());
+    const user = userEvent.setup();
+    openSettings();
+
+    expect(
+      await screen.findByText("The settings could not be loaded."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Save settings" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 
   it("is read-only without WRITE on AVAILABILITY", async () => {

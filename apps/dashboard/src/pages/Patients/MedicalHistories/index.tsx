@@ -8,6 +8,7 @@ import { SectionIcon } from "components/Layout/sectionIcons";
 import AddAppointment from "./AddAppointment";
 import AppointmentsList from "./AppointmentsList";
 import EditAppointment from "./EditAppointment";
+import PatientRouteError from "../PatientRouteError";
 
 const fetchPatient = async (id: string) =>
   Api.patientsSDK.getPatientDataById({
@@ -43,41 +44,56 @@ const routes: RouteObject[] = [
         patient,
       };
     },
+    errorElement: <PatientRouteError title="The appointments could not be loaded" />,
   },
   {
     path: ":medicalHistoryId/appointments/add",
     element: <AddAppointment />,
     loader: async ({ params }) => {
-      const { medicalHistoryId } = params;
-      if (!medicalHistoryId) throw new Error("Id is required for this route");
-      const acts = await Api.medicalHistoriesSDK.getActsPaginated({
-        query: ACTS_PICKER_QUERY,
-      });
+      const { id, medicalHistoryId } = params;
+      if (!id || !medicalHistoryId) throw new Error("Id is required for this route");
+      // The patient names the form and the breadcrumb.
+      const [patient, acts] = await Promise.all([
+        fetchPatient(id),
+        Api.medicalHistoriesSDK.getActsPaginated({
+          query: ACTS_PICKER_QUERY,
+        }),
+      ]);
       return {
         acts,
+        patient,
       };
     },
+    errorElement: <PatientRouteError title="The appointment could not be loaded" />,
   },
   {
     path: ":medicalHistoryId/appointments/edit/:appointmentId",
     element: <EditAppointment />,
     loader: async ({ params }) => {
-      const { medicalHistoryId, appointmentId } = params;
-      if (!medicalHistoryId || !appointmentId)
+      const { id, medicalHistoryId, appointmentId } = params;
+      if (!id || !medicalHistoryId || !appointmentId)
         throw new Error("Id is required for this route");
-      const appointment = await Api.medicalHistoriesSDK.getAppointmentDataById({
-        params: {
-          id: appointmentId,
-        },
-      });
-      const acts = await Api.medicalHistoriesSDK.getActsPaginated({
-        query: ACTS_PICKER_QUERY,
-      });
+      const [patient, appointment, acts] = await Promise.all([
+        fetchPatient(id),
+        Api.medicalHistoriesSDK.getAppointmentDataById({
+          params: {
+            id: appointmentId,
+          },
+        }),
+        Api.medicalHistoriesSDK.getActsPaginated({
+          query: ACTS_PICKER_QUERY,
+        }),
+      ]);
       return {
         acts,
         appointment,
+        patient,
       };
     },
+    // A 404 here may be the appointment's as well as the patient's.
+    errorElement: (
+      <PatientRouteError title="The appointment could not be loaded" patientNotFound={false} />
+    ),
   },
 ];
 export default routes;

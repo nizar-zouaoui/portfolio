@@ -46,13 +46,9 @@ describe("local dates", () => {
 
   it("labels a day and a view", () => {
     expect(dayLabel("2026-12-01")).toBe("Tuesday 1 December");
-    expect(viewHeading("day", "2026-12-01")).toBe("Tuesday 1 December 2026");
-    expect(viewHeading("week", "2026-12-02")).toBe(
-      "30 November to 6 December 2026",
-    );
-    expect(viewHeading("week", "2026-12-31")).toBe(
-      "28 December 2026 to 3 January 2027",
-    );
+    expect(viewHeading("day", "2026-12-01")).toBe("Tuesday 1 December");
+    expect(viewHeading("week", "2026-12-02")).toBe("Mon 30 Nov to Sun 6 Dec");
+    expect(viewHeading("week", "2026-12-31")).toBe("Mon 28 Dec to Sun 3 Jan");
   });
 
   it("steps a day or a week", () => {

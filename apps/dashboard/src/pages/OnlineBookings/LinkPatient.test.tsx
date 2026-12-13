@@ -218,6 +218,26 @@ describe("Online bookings: linking a booking to a patient", () => {
     expect(await screen.findByText("Linked to Ann Lee")).toBeInTheDocument();
   });
 
+  it("says when the possible matches could not be loaded, and tries again", async () => {
+    histories.getOnlineAppointments.mockResolvedValue(paged([booking()]));
+    patients.getPatientMatches.mockRejectedValueOnce(new Error("offline"));
+    const user = userEvent.setup();
+    open();
+    const panel = await openPanel(user);
+
+    expect(await panel.findByRole("alert")).toHaveTextContent(
+      "The possible matches could not be loaded.",
+    );
+    patients.getPatientMatches.mockResolvedValue([]);
+    await user.click(panel.getByRole("button", { name: "Try again" }));
+    expect(
+      await panel.findByText(
+        "No patient of the practice has the same birth date and name, or the same phone.",
+      ),
+    ).toBeInTheDocument();
+    expect(panel.getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
+  });
+
   it("shows the booking account's email and says the booking details are not verified", async () => {
     histories.getOnlineAppointments.mockResolvedValue(
       paged([booking()]),

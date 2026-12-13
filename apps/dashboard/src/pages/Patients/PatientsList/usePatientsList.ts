@@ -68,7 +68,7 @@ const usePatientsList = () => {
 
   // v5: keepPreviousData became placeholderData; the v3 "loading" status
   // (no data yet) is now "pending".
-  const { data, isPending: isLoading } = useQuery({
+  const { data, isPending: isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ["patients", query, showArchived],
     queryFn: () => fetchFunction(query, showArchived),
     placeholderData: keepPreviousData,
@@ -84,7 +84,11 @@ const usePatientsList = () => {
     });
   };
 
-  const { mutate: archivePatientMutation, isPending: isArchiveLoading } =
+  const {
+    mutate: archivePatientMutation,
+    isPending: isArchiveLoading,
+    variables: archivingId,
+  } =
     useMutation({
       mutationFn: async (id: string) => archivePatientData(id),
       onSuccess: () => {
@@ -98,7 +102,11 @@ const usePatientsList = () => {
       onError,
     });
 
-  const { mutate: restorePatientMutation, isPending: isRestoreLoading } =
+  const {
+    mutate: restorePatientMutation,
+    isPending: isRestoreLoading,
+    variables: restoringId,
+  } =
     useMutation({
       mutationFn: async (id: string) =>
         Api.patientsSDK.restorePatient({ params: { id } }),
@@ -137,6 +145,15 @@ const usePatientsList = () => {
     archivePatient,
     restorePatient: (id: string) => restorePatientMutation(id),
     isBusy: isArchiveLoading || isRestoreLoading,
+    /** The patient being archived or restored: its button shows the spinner. */
+    pendingId: isArchiveLoading
+      ? archivingId
+      : isRestoreLoading
+        ? restoringId
+        : undefined,
+    /** The list could not be loaded, and is not being asked again (proposal P25). */
+    loadFailed: isError && !isFetching,
+    retry: () => void refetch(),
   };
 };
 

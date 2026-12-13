@@ -1,148 +1,187 @@
 import { FormProvider } from "react-hook-form";
 
-import { Button, Input, Loader, PageHeader } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
+import {
+  Button,
+  Fields,
+  Form,
+  FormActions,
+  FormBody,
+  FormHeader,
+  FormRow,
+  Input,
+  PageHeader,
+} from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
 
-import { SectionIcon } from "components/Layout/sectionIcons";
-import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
 
 import { WRITE_OWN_PRACTICE } from "helpers/clinicAccess";
 
 import useMyPractice from "./useMyPractice";
 import { PracticeStatusBadge } from "../PracticeStatusBadge";
+import {
+  CancelLink,
+  LoadFailedMessage,
+  NoPracticeMessage,
+  PageLoading,
+} from "../setupParts";
+import usePhoneSize from "../usePhoneSize";
 
-const ADDRESS_FIELDS = [
-  { name: "address.street", label: "Street", autoComplete: "street-address" },
-  {
-    name: "address.postalCode",
-    label: "Postal code",
-    autoComplete: "postal-code",
+const TITLE_ID = "practice-form-title";
+
+const lengthRule = (label: string) => ({
+  maxLength: {
+    value: 200,
+    message: `${label} must not exceed 200 characters`,
   },
-  { name: "address.city", label: "City", autoComplete: "address-level2" },
-  { name: "address.country", label: "Country", autoComplete: "country-name" },
-] as const;
+});
 
-/** The member's own practice: name, address and phone, editable with WRITE. */
+/** The member's own practice: name, address and phone, editable with WRITE (flow f13-01). */
 const MyPractice = () => {
   const { can } = useAccess();
   const canEdit = can(WRITE_OWN_PRACTICE);
+  const { size } = usePhoneSize();
   const {
     practice,
     isLoading,
     hasNoPractice,
     loadFailed,
+    retry,
     formMethods,
     onSubmit,
     isSaving,
   } = useMyPractice();
 
+  const seo = <SEOHelmet description="Your practice" title="Practice" />;
   if (hasNoPractice)
     return (
-      <PageMessage
-        title="No practice"
-        text="Your account is not in a practice yet. An administrator places accounts in a practice."
-      />
+      <>
+        {seo}
+        <NoPracticeMessage text="Your account is not in a practice yet. An administrator places accounts in a practice." />
+      </>
     );
   if (loadFailed)
-    return <PageMessage title="Practice" text="The practice could not be loaded." />;
-  if (isLoading || !practice) return <Loader />;
+    return (
+      <>
+        {seo}
+        <LoadFailedMessage
+          title="Practice"
+          text="The practice could not be loaded."
+          onRetry={retry}
+        />
+      </>
+    );
+  if (isLoading || !practice)
+    return (
+      <>
+        {seo}
+        <PageLoading />
+      </>
+    );
+
+  const { control } = formMethods;
+  const field = {
+    control,
+    size,
+    disabled: !canEdit,
+  } as const;
 
   return (
-    <div className="content-form">
-      <SEOHelmet description="Your practice" title="Practice - Dashboard" />
+    <>
+      {seo}
       <PageHeader
-        icon={<SectionIcon.practice />}
+        icon="office-building"
         title="Practice"
-        description="Your practice's name, address and phone number."
+        count="Your practice's name, address and phone number."
       />
-      <FormProvider {...formMethods}>
-        <form onSubmit={onSubmit} noValidate className="unified-form-container">
-          <div className="unified-form-header">
-            <div className="min-w-0 grow">
-              <h2 className="section-title wrap-anywhere">{practice.name}</h2>
-              <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                Web name: <span className="font-mono">{practice.slug}</span>
-              </p>
-            </div>
-            <PracticeStatusBadge status={practice.status} />
-          </div>
-
-          <div className="space-y-6">
-            <Input
-              control={formMethods.control}
-              name="name"
-              label="Practice name"
-              autoComplete="organization"
-              disabled={!canEdit}
-              rules={{
-                validate: (value) =>
-                  String(value).trim().length > 0 ||
-                  "Practice name is required",
-                maxLength: {
-                  value: 100,
-                  message: "Name must not exceed 100 characters",
-                },
-              }}
+      <div className="w-full max-w-content-form">
+        <FormProvider {...formMethods}>
+          <Form titleId={TITLE_ID} onSubmit={onSubmit}>
+            <FormHeader
+              title={<span className="wrap-anywhere">{practice.name}</span>}
+              titleId={TITLE_ID}
+              badge={<PracticeStatusBadge status={practice.status} />}
+              description={`Web name: ${practice.slug}`}
             />
-            {ADDRESS_FIELDS.map(({ name, label, autoComplete }) => (
-              <Input
-                key={name}
-                control={formMethods.control}
-                name={name}
-                label={label}
-                autoComplete={autoComplete}
-                disabled={!canEdit}
-                rules={{
-                  maxLength: {
-                    value: 200,
-                    message: `${label} must not exceed 200 characters`,
-                  },
-                }}
-              />
-            ))}
-            <Input
-              control={formMethods.control}
-              name="phoneNumber"
-              label="Phone number"
-              type="tel"
-              autoComplete="tel"
-              disabled={!canEdit}
-              rules={{
-                pattern: {
-                  value: /^[0-9+().\-\s]{3,30}$|^\s*$/,
-                  message: "Digits, spaces and + ( ) - . only",
-                },
-              }}
-            />
-          </div>
-
-          {canEdit && (
-            <div className="unified-form-actions">
-              <Button
-                type="submit"
-                variant={isSaving ? "outline" : "primary"}
-                disabled={isSaving}
-                className="min-w-[120px]"
-              >
-                {isSaving ? (
-                  <>
-                    <Icons.LoadingSpinner className="w-4 h-4" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Icons.Save className="w-4 h-4" />
-                    Save practice
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-        </form>
-      </FormProvider>
-    </div>
+            <FormBody>
+              <Fields>
+                <Input
+                  {...field}
+                  name="name"
+                  label="Practice name"
+                  autoComplete="organization"
+                  rules={{
+                    required: "Practice name is required",
+                    validate: (value) =>
+                      String(value).trim().length > 0 ||
+                      "Practice name is required",
+                    maxLength: {
+                      value: 100,
+                      message: "Name must not exceed 100 characters",
+                    },
+                  }}
+                />
+                <Input
+                  {...field}
+                  name="address.street"
+                  label="Street"
+                  autoComplete="street-address"
+                  rules={lengthRule("Street")}
+                />
+                <FormRow>
+                  <Input
+                    {...field}
+                    name="address.postalCode"
+                    label="Postal code"
+                    autoComplete="postal-code"
+                    rules={lengthRule("Postal code")}
+                  />
+                  <Input
+                    {...field}
+                    name="address.city"
+                    label="City"
+                    autoComplete="address-level2"
+                    rules={lengthRule("City")}
+                  />
+                </FormRow>
+                <Input
+                  {...field}
+                  name="address.country"
+                  label="Country"
+                  autoComplete="country-name"
+                  rules={lengthRule("Country")}
+                />
+                <Input
+                  {...field}
+                  name="phoneNumber"
+                  label="Phone number"
+                  type="tel"
+                  autoComplete="tel"
+                  rules={{
+                    pattern: {
+                      value: /^[0-9+().\-\s]{3,30}$|^\s*$/,
+                      message: "Digits, spaces and + ( ) - . only",
+                    },
+                  }}
+                />
+              </Fields>
+            </FormBody>
+            {canEdit && (
+              <FormActions>
+                <CancelLink />
+                <Button
+                  type="submit"
+                  loading={isSaving}
+                  loadingLabel="Saving..."
+                >
+                  Save practice
+                </Button>
+              </FormActions>
+            )}
+          </Form>
+        </FormProvider>
+      </div>
+    </>
   );
 };
 

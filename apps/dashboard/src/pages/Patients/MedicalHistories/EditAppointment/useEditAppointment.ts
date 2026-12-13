@@ -1,24 +1,27 @@
-import { useLoaderData, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
-import { ActJson, AppointmentJson } from "@nizar-repo/medical-histories-types";
-import { PaginatedResult } from "@nizar-repo/shared-types/PaginationTypes";
+import { AppointmentJson } from "@nizar-repo/medical-histories-types";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { EditAppointmentType } from "pages/Patients/Forms/AppointmentForm/useAppointmentForm";
 import Api from "sdks";
 
-import generateApiMessage from "helpers/generateApiMessage";
+import {
+  AppointmentPageData,
+  useAppointmentPageData,
+  useSaveFailure,
+} from "../appointmentPage";
 
 const useEditAppointment = () => {
-  const { appointment, acts } = useLoaderData() as {
-    appointment: AppointmentJson;
-    acts: PaginatedResult<ActJson>;
-  };
+  const { appointment, acts, patient } = useAppointmentPageData<
+    AppointmentPageData & { appointment: AppointmentJson }
+  >();
 
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast } = useToastContext();
-  const { mutate: addAppointment, isPending: isLoading } = useMutation({
+  const saveFailure = useSaveFailure();
+  const { mutate: updateAppointment, isPending: isLoading } = useMutation({
     // The form sends only what changed, the start and end as dates.
     mutationFn: async (body: EditAppointmentType) => {
       await Api.medicalHistoriesSDK.updateAppointmentData({
@@ -26,6 +29,7 @@ const useEditAppointment = () => {
         body,
       });
     },
+    onMutate: () => saveFailure.clear(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
       navigate(-1);
@@ -35,20 +39,16 @@ const useEditAppointment = () => {
         timer: 2000,
       });
     },
-    onError: (error) => {
-      toast({
-        type: "error",
-        message: generateApiMessage(error),
-        timer: 2000,
-      });
-    },
+    onError: saveFailure.onError,
   });
 
   return {
     defaultValues: appointment,
-    onSubmit: (data: EditAppointmentType) => addAppointment(data),
+    onSubmit: (data: EditAppointmentType) => updateAppointment(data),
     isLoading,
     acts,
+    patient,
+    failure: saveFailure.failure,
   };
 };
 

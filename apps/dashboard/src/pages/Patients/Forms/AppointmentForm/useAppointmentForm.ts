@@ -184,7 +184,7 @@ export const actChoices = (
   appointment?: StoredAppointment,
 ) => {
   const options = acts.items.map((act) => ({
-    label: `${act.name} - ${formatPrice(act.price)}`,
+    label: `${act.name} · ${formatPrice(act.price)}`,
     value: act._id,
   }));
   const prices = new Map(
@@ -196,7 +196,7 @@ export const actChoices = (
     options.push({
       label:
         typeof entry.price === "number"
-          ? `${name} - ${formatPrice(entry.price)} ${ARCHIVED_ACT_SUFFIX}`
+          ? `${name} · ${formatPrice(entry.price)} ${ARCHIVED_ACT_SUFFIX}`
           : `${name} ${ARCHIVED_ACT_SUFFIX}`,
       value: entry.id,
     });
