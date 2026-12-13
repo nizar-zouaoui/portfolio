@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { myPracticeRoutes, practicesRoutes } from ".";
 import { toUpdateBody } from "./MyPractice/useMyPractice";
+import { asPhone } from "./phoneTesting";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
@@ -114,9 +115,8 @@ describe("Practice page (own practice)", () => {
     expect(
       await screen.findByRole("heading", { name: "First practice" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("first-practice")).toBeInTheDocument();
     // The slug is the practice's web name, not its postal address.
-    expect(screen.getByText(/Web name:/)).toBeInTheDocument();
+    expect(screen.getByText("Web name: first-practice")).toBeInTheDocument();
     expect(screen.queryByText(/^Address:/)).not.toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
     // The form takes its values one render after the heading shows.
@@ -214,6 +214,49 @@ describe("Practice page (own practice)", () => {
       await screen.findByRole("heading", { name: "No practice" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/not in a practice yet/)).toBeInTheDocument();
+  });
+
+  it("shows every field error together, and a Cancel back to home", async () => {
+    getMyPractice.mockResolvedValue(practice());
+    const user = userEvent.setup();
+    openMine(tokens.doctor);
+    const name = await screen.findByLabelText(/Practice name/);
+    await waitFor(() => expect(name).toHaveValue("First practice"));
+
+    await user.clear(name);
+    const phone = screen.getByLabelText(/Phone number/);
+    await user.clear(phone);
+    await user.type(phone, "71 234 567 (office)!");
+    await user.click(screen.getByRole("button", { name: "Save practice" }));
+
+    expect(
+      await screen.findByText("Practice name is required"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Digits, spaces and + ( ) - . only"),
+    ).toBeInTheDocument();
+    expect(updateMyPractice).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+  });
+
+  it("says the practice could not be loaded and tries again", async () => {
+    getMyPractice
+      .mockRejectedValueOnce(new Error("Network Error"))
+      .mockResolvedValue(practice());
+    const user = userEvent.setup();
+    openMine(tokens.doctor);
+
+    expect(
+      await screen.findByText("The practice could not be loaded."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "First practice" }),
+    ).toBeInTheDocument();
   });
 
   it("shows no page and calls nothing without READ on PRACTICES", async () => {
@@ -390,6 +433,74 @@ describe("Practices page (admin list)", () => {
       await screen.findByRole("heading", { name: "No access" }),
     ).toBeInTheDocument();
     expect(getPracticesPaginated).not.toHaveBeenCalled();
+  });
+});
+
+describe("Practices page (admin list), more states", () => {
+  it("says the list could not be loaded and tries again", async () => {
+    getPracticesPaginated
+      .mockRejectedValueOnce(new Error("Network Error"))
+      .mockResolvedValue(paged([practice()]));
+    const user = userEvent.setup();
+    openList(tokens.god);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "The practices could not be loaded",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The list did not load, so it may not be empty. Try again.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+  });
+
+  it("says when there is no practice", async () => {
+    getPracticesPaginated.mockResolvedValue(paged([]));
+    openList(tokens.god);
+
+    expect(await screen.findByText("No practices.")).toBeInTheDocument();
+  });
+
+  it("counts the shown practices under the table", async () => {
+    getPracticesPaginated.mockResolvedValue(paged([practice()]));
+    openList(tokens.god);
+
+    expect(
+      await screen.findByText("Showing 1 of 1 practice"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 practice")).toBeInTheDocument();
+  });
+
+  it("shows one card per practice on a phone, with its action", async () => {
+    asPhone();
+    getPracticesPaginated.mockResolvedValue(
+      paged([practice({ onlineBookingSynced: false })]),
+    );
+    openList(tokens.god);
+
+    const list = await screen.findByRole("list", { name: "All practices" });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const card = within(list).getByRole("article");
+    expect(
+      within(card).getByRole("heading", { name: "First practice" }),
+    ).toBeInTheDocument();
+    expect(within(card).getByText("first-practice")).toBeInTheDocument();
+    expect(
+      within(card).getByText("Online booking not updated"),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", { name: "Suspend First practice" }),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", {
+        name: "Retry updating online booking of First practice",
+      }),
+    ).toBeInTheDocument();
   });
 });
 

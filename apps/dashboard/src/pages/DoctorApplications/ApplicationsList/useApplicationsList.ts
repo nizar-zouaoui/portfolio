@@ -50,7 +50,12 @@ const useApplicationsList = () => {
     );
   }, [query, status, setSearchParams]);
 
-  const { data, isPending: isLoading } = useQuery({
+  const {
+    data,
+    isPending: isLoading,
+    isError: loadFailed,
+    refetch,
+  } = useQuery({
     queryKey: [...APPLICATIONS_QUERY_KEY, "list", query, status],
     queryFn: () =>
       Api.practicesSDK.getApplicationsPaginated({
@@ -66,7 +71,17 @@ const useApplicationsList = () => {
     setQuery((current) => ({ ...current, page: 1 }));
   };
 
-  return { data, isLoading, query, setQuery, status, setStatus };
+  return {
+    data,
+    isLoading,
+    loadFailed,
+    /** Asks again after a failed load ("Try again"). */
+    retry: () => void refetch(),
+    query,
+    setQuery,
+    status,
+    setStatus,
+  };
 };
 
 export default useApplicationsList;

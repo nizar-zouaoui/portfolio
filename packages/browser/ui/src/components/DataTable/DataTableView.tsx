@@ -146,6 +146,8 @@ const DataTableView = <T,>({
         hasNextPage={pages.hasNextPage}
         handlePageChange={pages.onChange}
         summary={summary}
+        // On a phone the pager is centred under the cards (board f08-01-p).
+        variant={phone ? "centred" : undefined}
       />
     ) : (
       summary && <TableCount>{summary}</TableCount>

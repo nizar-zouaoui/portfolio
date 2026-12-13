@@ -9,13 +9,16 @@ import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import {
   Button,
   Dialog,
-  EmptyState,
   Field,
+  FormInline,
   Notice,
-  TextField,
+  PickList,
+  PickListAction,
+  PickListRow,
+  SearchInput,
   useConfirm,
+  useIsPhone,
 } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
@@ -43,40 +46,36 @@ type Candidate = {
 const CandidateRow = ({
   candidate,
   busy,
+  linkingId,
   onLink,
 }: {
   candidate: Candidate;
   busy: boolean;
+  linkingId?: string;
   onLink: (candidate: Candidate) => void;
 }) => (
-  <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 dark:border-neutral-700 p-3">
-    <div>
-      <div className="font-semibold">{candidate.fullName}</div>
-      <div className="text-sm">
-        Born {formatRecordBirthDate(candidate.birthDate)} ·{" "}
-        {candidate.phoneNumber}
-        {candidate.email ? ` · ${candidate.email}` : ""}
-      </div>
-      {candidate.matchedFields && candidate.matchedFields.length > 0 && (
-        <div className="text-sm text-success-700 dark:text-success-300">
-          Matches:{" "}
-          {candidate.matchedFields
-            .map((field) => MATCH_FIELD_LABELS[field])
-            .join(", ")}
-        </div>
-      )}
-    </div>
-    <Button
-      variant="primary"
-      size="sm"
-      disabled={busy || !candidate.medicalHistoryId}
-      aria-label={`Link to ${candidate.fullName}`}
-      title={candidate.medicalHistoryId ? undefined : RECORD_WITHOUT_HISTORY}
-      onClick={() => onLink(candidate)}
-    >
-      Link to this patient
-    </Button>
-  </li>
+  <PickListRow
+    name={candidate.fullName}
+    meta={`Born ${formatRecordBirthDate(candidate.birthDate)} · ${candidate.phoneNumber}${candidate.email ? ` · ${candidate.email}` : ""}`}
+    match={
+      candidate.matchedFields && candidate.matchedFields.length > 0
+        ? `Matches: ${candidate.matchedFields.map((field) => MATCH_FIELD_LABELS[field]).join(", ")}`
+        : undefined
+    }
+    note={candidate.medicalHistoryId ? undefined : RECORD_WITHOUT_HISTORY}
+    action={
+      <PickListAction
+        disabled={(busy && linkingId !== candidate._id) || !candidate.medicalHistoryId}
+        loading={linkingId === candidate._id}
+        loadingLabel="Linking..."
+        aria-label={`Link to ${candidate.fullName}`}
+        title={candidate.medicalHistoryId ? undefined : RECORD_WITHOUT_HISTORY}
+        onClick={() => onLink(candidate)}
+      >
+        Link to this patient
+      </PickListAction>
+    }
+  />
 );
 
 /**
@@ -97,6 +96,7 @@ const LinkPatientPanel = ({
   onClose: () => void;
 }) => {
   const snapshot = booking.patientSnapshot;
+  const phone = useIsPhone();
   const queryClient = useQueryClient();
   const { toast } = useToastContext();
   const confirm = useConfirm();
@@ -132,7 +132,7 @@ const LinkPatientPanel = ({
   const done = (name: string) => {
     queryClient.invalidateQueries({ queryKey: ["online-bookings"] });
     queryClient.invalidateQueries({ queryKey: ["online-booking-records"] });
-    toast({ type: "success", message: `Linked to ${name}`, timer: 2000 });
+    toast({ type: "success", message: `Linked to ${name}` });
     onClose();
   };
 
@@ -185,6 +185,7 @@ const LinkPatientPanel = ({
   });
 
   const busy = link.isPending || create.isPending;
+  const linkingId = link.isPending ? link.variables?._id : undefined;
 
   const confirmLink = async (candidate: Candidate) => {
     setError(null);
@@ -193,6 +194,8 @@ const LinkPatientPanel = ({
         title: "Link to this patient?",
         message: linkConfirmation(snapshot, candidate),
         confirmLabel: "Link",
+        cancelLabel: "Cancel",
+        icon: "info",
       })
     )
       link.mutate(candidate);
@@ -204,6 +207,8 @@ const LinkPatientPanel = ({
         title: "Create a patient and link?",
         message: linkConfirmation(snapshot, snapshot),
         confirmLabel: "Create and link",
+        cancelLabel: "Cancel",
+        icon: "info",
       })
     )
       create.mutate();
@@ -220,119 +225,161 @@ const LinkPatientPanel = ({
     }),
   );
 
+  const searchControl = (
+    <SearchInput
+      id={`${searchId}-search`}
+      labelledByField
+      variant={phone ? "lg" : "default"}
+      value={keyword}
+      maxLength={100}
+      onValueChange={setKeyword}
+    />
+  );
+
   return (
     <Dialog
       title={`Link ${snapshot.fullName} to a patient`}
       onClose={onClose}
-      width="lg"
-    >
-      <div className="space-y-1">
-        <p>
-          Account: <strong className="wrap-anywhere">{snapshot.email}</strong>
-        </p>
-        <p>
-          Booked as <strong>{snapshot.fullName}</strong>, born{" "}
-          {formatBirthDate(snapshot.birthDate)}, {snapshot.phoneNumber}
-        </p>
-        <p className="text-sm font-medium text-warning-800 dark:text-warning-200">
-          {UNVERIFIED_DETAILS_NOTE}
-        </p>
-      </div>
-
-      <section aria-label="Possible matches" className="space-y-2">
-        <h3 className="subsection-title">Possible matches</h3>
-        {matches.isPending && <p>Looking for possible matches...</p>}
-        {matches.isError && (
-          <p role="alert">The possible matches could not be loaded.</p>
-        )}
-        {matches.data && matches.data.length === 0 && (
-          <EmptyState compact icon={<Icons.Users size="lg" />}>
-            No patient of the practice has the same birth date and name, or the
-            same phone.
-          </EmptyState>
-        )}
-        {matches.data && matches.data.length > 0 && (
-          <ul className="space-y-2">
-            {matches.data.map((candidate) => (
-              <CandidateRow
-                key={candidate._id}
-                candidate={candidate}
-                busy={busy}
-                onLink={(candidate) => void confirmLink(candidate)}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-label="Search the patients" className="space-y-2">
-        <form
-          noValidate
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setSearched(keyword.trim());
-          }}
+      busy={busy}
+      footer={
+        <Button
+          type="button"
+          variant="secondary"
+          size={phone ? "lg" : "md"}
+          full={phone}
+          onClick={onClose}
         >
-          <Field
-            id={`${searchId}-search`}
-            label="Search the patients"
-            className="grow"
-          >
-            <TextField
-              id={`${searchId}-search`}
-              type="search"
-              value={keyword}
-              maxLength={100}
-              onChange={(event) => setKeyword(event.target.value)}
-            />
-          </Field>
-          <Button type="submit" variant="outline" size="sm">
-            Search
-          </Button>
-        </form>
-        {search.isFetching && <p>Searching...</p>}
-        {searched && search.data && searchResults.length === 0 && (
-          <EmptyState compact icon={<Icons.Search size="lg" />}>
-            No patient found.
-          </EmptyState>
-        )}
-        {searchResults.length > 0 && (
-          <ul aria-label="Search results" className="space-y-2">
-            {searchResults.map((candidate) => (
-              <CandidateRow
-                key={candidate._id}
-                candidate={candidate}
-                busy={busy}
-                onLink={(candidate) => void confirmLink(candidate)}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {canCreatePatient && (
-        <div className="space-y-1">
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={busy}
-            onClick={() => void confirmCreate()}
-          >
-            Create a new patient from this booking
-          </Button>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            Uses the name, birth date, phone and email of the booking.
+          Close
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <p>
+            Account: <strong className="wrap-anywhere">{snapshot.email}</strong>
+          </p>
+          <p>
+            Booked as <strong>{snapshot.fullName}</strong>, born{" "}
+            {formatBirthDate(snapshot.birthDate)}, {snapshot.phoneNumber}
           </p>
         </div>
-      )}
-
-      {busy && <p>Linking...</p>}
-      {error && (
-        <Notice role="alert" tone="error">
-          {error}
+        <Notice tone="warning">
+          {UNVERIFIED_DETAILS_NOTE}
         </Notice>
-      )}
+
+        <section aria-label="Possible matches" className="flex flex-col gap-2">
+          <h3 className="dn-form__section-title">Possible matches</h3>
+          {matches.isError ? (
+            <Notice
+              tone="error"
+              role="alert"
+              title="The possible matches could not be loaded."
+              actions={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size={phone ? "lg" : "sm"}
+                  loading={matches.isRefetching}
+                  loadingLabel="Trying again..."
+                  onClick={() => void matches.refetch()}
+                >
+                  Try again
+                </Button>
+              }
+            />
+          ) : (
+            <PickList
+              label="Possible matches"
+              loading={matches.isPending && "Looking for possible matches..."}
+              empty="No patient of the practice has the same birth date and name, or the same phone."
+            >
+              {(matches.data ?? []).map((candidate) => (
+                <CandidateRow
+                  key={candidate._id}
+                  candidate={candidate}
+                  busy={busy}
+                  linkingId={linkingId}
+                  onLink={(candidate) => void confirmLink(candidate)}
+                />
+              ))}
+            </PickList>
+          )}
+        </section>
+
+        <section
+          aria-label="Search the patients"
+          className="flex flex-col gap-3"
+        >
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSearched(keyword.trim());
+            }}
+          >
+            <Field id={`${searchId}-search`} label="Search the patients">
+              <FormInline>
+                {searchControl}
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  size={phone ? "lg" : "md"}
+                >
+                  Search
+                </Button>
+              </FormInline>
+            </Field>
+          </form>
+          {searched && (search.isFetching || search.data) && (
+            <PickList
+              label="Search results"
+              loading={search.isFetching && "Searching..."}
+              empty="No patient found."
+            >
+              {searchResults.map((candidate) => (
+                <CandidateRow
+                  key={candidate._id}
+                  candidate={candidate}
+                  busy={busy}
+                  linkingId={linkingId}
+                  onLink={(candidate) => void confirmLink(candidate)}
+                />
+              ))}
+            </PickList>
+          )}
+          {search.isError && (
+            <Notice tone="error" role="alert">
+              The patients could not be searched.
+            </Notice>
+          )}
+        </section>
+
+        {canCreatePatient && (
+          <div className="flex flex-col items-start gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size={phone ? "lg" : "sm"}
+              full={phone}
+              disabled={busy && !create.isPending}
+              loading={create.isPending}
+              loadingLabel="Linking..."
+              onClick={() => void confirmCreate()}
+            >
+              Create a new patient from this booking
+            </Button>
+            <p className="dn-field__help">
+              Uses the name, birth date, phone and email of the booking.
+            </p>
+          </div>
+        )}
+
+        {error && (
+          <Notice role="alert" tone="error">
+            {error}
+          </Notice>
+        )}
+      </div>
     </Dialog>
   );
 };

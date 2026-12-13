@@ -19,6 +19,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { onlineBookingsLinks, onlineBookingsRoutes } from ".";
 import { formatBirthDate, formatBookingTime } from "./bookingFormat";
+import { bookingLength } from "./bookingFormat";
+import { NOT_IN_RECORD } from "./OnlineBookings";
+import { asPhone } from "../Acts/asPhone";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
@@ -129,11 +132,13 @@ describe("Online bookings", () => {
 
     open();
 
-    const row = (await screen.findAllByRole("row"))[1];
+    await screen.findAllByText("Ann Lee");
+    const row = screen.getAllByRole("row")[1];
     const cells = within(row);
     expect(
-      cells.getByText(/Wed,? 2 Dec 2026,? (at )?09:30/),
+      cells.getByRole("rowheader", { name: /^Wed 2 Dec 2026\s*09:30$/ }),
     ).toBeInTheDocument();
+    expect(cells.getByText("30 minutes")).toBeInTheDocument();
     expect(cells.getByText("Check-up")).toBeInTheDocument();
     expect(cells.getByText("Ann Lee")).toBeInTheDocument();
     expect(cells.getByText("Born 17 Apr 1990")).toBeInTheDocument();
@@ -143,7 +148,11 @@ describe("Online bookings", () => {
     expect(cells.getByText("Tooth ache")).toBeInTheDocument();
     expect(cells.getByText("Booked")).toBeInTheDocument();
     expect(screen.getByText("by the patient")).toBeInTheDocument();
-    expect(screen.getByText(/times in Africa\/Tunis/)).toBeInTheDocument();
+    expect(
+      screen.getByText("2 bookings · times in Africa/Tunis"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Showing 2 of 2 bookings")).toBeInTheDocument();
+    expect(cells.getByText(NOT_IN_RECORD)).toBeInTheDocument();
     expect(sdk.getOnlineAppointments).toHaveBeenCalledWith({
       query: { page: 1, limit: 20 },
     });
@@ -209,6 +218,73 @@ describe("Online bookings", () => {
     expect(sdk.getBookingSettings).not.toHaveBeenCalled();
   });
 
+  it("says the bookings could not be loaded, never an empty list, and tries again", async () => {
+    sdk.getBookingSettings.mockResolvedValue(settings);
+    sdk.getOnlineAppointments.mockRejectedValueOnce(new Error("offline"));
+    const user = userEvent.setup();
+    open();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The online bookings could not be loaded.",
+    );
+    expect(screen.queryByText("No online bookings yet.")).not.toBeInTheDocument();
+    sdk.getOnlineAppointments.mockResolvedValue(paged([booking()]));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Ann Lee")).toBeInTheDocument();
+  });
+
+  it("says in plain words when a cancel fails, until it is closed", async () => {
+    sdk.getBookingSettings.mockResolvedValue(settings);
+    sdk.getOnlineAppointments.mockResolvedValue(paged([booking()]));
+    sdk.updateAppointmentData.mockRejectedValue(new Error("500"));
+    answerConfirms(true);
+    const user = userEvent.setup();
+    open();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Cancel the appointment of Ann Lee",
+      }),
+    );
+    expect(
+      await screen.findByText("The appointment could not be cancelled"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Please try again in a moment.")).toBeInTheDocument();
+  });
+
+  it("shows one card per booking on a phone, with full-width actions", async () => {
+    asPhone();
+    sdk.getBookingSettings.mockResolvedValue(settings);
+    sdk.getOnlineAppointments.mockResolvedValue(paged([booking()]));
+    open();
+
+    const card = await screen.findByRole("article", {
+      name: "Wed 2 Dec 2026, 09:30",
+    });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(within(card).getByText("Booked")).toBeInTheDocument();
+    expect(within(card).getByText("Tooth ache")).toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", { name: "Cancel the appointment of Ann Lee" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 1 booking")).toBeInTheDocument();
+  });
+
+  it("says when no booking has the chosen status", async () => {
+    sdk.getBookingSettings.mockResolvedValue(settings);
+    sdk.getOnlineAppointments.mockResolvedValue(paged([]));
+    const user = userEvent.setup();
+    open();
+    await screen.findByText("No online bookings yet.");
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Status" }),
+      "Completed",
+    );
+    expect(
+      await screen.findByText("No online bookings with this status."),
+    ).toBeInTheDocument();
+  });
+
   it("says when there are none", async () => {
     sdk.getBookingSettings.mockResolvedValue(settings);
     sdk.getOnlineAppointments.mockResolvedValue(paged([]));
@@ -239,5 +315,14 @@ describe("booking formats", () => {
       formatBookingTime("2026-07-02T08:30:00.000Z", "Europe/Berlin"),
     ).toMatch(/10:30/);
     expect(formatBirthDate("1990-04-17")).toBe("17 Apr 1990");
+  });
+
+  it("says a booking's length in words", () => {
+    const start = "2026-12-02T08:30:00.000Z";
+    const at = (minutes: number) =>
+      new Date(new Date(start).getTime() + minutes * 60000).toISOString();
+    expect(bookingLength(start, at(30))).toBe("30 minutes");
+    expect(bookingLength(start, at(60))).toBe("1 hour");
+    expect(bookingLength(start, at(90))).toBe("1 hour 30 minutes");
   });
 });

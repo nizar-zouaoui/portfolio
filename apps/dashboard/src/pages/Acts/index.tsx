@@ -4,6 +4,7 @@ import Api from "sdks";
 
 import { SectionIcon } from "components/Layout/sectionIcons";
 
+import ActRouteError from "./ActRouteError";
 import ActsList from "./ActsList";
 import AddAct from "./AddAct";
 import EditAct from "./EditAct";
@@ -31,7 +32,7 @@ const routes: RouteObject[] = [
       const act = await fetchAct(id);
       return { act };
     },
-    errorElement: <div>Failed to load data</div>,
+    errorElement: <ActRouteError />,
   },
 ];
 export default routes;

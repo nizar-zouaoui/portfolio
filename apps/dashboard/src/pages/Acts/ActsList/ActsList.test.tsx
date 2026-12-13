@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { archiveActConfirmation } from "helpers/archive";
 
 import ActsList from ".";
+import { restoreActConfirmation } from "./useActList";
+import { asPhone } from "../asPhone";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 // An API error as axios reports it (generateApiMessage shows its message).
@@ -228,7 +230,10 @@ describe("ActsList archive", () => {
     deleteActData.mockRejectedValue(new Error("boom"));
     const { user } = await setup();
     await user.click(archiveButton("Scaling"));
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(
+      await screen.findByText("The act could not be archived"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Please try again in a moment.")).toBeInTheDocument();
   });
 });
 
@@ -279,7 +284,19 @@ describe("ActsList show archived", () => {
     expect(screen.getByRole("switch", { name: "Show archived" })).toBeChecked();
   });
 
+  it("asks before restoring, and restores nothing when the user cancels", async () => {
+    const confirm = answerConfirms(false);
+    const { user } = await setup(paged([archivedScaling]));
+    await user.click(screen.getByRole("button", { name: /Restore/ }));
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(restoreActConfirmation("Scaling")),
+    );
+    expect(confirm.mock.calls[0][0]).toContain('Restore act "Scaling"?');
+    expect(restoreAct).not.toHaveBeenCalled();
+  });
+
   it("restores an act and reloads the list", async () => {
+    answerConfirms(true);
     restoreAct.mockResolvedValue("OK");
     const { user } = await setup(paged([archivedScaling]));
     await user.click(screen.getByRole("button", { name: /Restore/ }));
@@ -293,6 +310,7 @@ describe("ActsList show archived", () => {
   });
 
   it("shows the API's message when the name is taken by an active act", async () => {
+    answerConfirms(true);
     restoreAct.mockRejectedValue(
       Object.assign(new Error("Request failed with status code 409"), {
         isAxiosError: true,
@@ -308,9 +326,85 @@ describe("ActsList show archived", () => {
     const { user } = await setup(paged([archivedScaling]));
     await user.click(screen.getByRole("button", { name: /Restore/ }));
     expect(
+      await screen.findByText("The act could not be restored"),
+    ).toBeInTheDocument();
+    expect(
       await screen.findByText(
         'An active act is already named "Scaling". Rename one of them, then restore this act.',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ActsList states", () => {
+  it("shows the count under the title, the search and the table's footer", async () => {
+    await setup(paged([scaling, crown]));
+    expect(screen.getByRole("heading", { level: 1, name: "Acts" })).toBeInTheDocument();
+    expect(screen.getByText("2 acts")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search acts" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 2 of 2 acts")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add act" })).toHaveAttribute("href", "/acts/add");
+  });
+
+  it("says when there are no acts yet, with a way to add one", async () => {
+    getActsPaginated.mockResolvedValue(paged([]));
+    renderWithProviders(
+      <Routes>
+        <Route path="/acts" element={<ActsList />} />
+      </Routes>,
+      { route: "/acts" },
+    );
+    expect(await screen.findByText("No acts yet.")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Add act" })).toHaveLength(2);
+  });
+
+  it("says the acts could not be loaded, never an empty list, and tries again", async () => {
+    getActsPaginated.mockRejectedValueOnce(new Error("offline"));
+    renderWithProviders(
+      <Routes>
+        <Route path="/acts" element={<ActsList />} />
+      </Routes>,
+      { route: "/acts" },
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("The acts could not be loaded.");
+    expect(screen.queryByText("No acts yet.")).not.toBeInTheDocument();
+    getActsPaginated.mockResolvedValue(paged([scaling]));
+    await userEvent.setup({ delay: null }).click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Scaling")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("explains what archived acts are while Show archived is on", async () => {
+    getActsPaginated.mockResolvedValue(paged([makeAct({ archived: true })]));
+    renderWithProviders(
+      <Routes>
+        <Route path="/acts" element={<ActsList />} />
+      </Routes>,
+      { route: "/acts?archived=true" },
+    );
+    expect(
+      await screen.findByText(/Archived acts are hidden from new appointments/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Archived")).toBeInTheDocument();
+  });
+
+  it("shows one card per act on a phone, with its actions", async () => {
+    asPhone();
+    getActsPaginated.mockResolvedValue(paged([scaling, crown]));
+    renderWithProviders(
+      <Routes>
+        <Route path="/acts" element={<ActsList />} />
+      </Routes>,
+      { route: "/acts" },
+    );
+    const list = await screen.findByRole("list", { name: "Acts" });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const card = within(list).getByRole("article", { name: "Scaling" });
+    expect(card).toHaveTextContent("80 DT");
+    expect(card).toHaveTextContent("Not bookable online");
+    expect(within(card).getByRole("link", { name: "Edit" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Archive" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search acts" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Show archived" })).toBeInTheDocument();
   });
 });

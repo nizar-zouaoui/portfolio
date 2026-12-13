@@ -15,15 +15,20 @@ import {
 import Api from "sdks";
 
 import { archiveActConfirmation, archiveConfirmation } from "helpers/archive";
-import generateApiMessage from "helpers/generateApiMessage";
 import getInitalQueryParams from "helpers/getInitialQueryParams";
 import useOwnSearchParams from "helpers/useOwnSearchParams";
+
+import { apiErrorText } from "../actErrors";
 
 /** Active acts by default; the archived ones while "Show archived" is on. */
 const fetchFunction = (query: PaginationQuery, showArchived: boolean) =>
   Api.medicalHistoriesSDK.getActsPaginated({
     query: showArchived ? { ...query, archived: "true" } : query,
   });
+
+/** The question asked before an archived act is restored (proposal: Restore asks first, like Archive). */
+export const restoreActConfirmation = (name: string) =>
+  `Restore act "${name}"? It will be listed again among the acts and can be chosen in new appointments. It comes back in online booking only if it is bookable online.`;
 
 const useActsList = () => {
   const queryClient = useQueryClient();
@@ -59,9 +64,7 @@ const useActsList = () => {
     setQuery((current) => ({ ...current, page: 1 }));
   };
 
-  // v5: keepPreviousData became placeholderData; the v3 "loading" status
-  // (no data yet) is now "pending".
-  const { data, isPending: isLoading } = useQuery({
+  const { data, isPending, isError, refetch, isRefetching } = useQuery({
     queryKey: ["acts", query, showArchived],
     queryFn: () => fetchFunction(query, showArchived),
     placeholderData: keepPreviousData,
@@ -69,13 +72,6 @@ const useActsList = () => {
   });
   const { toast } = useToastContext();
   const confirm = useConfirm();
-  const onError = (error: unknown) => {
-    toast({
-      type: "error",
-      message: generateApiMessage(error),
-      timer: 4000,
-    });
-  };
 
   const { mutate: archiveActMutation, isPending: isArchiveLoading } =
     useMutation({
@@ -83,13 +79,15 @@ const useActsList = () => {
         Api.medicalHistoriesSDK.deleteActData({ params: { id } }),
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ["acts"] });
-        toast({
-          type: "success",
-          message: "The act is archived",
-          timer: 2000,
-        });
+        toast({ type: "success", message: "The act is archived" });
       },
-      onError,
+      // The list stays as it was; the API's words say why.
+      onError: (error) =>
+        toast({
+          type: "error",
+          message: "The act could not be archived",
+          text: apiErrorText(error),
+        }),
     });
 
   const { mutate: restoreActMutation, isPending: isRestoreLoading } =
@@ -98,14 +96,15 @@ const useActsList = () => {
         Api.medicalHistoriesSDK.restoreAct({ params: { id } }),
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ["acts"] });
-        toast({
-          type: "success",
-          message: "The act is restored",
-          timer: 2000,
-        });
+        toast({ type: "success", message: "The act is restored" });
       },
       // A name taken by an active act: the API's message says what to do.
-      onError,
+      onError: (error) =>
+        toast({
+          type: "error",
+          message: "The act could not be restored",
+          text: apiErrorText(error),
+        }),
     });
 
   /** Archives the act once the user has confirmed. */
@@ -118,15 +117,31 @@ const useActsList = () => {
       archiveActMutation(id);
   };
 
+  /** Restores the act once the user has confirmed. */
+  const restoreAct = async (id: string, name: string) => {
+    if (
+      await confirm({
+        title: "Restore this act?",
+        message: restoreActConfirmation(name),
+        confirmLabel: "Restore",
+        icon: "restore",
+      })
+    )
+      restoreActMutation(id);
+  };
+
   return {
     data,
-    isLoading,
+    isLoading: isPending,
+    isError,
+    refetch,
+    isRefetching,
     query,
     setQuery,
     showArchived,
     setShowArchived,
     archiveAct,
-    restoreAct: (id: string) => restoreActMutation(id),
+    restoreAct,
     isBusy: isArchiveLoading || isRestoreLoading,
   };
 };

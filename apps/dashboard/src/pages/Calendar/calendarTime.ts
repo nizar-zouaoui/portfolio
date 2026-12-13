@@ -7,7 +7,7 @@
  * Date arithmetic on local dates uses UTC days (no zone involved).
  */
 
-import { formatDayMonth, formatLongDay } from "@nizar-repo/ui/src/format";
+import { formatLongDay } from "@nizar-repo/ui";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -141,9 +141,28 @@ export const zonedInstant = (
 /** "Tuesday 2 December" of a local date (the shared long day wording). */
 export const dayLabel = (date: string) => formatLongDay(date);
 
-/** "Tue 2" of a local date (a week view's column heading). */
-export const shortDayLabel = (date: string) =>
-  `${WEEKDAY_NAMES[weekdayOf(date)].slice(0, 3)} ${Number(date.slice(8, 10))}`;
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/** "Tue" of a local date (a day column's heading). */
+export const weekdayShort = (date: string) =>
+  WEEKDAY_NAMES[weekdayOf(date)].slice(0, 3);
+
+/** "Tue 2 Dec" of a local date (a block's name, the week's range). */
+export const shortDay = (date: string) =>
+  `${weekdayShort(date)} ${Number(date.slice(8, 10))} ${SHORT_MONTHS[Number(date.slice(5, 7)) - 1]}`;
 
 /** "09:05" for minutes after midnight (1440 reads 24:00). */
 export const clockLabel = (minutes: number) =>
@@ -184,16 +203,11 @@ export const viewRange = (
 export const stepDate = (view: CalendarView, date: string, direction: -1 | 1) =>
   addDays(date, direction * (view === "day" ? 1 : 7));
 
-/** The heading of a view: "Tuesday 2 December 2026", or "30 November to 6 December 2026". */
+/** The range heading of a view: "Tuesday 2 December", or "Mon 30 Nov to Sun 6 Dec". */
 export const viewHeading = (view: CalendarView, date: string) => {
-  const year = (value: string) => value.slice(0, 4);
-  if (view === "day") return formatLongDay(date, { year: true });
+  if (view === "day") return formatLongDay(date);
   const days = viewDays("week", date);
-  const first = days[0];
-  const last = days[6];
-  return year(first) === year(last)
-    ? `${formatDayMonth(first)} to ${formatDayMonth(last, { year: true })}`
-    : `${formatDayMonth(first, { year: true })} to ${formatDayMonth(last, { year: true })}`;
+  return `${shortDay(days[0])} to ${shortDay(days[6])}`;
 };
 
 export { DAY, MINUTE };

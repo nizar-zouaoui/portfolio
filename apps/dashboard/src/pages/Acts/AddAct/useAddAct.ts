@@ -5,7 +5,7 @@ import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
-import generateApiMessage from "helpers/generateApiMessage";
+import { saveFailedToast } from "../saveActToast";
 export type AddActProps = ActRouteTypes["/acts/"]["POST"]["body"];
 
 const useAddAct = () => {
@@ -24,19 +24,12 @@ const useAddAct = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["acts"] });
-      navigate(-1);
-      toast({
-        type: "success",
-        message: "Successfully added the act",
-        timer: 2000,
-      });
+      navigate("/acts");
+      toast({ type: "success", message: "Successfully added the act" });
     },
     onError: (error) => {
-      toast({
-        type: "error",
-        message: generateApiMessage(error),
-        timer: 2000,
-      });
+      const failed = saveFailedToast(error);
+      if (failed) toast(failed);
     },
   });
   return {

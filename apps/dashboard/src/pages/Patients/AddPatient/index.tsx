@@ -1,21 +1,39 @@
-import { PageHeader } from "@nizar-repo/ui";
+import { Notice, PageHeader } from "@nizar-repo/ui";
 
-import { SectionIcon } from "components/Layout/sectionIcons";
+import SEOHelmet from "components/SEO";
 
-import useAddPatient from "./useAddPatient";
+import useAddPatient, { calendarStartLabel } from "./useAddPatient";
+import FormPage from "../Forms/FormPage";
 import PatientForm from "../Forms/PatientForm";
 
+/**
+ * Add patient (boards f08-04, f08-04a, f08-04b; f12-06c when opened from
+ * the calendar with `?startsAt=`, proposal P41).
+ */
 const AddPatient = () => {
-  const { onSubmit, isLoading } = useAddPatient();
+  const { onSubmit, isLoading, notice, startsAt } = useAddPatient();
   return (
-    <div className="content-form">
+    <FormPage backLabel={startsAt ? "Calendar" : "Patients"} backHref={startsAt ? "/calendar" : "/patients"}>
+      <SEOHelmet title="Add patient" description="A new patient record for the practice." />
       <PageHeader
-        icon={<SectionIcon.patients />}
+        icon="users"
         title="Add patient"
-        description="A new patient record for the practice."
+        count={startsAt ? undefined : "A new patient record for the practice."}
       />
-      <PatientForm loading={isLoading} onSubmit={onSubmit} />
-    </div>
+      {startsAt && (
+        <Notice tone="info" title={`Opened from the calendar: ${calendarStartLabel(startsAt)}`}>
+          After you save the patient, the appointment form opens with this start. You can still change it there.
+        </Notice>
+      )}
+      <div className="w-full max-w-content-form">
+        <PatientForm
+          loading={isLoading}
+          onSubmit={onSubmit}
+          notice={notice}
+          cancelHref={startsAt ? "/calendar" : "/patients"}
+        />
+      </div>
+    </FormPage>
   );
 };
 

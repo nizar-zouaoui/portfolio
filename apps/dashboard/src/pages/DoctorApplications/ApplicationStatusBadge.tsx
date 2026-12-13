@@ -1,25 +1,25 @@
 import { DOCTOR_APPLICATION_STATUS } from "@nizar-repo/practices-types";
-import { Badge, BadgeTone } from "@nizar-repo/ui";
+import { APPLICATION_STATUS_TONES, Badge } from "@nizar-repo/ui";
 
-import {
-  DisplayStatus,
-  displayStatus,
-  displayStatusLabel,
-} from "./applicationStatus";
+import { displayStatus, displayStatusLabel } from "./applicationStatus";
 
-const TONES: Record<DisplayStatus, BadgeTone> = {
-  PENDING: "amber",
-  APPROVED: "green",
-  ROLE_NOT_GRANTED: "amber",
-  REJECTED: "red",
-};
-
-/** The shared badge with the application's status. */
+/** The shared badge with the application's status; an approval whose role was not granted is a warning. */
 export const ApplicationStatusBadge = (application: {
   status: DOCTOR_APPLICATION_STATUS;
   roleGranted?: boolean;
-}) => (
-  <Badge tone={TONES[displayStatus(application)] ?? "grey"}>
-    {displayStatusLabel(application)}
-  </Badge>
-);
+  className?: string;
+}) => {
+  const status = displayStatus(application);
+  return (
+    <Badge
+      className={application.className}
+      tone={
+        status === "ROLE_NOT_GRANTED"
+          ? "warning"
+          : (APPLICATION_STATUS_TONES[status] ?? "neutral")
+      }
+    >
+      {displayStatusLabel(application)}
+    </Badge>
+  );
+};

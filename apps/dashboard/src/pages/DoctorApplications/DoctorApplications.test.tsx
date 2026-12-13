@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applicationsRoutes } from ".";
 import { statusFromSearch } from "./ApplicationsList/useApplicationsList";
 import { displayStatusLabel } from "./applicationStatus";
+import { asPhone } from "../Practices/phoneTesting";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 
@@ -215,6 +216,55 @@ describe("Doctor applications list", () => {
   });
 });
 
+describe("Doctor applications list, more states", () => {
+  it("says the list could not be loaded, never that it is empty, and tries again", async () => {
+    getApplicationsPaginated
+      .mockRejectedValueOnce(new Error("Network Error"))
+      .mockResolvedValue(paged([application()]));
+    const user = userEvent.setup();
+    openList(tokens.god);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "The applications could not be loaded",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No applications.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("dentist@example.com")).toBeInTheDocument();
+  });
+
+  it("says when there is no application, and counts them", async () => {
+    getApplicationsPaginated.mockResolvedValue(paged([]));
+    openList(tokens.god);
+
+    expect(await screen.findByText("No applications.")).toBeInTheDocument();
+    expect(screen.getByText("0 applications")).toBeInTheDocument();
+  });
+
+  it("shows one card per application on a phone", async () => {
+    asPhone();
+    getApplicationsPaginated.mockResolvedValue(paged([application()]));
+    openList(tokens.god);
+
+    const list = await screen.findByRole("list", { name: "Applications" });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const card = within(list).getByRole("article");
+    expect(
+      within(card).getByRole("heading", { name: "Smile Street" }),
+    ).toBeInTheDocument();
+    expect(within(card).getByText("dentist@example.com")).toBeInTheDocument();
+    expect(within(card).getByText("Pending")).toBeInTheDocument();
+    expect(
+      within(card).getByRole("link", {
+        name: "Open the application of Smile Street",
+      }),
+    ).toHaveAttribute("href", `/applications/${APPLICATION_ID}`);
+    expect(screen.getByLabelText("Status")).toHaveValue("PENDING");
+  });
+});
+
 describe("Doctor application detail", () => {
   it("shows every field", async () => {
     getApplicationById.mockResolvedValue(application());
@@ -303,16 +353,31 @@ describe("Doctor application detail", () => {
     await waitFor(() => expect(getApplicationById).toHaveBeenCalledTimes(2));
   });
 
-  it("asks for a reason before rejecting", async () => {
+  it("asks for a reason in the reject dialog before rejecting", async () => {
     getApplicationById.mockResolvedValue(application());
     const user = userEvent.setup();
     openDetail(tokens.god);
 
     await user.click(await screen.findByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Reject this application?",
+    });
+    expect(
+      within(dialog).getByText(
+        'Reject the application of "Smile Street"? The reason is shown to the applicant.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Reject" }));
 
     expect(
-      await screen.findByText("A reason is required to reject an application"),
+      await within(dialog).findByText(
+        "A reason is required to reject an application",
+      ),
     ).toBeInTheDocument();
+    expect(rejectApplication).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(rejectApplication).not.toHaveBeenCalled();
   });
 
@@ -329,11 +394,13 @@ describe("Doctor application detail", () => {
     const user = userEvent.setup();
     openDetail(tokens.god);
 
+    await user.click(await screen.findByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("dialog");
     await user.type(
-      await screen.findByLabelText(/Reason for rejection/),
+      within(dialog).getByLabelText(/Reason for rejection/),
       "  Licence not found ",
     );
-    await user.click(screen.getByRole("button", { name: "Reject" }));
+    await user.click(within(dialog).getByRole("button", { name: "Reject" }));
 
     await waitFor(() =>
       expect(rejectApplication).toHaveBeenCalledWith({
@@ -344,6 +411,7 @@ describe("Doctor application detail", () => {
     expect(await screen.findByText("Application rejected")).toBeInTheDocument();
     expect(await screen.findByText("Licence not found")).toBeInTheDocument();
     expect(screen.getByText("Rejected")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("shows approved, role not granted, with a Retry button that approves again", async () => {
@@ -364,9 +432,9 @@ describe("Doctor application detail", () => {
     expect(
       await screen.findByText("Approved, role not granted"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "the role could not be granted",
-    );
+    expect(
+      screen.getByText(/the role could not be granted/),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Approve" }),
     ).not.toBeInTheDocument();
@@ -386,6 +454,9 @@ describe("Doctor application detail", () => {
     expect(
       screen.queryByRole("button", { name: "Retry" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "See it in all practices" }),
+    ).toHaveAttribute("href", "/practices");
   });
 
   it("shows the reason of a rejected application and no action", async () => {
@@ -433,6 +504,19 @@ describe("Doctor application detail", () => {
     expect(
       await screen.findByRole("heading", { name: "Application not found" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Applications" }),
+    ).toHaveAttribute("href", "/applications");
+  });
+
+  it("leads back to the list from its header", async () => {
+    getApplicationById.mockResolvedValue(application());
+
+    openDetail(tokens.god);
+
+    expect(
+      await screen.findByRole("link", { name: "Applications" }),
+    ).toHaveAttribute("href", "/applications");
   });
 });
 

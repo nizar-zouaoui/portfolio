@@ -3,20 +3,21 @@ import { Controller, FormProvider } from "react-hook-form";
 import { DOCTOR_PROFILE_LIMITS } from "@nizar-repo/practices-types";
 import {
   Button,
-  Field,
+  ButtonLink,
+  Fields,
+  Form,
+  FormActions,
+  FormBody,
+  FormHeader,
   Input,
-  Loader,
   PageHeader,
   SwitchField,
-  TextareaField,
+  TagInput,
+  Textarea,
 } from "@nizar-repo/ui";
-import Icons from "@nizar-repo/ui/src/components/Icons";
 import useAccess from "contexts/AuthContext/useAccess";
 
-import { SectionIcon } from "components/Layout/sectionIcons";
-import PageMessage from "components/PageMessage";
 import SEOHelmet from "components/SEO";
-import TagInput from "components/TagInput";
 
 import { WRITE_OWN_PRACTICE } from "helpers/clinicAccess";
 
@@ -27,211 +28,225 @@ import {
   SUGGESTED_SPECIALITIES,
 } from "./profileOptions";
 import useDoctorProfile from "./useDoctorProfile";
+import {
+  CancelLink,
+  LoadFailedMessage,
+  NoPracticeMessage,
+  PageLoading,
+} from "../Practices/setupParts";
+import usePhoneSize from "../Practices/usePhoneSize";
 
 const { DISPLAY_NAME_MAX, TITLE_MAX, TAGS_MAX_COUNT, TAG_MAX_LENGTH, BIO_MAX } =
   DOCTOR_PROFILE_LIMITS;
 
+const TITLE_ID = "profile-form-title";
+
 /**
  * The doctor's public profile: display name, title, specialities,
- * languages, bio and whether it is listed in the public doctor search.
- * Editable with WRITE on PRACTICES; the account needs a practice.
+ * languages, bio and whether it is listed in the public doctor search
+ * (flow f13-02). Editable with WRITE on PRACTICES; the account needs a
+ * practice.
  */
 const PublicProfile = () => {
   const { can, practiceId } = useAccess();
   const canEdit = can(WRITE_OWN_PRACTICE);
   const hasPractice = Boolean(practiceId);
+  const { phone, size } = usePhoneSize();
   const {
     profile,
     isNew,
     isLoading,
     loadFailed,
+    retry,
     formMethods,
     onSubmit,
     isSaving,
   } = useDoctorProfile({ enabled: hasPractice });
 
+  const seo = (
+    <SEOHelmet description="Your public profile" title="Public profile" />
+  );
   if (!hasPractice)
     return (
-      <PageMessage
-        title="No practice"
-        text="Your account is not in a practice yet, so it cannot have a public profile. An administrator places accounts in a practice."
-      />
+      <>
+        {seo}
+        <NoPracticeMessage text="Your account is not in a practice yet, so it cannot have a public profile. An administrator places accounts in a practice." />
+      </>
     );
   if (loadFailed)
     return (
-      <PageMessage title="Public profile" text="The profile could not be loaded." />
+      <>
+        {seo}
+        <LoadFailedMessage
+          title="Public profile"
+          text="The profile could not be loaded."
+          onRetry={retry}
+        />
+      </>
     );
-  if (isLoading || (!profile && !isNew)) return <Loader />;
+  if (isLoading || (!profile && !isNew))
+    return (
+      <>
+        {seo}
+        <PageLoading />
+      </>
+    );
 
   const control = formMethods.control;
-  const bioError = formMethods.formState.errors.bio?.message;
   const listedError = formMethods.formState.errors.isListed?.message;
+  const address = profile ? publicProfileUrl(profile.slug) : undefined;
 
   return (
-    <div className="content-form">
-      <SEOHelmet
-        description="Your public profile"
-        title="Public profile - Dashboard"
-      />
+    <>
+      {seo}
       <PageHeader
-        icon={<SectionIcon.publicProfile />}
+        icon="user-circle"
         title="Public profile"
-        description="What patients see about you in the doctor search."
-      />
-      <FormProvider {...formMethods}>
-        <form onSubmit={onSubmit} className="unified-form-container" noValidate>
-          <div className="unified-form-header">
-            <div className="min-w-0 grow">
-              <h2 className="section-title">
-                {profile ? profile.displayName : "Create your public profile"}
-              </h2>
-              {profile ? (
-                <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                  Public web address:{" "}
-                  <a
-                    href={publicProfileUrl(profile.slug)}
-                    className="font-mono text-primary-600 dark:text-primary-300 underline break-all"
-                  >
-                    {publicProfileUrl(profile.slug)}
-                  </a>
-                  {!profile.isListed &&
-                    " (visible only while the profile is listed)"}
-                </p>
-              ) : (
-                <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                  Your profile gets its public web address when you save it.
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <Input
-              control={control}
-              name="displayName"
-              label="Display name"
-              autoComplete="name"
-              disabled={!canEdit}
-              rules={{
-                validate: (value) =>
-                  String(value).trim().length > 0 || "Display name is required",
-                maxLength: {
-                  value: DISPLAY_NAME_MAX,
-                  message: `Display name must not exceed ${DISPLAY_NAME_MAX} characters`,
-                },
-              }}
-            />
-            <Input
-              control={control}
-              name="title"
-              label="Title"
-              placeholder="Dr."
-              autoComplete="honorific-prefix"
-              disabled={!canEdit}
-              helpText="Shown before your name, for example Dr."
-              rules={{
-                maxLength: {
-                  value: TITLE_MAX,
-                  message: `Title must not exceed ${TITLE_MAX} characters`,
-                },
-              }}
-            />
-            <TagInput
-              control={control}
-              name="specialities"
-              label="Specialities"
-              itemLabel="speciality"
-              suggestions={SUGGESTED_SPECIALITIES}
-              maxCount={TAGS_MAX_COUNT}
-              maxLength={TAG_MAX_LENGTH}
-              disabled={!canEdit}
-              helpText={`Pick from the suggestions or type your own; at most ${TAGS_MAX_COUNT}.`}
-            />
-            <TagInput
-              control={control}
-              name="languages"
-              label="Languages"
-              itemLabel="language"
-              suggestions={SUGGESTED_LANGUAGES}
-              maxCount={TAGS_MAX_COUNT}
-              maxLength={TAG_MAX_LENGTH}
-              disabled={!canEdit}
-              helpText="The languages you speak with patients."
-            />
-
-            <Field
-              id="bio-input"
-              label="Bio"
-              help={`Plain text, at most ${BIO_MAX} characters. Line breaks are kept.`}
-              error={bioError}
+        count="What patients see about you in the doctor search."
+        actions={
+          address &&
+          profile?.isListed && (
+            <ButtonLink
+              href={address}
+              variant="secondary"
+              icon="eye"
+              size={size}
+              full={phone}
             >
-              <Controller
-                name="bio"
-                control={control}
-                rules={{
-                  maxLength: {
-                    value: BIO_MAX,
-                    message: `Bio must not exceed ${BIO_MAX} characters`,
-                  },
-                }}
-                render={({ field }) => (
-                  <TextareaField
-                    id="bio-input"
-                    {...field}
-                    rows={6}
-                    disabled={!canEdit}
-                    invalid={!!bioError}
-                    aria-describedby={
-                      bioError ? "bio-input-error" : "bio-input-help"
-                    }
-                  />
-                )}
-              />
-            </Field>
-
-            <Controller
-              name="isListed"
-              control={control}
-              render={({ field }) => (
-                <SwitchField
-                  id="listed"
-                  label="Listed in the doctor search"
-                  help={LISTING_EXPLANATION}
-                  error={listedError}
-                  checked={field.value}
-                  onChange={(event) => field.onChange(event.target.checked)}
-                  onBlur={field.onBlur}
-                  disabled={!canEdit}
-                />
-              )}
-            />
-          </div>
-
-          {canEdit && (
-            <div className="unified-form-actions">
-              <Button
-                type="submit"
-                variant={isSaving ? "outline" : "primary"}
-                disabled={isSaving}
-                className="min-w-[120px]"
-              >
-                {isSaving ? (
-                  <>
-                    <Icons.LoadingSpinner className="w-4 h-4" />
-                    Saving...
-                  </>
+              See my public page
+            </ButtonLink>
+          )
+        }
+      />
+      <div className="w-full max-w-content-form">
+        <FormProvider {...formMethods}>
+          <Form titleId={TITLE_ID} onSubmit={onSubmit}>
+            <FormHeader
+              titleId={TITLE_ID}
+              title={
+                <span className="wrap-anywhere">
+                  {profile ? profile.displayName : "Create your public profile"}
+                </span>
+              }
+              description={
+                address ? (
+                  <span className="wrap-anywhere">
+                    Public web address: {address}
+                    {!profile?.isListed &&
+                      " (visible only while the profile is listed)"}
+                  </span>
                 ) : (
-                  <>
-                    <Icons.Save className="w-4 h-4" />
-                    Save profile
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-        </form>
-      </FormProvider>
-    </div>
+                  "Your profile gets its public web address when you save it."
+                )
+              }
+            />
+            <FormBody>
+              <Fields>
+                <Input
+                  control={control}
+                  name="displayName"
+                  label="Display name"
+                  autoComplete="name"
+                  size={size}
+                  disabled={!canEdit}
+                  rules={{
+                    required: "Display name is required",
+                    validate: (value) =>
+                      String(value).trim().length > 0 ||
+                      "Display name is required",
+                    maxLength: {
+                      value: DISPLAY_NAME_MAX,
+                      message: `Display name must not exceed ${DISPLAY_NAME_MAX} characters`,
+                    },
+                  }}
+                />
+                <Input
+                  control={control}
+                  name="title"
+                  label="Title"
+                  placeholder="Dr."
+                  autoComplete="honorific-prefix"
+                  size={size}
+                  disabled={!canEdit}
+                  help="Shown before your name, for example Dr."
+                  rules={{
+                    maxLength: {
+                      value: TITLE_MAX,
+                      message: `Title must not exceed ${TITLE_MAX} characters`,
+                    },
+                  }}
+                />
+                <TagInput
+                  control={control}
+                  name="specialities"
+                  label="Specialities"
+                  suggestions={SUGGESTED_SPECIALITIES}
+                  maxCount={TAGS_MAX_COUNT}
+                  maxLength={TAG_MAX_LENGTH}
+                  disabled={!canEdit}
+                  help={`Pick from the suggestions or type your own; at most ${TAGS_MAX_COUNT}.`}
+                />
+                <TagInput
+                  control={control}
+                  name="languages"
+                  label="Languages"
+                  suggestions={SUGGESTED_LANGUAGES}
+                  maxCount={TAGS_MAX_COUNT}
+                  maxLength={TAG_MAX_LENGTH}
+                  disabled={!canEdit}
+                  help="The languages you speak with patients."
+                />
+                <Textarea
+                  control={control}
+                  name="bio"
+                  id="bio-input"
+                  label="Bio"
+                  rows={5}
+                  showCount
+                  maxLength={BIO_MAX}
+                  disabled={!canEdit}
+                  help={`Plain text, at most ${BIO_MAX} characters. Line breaks are kept.`}
+                  rules={{
+                    maxLength: {
+                      value: BIO_MAX,
+                      message: `Bio must not exceed ${BIO_MAX} characters`,
+                    },
+                  }}
+                />
+                <Controller
+                  name="isListed"
+                  control={control}
+                  render={({ field }) => (
+                    <SwitchField
+                      id="listed"
+                      label="Listed in the doctor search"
+                      help={LISTING_EXPLANATION}
+                      error={listedError}
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      onBlur={field.onBlur}
+                      disabled={!canEdit}
+                    />
+                  )}
+                />
+              </Fields>
+            </FormBody>
+            {canEdit && (
+              <FormActions>
+                <CancelLink />
+                <Button
+                  type="submit"
+                  loading={isSaving}
+                  loadingLabel="Saving..."
+                >
+                  Save profile
+                </Button>
+              </FormActions>
+            )}
+          </Form>
+        </FormProvider>
+      </div>
+    </>
   );
 };
 

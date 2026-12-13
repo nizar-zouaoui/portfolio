@@ -6,11 +6,12 @@ import { answerConfirms } from "testing/confirm";
 import { makePatient, paged } from "testing/fixtures";
 import { renderWithProviders } from "testing/render";
 import { sdkMock } from "testing/sdkMock";
+import { type Claims, makeClaims } from "testing/token";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { archivePatientConfirmation } from "helpers/archive";
 
-import PatientsList from ".";
+import PatientsList, { ARCHIVED_PATIENTS_NOTE } from ".";
 
 vi.mock("sdks", async () => (await import("testing/sdkMock")).sdkModule());
 // An API error as axios reports it (generateApiMessage shows its message).
@@ -35,14 +36,39 @@ const restorePatient = sdkMock.patientsSDK.restorePatient;
 const lastQuery = () =>
   getPatientData.mock.calls[getPatientData.mock.calls.length - 1][0].query;
 
-const setup = async (data = paged([ann, bob], { totalCount: 42 })) => {
+// A member who may change patients (Add patient, Edit, Archive, Restore).
+const writer = makeClaims({
+  userId: "u2",
+  practiceId: "000000000000000000000001",
+  role: {
+    name: "DOCTOR",
+    accessResources: [
+      { resource: "PATIENTS", accessPrivilege: "READ_ALL" },
+      { resource: "PATIENTS", accessPrivilege: "WRITE" },
+    ],
+  },
+});
+// A member who may only read them.
+const reader = makeClaims({
+  userId: "u3",
+  practiceId: "000000000000000000000001",
+  role: {
+    name: "READER",
+    accessResources: [{ resource: "PATIENTS", accessPrivilege: "READ_ALL" }],
+  },
+});
+
+const setup = async (
+  data = paged([ann, bob], { totalCount: 42 }),
+  claims: Claims = writer,
+) => {
   getPatientData.mockResolvedValue(data);
   const user = userEvent.setup({ delay: null });
   const view = renderWithProviders(
     <Routes>
       <Route path="/patients" element={<PatientsList />} />
     </Routes>,
-    { route: "/patients" },
+    { route: "/patients", auth: { claims } },
   );
   await screen.findByRole("table");
   return { user, ...view };
@@ -107,8 +133,73 @@ describe("PatientsList", () => {
 
   it("shows 0 patients for an empty result", async () => {
     getPatientData.mockResolvedValue(paged([], { totalCount: 0 }));
-    renderWithProviders(<PatientsList />, { route: "/patients" });
+    renderWithProviders(<PatientsList />, {
+      route: "/patients",
+      auth: { claims: writer },
+    });
     expect(await screen.findByText("0 patients")).toBeInTheDocument();
+    expect(screen.getByText("No patients yet.")).toBeInTheDocument();
+  });
+
+  it("names the table and its search", async () => {
+    await setup();
+    expect(screen.getByRole("table", { name: "Patients" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("searchbox", { name: "Search patients" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers Add patient to a member who may change patients", async () => {
+    await setup();
+    expect(screen.getByRole("link", { name: "Add patient" })).toHaveAttribute(
+      "href",
+      "/patients/add",
+    );
+  });
+
+  it("shows no write action to a member who may only read patients", async () => {
+    await setup(undefined, reader);
+    expect(
+      screen.queryByRole("link", { name: "Add patient" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Archive" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Appointments" })).toHaveLength(2);
+  });
+
+  it("shows the phone number in groups, the email or No email, and the age", async () => {
+    await setup();
+    const annRow = screen.getByText("Ann O'Brien").closest("tr")!;
+    expect(within(annRow).getByText("20 123 456")).toBeInTheDocument();
+    expect(within(annRow).getByText("ann@example.com")).toBeInTheDocument();
+    expect(within(annRow).getByText(/^Age: \d+ years$/)).toBeInTheDocument();
+    const bobRow = screen.getByText("Bob & <Co>").closest("tr")!;
+    expect(within(bobRow).getByText("No email")).toBeInTheDocument();
+  });
+
+  it("says the list could not be loaded, never that there are no patients, and tries again", async () => {
+    getPatientData.mockRejectedValue(new Error("Network Error"));
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<PatientsList />, {
+      route: "/patients",
+      auth: { claims: writer },
+    });
+    expect(
+      await screen.findByRole("heading", {
+        name: "The patients could not be loaded",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The list did not arrive. Check your connection, then try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No patients yet.")).not.toBeInTheDocument();
+    getPatientData.mockResolvedValue(paged([ann]));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Ann O'Brien")).toBeInTheDocument();
   });
 
   it("changes the query to the typed keyword after the debounce, on page 1", async () => {
@@ -144,7 +235,7 @@ describe("PatientsList", () => {
   it("links each row to its edit and medical history pages", async () => {
     await setup();
     const row = screen.getByText("Ann O'Brien").closest("tr")!;
-    expect(within(row).getByRole("link", { name: /Edit/ })).toHaveAttribute(
+    expect(within(row).getByRole("link", { name: "Edit" })).toHaveAttribute(
       "href",
       `/patients/edit/${ann._id}`,
     );
@@ -229,6 +320,10 @@ describe("PatientsList show archived", () => {
       expect(lastQuery()).toMatchObject({ archived: "true", page: 1 }),
     );
     expect(await screen.findByText("1 archived patient")).toBeInTheDocument();
+    expect(screen.getByText(ARCHIVED_PATIENTS_NOTE)).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Archived patients" }),
+    ).toBeInTheDocument();
     const row = screen.getByText("Ann O'Brien").closest("tr")!;
     expect(
       within(row).getByRole("button", { name: /Restore/ }),

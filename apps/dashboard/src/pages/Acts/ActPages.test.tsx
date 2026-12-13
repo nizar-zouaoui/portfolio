@@ -111,7 +111,50 @@ describe("AddAct", () => {
     open("/acts/add");
     await fillValid(user);
     await submit(user);
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(
+      await screen.findByText("The act could not be saved"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Please try again in a moment.")).toBeInTheDocument();
+  });
+
+  it("says a taken name in plain words under the name, not as a toast", async () => {
+    addAct.mockRejectedValue(
+      Object.assign(new Error("Request failed with status code 400"), {
+        isAxiosError: true,
+        response: { status: 400, data: { message: "Duplicate keys" } },
+      }),
+    );
+    const user = userEvent.setup();
+    open("/acts/add");
+    await fillValid(user);
+    await submit(user);
+    expect(
+      await screen.findByText(
+        "An act with this name already exists. Choose another name.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Procedure name/)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.queryByText("Duplicate keys")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("The act could not be saved"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("has a Cancel link back to the acts and no Reset", async () => {
+    open("/acts/add");
+    expect(
+      await screen.findByRole("link", { name: "Cancel" }),
+    ).toHaveAttribute("href", "/acts");
+    expect(
+      screen.queryByRole("button", { name: /Reset/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Add act" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Medical act guidelines")).toBeInTheDocument();
   });
 });
 
@@ -148,9 +191,41 @@ describe("EditAct", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows an error page when the act cannot be loaded", async () => {
-    getActById.mockRejectedValue(new Error("404"));
+  it("shows a message with a way back and Try again when the act cannot be loaded", async () => {
+    getActById.mockRejectedValue(new Error("offline"));
     open(`/acts/edit/${act._id}`);
-    expect(await screen.findByText("Failed to load data")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "This act could not be loaded.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Check your connection and try again. Your other acts are not affected.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to acts" })).toHaveAttribute(
+      "href",
+      "/acts",
+    );
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("says when the act was removed meanwhile", async () => {
+    getActById.mockRejectedValue(
+      Object.assign(new Error("Request failed with status code 404"), {
+        isAxiosError: true,
+        response: { status: 404, data: { message: "Act not found" } },
+      }),
+    );
+    open(`/acts/edit/${act._id}`);
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "This act could not be found.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("It may have been removed.")).toBeInTheDocument();
   });
 });

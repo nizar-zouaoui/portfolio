@@ -46,7 +46,7 @@ const chooseAct = (user: User, n: number, name: string) => {
   const select = screen.getByRole("combobox", { name: `Medical act ${n}` });
   return user.selectOptions(
     select,
-    within(select).getByRole("option", { name: new RegExp(`^${name} -`) }),
+    within(select).getByRole("option", { name: new RegExp(`^${name} ·`) }),
   );
 };
 
@@ -207,10 +207,10 @@ describe("AppointmentForm procedures", () => {
     const { user } = setup();
     await addProcedure(user);
     expect(
-      screen.getByRole("option", { name: "Scaling - 80 DT" }),
+      screen.getByRole("option", { name: "Scaling · 80 DT" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: "Filling - 120.500 DT" }),
+      screen.getByRole("option", { name: "Filling · 120.500 DT" }),
     ).toBeInTheDocument();
   });
 
@@ -383,11 +383,11 @@ describe("AppointmentForm submit", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("disables the button and says Scheduling while loading", () => {
+  it("marks the button busy and says Scheduling while loading", () => {
     setup({ loading: true });
     expect(
       screen.getByRole("button", { name: "Scheduling..." }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-busy", "true");
   });
 });
 
@@ -562,9 +562,9 @@ describe("AppointmentForm editing", () => {
     ).toBeInTheDocument();
   });
 
-  it("says Updating while loading", () => {
+  it("marks the button busy and says Updating while loading", () => {
     setup({ defaultValues: stored, loading: true });
-    expect(screen.getByRole("button", { name: "Updating..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Updating..." })).toHaveAttribute("aria-busy", "true");
   });
 });
 

@@ -5,8 +5,7 @@ import useToastContext from "@nizar-repo/toast/Context/useToastContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Api from "sdks";
 
-import generateApiMessage from "helpers/generateApiMessage";
-
+import usePatientSaveNotice from "../Forms/PatientForm/saveNotice";
 import { EditPatientType } from "../Forms/PatientForm/usePatientForm";
 
 const useEditPatient = () => {
@@ -17,7 +16,8 @@ const useEditPatient = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast } = useToastContext();
-  const { mutate: addPatient, isPending: isLoading } = useMutation({
+  const saveNotice = usePatientSaveNotice();
+  const { mutate: editPatient, isPending: isLoading } = useMutation({
     mutationFn: async (data: EditPatientType) => {
       // birthDate is a "YYYY-MM-DD" string in the form; the API wants a date.
       const body = data.birthDate
@@ -28,6 +28,7 @@ const useEditPatient = () => {
         body,
       });
     },
+    onMutate: () => saveNotice.clear(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["patients"] });
       navigate(-1);
@@ -37,13 +38,8 @@ const useEditPatient = () => {
         timer: 2000,
       });
     },
-    onError: (error) => {
-      toast({
-        type: "error",
-        message: generateApiMessage(error),
-        timer: 2000,
-      });
-    },
+    // A duplicate or the server's field checks in the form's notice; anything else in a toast.
+    onError: saveNotice.onError,
   });
 
   return {
@@ -54,8 +50,11 @@ const useEditPatient = () => {
       birthDate: new Date(patient.birthDate).toISOString().split("T")[0],
       medicalHistoryId: patient.medicalHistoryId,
     },
-    onSubmit: (data: EditPatientType) => addPatient(data),
+    onSubmit: (data: EditPatientType) => editPatient(data),
     isLoading,
+    notice: saveNotice.notice,
+    /** The form's title. */
+    name: patient.fullName,
   };
 };
 

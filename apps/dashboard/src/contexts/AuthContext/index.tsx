@@ -11,7 +11,7 @@ import { AuthMethods } from "@nizar-repo/auth-types";
 import type { SessionClaims } from "@nizar-repo/auth-types/security/claims";
 import { ClassicLoginBodyType, UserData } from "@nizar-repo/authenticator";
 import useToastContext from "@nizar-repo/toast/Context/useToastContext";
-import { APP_NAME, forgetWelcome, Loader, shouldWelcome } from "@nizar-repo/ui";
+import { APP_NAME, forgetWelcome, shouldWelcome } from "@nizar-repo/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   rememberClaims,
@@ -19,9 +19,12 @@ import {
   setSessionLostListener,
 } from "sdks/sessionRenewal";
 
-import { hasClinicAccess as claimsHaveClinicAccess } from "helpers/clinicAccess";
-import generateApiMessage from "helpers/generateApiMessage";
+import ShellLoading from "components/Layout/ShellLoading";
 
+import { hasClinicAccess as claimsHaveClinicAccess } from "helpers/clinicAccess";
+
+import { loginErrorText, SESSION_ENDED_MESSAGE } from "./loginError";
+import { goToNextAfterSignIn, goToSignIn } from "./nextPage";
 import {
   deleteSession,
   login as loginThroughServer,
@@ -44,10 +47,19 @@ export interface AuthContextType {
    */
   hasClinicAccess: boolean;
   logout: () => void;
-  /** Asks the server for a fresh session (and so a fresh role). */
-  refreshSession: () => void;
+  /**
+   * Asks the server for a fresh session (and so a fresh role). The promise
+   * settles once the answer has been read.
+   */
+  refreshSession: () => void | Promise<void>;
   login: (props: LoginProps) => void;
   classicLoginLoading: boolean;
+  /**
+   * The sign-in form's message line: why signing in did not work, or why
+   * the visitor signs in again ("Your session has ended. Please sign in
+   * again."). Cleared when a new login is sent.
+   */
+  loginError?: string | null;
   userData: UserData | null;
 }
 
@@ -65,6 +77,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [claims, setClaimsState] = useState<SessionClaims | null>(null);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const hasClinicAccess = claimsHaveClinicAccess(claims);
   /** The claims for the screens, and their access token expiry for the SDKs' renewals. */
   const setClaims = useCallback((next: SessionClaims | null) => {
@@ -110,11 +123,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setClaims(null);
       setUserData(null);
       setIsAuthenticated(false);
-      toast({
-        type: "warning",
-        message: "Please sign in to continue",
-        timer: 2000,
-      });
+      // No warning toast (proposal P18): the signed-out Home and the top
+      // bar's "Sign in" say it. A signed-out visit to a clinic page opens
+      // the sign-in, which comes back to that page afterwards (?next=).
+      goToSignIn();
     }
     setHandledSessionAt(refreshSessionUpdatedAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per fetch
@@ -123,12 +135,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // A 401 that a renewal could not fix (sdks): the session is over.
   useEffect(() => {
     setSessionLostListener(() => {
+      // The sign-in says why, and brings the visitor back to this page.
+      goToSignIn();
+      setLoginError(SESSION_ENDED_MESSAGE);
       setClaims(null);
       setUserData(null);
       setIsAuthenticated(false);
       toast({
         type: "warning",
-        message: "Your session has ended. Please sign in again.",
+        message: SESSION_ENDED_MESSAGE,
         timer: 3000,
       });
     });
@@ -150,33 +165,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // httpOnly cookies: this page never sees a token.
       mutationFn: ({ data }: LoginProps) =>
         loginThroughServer({ email: data.email, password: data.password }),
+      onMutate: () => setLoginError(null),
       onSuccess: async (res) => {
+        // Back to the page in ?next= (the router starts there).
+        goToNextAfterSignIn();
         setClaims(res.claims);
         setUserData(res.userData);
         setIsAuthenticated(true);
         queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
       },
-      onError: (error) => {
-        toast({
-          type: "error",
-          message: generateApiMessage(error),
-          timer: 2000,
-        });
-      },
+      // In the form's message line (proposal P20), not in a short toast.
+      onError: (error) => setLoginError(loginErrorText(error)),
     });
 
   const logout = useCallback(async () => {
     await deleteSession();
     forgetWelcome();
+    setLoginError(null);
     setClaims(null);
     setUserData(null);
     setIsAuthenticated(false);
     queryClient.removeQueries({ queryKey: ["refreshSession"] });
-  }, [queryClient]);
+  }, [queryClient, setClaims]);
 
-  const refreshSession = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["refreshSession"] });
-  }, [queryClient]);
+  const refreshSession = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["refreshSession"] }),
+    [queryClient]
+  );
 
   const login = useCallback(
     (props: LoginProps) => {
@@ -194,6 +209,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       refreshSession,
       login,
       classicLoginLoading,
+      loginError,
       userData,
     }),
     [
@@ -204,6 +220,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       refreshSession,
       login,
       classicLoginLoading,
+      loginError,
       userData,
     ]
   );
@@ -211,13 +228,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   return (
     <AuthContext.Provider value={value}>
       {/* Children wait until the first session result has been applied to
-          the state above, as they did when onSuccess ran before render. */}
+          the state above, as they did when onSuccess ran before render.
+          Meanwhile the frame shows its top bar and Loader. */}
       {!refreshSessionLoading &&
       refreshSessionSuccess &&
       handledSessionAt !== 0 ? (
         children
       ) : (
-        <Loader />
+        <ShellLoading />
       )}
     </AuthContext.Provider>
   );

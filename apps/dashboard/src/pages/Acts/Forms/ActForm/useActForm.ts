@@ -7,6 +7,7 @@ import { omitUnchangedFormFields } from "helpers/omitUnchangedFormFields";
 
 import { AddActType, EditActType } from ".";
 import { actFieldErrors, toActBody } from "./actFields";
+import { DUPLICATE_ACT_NAME, isDuplicateKeys } from "../../actErrors";
 
 type FormProps = {
   defaultValues?: EditActType;
@@ -24,8 +25,17 @@ const useActForm = ({ defaultValues, onSubmit, error }: FormProps) => {
     },
   });
   const { setError } = formMethods;
-  // The API's validation errors go on their fields (the toast says it too).
+  // The API's validation errors go on their fields; a taken name is said in
+  // plain words under the name (proposal: never "Duplicate keys").
   useEffect(() => {
+    if (isDuplicateKeys(error)) {
+      setError(
+        "name",
+        { type: "server", message: DUPLICATE_ACT_NAME },
+        { shouldFocus: true },
+      );
+      return;
+    }
     for (const { name, message } of actFieldErrors(error))
       setError(name, { type: "server", message });
   }, [error, setError]);

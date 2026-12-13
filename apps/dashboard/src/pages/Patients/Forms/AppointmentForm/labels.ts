@@ -12,3 +12,14 @@ export const durationLabel = (minutes: number) => {
     .filter(Boolean)
     .join(" ");
 };
+
+/** The notes' longest length; the count under the field says how much is used. */
+export const NOTES_MAX_LENGTH = 1000;
+
+export const APPOINTMENT_GUIDELINES = [
+  "Select the start and the duration; new appointments cannot be on a past day",
+  "Provide detailed notes about the patient's condition or treatment plan",
+  "Add all medical procedures that will be performed",
+  "Specify affected teeth using standard dental notation (e.g., 24, 25-26)",
+  "The total cost is calculated from the selected procedures, and you can change it",
+] as const;

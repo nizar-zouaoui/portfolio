@@ -1,12 +1,11 @@
 import type { DoctorProfileJson } from "@nizar-repo/practices-types";
-import { screen, waitFor, within } from "@testing-library/react";
+import { addTag } from "@nizar-repo/ui";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderRoutes } from "testing/render";
 import { sdkMock } from "testing/sdkMock";
 import { type Claims, makeClaims } from "testing/token";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-import { addTag } from "components/TagInput/addTag";
 
 import { publicProfileLinks, publicProfileRoutes } from ".";
 import { LISTING_EXPLANATION, publicProfileUrl } from "./profileOptions";
@@ -114,25 +113,20 @@ describe("Public profile page", () => {
       "Twenty years of practice.",
     );
     expect(
-      within(
-        screen.getByRole("list", { name: "Chosen specialities" }),
-      ).getByText("Orthodontics"),
+      screen.getByRole("button", { name: "Remove Orthodontics" }),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByRole("list", { name: "Chosen languages" })).getByText(
-        "Arabic",
+      screen.getByRole("button", { name: "Remove Arabic" }),
+    ).toBeInTheDocument();
+    // The address is shown as text; the link to the page shows only while listed.
+    expect(
+      screen.getByText(
+        `Public web address: ${window.location.origin}/doctors/amira-ben-salah (visible only while the profile is listed)`,
       ),
     ).toBeInTheDocument();
-    const link = screen.getByRole("link", {
-      name: /\/doctors\/amira-ben-salah$/,
-    });
-    expect(link).toHaveAttribute(
-      "href",
-      `${window.location.origin}/doctors/amira-ben-salah`,
-    );
     expect(
-      screen.getByText(/visible only while the profile is listed/),
-    ).toBeInTheDocument();
+      screen.queryByRole("link", { name: "See my public page" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("switch", { name: "Listed in the doctor search" }),
     ).not.toBeChecked();
@@ -153,7 +147,7 @@ describe("Public profile page", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Display name/)).toHaveValue("");
     expect(
-      screen.queryByRole("link", { name: /\/doctors\// }),
+      screen.queryByRole("link", { name: "See my public page" }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByText(/gets its public web address when you save it/),
@@ -178,14 +172,13 @@ describe("Public profile page", () => {
     );
     await user.type(screen.getByLabelText(/^Title/), "Dr.");
     // A suggestion, a typed speciality (Enter), a duplicate in another case.
-    await user.click(screen.getByRole("button", { name: "+ Implants" }));
+    await user.click(screen.getByRole("button", { name: "Implants" }));
     await user.type(
       screen.getByLabelText("Specialities"),
       "Sleep dentistry{Enter}",
     );
     await user.type(screen.getByLabelText("Specialities"), "implants{Enter}");
-    await user.type(screen.getByLabelText("Languages"), "Tamazight");
-    await user.click(screen.getByRole("button", { name: "Add language" }));
+    await user.type(screen.getByLabelText("Languages"), "Tamazight{Enter}");
     await user.type(screen.getByLabelText("Bio"), "Line one");
     await user.click(
       screen.getByRole("switch", { name: "Listed in the doctor search" }),
@@ -204,9 +197,17 @@ describe("Public profile page", () => {
       },
     });
     expect(await screen.findByText("Profile saved")).toBeInTheDocument();
-    // The saved profile replaces the form's state: its address appears.
+    // The saved, listed profile gets its address and the link to its page.
     expect(
-      await screen.findByRole("link", { name: /\/doctors\/karim-haddad$/ }),
+      await screen.findByRole("link", { name: "See my public page" }),
+    ).toHaveAttribute(
+      "href",
+      `${window.location.origin}/doctors/karim-haddad`,
+    );
+    expect(
+      screen.getByText(
+        `Public web address: ${window.location.origin}/doctors/karim-haddad`,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -292,8 +293,10 @@ describe("Public profile page", () => {
     expect(
       screen.queryByRole("button", { name: /Save profile/ }),
     ).not.toBeInTheDocument();
+    for (const remove of screen.getAllByRole("button", { name: /^Remove/ }))
+      expect(remove).toBeDisabled();
     expect(
-      screen.queryByRole("button", { name: /Remove/ }),
+      screen.queryByRole("link", { name: "Cancel" }),
     ).not.toBeInTheDocument();
   });
 
@@ -325,6 +328,34 @@ describe("Public profile page", () => {
     expect(
       await screen.findByText("The profile could not be loaded."),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Public profile" }),
+    ).toBeInTheDocument();
+
+    getMyDoctorProfile.mockResolvedValue(profile());
+    await userEvent.setup().click(
+      screen.getByRole("button", { name: "Try again" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Amira Ben Salah" }),
+    ).toBeInTheDocument();
+  });
+
+  it("links a listed profile to its public page, and offers Cancel", async () => {
+    getMyDoctorProfile.mockResolvedValue(profile({ isListed: true }));
+
+    open(tokens.doctor);
+
+    expect(
+      await screen.findByRole("link", { name: "See my public page" }),
+    ).toHaveAttribute(
+      "href",
+      `${window.location.origin}/doctors/amira-ben-salah`,
+    );
+    expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 
   it("is offered in the navigation as Public profile to READ on PRACTICES", () => {
