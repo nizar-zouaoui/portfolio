@@ -15,11 +15,11 @@ describe("Switch", () => {
     expect(onCheckedChange).toHaveBeenCalledWith(true);
   });
 
-  it("follows the given state and still calls the old onChange", async () => {
-    const onChange = vi.fn();
-    render(<Switch label="Show archived" checked onChange={onChange} />);
+  it("follows the given state and reports the change", async () => {
+    const onCheckedChange = vi.fn();
+    render(<Switch label="Show archived" checked onCheckedChange={onCheckedChange} />);
     await userEvent.click(screen.getByRole("switch", { name: "Show archived" }));
-    expect(onChange).toHaveBeenCalledWith({ target: { checked: false } });
+    expect(onCheckedChange).toHaveBeenCalledWith(false);
     expect(screen.getByRole("switch", { name: "Show archived" })).toHaveAttribute("aria-checked", "true");
   });
 

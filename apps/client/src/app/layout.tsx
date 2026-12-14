@@ -28,9 +28,8 @@ export default function RootLayout({
   // The font (Nunito Sans) comes from the shared stylesheet, as in the
   // dashboard: the font files of the repo, served by the app, no network font.
   return (
-    // suppressHydrationWarning: the theme script sets data-theme (and, for
-    // the old pages, the dark class) on <html> before React hydrates, so the
-    // server markup and the client differ there.
+    // suppressHydrationWarning: the theme script sets data-theme on <html>
+    // before React hydrates, so the server markup and the client differ there.
     <html lang="en" suppressHydrationWarning>
       <body>
         {/* First in the body, so the theme is set before anything is painted */}

@@ -475,7 +475,7 @@ const OnlineBookings = () => {
                     </TableCell>
                     <TableCell>
                       <TablePrimary>{actNames(row)}</TablePrimary>
-                      <TableSecondary>
+                      <TableSecondary className="whitespace-nowrap">
                         {bookingLength(row.startsAt, row.endsAt)}
                       </TableSecondary>
                     </TableCell>
@@ -484,10 +484,10 @@ const OnlineBookings = () => {
                         {patient && (
                           <>
                             <TablePrimary bold>{patient.fullName}</TablePrimary>
-                            <TableSecondary>
+                            <TableSecondary className="whitespace-nowrap">
                               Born {formatBirthDate(patient.birthDate)}
                             </TableSecondary>
-                            <TableLine icon="phone" sub>
+                            <TableLine icon="phone" sub className="whitespace-nowrap">
                               <a
                                 href={telHref(patient.phoneNumber)}
                                 className="dn-link"
@@ -519,7 +519,9 @@ const OnlineBookings = () => {
                         cancelledBy={row.cancelledBy}
                       />
                     </TableCell>
-                    <TableCell actions nowrap>
+                    {/* Not nowrap: with six columns the two actions stack on a
+                        narrower desktop, so the table never outgrows its card. */}
+                    <TableCell actions>
                       <TableActions>{rowActions(row)}</TableActions>
                     </TableCell>
                   </TableRow>

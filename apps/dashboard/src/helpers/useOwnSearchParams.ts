@@ -1,5 +1,5 @@
-import { useCallback, useRef } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { useCallback, useEffect, useRef } from "react";
+import { createSearchParams, useLocation, useSearchParams } from "react-router";
 
 type SearchParamsTuple = ReturnType<typeof useSearchParams>;
 
@@ -17,6 +17,11 @@ type SearchParamsTuple = ReturnType<typeof useSearchParams>;
  *
  * A list that stays mounted while its own path changes stops writing; no
  * list of the dashboard does that.
+ *
+ * A write that would leave the query as it is is dropped too. Every write
+ * is a navigation, which gives a new setter, which runs the list's effect
+ * again: with a route loader (the appointments list) that loop never ended,
+ * the loader ran again and again and the page never settled.
  */
 const useOwnSearchParams = (): SearchParamsTuple => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -26,10 +31,17 @@ const useOwnSearchParams = (): SearchParamsTuple => {
   // even if the router has not rendered the next page yet).
   const own = useRef({ route: pathname, address: window.location.pathname });
 
+  // Read at write time, so the setter changes only with the path.
+  const current = useRef(searchParams);
+  useEffect(() => {
+    current.current = searchParams;
+  }, [searchParams]);
+
   const setOwnSearchParams = useCallback<SearchParamsTuple[1]>(
     (next, options) => {
       if (pathname !== own.current.route) return;
       if (window.location.pathname !== own.current.address) return;
+      if (typeof next !== "function" && createSearchParams(next).toString() === current.current.toString()) return;
       setSearchParams(next, options);
     },
     [pathname, setSearchParams]

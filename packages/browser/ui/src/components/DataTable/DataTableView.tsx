@@ -135,6 +135,7 @@ const DataTableView = <T,>({
   );
   const total = pages?.totalCount;
   const summary = itemNoun && total !== undefined ? showingLabel(rows.length, total, itemNoun) : undefined;
+  const paged = Boolean(pages && pages.totalPages > 1);
   const footer =
     hasRows &&
     (pages && pages.totalPages > 1 ? (
@@ -195,7 +196,9 @@ const DataTableView = <T,>({
       </TableScroll>
       {isLoading && <TableLoading label={loadingLabel} />}
       {empty}
-      {footer && <TableFooterBar>{footer}</TableFooterBar>}
+      {/* The pager draws its own footer line (its "footer" form). It is a size
+          container, so inside the flex footer bar it would collapse and stack. */}
+      {footer && (paged ? footer : <TableFooterBar>{footer}</TableFooterBar>)}
     </TableCard>
   );
 };

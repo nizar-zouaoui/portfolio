@@ -37,8 +37,6 @@ export type PageMessageProps = Omit<React.HTMLAttributes<HTMLElement>, "title"> 
   quote?: { label: React.ReactNode; text: React.ReactNode };
   /** The way on: one main Button or ButtonLink, a second only where the product has one (secondary first). */
   actions?: React.ReactNode;
-  /** @deprecated Use `actions`. */
-  action?: React.ReactNode;
   /** The answer of an action on this page ("a new link is on its way"), announced (`role="status"`). */
   status?: React.ReactNode;
   /** Small print under the actions. */
@@ -64,7 +62,6 @@ const PageMessage = ({
   details,
   quote,
   actions,
-  action,
   status,
   foot,
   className,
@@ -73,7 +70,7 @@ const PageMessage = ({
   const generated = useId();
   const id = titleId ?? `${generated}-title`;
   const Heading = headingLevel === 2 ? "h2" : "h1";
-  const way = actions ?? action;
+  const way = actions;
   return (
     <section
       className={cx(

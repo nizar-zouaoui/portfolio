@@ -11,7 +11,7 @@ import {
   FormHeader,
   Input,
   PageHeader,
-  SwitchField,
+  Switch,
   TagInput,
   Textarea,
 } from "@nizar-repo/ui";
@@ -217,7 +217,7 @@ const PublicProfile = () => {
                   name="isListed"
                   control={control}
                   render={({ field }) => (
-                    <SwitchField
+                    <Switch
                       id="listed"
                       label="Listed in the doctor search"
                       help={LISTING_EXPLANATION}

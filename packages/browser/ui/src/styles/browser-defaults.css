@@ -2,15 +2,14 @@
 
    The system's stylesheet (css/NN-Name.css) was written and approved against
    the browser's own defaults, without Tailwind's Preflight. The apps load
-   Preflight (and, until they are rebuilt, the old base styles), which would
-   change the system's markup: svg as blocks with vertical-align: middle, form
-   controls inheriting the page font, headings and lists reset, every border
-   `0 solid`, and so on.
+   Preflight, which would change the system's markup: svg as blocks with
+   vertical-align: middle, form controls inheriting the page font, headings
+   and lists reset, every border `0 solid`, and so on.
 
    The first rule rolls every property of an element that carries a `dn-`
    class, or sits inside one, back to the browser default (`revert` skips
-   every author style, Preflight and the old base included). It has zero
-   specificity and comes before every system file in the components layer,
+   every author style, Preflight included). It has zero specificity and
+   comes before every system file in the components layer,
    so each system rule (00-base.css included) still applies on top of it, and
    a Tailwind utility on the element still wins (utilities layer). Custom
    properties are not affected (`all` does not touch them).

@@ -104,6 +104,14 @@ describe("the stylesheet entry file", () => {
   });
 });
 
+describe("component rules", () => {
+  it("lets a card's value (an email address) break anywhere, so it never widens a phone's page", () => {
+    const css = read(path.join(cssDir, "47-Card.css"));
+    const rule = css.split(".dn-card__def {")[1].split("}")[0];
+    expect(rule).toContain("overflow-wrap: anywhere;");
+  });
+});
+
 describe("assets", () => {
   const styleFiles = [
     ...readdirSync(here).filter((file) => file.endsWith(".css")),

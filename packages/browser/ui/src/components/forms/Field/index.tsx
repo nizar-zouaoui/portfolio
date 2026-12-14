@@ -5,6 +5,6 @@
 export { CheckboxField, type CheckboxFieldProps } from "../Checkbox/CheckboxField";
 export { boxIcon, type FieldIcon, TextField, type TextFieldProps } from "../Input/TextField";
 export { SelectField, type SelectFieldProps, SelectOption } from "../Select/SelectField";
-export { Switch, type SwitchChangeEvent, SwitchField, type SwitchProps } from "../Switch";
+export { Switch, type SwitchProps } from "../Switch";
 export { characterCount, TextareaField, type TextareaFieldProps } from "../Textarea/TextareaField";
 export * from "./parts";

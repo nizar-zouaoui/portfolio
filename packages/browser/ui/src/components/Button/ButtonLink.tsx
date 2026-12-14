@@ -17,8 +17,6 @@ type ButtonLinkOwnProps<C extends React.ElementType> = {
   full?: boolean;
   /** The left icon: a name of the set or an icon element. */
   icon?: ButtonIcon;
-  /** @deprecated Use `icon`. */
-  leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   /** A link that cannot be followed now: `aria-disabled="true"` and no `href`. */
   disabled?: boolean;
@@ -41,7 +39,6 @@ const ButtonLink = <C extends React.ElementType = "a">({
   size = "md",
   full,
   icon,
-  leftIcon,
   rightIcon,
   disabled,
   className,
@@ -58,7 +55,7 @@ const ButtonLink = <C extends React.ElementType = "a">({
       className={buttonClasses({ variant, size, full, className })}
       {...linkProps}
     >
-      {buttonContent({ icon, leftIcon, rightIcon, children })}
+      {buttonContent({ icon, rightIcon, children })}
     </Component>
   );
 };

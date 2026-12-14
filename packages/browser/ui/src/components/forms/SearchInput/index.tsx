@@ -27,10 +27,6 @@ export interface ISearchInputProps extends InputProps {
   onValueChange?: (value: string) => void;
   /** default 40, "toolbar" (fills a table toolbar, at most 360), "lg" 48 (phones). */
   variant?: "default" | "toolbar" | "lg";
-  /** @deprecated Use `value`. */
-  searchTerm?: string;
-  /** @deprecated Use `onValueChange`. */
-  setSearchTerm?: (searchTerm: string) => void;
   /** Classes of the search (`dn-search`), the component's root. */
   className?: string;
 }
@@ -47,8 +43,6 @@ const SearchInput: React.FC<ISearchInputProps> = ({
   value,
   onValueChange,
   variant = "default",
-  searchTerm,
-  setSearchTerm,
   placeholder,
   maxLength,
   className,
@@ -57,12 +51,8 @@ const SearchInput: React.FC<ISearchInputProps> = ({
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const generated = useId();
-  const text = value ?? searchTerm ?? "";
-  const report = (next: string) => {
-    onValueChange?.(next);
-    setSearchTerm?.(next);
-  };
-  const oldApi = setSearchTerm !== undefined && onValueChange === undefined;
+  const text = value ?? "";
+  const report = (next: string) => onValueChange?.(next);
   const name = label ?? "Search input";
   return (
     <div
@@ -78,8 +68,7 @@ const SearchInput: React.FC<ISearchInputProps> = ({
         aria-label={labelledByField ? undefined : name}
         placeholder={placeholder ?? (labelledByField ? undefined : label ? label : "Search...")}
         value={text}
-        // The old component capped the length at 255; the design sets no cap.
-        maxLength={maxLength ?? (oldApi ? 255 : undefined)}
+        maxLength={maxLength}
         disabled={disabled}
         onChange={(event) => report(event.target.value)}
         {...rest}

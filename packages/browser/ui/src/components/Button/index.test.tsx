@@ -52,11 +52,6 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
-  it("is disabled in the old disabled variant", () => {
-    render(<Button variant="disabled">Save</Button>);
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-  });
-
   it.each([
     ["primary", "primary"],
     ["secondary", "secondary"],
@@ -64,12 +59,6 @@ describe("Button", () => {
     ["destructive", "destructive"],
     ["destructive-outline", "destructive-outline"],
     ["destructive-quiet", "destructive-quiet"],
-    ["success", "primary"],
-    ["warning", "primary"],
-    ["error", "destructive"],
-    ["error-outline", "destructive-outline"],
-    ["outline", "secondary"],
-    ["ghost", "quiet"],
   ] as const)("renders the %s variant as the design's %s", (variant, design) => {
     render(<Button variant={variant}>Go</Button>);
     expect(screen.getByRole("button", { name: "Go" })).toHaveClass(`dn-button--${design}`);
@@ -78,7 +67,6 @@ describe("Button", () => {
   it.each([
     ["sm", "dn-button--sm"],
     ["lg", "dn-button--lg"],
-    ["xl", "dn-button--lg"],
   ] as const)("renders size %s", (size, className) => {
     render(<Button size={size}>Go</Button>);
     expect(screen.getByRole("button", { name: "Go" })).toHaveClass(className);
@@ -91,9 +79,9 @@ describe("Button", () => {
     expect(button.querySelector(".dn-button__label")).toHaveTextContent("Add patient");
   });
 
-  it("shows the old left and right icons when idle", () => {
+  it("shows the icon and the right icon when idle", () => {
     render(
-      <Button leftIcon={<i data-testid="left" />} rightIcon={<i data-testid="right" />}>
+      <Button icon={<i data-testid="left" />} rightIcon={<i data-testid="right" />}>
         Go
       </Button>
     );
@@ -103,7 +91,7 @@ describe("Button", () => {
 
   it("replaces the icons by the spinner while loading", () => {
     render(
-      <Button loading leftIcon={<i data-testid="left" />} rightIcon={<i data-testid="right" />}>
+      <Button loading icon={<i data-testid="left" />} rightIcon={<i data-testid="right" />}>
         Go
       </Button>
     );
@@ -128,7 +116,7 @@ describe("Button", () => {
   });
 
   it("gives its classes to other elements", () => {
-    expect(buttonClasses({ variant: "outline", size: "lg", full: true })).toBe(
+    expect(buttonClasses({ variant: "secondary", size: "lg", full: true })).toBe(
       "dn-button dn-button--secondary dn-button--lg dn-button--full"
     );
   });

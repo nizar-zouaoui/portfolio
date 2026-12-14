@@ -36,6 +36,8 @@ Parts for a structured card: `dn-card__header` (title, an optional Badge, action
 | `dn-card--terms-wide`                                                                       | Label and value rows with a 180px label column, for long labels ("Applicant account"); on a phone the label sits above its value |
 | `dn-card__header`, `__title`, `__actions`, `__body`, `__row`, `__term`, `__def`, `__footer` | Parts                                                                                                                            |
 
+A value (`dn-card__def`) with no space in it, such as an email address, breaks anywhere (`overflow-wrap: anywhere`), so it never widens a phone's page.
+
 ## Tokens
 
 `surface`, `surface-muted`, `border`, `text`, `text-subtle`, `shadow-1`, `shadow-2`, `radius-14`, `radius-16`, `line`, `space-8`, `space-10`, `space-12`, `space-14`, `space-16`, `space-24`, `space-28`, `weight-bold`, `weight-semibold`, `font-sans`.

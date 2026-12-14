@@ -88,7 +88,7 @@ const ApplicationsList = () => {
     <SelectField
       aria-label="Status"
       size={phone ? "lg" : "md"}
-      className={phone ? "w-full" : "w-44"}
+      className={phone ? "w-full" : "max-w-[calc(var(--space-96)*2)]"}
       value={status}
       onChange={(event) => setStatus(event.target.value as StatusFilter)}
     >

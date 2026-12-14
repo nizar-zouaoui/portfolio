@@ -34,10 +34,6 @@ export interface INotice {
   className?: string;
   /** The tone icon; `false` leaves it out. Default: the tone's icon. */
   icon?: IconName | false;
-  /** @deprecated Use `icon={false}`. */
-  noIcon?: boolean;
-  /** @deprecated The title is always on its own line now; this does nothing. */
-  stacked?: boolean;
 }
 
 /** Text is a paragraph; anything else (a list, several paragraphs) sits in a div with the same class. */
@@ -58,12 +54,9 @@ const Notice: React.FC<INotice> = ({
   role,
   className,
   icon,
-  noIcon = false,
-  stacked,
   ...rest
 }) => {
-  void stacked;
-  const iconName = noIcon || icon === false ? null : (icon ?? ICONS[tone]);
+  const iconName = icon === false ? null : (icon ?? ICONS[tone]);
   const iconPart = iconName ? (
     <span className="dn-notice__icon">
       <Icon name={iconName} size="lg" />

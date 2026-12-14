@@ -18,11 +18,10 @@ describe("brand", () => {
         "UncontrolledDataTable",
         "Input",
         "MultiSelect",
-        "RadioInput",
+        "RadioGroup",
         "Select",
         "Loader",
         "DarkModeProvider",
-        "LegacyDarkMode",
         "ThemeSwitch",
         "useDarkMode",
       ])

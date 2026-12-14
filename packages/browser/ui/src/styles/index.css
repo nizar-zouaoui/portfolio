@@ -9,7 +9,7 @@
      data-theme="light" / "dark" on <html>) and the type classes, generated
      from docs/design/tokens.json (`pnpm tokens`);
    - browser-defaults.css: rolls the system's markup back to the browser's
-     defaults (no Preflight, no old base styles), as the stylesheet expects;
+     defaults (no Preflight), as the stylesheet expects;
    - css/NN-Name.css: one file per component, the system's `dn-` classes,
      copied from the design system unchanged (00-base.css without the
      preview-only rules and the Google Fonts import).

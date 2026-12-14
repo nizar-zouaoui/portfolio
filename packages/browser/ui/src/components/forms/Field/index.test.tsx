@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { Field, SelectField, SwitchField, TextField } from "./index";
+import { Field, SelectField, Switch, TextField } from "./index";
 import Checkbox from "../Checkbox";
 import Textarea from "../Textarea";
 import { renderInForm } from "../../../testing/renderInForm";
@@ -45,7 +45,7 @@ describe("Field", () => {
 
   it("announces a switch as a switch, with its state", async () => {
     const Harness = () => {
-      return <SwitchField label="Show archived" defaultChecked={false} />;
+      return <Switch label="Show archived" defaultChecked={false} />;
     };
     render(<Harness />);
     const toggle = screen.getByRole("switch", { name: "Show archived" });

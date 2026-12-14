@@ -175,7 +175,7 @@ packages/
   practices-sdk/        # practices API typed client
   notifications-sdk/    # notifications API client for the other APIs (queueEmail)
  configs/
-  config/               # shared Tailwind CSS 4 theme, base styles and unified-* classes
+  config/               # shared Tailwind CSS 4 setup: the theme bound to the design tokens
   eslint-config/        # shared ESLint 10 flat-config presets
   typescript-config/    # shared tsconfig presets
 

@@ -26,8 +26,6 @@ interface ITextarea<TFieldValues extends FieldValues> {
   control: Control<TFieldValues>;
   defaultValue?: TFieldValues[Path<TFieldValues>];
   help?: React.ReactNode;
-  /** @deprecated Use `help`. */
-  helpText?: string;
   optional?: boolean;
   rows?: number;
   maxLength?: number;
@@ -52,7 +50,6 @@ const Textarea = <TFieldValues extends FieldValues>({
   control,
   defaultValue,
   help,
-  helpText,
   optional,
   rows = 4,
   maxLength,
@@ -70,7 +67,6 @@ const Textarea = <TFieldValues extends FieldValues>({
   const required = Boolean(rules?.required);
   const error: FieldError | undefined = get(errors, name);
   const message = error ? (typeof error.message === "string" && error.message) || " " : undefined;
-  const helpContent = help ?? helpText;
 
   return (
     <Controller
@@ -87,7 +83,7 @@ const Textarea = <TFieldValues extends FieldValues>({
             label={label}
             required={required}
             optional={optional}
-            help={helpContent}
+            help={help}
             error={message}
             count={count}
             className={className}
@@ -105,7 +101,7 @@ const Textarea = <TFieldValues extends FieldValues>({
               onChange={field.onChange}
               value={field.value ?? ""}
               invalid={Boolean(error)}
-              aria-describedby={describedBy(textareaId, { help: helpContent, error: message, count })}
+              aria-describedby={describedBy(textareaId, { help, error: message, count })}
               aria-required={required || undefined}
             />
           </Field>

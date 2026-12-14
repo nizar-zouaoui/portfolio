@@ -21,23 +21,9 @@ afterEach(() => {
 });
 
 describe("DarkModeProvider", () => {
-  it("renders its children inside a main element", () => {
-    render(
-      <DarkModeProvider>
-        <p>content</p>
-      </DarkModeProvider>
-    );
-    expect(screen.getByRole("main")).toHaveTextContent("content");
-  });
-
-  it("takes a custom class name", () => {
-    render(<DarkModeProvider className="custom">x</DarkModeProvider>);
-    expect(screen.getByRole("main")).toHaveClass("custom");
-  });
-
-  it("renders no element of its own when bare (a shell has the main element)", () => {
+  it("renders no element of its own (a shell has the main element)", () => {
     const { container } = render(
-      <DarkModeProvider bare>
+      <DarkModeProvider>
         <ThemeName />
       </DarkModeProvider>
     );

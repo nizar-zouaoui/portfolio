@@ -209,18 +209,6 @@ export const durationLabel = (startsAt: string, endsAt: string) => {
 /** "Tue 1 Dec 2026, 09:30": an instant in the practice's zone (shared format). */
 export const formatDateTime = (iso: string, timeZone: string) => sharedFormatDateTime(iso, timeZone);
 
-/** "Africa/Tunis (GMT+1)": the zone's name and its offset at that instant. */
-export const zoneLabel = (timeZone: string, at: Date = new Date()) => {
-  try {
-    const offset = new Intl.DateTimeFormat("en-GB", { timeZone, timeZoneName: "shortOffset" })
-      .formatToParts(at)
-      .find((part) => part.type === "timeZoneName")?.value;
-    return offset ? `${timeZone} (${offset})` : timeZone;
-  } catch {
-    return timeZone;
-  }
-};
-
 /** The free times grouped by local date in the practice's zone, in order. */
 export const slotsByDay = (slots: string[], timeZone: string) => {
   const days = new Map<string, string[]>();

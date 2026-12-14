@@ -46,6 +46,11 @@ describe("ConfirmEmailNotice", () => {
     expect(notice).toHaveTextContent("you get no email about your online bookings");
   });
 
+  it("lets a long address break anywhere, so it never widens a phone's page", () => {
+    show();
+    expect(screen.getByText("doctor@example.com")).toHaveClass("wrap-anywhere");
+  });
+
   it("is not shown to a confirmed account, nor to a signed-out visitor", () => {
     const { unmount } = show(makeClaims({ ...DOCTOR_PAYLOAD, emailConfirmed: true }));
     expect(screen.queryByRole("region", { name: "Confirm your email address" })).not.toBeInTheDocument();

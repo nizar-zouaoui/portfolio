@@ -6,9 +6,6 @@ import { errorId, FieldError } from "../Field/parts";
 import Icon from "../../Icon";
 import { cx } from "../../../utils/classNames";
 
-/** What the old checkbox-based switch passed to `onChange`. */
-export type SwitchChangeEvent = { target: { checked: boolean } };
-
 export type SwitchProps = Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
   "onChange" | "value" | "defaultValue" | "role" | "type"
@@ -26,8 +23,6 @@ export type SwitchProps = Omit<
   /** The first state when `checked` is not given. */
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
-  /** @deprecated Use `onCheckedChange` (this one gets `{ target: { checked } }`). */
-  onChange?: (event: SwitchChangeEvent) => void;
   /** sm: the small switch above lists ("Show archived"). */
   size?: "md" | "sm";
   /** Classes of the switch (`dn-switch`), the component's root. */
@@ -51,7 +46,6 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       checked,
       defaultChecked = false,
       onCheckedChange,
-      onChange,
       size = "md",
       className,
       controlClassName,
@@ -91,7 +85,6 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
             const next = !on;
             if (checked === undefined) setOwn(next);
             onCheckedChange?.(next);
-            onChange?.({ target: { checked: next } });
           }}
           {...rest}
         >
@@ -125,8 +118,5 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
   },
 );
 Switch.displayName = "Switch";
-
-/** @deprecated Use `Switch` (same props; `onCheckedChange` instead of `onChange`). */
-export const SwitchField = Switch;
 
 export default Switch;

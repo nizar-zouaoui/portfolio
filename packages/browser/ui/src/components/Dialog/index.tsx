@@ -33,8 +33,6 @@ export type DialogProps = Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "
   describedBy?: string;
   /** md 480 (default: forms, details) or sm 448 (questions). */
   size?: DialogSize;
-  /** @deprecated Use `size`: "md" and "lg" are both the 480px panel now (use a page for anything wider). */
-  width?: "md" | "lg";
   /** The Close (x) button in the corner; a confirmation has Cancel instead. */
   closeButton?: boolean;
   /** A save is running: Escape and Close do nothing until it ends. */
@@ -71,7 +69,6 @@ const Dialog = ({
   role = "dialog",
   describedBy,
   size = "md",
-  width,
   closeButton = true,
   busy = false,
   inline = false,
@@ -150,7 +147,7 @@ const Dialog = ({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={describedBy}
-        className={cx("dn-dialog", `dn-dialog--${width === undefined ? size : "md"}`, className)}
+        className={cx("dn-dialog", `dn-dialog--${size}`, className)}
         {...rest}
       >
         {renderHead ? renderHead(titleId) : (

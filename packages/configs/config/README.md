@@ -2,25 +2,26 @@
 
 ## Title & Description
 
-Shared Tailwind CSS 4 theme, base styles and `unified-*` component classes for the clinic frontends. This package is the single source of truth for styling; the apps only import it.
+The shared Tailwind CSS 4 setup of both clinic frontends: Tailwind's theme bound to the design tokens and the system's one breakpoint. The look itself (fonts, tokens, type classes, the `dn-` component classes) is the design system's stylesheet in `@nizar-repo/ui` (`packages/browser/ui/src/styles`, see `docs/design/stylesheet.md`, section 13).
 
 ## Capabilities & Exports
 
 - `tailwind/styles/globals.css`: the whole Tailwind setup, written CSS-first (there is no `tailwind.config.js`):
   - `@import "tailwindcss" source(none)` and `@source` entries for the shared browser packages (`packages/browser/ui`, `Toast`, `Authenticator`), so classes used there are generated in every app;
-  - `@custom-variant dark (&:is(.dark *))`: dark mode is driven by a `dark` class on `<html>`, as before;
-  - `@theme inline` / `@theme`: the colour scales (`primary`, `secondary`, `error`, `warning`, `success`, `info`, `gray`) read the `--tw-color-*` channel variables defined in `:root`, plus `dark`, the `font-primary` family and a few v3 defaults kept on purpose (see below);
-  - base styles (typography, scrollbars, the Inter `@font-face`);
-  - the `unified-*` classes (`unified-card`, `unified-button-primary`, `unified-input`, `unified-navbar`, `unified-form-container`, …).
-- `tailwind/fonts/`: bundled Inter font.
+  - the theme: `packages/browser/ui/src/styles/tailwind-theme.css`, generated from `docs/design/tokens.json`, so utilities read the tokens (`bg-surface`, `text-text-muted`, `rounded-14`, `shadow-1`, `h-control-md`); Tailwind's default colours, sizes and fonts are cleared;
+  - one breakpoint: `desktop:` from 600px, `max-desktop:` below it (the phone layout). The old `lg:` (1024px) is kept for one page only, the dashboard's appointment form (its guidelines sit beside the form from 1024px); never use it elsewhere;
+  - `hover:` applies on every device, as the system's own `:hover` rules do.
+- Themes switch with `data-theme="light"` or `"dark"` on `<html>` (set by each app's theme script); there is no `dark:` variant.
+- The font is Nunito Sans, from the files in `packages/browser/ui/src/fonts/`, declared by the design system's stylesheet.
 
 ## Using it in an app
 
-Each app has a small entry stylesheet that imports this file and registers the app's own sources:
+Each app has a small entry stylesheet that imports this file, then the design system's stylesheet, and registers the app's own sources:
 
 ```css
 /* apps/dashboard/src/index.css */
 @import "@nizar-repo/tailwindcss-config/tailwind/styles/globals.css";
+@import "@nizar-repo/ui/src/styles/index.css";
 
 @source "./**/*.{js,jsx,ts,tsx}";
 ```
@@ -30,15 +31,7 @@ Each app has a small entry stylesheet that imports this file and registers the a
 
 No `autoprefixer`, `postcss-import` or Tailwind plugin is needed: Tailwind 4 handles imports and vendor prefixes, and container queries are built in.
 
-## Tailwind 3 compatibility kept on purpose
-
-The apps were designed on Tailwind 3. `globals.css` keeps its rendering where v4 changed a default; each block has a comment. In short:
-
-- v3 palette values for the default colours the apps use (`neutral`, `slate`, `zinc`, `blue`, `white`, `black`, `gray-950`), v3's sans font stack and absolute font-size line heights;
-- v3 Preflight details: `gray-200` default border colour, `gray-400` placeholders, pointer cursor on buttons, browser-default radius and background on form controls and date inputs, ring default 3px blue-500/50;
-- `hover:` applies on touch devices too;
-- `space-x-*` / `space-y-*` keep v3's selector for the values in use (`@source not inline(...)` stops v4 generating its own). Add a value to both lists before using a new one;
-- the `unified-*` and other custom classes are plain CSS in the native `utilities` layer, after Tailwind's utilities, as in v3.
+Pages use Tailwind for layout only, with the token utilities. Spacing keeps Tailwind's numbering (one step is 4px: `p-4` is `--space-16`).
 
 ## Tech Stack
 
@@ -61,7 +54,7 @@ No runtime environment variables are required by this package.
 
 ## Available Scripts
 
-No scripts are defined in this package `package.json` (it contains only CSS and a font, so there is nothing to lint or type-check).
+No scripts are defined in this package `package.json` (it contains only CSS, so there is nothing to lint or type-check).
 
 ## Infrastructure & Deployment
 

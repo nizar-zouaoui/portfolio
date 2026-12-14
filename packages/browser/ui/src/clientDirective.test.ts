@@ -29,7 +29,7 @@ describe("client directive", () => {
   const files = roots.flatMap(sources);
 
   it("finds the shared packages' sources", () => {
-    expect(files.length).toBeGreaterThan(100);
+    expect(files.length).toBeGreaterThan(80);
   });
 
   it("marks every module that calls a client-only hook with \"use client\"", () => {

@@ -73,6 +73,10 @@ const page = (phone: boolean) => (
 /** The phone previews give the shell the phone's height (a demo layout value). */
 const phoneHeight = { height: "100%" } as const;
 
+/** Why the account trigger differs from the preview wherever it has a role line. */
+const TRIGGER_NAME =
+  "The account trigger is named \"{name}, {role}\" (aria-label) so the name and the role line are read apart; the preview has no such attribute.";
+
 export const gallery: Gallery = {
   root: "dn-dashboard-shell",
   items: [
@@ -99,14 +103,32 @@ export const gallery: Gallery = {
     {
       index: 1,
       reason:
-        "The preview's rail keeps the toggle's name \"Collapse the menu\"; the component names it \"Expand the menu\" while the sidebar is the rail, as the TopBar guideline says.",
-      allow: ["div.dn-dashboard-shell > div.dn-dashboard-shell__body[0] > header.dn-top-bar[0] > button.dn-icon-button[0]: attribute"],
+        "The preview's rail keeps the toggle's name \"Collapse the menu\"; the component names it \"Expand the menu\" while the sidebar is the rail, as the TopBar guideline says. " +
+        TRIGGER_NAME,
+      allow: [
+        "div.dn-dashboard-shell > div.dn-dashboard-shell__body[0] > header.dn-top-bar[0] > button.dn-icon-button[0]: attribute",
+        "div.dn-dashboard-shell > div.dn-dashboard-shell__body[0] > header.dn-top-bar[0] > div.dn-top-bar__end[0] > div.dn-account-anchor[0] > button.dn-account-trigger[0]: attribute aria-label=",
+      ],
     },
     {
       index: 2,
       reason:
-        "The preview's loader glyph carries class dn-brand__glyph; the Loader component (and its own preview) draws it without a class.",
-      allow: ["div.dn-dashboard-shell > div.dn-dashboard-shell__body[0] > main.dn-dashboard-shell__main[0] > div.dn-loader[0] > span.dn-loader__ring[0] > span.dn-loader__mark[0] > svg.dn-brand__glyph[0]: class"],
+        "The preview's loader glyph carries class dn-brand__glyph; the Loader component (and its own preview) draws it without a class. " +
+        TRIGGER_NAME,
+      allow: [
+        "div.dn-dashboard-shell > div.dn-dashboard-shell__body[0] > main.dn-dashboard-shell__main[0] > div.dn-loader[0] > span.dn-loader__ring[0] > span.dn-loader__mark[0] > svg.dn-brand__glyph[0]: class",
+        "div.dn-dashboard-shell > div.dn-dashboard-shell__body[0] > header.dn-top-bar[0] > div.dn-top-bar__end[0] > div.dn-account-anchor[0] > button.dn-account-trigger[0]: attribute aria-label=",
+      ],
+    },
+    {
+      index: 0,
+      reason: TRIGGER_NAME,
+      allow: ["div.dn-dashboard-shell > div.dn-dashboard-shell__body[0] > header.dn-top-bar[0] > div.dn-top-bar__end[0] > div.dn-account-anchor[0] > button.dn-account-trigger[0]: attribute aria-label="],
+    },
+    {
+      index: 5,
+      reason: TRIGGER_NAME,
+      allow: ["div.dn-dashboard-shell > div.dn-dashboard-shell__body[0] > header.dn-top-bar[0] > div.dn-top-bar__end[0] > div.dn-account-anchor[0] > button.dn-account-trigger[0]: attribute aria-label="],
     },
   ],
 };

@@ -18,7 +18,6 @@ import {
   slotsByDay,
   toBookingInfo,
   toPatientAppointment,
-  zoneLabel,
 } from "./booking";
 
 const ACT = "65f0000000000000000000a1";
@@ -37,10 +36,6 @@ describe("dates in the practice's time zone (Intl only)", () => {
       /Tue 1 Dec 2026, 09:30/
     );
     expect(formatDay("2026-12-01")).toMatch(/Tuesday,? 1 December/);
-  });
-
-  it("names the zone with its offset", () => {
-    expect(zoneLabel("Africa/Tunis", new Date("2026-12-01T08:00:00Z"))).toBe("Africa/Tunis (GMT+1)");
   });
 
   it("does calendar arithmetic on local dates", () => {

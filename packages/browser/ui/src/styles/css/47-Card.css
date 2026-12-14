@@ -92,6 +92,8 @@
   font-size: 15px;
   line-height: 22px;
   color: var(--text);
+  /* A long value with no space (an email address) breaks rather than widen a phone's page. */
+  overflow-wrap: anywhere;
 }
 
 .dn-card__footer {

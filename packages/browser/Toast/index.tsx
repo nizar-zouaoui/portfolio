@@ -26,10 +26,6 @@ export interface IToast {
   persistent?: boolean;
   /** The Close button (default true). A persistent toast always has it. */
   closable?: boolean;
-  /** @deprecated Every toast has one size (380 wide, full width on a phone). */
-  size?: "sm" | "md" | "lg";
-  /** @deprecated The stack sits bottom right (full width at the bottom on a phone). */
-  position?: "top-right" | "top-left" | "bottom-right" | "bottom-left";
 }
 
 /** The shortest time a toast of each tone stays: errors and warnings get more time to be read. */

@@ -5,7 +5,6 @@ import {
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_STATUS_TONES,
   AppointmentStatusValue,
-  type BadgeDesignTone,
   type BadgeTone,
   cancelledByText,
   CancelledByValue,
@@ -18,23 +17,8 @@ import {
 } from "../../status";
 import { cx } from "../../utils/classNames";
 
-/** The old colour names on the design's tones. */
-const TONE: Record<BadgeTone, BadgeDesignTone> = {
-  info: "info",
-  success: "success",
-  warning: "warning",
-  error: "error",
-  neutral: "neutral",
-  cancelled: "cancelled",
-  blue: "info",
-  green: "success",
-  grey: "neutral",
-  amber: "warning",
-  red: "error",
-};
-
 export interface IBadge extends React.HTMLAttributes<HTMLSpanElement> {
-  /** info, success, warning, error, neutral or cancelled (the old colour names still work). */
+  /** info, success, warning, error, neutral or cancelled. */
   tone: BadgeTone;
   children: React.ReactNode;
   /** An icon in place of the dot (the archive icon of "Archived"). */
@@ -50,7 +34,7 @@ export interface IBadge extends React.HTMLAttributes<HTMLSpanElement> {
  */
 const Badge: React.FC<IBadge> = ({ tone, children, icon, detail, className, ...rest }) => {
   const pill = (
-    <span className={cx("dn-badge", `dn-badge--${TONE[tone]}`, !detail && className)} {...(detail ? {} : rest)}>
+    <span className={cx("dn-badge", `dn-badge--${tone}`, !detail && className)} {...(detail ? {} : rest)}>
       {icon ? <Icon name={icon} /> : <span className="dn-badge__dot" aria-hidden="true"></span>}
       {children}
     </span>

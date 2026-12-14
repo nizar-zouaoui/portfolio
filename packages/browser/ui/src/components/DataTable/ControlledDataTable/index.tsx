@@ -25,8 +25,6 @@ export interface IControlledDataTableProps<T> extends DataTablePhoneProps<Row<T>
   query: PaginationQuery;
   /** The table's name for screen readers (its caption: "Patients"). */
   title?: string;
-  /** @deprecated The table card has no visible title or description: put them in the PageHeader. */
-  description?: string;
   /** The scroll box's name (default "{title} table, scrolls sideways"). */
   scrollLabel?: string;
   /** More of the toolbar, on the right of the search ("Show archived"). */
@@ -41,8 +39,6 @@ export interface IControlledDataTableProps<T> extends DataTablePhoneProps<Row<T>
   itemNoun?: readonly [string, string];
   /** Archived rows (`dn-table__row--archived`: a muted avatar). */
   rowArchived?: (item: Row<T>) => boolean;
-  /** @deprecated Every table has one look. */
-  variant?: "default" | "bordered" | "striped";
   className?: string;
 }
 

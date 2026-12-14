@@ -70,7 +70,6 @@ const Harness = ({
       setQuery={setQuery}
       showSearch={showSearch}
       title="Patients"
-      description="All patients"
     />
   );
 };
@@ -200,6 +199,16 @@ describe("ControlledDataTable rendering", () => {
   it("shows the page position in the footer", () => {
     setup();
     expect(screen.getByText("Page 2 of 5")).toBeInTheDocument();
+  });
+
+  it("puts the pager straight in the card, as its own footer", () => {
+    // The pager is a size container: inside the flex footer bar it would
+    // collapse to nothing and stack as on a phone.
+    setup();
+    const pager = screen.getByRole("navigation", { name: "Pages" });
+    expect(pager).toHaveClass("dn-table-pager--footer");
+    expect(pager.parentElement).toHaveClass("dn-table-card");
+    expect(pager.closest(".dn-table-card__footer")).toBeNull();
   });
 });
 

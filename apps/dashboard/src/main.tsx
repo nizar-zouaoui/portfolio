@@ -22,7 +22,7 @@ createRoot(document.getElementById("root")!).render(
   // <StrictMode>
   <QueryClientProvider client={queryClient}>
     {/* bare: no wrapper element; the DashboardShell has the page's <main>. */}
-    <DarkModeProvider bare>
+    <DarkModeProvider>
       <ToastProvider>
         <ConfirmProvider>
           <AuthProvider>

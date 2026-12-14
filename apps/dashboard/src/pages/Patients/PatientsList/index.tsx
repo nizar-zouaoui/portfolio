@@ -169,6 +169,7 @@ const PatientsList = () => {
     {
       title: "Actions",
       actions: "wide",
+      nowrap: true,
       cell: (row) => (
         <TableActions>
           <ButtonLink as={Link} to={appointmentsPath(row._id)} variant="quiet" size="sm">

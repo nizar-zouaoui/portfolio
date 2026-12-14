@@ -1,6 +1,6 @@
 import { Navigate, RouteObject } from "react-router";
 
-import Icons from "@nizar-repo/ui/src/components/Icons";
+import { Icon } from "@nizar-repo/ui";
 import LoginPage from "pages/Login";
 
 const routes: RouteObject[] = [
@@ -21,6 +21,6 @@ export const authLinks = [
     main: true,
     pageName: "Sign in",
     path: "/login",
-    icon: <Icons.User />,
+    icon: <Icon name="user" size="lg" />,
   },
 ] as const;
