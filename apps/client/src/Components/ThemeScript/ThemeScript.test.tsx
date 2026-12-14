@@ -31,7 +31,6 @@ const themeColor = () =>
 
 beforeEach(() => {
   systemDark = false;
-  root().classList.remove("dark");
   root().removeAttribute("data-theme");
   document.head.innerHTML = '<meta name="theme-color" content="#000000">';
   window.localStorage.clear();
@@ -47,14 +46,14 @@ describe("theme init script", () => {
   it("uses the dark theme when the system is dark and nothing is stored", () => {
     systemDark = true;
     runScript();
-    expect(root()).toHaveClass("dark");
     expect(root()).toHaveAttribute("data-theme", "dark");
+    // data-theme alone switches the theme: no class on <html>.
+    expect(root().classList).toHaveLength(0);
     expect(themeColor()).toBe("#152527");
   });
 
   it("uses the light theme when the system is light and nothing is stored", () => {
     runScript();
-    expect(root()).not.toHaveClass("dark");
     expect(root()).toHaveAttribute("data-theme", "light");
     expect(themeColor()).toBe("#ffffff");
   });
@@ -63,24 +62,22 @@ describe("theme init script", () => {
     systemDark = true;
     window.localStorage.setItem("theme", "light");
     runScript();
-    expect(root()).not.toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "light");
   });
 
   it("follows the system when the stored theme is system", () => {
     systemDark = true;
     window.localStorage.setItem("theme", "system");
     runScript();
-    expect(root()).toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "dark");
   });
 
   it("defines __setPreferredTheme, which applies and stores the theme", () => {
     runScript();
     (window as ThemeWindow).__setPreferredTheme!("dark");
-    expect(root()).toHaveClass("dark");
     expect(root()).toHaveAttribute("data-theme", "dark");
     expect(window.localStorage.getItem("theme")).toBe("dark");
     (window as ThemeWindow).__setPreferredTheme!("light");
-    expect(root()).not.toHaveClass("dark");
     expect(root()).toHaveAttribute("data-theme", "light");
     expect(window.localStorage.getItem("theme")).toBe("light");
   });
@@ -90,7 +87,7 @@ describe("theme init script", () => {
     runScript();
     (window as ThemeWindow).__setPreferredTheme!("light");
     (window as ThemeWindow).__setPreferredTheme!("system");
-    expect(root()).toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "dark");
     expect(window.localStorage.getItem("theme")).toBe("system");
   });
 
@@ -98,7 +95,7 @@ describe("theme init script", () => {
     runScript();
     systemDark = true;
     changeListeners.forEach((listener) => listener());
-    expect(root()).toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "dark");
   });
 
   it("keeps an explicit choice when the system theme changes", () => {
@@ -106,7 +103,7 @@ describe("theme init script", () => {
     runScript();
     systemDark = true;
     changeListeners.forEach((listener) => listener());
-    expect(root()).not.toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "light");
     expect(window.localStorage.getItem("theme")).toBe("light");
   });
 

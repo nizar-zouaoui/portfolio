@@ -155,12 +155,3 @@ export const Fields = ({ className, children, ...rest }: React.HTMLAttributes<HT
     {children}
   </div>
 );
-
-/**
- * The class of a text field's control.
- *
- * @deprecated A control now sits in its box (`dn-input`, `dn-select`,
- * `dn-textarea`): use TextField, SelectField or TextareaField.
- */
-export const controlClasses = (invalid?: boolean, extra = "") =>
-  cx("dn-input__control", invalid && "is-invalid", extra.trim() || undefined);

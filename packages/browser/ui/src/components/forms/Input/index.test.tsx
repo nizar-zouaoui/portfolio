@@ -125,7 +125,7 @@ describe("Input", () => {
         name="email"
         label="Email"
         control={control}
-        helpText="We never share it"
+        help="We never share it"
         rules={{ required: "Email is required" }}
       />
     ));

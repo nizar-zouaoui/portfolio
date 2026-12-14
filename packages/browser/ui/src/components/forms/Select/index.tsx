@@ -20,8 +20,6 @@ export type ISelectOption = { value: string; label: string };
 interface ISelect<TFieldValues extends FieldValues> {
   name: Path<TFieldValues>;
   label?: string;
-  /** @deprecated Not used. */
-  displayName?: string;
   /** The first option, disabled and chosen until a choice is made ("Choose a status"). */
   placeholder?: string;
   options: ISelectOption[];
@@ -31,11 +29,9 @@ interface ISelect<TFieldValues extends FieldValues> {
   >;
   control: Control<TFieldValues>;
   defaultValue?: TFieldValues[Path<TFieldValues>];
-  /** md (40, default) or lg (48, phones). `sm` is an old name for md. */
-  size?: "sm" | "md" | "lg";
+  /** md (40, default) or lg (48, phones). */
+  size?: "md" | "lg";
   help?: React.ReactNode;
-  /** @deprecated Use `help`. */
-  helpText?: string;
   optional?: boolean;
   disabled?: boolean;
   /** The control's id; default `<name>-select`. */
@@ -57,7 +53,6 @@ const Select = <TFieldValues extends FieldValues>({
   defaultValue,
   size = "md",
   help,
-  helpText,
   optional,
   disabled,
   id,
@@ -72,7 +67,6 @@ const Select = <TFieldValues extends FieldValues>({
   const required = Boolean(rules?.required);
   const error: FieldError | undefined = get(errors, name);
   const message = error ? (typeof error.message === "string" && error.message) || " " : undefined;
-  const helpContent = help ?? helpText;
 
   return (
     <Field
@@ -80,7 +74,7 @@ const Select = <TFieldValues extends FieldValues>({
       label={label}
       required={required}
       optional={optional}
-      help={helpContent}
+      help={help}
       error={message}
       className={className}
     >
@@ -92,7 +86,7 @@ const Select = <TFieldValues extends FieldValues>({
         render={({ field }) => (
           <SelectField
             id={selectId}
-            size={size === "lg" ? "lg" : "md"}
+            size={size}
             className={boxClassName}
             disabled={disabled}
             ref={field.ref}
@@ -101,7 +95,7 @@ const Select = <TFieldValues extends FieldValues>({
             // always controlled: no uncontrolled-to-controlled warning
             value={field.value ?? ""}
             invalid={Boolean(error)}
-            aria-describedby={describedBy(selectId, { help: helpContent, error: message })}
+            aria-describedby={describedBy(selectId, { help, error: message })}
             aria-required={required || undefined}
           >
             {placeholder && (

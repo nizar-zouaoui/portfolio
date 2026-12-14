@@ -10,8 +10,8 @@ const Controlled = ({ onTerm }: { onTerm?: (term: string) => void }) => {
   const [term, setTerm] = useState("");
   return (
     <SearchInput
-      searchTerm={term}
-      setSearchTerm={(value) => {
+      value={term}
+      onValueChange={(value) => {
         setTerm(value);
         onTerm?.(value);
       }}
@@ -21,7 +21,7 @@ const Controlled = ({ onTerm }: { onTerm?: (term: string) => void }) => {
 
 describe("SearchInput", () => {
   it("is a search box with a default placeholder", () => {
-    render(<SearchInput searchTerm="" setSearchTerm={() => {}} />);
+    render(<SearchInput value="" onValueChange={() => {}} />);
     expect(screen.getByRole("searchbox", { name: "Search input" })).toHaveAttribute(
       "placeholder",
       "Search..."
@@ -29,15 +29,15 @@ describe("SearchInput", () => {
   });
 
   it("shows the given term", () => {
-    render(<SearchInput searchTerm="ann" setSearchTerm={() => {}} />);
+    render(<SearchInput value="ann" onValueChange={() => {}} />);
     expect(screen.getByRole("searchbox")).toHaveValue("ann");
   });
 
   it("reports what the user types", async () => {
-    const setSearchTerm = vi.fn();
-    render(<SearchInput searchTerm="" setSearchTerm={setSearchTerm} />);
+    const onValueChange = vi.fn();
+    render(<SearchInput value="" onValueChange={onValueChange} />);
     await userEvent.type(screen.getByRole("searchbox"), "a");
-    expect(setSearchTerm).toHaveBeenCalledWith("a");
+    expect(onValueChange).toHaveBeenCalledWith("a");
   });
 
   it("keeps the characters < > \" ' and & so names such as O'Brien can be searched", async () => {
@@ -49,7 +49,7 @@ describe("SearchInput", () => {
 
   it("limits the length", async () => {
     render(
-      <SearchInput searchTerm="" setSearchTerm={() => {}} maxLength={3} />
+      <SearchInput value="" onValueChange={() => {}} maxLength={3} />
     );
     expect(screen.getByRole("searchbox")).toHaveAttribute("maxlength", "3");
   });
@@ -57,8 +57,8 @@ describe("SearchInput", () => {
   it("can be disabled and take another placeholder", () => {
     render(
       <SearchInput
-        searchTerm=""
-        setSearchTerm={() => {}}
+        value=""
+        onValueChange={() => {}}
         disabled
         placeholder="Find a patient"
       />

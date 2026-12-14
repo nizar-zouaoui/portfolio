@@ -6,10 +6,7 @@ export interface DataTableColumn<T> {
   selector?: KeyOfNestedObjectWithoutArray<T>;
   cell?: (item: T) => React.ReactNode;
   sortable?: boolean;
-  /**
-   * Extra classes of the column's header and cells. The old `cell-nowrap`
-   * and `cell-text` are read as `nowrap` and dropped (deprecated).
-   */
+  /** Extra classes of the column's header and cells. */
   className?: string;
   /** The cell that names the row (the patient, the time): `<th scope="row">`. */
   rowHeader?: boolean;

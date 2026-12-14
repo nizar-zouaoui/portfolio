@@ -49,23 +49,6 @@ export const minutesOf = (time: string) => {
  */
 export const PICKER_STEP_MINUTES = 15;
 
-/** Every `stepMinutes` of a day, counted from midnight: 00:00 to the last before 24:00. */
-export const dayTimes = (stepMinutes: number = PICKER_STEP_MINUTES) => {
-  const times: string[] = [];
-  for (let minutes = 0; minutes < 24 * 60; minutes += stepMinutes)
-    times.push(formatTime(minutes));
-  return times;
-};
-
-/** The choices of a time select: the offered times, plus `current` when it is not one of them. */
-export const timeChoices = (
-  current: string,
-  stepMinutes: number = PICKER_STEP_MINUTES,
-) =>
-  [
-    ...new Set([...dayTimes(stepMinutes), ...(current ? [current] : [])]),
-  ].sort();
-
 export type Range = { startTime: string; endTime: string };
 /** The week as the page edits it: the ranges of each weekday. */
 export type WeekForm = Record<number, Range[]>;

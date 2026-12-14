@@ -33,7 +33,7 @@ const openHistory = async (page: Page, patient: Patient) => {
   await expect(page.getByRole("heading", { name: "Appointments", exact: true })).toBeVisible();
 };
 
-const option = (act: Act) => `${act.name} - ${dinars(act.price)}`;
+const option = (act: Act) => `${act.name} · ${dinars(act.price)}`;
 
 /**
  * A date and time as the browser shows it, in the ISO form the API stores.

@@ -23,7 +23,7 @@ import { createHash, randomBytes, scryptSync } from "node:crypto";
 import { Api } from "./support/api";
 import { newAccount, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { expectClinicDashboard, isLoginResponse, rowWith, searchList, signInThroughClient } from "./support/ui";
+import { barSignIn, expectClinicDashboard, isLoginResponse, rowWith, searchList, signInThroughClient } from "./support/ui";
 import { ACCESS_TOKEN_LIFETIME_SECONDS, apiUrl, FIRST_PRACTICE_ID } from "../src/config";
 import { runCollection, withTestServer } from "../src/db";
 
@@ -36,7 +36,7 @@ const cookie = async (context: BrowserContext, name: string) =>
 const expectProfile = async (page: Page, email: string) => {
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
-  await expect(page.getByText(email, { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText(email, { exact: true })).toBeVisible();
 };
 
 test("a signed-in doctor keeps working after the access token expired, and two tabs renewing at once both keep the session", async ({
@@ -135,8 +135,11 @@ test("Sign out everywhere in one browser signs the other browser out within the 
     await second.page.goto("/profile");
     await expectProfile(second.page, account.email);
     await second.page.getByRole("button", { name: "Sign out everywhere" }).click();
+    // It asks first; the dialog's own button confirms.
+    const question = second.page.getByRole("alertdialog", { name: "Sign out everywhere?" });
+    await question.getByRole("button", { name: "Sign out everywhere" }).click();
     await expect(second.page).toHaveURL(/\/$/);
-    await expect(second.page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(barSignIn(second.page)).toBeVisible();
     expect(await cookie(second.context, "__Host-AUTH_REFRESH")).toBeUndefined();
   });
   const signedOutAt = Date.now();
@@ -197,7 +200,7 @@ test("an account stored in the previous scheme logs in with its typed password a
   // The browser sent the password as typed.
   expect(response.request().postDataJSON()).toMatchObject({ password: account.password });
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+  await expect(barSignIn(page)).toHaveCount(0);
 
   const moved = await stored();
   expect(moved).toMatch(/^scrypt-typed\$N=16384,r=8,p=5\$/);

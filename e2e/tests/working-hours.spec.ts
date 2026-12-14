@@ -78,25 +78,26 @@ test("a doctor's hours become public free slots, closed days and suspension incl
     await page.goto("/dashboard/");
     await page.getByRole("link", { name: "Working hours", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard\/working-hours$/);
-    await expect(page.getByRole("heading", { name: "Weekly hours" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Working hours", level: 1 })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Weekly hours" })).toBeVisible();
 
     for (const day of WEEKDAYS)
       await page.getByRole("button", { name: `Add a range on ${day}` }).click();
-    await expect(page.getByRole("combobox", { name: "Sunday range 1 start" })).toHaveValue("09:00");
-    await expect(page.getByRole("combobox", { name: "Sunday range 1 end" })).toHaveValue("12:00");
-    // Times are offered in 15-minute steps; there is no practice grid any more.
-    await expect(
-      page.getByRole("combobox", { name: "Sunday range 1 start" }).getByRole("option", { name: "09:15" })
-    ).toBeAttached();
+    await expect(page.getByRole("textbox", { name: "Sunday, range 1, start" })).toHaveValue("09:00");
+    await expect(page.getByRole("textbox", { name: "Sunday, range 1, end" })).toHaveValue("12:00");
     await page.getByRole("button", { name: "Save working hours" }).click();
     await expect(toast(page, "Working hours saved")).toBeVisible();
 
     await page.getByLabel("First day").fill(closed);
     await page.getByLabel("Last day").fill(closed);
-    await page.getByLabel("Reason (optional)").fill("Training day");
+    await page.getByRole("textbox", { name: /^Reason/ }).fill("Training day");
     await page.getByRole("button", { name: "Add closed period" }).click();
     await expect(toast(page, "Closed period added")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Closed days" }).getByText("(Training day)")).toBeVisible();
+    const closedDays = page.getByRole("list", { name: "Closed days" });
+    await expect(closedDays.getByText("Training day", { exact: true })).toBeVisible();
+    await expect(
+      closedDays.getByRole("button", { name: new RegExp(`^Remove the closed period \\w{3} ${Number(closed.slice(8, 10))} `) })
+    ).toBeVisible();
   });
 
   await test.step("the doctor marks the act bookable online", async () => {

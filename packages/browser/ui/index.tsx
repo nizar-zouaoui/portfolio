@@ -112,14 +112,12 @@ export {
   type RadioLayout,
   type RadioOption,
 } from "./src/components/forms/RadioGroup";
-export { default as RadioInput } from "./src/components/forms/RadioInput";
 export { default as SearchInput } from "./src/components/forms/SearchInput";
 export { type ISelectOption, default as Select } from "./src/components/forms/Select";
 export { addTag, default as TagInput, TagInputField } from "./src/components/forms/TagInput";
 export { default as Textarea } from "./src/components/forms/Textarea";
 export { default as Icon, ICON_NAMES, type IconName, type IconSize } from "./src/components/Icon";
 export { default as IconButton, type IconButtonVariant } from "./src/components/IconButton";
-export { default as Icons } from "./src/components/Icons";
 export {
   AppLink,
   type LinkComponent,
@@ -197,17 +195,7 @@ export { default as TopBar, type TopBarProps } from "./src/components/TopBar";
 export { default as UserMenu, UserMenuPanel, type UserMenuProps } from "./src/components/UserMenu";
 export { default as DarkModeProvider } from "./src/DarkModeProvider";
 export { type ITheme, useDarkMode } from "./src/DarkModeProvider/useDarkMode";
-/** @deprecated The old frames' theme button: use ThemeSwitch. */
-export { default as LegacyDarkMode } from "./src/legacy/DarkMode";
-/** @deprecated The old frames' navbar: use NavBar (patient site) or TopBar (dashboard). */
-export { default as LegacyNavBar, NavMenuButton } from "./src/legacy/NavBar";
-/** @deprecated The old account menu: use AccountMenu (patient site) or UserMenu (dashboard). */
 export * from "./src/format";
-export {
-  type IUserMenuItem as ILegacyUserMenuItem,
-  type IUserMenuLinkProps as ILegacyUserMenuLinkProps,
-  default as LegacyUserMenu,
-} from "./src/legacy/UserMenu";
 export * from "./src/status";
 export { PHONE_QUERY, useIsPhone, useMediaQuery } from "./src/utils/useMediaQuery";
 export { forgetWelcome, shouldWelcome } from "./src/utils/welcome";

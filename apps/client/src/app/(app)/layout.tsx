@@ -30,7 +30,7 @@ export default function AppLayout({
 }): React.JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
-      <DarkModeProvider bare>
+      <DarkModeProvider>
         <ToastProvider>
           <ConfirmProvider>
             <SiteShell warningBar>

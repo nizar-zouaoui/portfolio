@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import RadioInput from "./index";
+import RadioGroup from "./index";
 import { renderInForm } from "../../../testing/renderInForm";
 
 type Values = { status: string };
@@ -15,7 +15,7 @@ const options = [
 const renderRadios = (defaultValues?: Partial<Values>, required = false) =>
   renderInForm<Values>(
     (control) => (
-      <RadioInput
+      <RadioGroup
         name="status"
         label="Payment status"
         options={options}
@@ -26,7 +26,7 @@ const renderRadios = (defaultValues?: Partial<Values>, required = false) =>
     { defaultValues }
   );
 
-describe("RadioInput", () => {
+describe("RadioGroup", () => {
   it("renders a group (fieldset) named by its legend", () => {
     renderRadios();
     expect(

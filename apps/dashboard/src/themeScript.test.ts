@@ -38,7 +38,6 @@ const themeColor = () =>
 
 beforeEach(() => {
   systemDark = false;
-  root().classList.remove("dark");
   root().removeAttribute("data-theme");
   document.head.innerHTML = '<meta name="theme-color" content="#000000">';
   window.localStorage.clear();
@@ -55,7 +54,6 @@ describe("dashboard theme script", () => {
     systemDark = true;
     window.localStorage.setItem("theme", "light");
     runScript();
-    expect(root()).not.toHaveClass("dark");
     expect(root()).toHaveAttribute("data-theme", "light");
     expect(themeColor()).toBe("#ffffff");
   });
@@ -63,20 +61,21 @@ describe("dashboard theme script", () => {
   it("follows the system when nothing is stored", () => {
     systemDark = true;
     runScript();
-    expect(root()).toHaveClass("dark");
     expect(root()).toHaveAttribute("data-theme", "dark");
+    // data-theme alone switches the theme: no class on <html>.
+    expect(root().classList).toHaveLength(0);
     expect(themeColor()).toBe("#152527");
   });
 
   it("keeps an explicit choice when the system theme changes", () => {
     window.localStorage.setItem("theme", "dark");
     runScript();
-    expect(root()).toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "dark");
 
     setSystemTheme(true);
     setSystemTheme(false);
 
-    expect(root()).toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "dark");
     expect(window.localStorage.getItem("theme")).toBe("dark");
   });
 
@@ -87,20 +86,18 @@ describe("dashboard theme script", () => {
     setSystemTheme(true);
     setSystemTheme(false);
 
-    expect(root()).toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "dark");
     expect(window.localStorage.getItem("theme")).toBe("dark");
   });
 
   it("follows system theme changes while the preference is system", () => {
     window.localStorage.setItem("theme", "system");
     runScript();
-    expect(root()).not.toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "light");
 
     setSystemTheme(true);
-    expect(root()).toHaveClass("dark");
     expect(root()).toHaveAttribute("data-theme", "dark");
     setSystemTheme(false);
-    expect(root()).not.toHaveClass("dark");
     expect(root()).toHaveAttribute("data-theme", "light");
     expect(window.localStorage.getItem("theme")).toBe("system");
   });
@@ -111,6 +108,6 @@ describe("dashboard theme script", () => {
 
     document.head.innerHTML = "";
     expect(() => (window as ThemeWindow).__setPreferredTheme!("dark")).not.toThrow();
-    expect(root()).toHaveClass("dark");
+    expect(root()).toHaveAttribute("data-theme", "dark");
   });
 });

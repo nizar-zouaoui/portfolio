@@ -145,7 +145,8 @@ const TodayHome = ({ name }: { name?: string }) => {
   );
 
   const loading = waitingForZone || calendar.isPending;
-  const next = list.find((item) => holdsTime(item) && startOf(item) > now);
+  // Next is the next one still to come: not one already marked completed or no-show.
+  const next = list.find((item) => item.status === APPOINTMENT_STATUS.BOOKED && startOf(item) > now);
   const current = list.find((item) => holdsTime(item) && startOf(item) <= now && endOf(item) > now);
   const size = phone ? "lg" : "md";
   const nowParts = zonedParts(now, timeZone);

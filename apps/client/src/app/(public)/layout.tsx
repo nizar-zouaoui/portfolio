@@ -15,7 +15,7 @@ export default function PublicLayout({
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <DarkModeProvider bare>
+    <DarkModeProvider>
       <SiteShell>{children}</SiteShell>
     </DarkModeProvider>
   );

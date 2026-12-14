@@ -8,8 +8,6 @@ export interface IPageHeader extends Omit<React.HTMLAttributes<HTMLElement>, "ti
   title: React.ReactNode;
   /** The line under the title: a count ("11 patients") or a name ("Leila Trabelsi"). */
   count?: React.ReactNode;
-  /** @deprecated Use `count` (the line under the title). */
-  description?: React.ReactNode;
   /** The section's icon, in the 48px soft tile: a name of the set, or an icon element (the dashboard's `SectionIcon`). */
   icon?: IconName | React.ReactElement;
   /** At most two Buttons or ButtonLinks: secondary first, the primary one last (first on a phone). */
@@ -26,14 +24,13 @@ export interface IPageHeader extends Omit<React.HTMLAttributes<HTMLElement>, "ti
 const PageHeader: React.FC<IPageHeader> = ({
   title,
   count,
-  description,
   icon,
   actions,
   phone = false,
   className,
   ...rest
 }) => {
-  const line = count ?? description;
+  const line = count;
   return (
     <header className={cx("dn-page-header", phone && "dn-page-header--phone", className)} {...rest}>
       {icon && (

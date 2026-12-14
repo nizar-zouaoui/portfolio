@@ -72,24 +72,5 @@ export const useDarkMode = () => {
     [changeTheme],
   );
 
-  const toggleDarkMode = useCallback(() => {
-    let newTheme: typeof theme;
-
-    switch (theme) {
-      case "light":
-        newTheme = "dark";
-        break;
-      case "dark":
-        newTheme = "system";
-        break;
-
-      default:
-        newTheme = "light";
-        break;
-    }
-
-    setTheme(newTheme);
-  }, [setTheme, theme]);
-
-  return { theme, setTheme, toggleDarkMode };
+  return { theme, setTheme };
 };

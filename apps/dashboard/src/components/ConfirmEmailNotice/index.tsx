@@ -61,7 +61,8 @@ const ConfirmEmailNotice = () => {
         </>
       }
     >
-      We sent a link to {email}. Until you open it, you get no email about your online bookings: no
+      {/* A long address breaks anywhere rather than widen a phone's page. */}
+      We sent a link to <span className="wrap-anywhere">{email}</span>. Until you open it, you get no email about your online bookings: no
       notice of a new booking, nor of a patient&apos;s cancellation.
     </Notice>
   );

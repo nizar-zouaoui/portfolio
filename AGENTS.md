@@ -128,6 +128,7 @@ Use the wording of the designs (`docs/design/flows.md` and the component guideli
 - 2026-12-13: Booking, on desktop and phone: a dentist's page shows only the days of the week with a free time first; a day's times show once the day is clicked.
 - 2026-12-13: New ideas are built as the proposals were drawn: all proposals are built, except one that needs new server work (a new endpoint, a new field), which is listed with what it would need.
 - 2026-12-13: The Nunito Sans font files are committed in the repo; no new package for them.
+- 2026-12-14: These stay as built where they differ from the drawings: the calendar offers free times on closed time, with a warning; the first reason is picked by default on a dentist's page; required fields show a red star; date and date-time fields are the browser's own; Add patient starts with today's date as the birth date; acts and patients list newest first; a duration reads "1 hour", not "60 minutes".
 
 ## Changing the design
 

@@ -71,33 +71,77 @@ export type Screen = {
 /** Screens that cannot be photographed at all, with the reason (reported by the run). */
 export const UNREACHABLE: { app: App; screen: string; reason: string }[] = [];
 
-const openUserMenu = async (page: Page, me: Persona) => {
-  await page
-    .getByRole("button", { name: me.username, exact: true })
-    .first()
-    .click();
+/** Whether the page is drawn in its phone form (the 390 window). */
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
+
+/**
+ * Opens the account's menu of the bar: the patient site's account pill (on a
+ * phone, the sheet of the menu button, which holds the same rows) or the
+ * dashboard's user menu (on a phone, the avatar button). Done when its
+ * "Sign out" shows.
+ */
+const openUserMenu = async (page: Page) => {
+  const banner = page.getByRole("banner").filter({ visible: true });
+  const trigger = banner
+    .locator('button[aria-haspopup="true"]')
+    .filter({ visible: true });
+  const menuButton = banner
+    .getByRole("button", { name: "Open the menu" })
+    .filter({ visible: true });
+  // The account button appears once the page knows who is signed in: wait for one of the two.
+  await trigger.or(menuButton).first().waitFor();
+  if ((await trigger.count()) > 0) {
+    // Opened only if it is not open already.
+    if ((await trigger.first().getAttribute("aria-expanded")) !== "true")
+      await trigger.first().click();
+  } else await menuButton.first().click();
   await expect(
-    page.getByRole("button", { name: "Sign out" }).first(),
+    page
+      .getByRole("button", { name: "Sign out" })
+      .filter({ visible: true })
+      .first(),
   ).toBeVisible();
 };
 
-const dayName = (date: string) => {
+/** The dashboard's clinic menu on a phone: the drawer of the menu button. */
+const openDrawer = async (page: Page) => {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Open the menu" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(
+    page
+      .getByRole("button", { name: "Close the menu" })
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+};
+
+/** "Thu 17 Dec" (the booking picker's day buttons, the calendar's blocks). */
+const shortDay = (date: string) => {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "UTC",
-    weekday: "long",
+    weekday: "short",
     day: "numeric",
-    month: "long",
+    month: "short",
   }).formatToParts(new Date(`${date}T12:00:00Z`));
   const part = (type: string) =>
     parts.find((entry) => entry.type === type)!.value;
   return `${part("weekday")} ${part("day")} ${part("month")}`;
 };
 
-const open = async (page: Page, path: string, ready?: string | RegExp) => {
+const open = async (
+  page: Page,
+  path: string,
+  ready?: string | RegExp,
+  options: { exact?: boolean } = {},
+) => {
   // A link that differs from the current address by its fragment only does not reload the page.
   if (path.includes("#")) await page.goto("about:blank");
   await page.goto(path, { waitUntil: "domcontentloaded" });
-  if (ready) await visible(page, ready);
+  if (ready) await visible(page, ready, options);
 };
 
 const asClient = (screen: string, who: Who, run: Screen["run"]): Screen => ({
@@ -127,21 +171,80 @@ const fillAccountFields = async (
     .fill(who.password);
 };
 
+/** "Thursday 17 December" (the calendar's day columns and the day view's heading). */
+const dayName = (date: string) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).formatToParts(new Date(`${date}T12:00:00Z`));
+  const part = (type: string) =>
+    parts.find((entry) => entry.type === type)!.value;
+  return `${part("weekday")} ${part("day")} ${part("month")}`;
+};
+
+/** The open confirmation (role alertdialog) is answered with its safe button, the first. */
+const keepIt = async (page: Page) => {
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button").first().click();
+  await expect(dialog).toHaveCount(0);
+};
+
 export const buildScreens = (seed: Seed): Screen[] => {
   const D = seed.doctor;
-  const { calendar, closed } = seed.days;
+  const { calendar, closed, bookingPicker } = seed.days;
   const bookUrl = (k: number) =>
     `/book?doctor=${D.slug}&act=${D.acts.checkup._id}&at=${encodeURIComponent(tunisInstant(5, "11:00", k * 30))}`;
   const actionableBlock = (page: Page, patient: string) =>
     page
-      .getByRole("button", { name: new RegExp(`^Appointment, .*${patient}`) })
+      .getByRole("button", {
+        name: new RegExp(`^\\w{3} \\d+ \\w{3}, \\d\\d:\\d\\d to .*${patient}`),
+      })
       .first();
+  const bookingCard = (page: Page) =>
+    page.getByRole("region", { name: "Book an appointment" });
+  /** Picks the booking picker's day `date` and answers the group of its times. */
+  const pickDay = async (page: Page, date: string) => {
+    const booking = bookingCard(page);
+    await booking
+      .getByRole("group", { name: "Days with a free time" })
+      .getByRole("button", { name: new RegExp(`^${shortDay(date)}, `) })
+      .click();
+    const times = booking.getByRole("group", {
+      name: new RegExp(`^${shortDay(date)}`),
+    });
+    await expect(times).toBeVisible();
+    return times;
+  };
 
   return [
     // =============================================================== client
     asClient("home", "visitor", async (c) => {
       await open(c.page, "/", "Welcome to Dentini");
       await c.shot("signed-out");
+      if (isPhone(c.page)) {
+        await c.page
+          .getByRole("button", { name: "Open the menu" })
+          .filter({ visible: true })
+          .first()
+          .click();
+        await expect(
+          c.page
+            .getByRole("button", { name: "Close the menu" })
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible();
+        await c.shot("menu-sheet-open", { viewport: true });
+      }
+    }),
+    asClient("home", "patient", async (c) => {
+      await open(c.page, "/", "Welcome to Dentini");
+      await c.shot("patient");
+    }),
+    asClient("home", "doctor", async (c) => {
+      await open(c.page, "/", "Welcome to Dentini");
+      await c.shot("dentist");
     }),
     asClient("about", "visitor", async (c) => {
       await open(c.page, "/about-us", "About Dentini");
@@ -159,19 +262,28 @@ export const buildScreens = (seed: Seed): Screen[] => {
     }),
     asClient("doctor-page", "visitor", async (c) => {
       await open(c.page, `/doctors/${D.slug}`, "Book an appointment");
+      await expect(
+        bookingCard(c.page).getByRole("group", {
+          name: "Days with a free time",
+        }),
+      ).toBeVisible({ timeout: 30_000 });
       await c.shot("default");
-      const booking = c.page.getByRole("region", {
-        name: "Book an appointment",
-      });
-      await booking.getByLabel(/Check-up and cleaning/).check();
-      const times = booking
-        .getByRole("group", { name: /Free times on/ })
-        .first();
-      await expect(times).toBeVisible();
-      await c.shot("reason-picked");
+      await bookingCard(c.page)
+        .getByRole("group", { name: "Reason for the visit" })
+        .getByRole("radio", { name: /Check-up and cleaning/ })
+        .check();
+      const times = await pickDay(c.page, bookingPicker);
+      await c.shot("day-picked");
       await times.getByRole("button").first().click();
       await visible(c.page, /You picked/);
       await c.shot("time-picked");
+    }),
+    asClient("doctor-page", "patient", async (c) => {
+      await open(c.page, `/doctors/${D.slug}`, "Book an appointment");
+      const times = await pickDay(c.page, bookingPicker);
+      await times.getByRole("button").first().click();
+      await visible(c.page, /You picked/);
+      await c.shot("time-picked-signed-in");
     }),
     asClient("doctor-not-found", "visitor", async (c) => {
       await open(c.page, "/doctors/nobody-by-this-name", "Doctor not found");
@@ -184,6 +296,10 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.page.waitForTimeout(500);
       await c.shot("unknown-address");
     }),
+    asClient("not-found", "patient", async (c) => {
+      await open(c.page, "/this-page-does-not-exist", "Page not found");
+      await c.shot("signed-in");
+    }),
     asClient("sign-up", "visitor", async (c) => {
       const account = {
         username: "new-patient",
@@ -192,7 +308,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
       };
       await open(c.page, "/sign-up", "Who are you?");
       await c.shot("choice");
-      await c.page.getByRole("button", { name: "I am a patient" }).click();
+      await c.page.getByRole("button", { name: /I am a patient/ }).click();
       await expect(
         c.page.getByRole("button", { name: "Create account" }),
       ).toBeVisible();
@@ -207,9 +323,18 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.page.getByRole("button", { name: "Create account" }).click();
       await c.page.waitForTimeout(500);
       await c.shot("patient-form-password-errors");
+      // An address that already has an account: said under its field.
+      await fillAccountFields(c.page, {
+        username: `taken-${uniqueId().slice(-6)}`,
+        email: seed.patient.email,
+        password: "Strong-Password-1!",
+      });
+      await c.page.getByRole("button", { name: "Create account" }).click();
+      await visible(c.page, "This email address already has an account.");
+      await c.shot("patient-form-email-in-use");
 
       await open(c.page, "/sign-up", "Who are you?");
-      await c.page.getByRole("button", { name: "I am a dentist" }).click();
+      await c.page.getByRole("button", { name: /I am a dentist/ }).click();
       await expect(
         c.page.getByRole("textbox", { name: "Practice name" }),
       ).toBeVisible();
@@ -221,22 +346,17 @@ export const buildScreens = (seed: Seed): Screen[] => {
     asClient("login", "visitor", async (c) => {
       await open(c.page, "/login", "Welcome back");
       await c.shot("default");
+      await c.page.getByRole("button", { name: "Sign in" }).click();
+      await visible(c.page, /required/i);
+      await c.shot("errors");
       await fillLoginForm(
         c.page,
         `nobody-${uniqueId()}@example.test`,
         "Not-The-Password-1!",
       );
       await c.page.getByRole("button", { name: "Sign in" }).click();
-      await expect(
-        c.page
-          .getByRole("alert")
-          .or(c.page.getByRole("status"))
-          .filter({ hasText: /invalid/i })
-          .first(),
-      ).toBeVisible();
-      await c.shot("error", { toast: true });
-      await c.page.waitForTimeout(2600);
-      await c.shot("error-after-toast");
+      await visible(c.page, "The email address or password is not correct.");
+      await c.shot("wrong-details");
     }),
     asClient("forgot-password", "visitor", async (c) => {
       await open(c.page, "/forgot-password", "Forgot your password?");
@@ -251,7 +371,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("check-your-inbox");
     }),
     asClient("reset-password", "visitor", async (c) => {
-      await open(c.page, "/reset-password", "Your password");
+      await open(c.page, "/reset-password", "Open the link from your email");
       await c.shot("no-link");
       // The reset email of the forgot-password screen above (same account).
       const mail = await waitForMessage(c.ephemerals.fresh.email, {
@@ -303,6 +423,12 @@ export const buildScreens = (seed: Seed): Screen[] => {
         .click();
       await visible(c.page, /Waiting for confirmation/);
       await c.shot("email-change-pending");
+      await c.page.getByRole("button", { name: "Sign out everywhere" }).click();
+      await expect(
+        c.page.getByRole("alertdialog", { name: "Sign out everywhere?" }),
+      ).toBeVisible();
+      await c.shot("sign-out-everywhere-question");
+      await keepIt(c.page);
     }),
     asClient("profile", "patient", async (c) => {
       await open(c.page, "/profile", "Your profile");
@@ -320,7 +446,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
         .getByRole("alertdialog", { name: "Cancel this appointment?" })
         .waitFor();
       await c.shot("cancel-question");
-      await c.page.getByRole("button", { name: "Keep it" }).click();
+      await keepIt(c.page);
       await c.page
         .getByRole("button", { name: "Remove my connection to this practice" })
         .click();
@@ -328,11 +454,10 @@ export const buildScreens = (seed: Seed): Screen[] => {
         .getByRole("alertdialog", { name: "Remove the connection?" })
         .waitFor();
       await c.shot("connection-question");
-      await c.page.getByRole("button", { name: "Keep it" }).click();
+      await keepIt(c.page);
     }),
     asClient("my-appointments", "fresh", async (c) => {
-      await open(c.page, "/appointments", "My appointments");
-      await c.page.waitForTimeout(800);
+      await open(c.page, "/appointments", "You have no appointments yet.");
       await c.shot("empty");
     }),
     asClient("booking", "booker", async (c) => {
@@ -344,6 +469,24 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.page.getByRole("button", { name: "Confirm booking" }).click();
       await visible(c.page, "Your appointment is booked");
       await c.shot("booked");
+      // A time another patient has taken (Omar's, two days ahead).
+      await open(
+        c.page,
+        `/book?doctor=${D.slug}&act=${D.acts.checkup._id}&at=${encodeURIComponent(tunisInstant(2, "10:00"))}`,
+        "Confirm your booking",
+      );
+      await c.page.getByRole("button", { name: "Confirm booking" }).click();
+      await visible(c.page, "This time is no longer available");
+      await c.shot("time-taken");
+      await open(c.page, "/book", "This booking link is not valid");
+      await c.shot("link-not-valid");
+      // A reason the dentist does not offer online.
+      await open(
+        c.page,
+        `/book?doctor=${D.slug}&act=${D.acts.root._id}&at=${encodeURIComponent(tunisInstant(5, "11:00"))}`,
+        /not available any more/,
+      );
+      await c.shot("booking-gone");
     }),
     asClient("application", "fresh", async (c) => {
       await open(c.page, "/application", "Apply as a dentist");
@@ -373,31 +516,30 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("approved");
     }),
     asClient("navbar", "patient", async (c) => {
-      await open(c.page, "/", "Welcome to Dentini");
-      await c.shot("patient");
       await open(c.page, "/appointments", "My appointments");
-      await openUserMenu(c.page, c.me!);
-      await c.shot("patient-menu-open");
+      await openUserMenu(c.page);
+      await c.shot("patient-menu-open", { viewport: true });
+    }),
+    asClient("navbar", "pending", async (c) => {
+      await open(c.page, "/appointments", "My appointments");
+      await openUserMenu(c.page);
+      await c.shot("applicant-menu-open", { viewport: true });
     }),
     asClient("navbar", "doctor", async (c) => {
-      await open(c.page, "/", "Welcome to Dentini");
-      await c.shot("dentist");
       await open(c.page, "/appointments", "My appointments");
-      await openUserMenu(c.page, c.me!);
-      await c.shot("dentist-menu-open");
+      await openUserMenu(c.page);
+      await c.shot("dentist-menu-open", { viewport: true });
     }),
     asClient("navbar", "admin", async (c) => {
-      await open(c.page, "/", "Welcome to Dentini");
-      await c.shot("admin");
       await open(c.page, "/appointments", "My appointments");
-      await openUserMenu(c.page, c.me!);
-      await c.shot("admin-menu-open");
+      await openUserMenu(c.page);
+      await c.shot("admin-menu-open", { viewport: true });
     }),
     asClient("notice", "unconfirmedPatient", async (c) => {
       await open(c.page, "/appointments", "Please confirm your email address");
       await c.shot("confirm-your-email");
-      await openUserMenu(c.page, c.me!);
-      await c.shot("user-menu-open-over-notice");
+      await openUserMenu(c.page);
+      await c.shot("user-menu-open-over-notice", { viewport: true });
     }),
 
     // ============================================================= dashboard
@@ -410,14 +552,8 @@ export const buildScreens = (seed: Seed): Screen[] => {
         "Not-The-Password-1!",
       );
       await c.page.getByRole("button", { name: "Sign in" }).click();
-      await expect(
-        c.page
-          .getByRole("alert")
-          .or(c.page.getByRole("status"))
-          .filter({ hasText: /invalid/i })
-          .first(),
-      ).toBeVisible();
-      await c.shot("error-toast", { toast: true });
+      await visible(c.page, "Invalid email or password");
+      await c.shot("wrong-details");
     }),
     asDashboard("home", "visitor", async (c) => {
       await open(c.page, `${DASH}/`, "Sign in to continue");
@@ -426,41 +562,46 @@ export const buildScreens = (seed: Seed): Screen[] => {
     asDashboard("waiting-for-access", "patient", async (c) => {
       await open(c.page, `${DASH}/`, "Waiting for access");
       await c.shot("default");
-      await openUserMenu(c.page, c.me!);
-      await c.shot("user-menu-open");
+      await openUserMenu(c.page);
+      await c.shot("user-menu-open", { viewport: true });
     }),
     asDashboard("waiting-for-access", "unconfirmedPatient", async (c) => {
       await open(c.page, `${DASH}/`, "Please confirm your email address");
       await c.shot("confirm-your-email");
-      await openUserMenu(c.page, c.me!);
-      await c.shot("user-menu-open-over-notice");
+      await openUserMenu(c.page);
+      await c.shot("user-menu-open-over-notice", { viewport: true });
     }),
     asDashboard("home", "unconfirmedDoctor", async (c) => {
       await open(c.page, `${DASH}/`, "Please confirm your email address");
       await c.shot("confirm-your-email");
-      await openUserMenu(c.page, c.me!);
-      await c.shot("user-menu-open-over-notice");
+      await openUserMenu(c.page);
+      await c.shot("user-menu-open-over-notice", { viewport: true });
     }),
     asDashboard("home", "doctor", async (c) => {
-      await open(c.page, `${DASH}/`, "This workspace is for clinic staff");
-      await c.page.waitForTimeout(500);
-      await c.shot("doctor");
-      await openUserMenu(c.page, c.me!);
-      await c.shot("user-menu-open");
+      await open(c.page, `${DASH}/`, "Online bookings waiting to be linked");
+      await visible(c.page, "Today", { exact: true });
+      await c.shot("today");
+      await openUserMenu(c.page);
+      await c.shot("user-menu-open", { viewport: true });
+    }),
+    asDashboard("home", "newDoctor", async (c) => {
+      await open(c.page, `${DASH}/`, "No appointments today.");
+      await c.shot("nothing-today");
     }),
     // The clinic menu: a drawer opened by the menu button on a phone; on a
     // desktop the sidebar is always there (the same picture as the page).
     asDashboard("drawer", "doctor", async (c) => {
       await open(c.page, `${DASH}/patients`, "Salma Dridi");
-      const menu = c.page.getByRole("button", { name: "Open the menu" });
-      if (await menu.isVisible()) {
-        await menu.click();
-        await expect(c.page.locator("#dashboard-sidebar")).toBeVisible();
-      }
+      if (isPhone(c.page)) await openDrawer(c.page);
       await c.shot("open", { viewport: true });
     }),
+    asDashboard("drawer", "admin", async (c) => {
+      await open(c.page, `${DASH}/practices`, D.practiceName);
+      if (isPhone(c.page)) await openDrawer(c.page);
+      await c.shot("open-administrator", { viewport: true });
+    }),
     asDashboard("home", "admin", async (c) => {
-      await open(c.page, `${DASH}/`, "This workspace is for clinic staff");
+      await open(c.page, `${DASH}/`, "Today", { exact: true });
       await c.page.waitForTimeout(500);
       await c.shot("admin");
     }),
@@ -477,30 +618,25 @@ export const buildScreens = (seed: Seed): Screen[] => {
     }),
     // ---- patients
     asDashboard("patients", "doctor", async (c) => {
-      await open(c.page, `${DASH}/patients`, "Patients");
-      await visible(c.page, "Salma Dridi");
+      await open(c.page, `${DASH}/patients`, "Salma Dridi");
       await c.shot("list");
       // A destructive confirmation: the red action names what it does.
-      await c.page
-        .getByRole("row")
-        .filter({ hasText: "Salma Dridi" })
-        .getByRole("button", { name: "Archive" })
+      const salma = isPhone(c.page)
+        ? c.page.getByRole("listitem").filter({ hasText: "Salma Dridi" })
+        : c.page.getByRole("row").filter({ hasText: "Salma Dridi" });
+      await salma
+        .getByRole("button", { name: /Archive/ })
+        .first()
         .click();
-      await expect(
-        c.page.getByRole("alertdialog", { name: "Archive this patient?" }),
-      ).toBeVisible();
+      await expect(c.page.getByRole("alertdialog")).toBeVisible();
       await c.shot("archive-question");
-      await c.page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: "Cancel" })
-        .click();
-      await expect(c.page.getByRole("alertdialog")).toHaveCount(0);
+      await keepIt(c.page);
       await c.page.getByRole("switch", { name: "Show archived" }).check();
       await visible(c.page, "Hatem Cherif");
       await c.shot("archived-shown");
       await c.page.getByRole("switch", { name: "Show archived" }).uncheck();
       await c.page
-        .getByRole("searchbox", { name: "Search input" })
+        .getByRole("searchbox", { name: "Search patients" })
         .fill("zzzz-nobody");
       await visible(c.page, 'Nothing matches "zzzz-nobody".');
       await c.shot("search-no-match");
@@ -510,11 +646,17 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("empty");
     }),
     asDashboard("patient-form", "doctor", async (c) => {
-      await open(c.page, `${DASH}/patients/add`, "Add patient");
+      await open(c.page, `${DASH}/patients/add`, "Save patient");
       await c.shot("add");
       await c.page.getByRole("button", { name: "Save patient" }).click();
       await visible(c.page, "Full name is required");
       await c.shot("add-errors");
+      await open(
+        c.page,
+        `${DASH}/patients/add?startsAt=${encodeURIComponent(tunisInstant(2, "16:00"))}`,
+        /Opened from the calendar/,
+      );
+      await c.shot("add-from-calendar");
       await open(
         c.page,
         `${DASH}/patients/edit/${D.patients.leila._id}`,
@@ -531,22 +673,27 @@ export const buildScreens = (seed: Seed): Screen[] => {
     }),
     asDashboard("patient-appointments", "doctor", async (c) => {
       const base = `${DASH}/patients/${D.patients.leila._id}/medical-histories`;
-      await open(c.page, base, "Appointments");
-      await visible(c.page, "Filling");
+      // The notes are no longer a column: wait for the filling's tooth line.
+      await open(c.page, base, "Tooth 26");
       await c.shot("list");
+      await c.page
+        .getByRole("button", { name: /Delete/ })
+        .first()
+        .click();
+      await expect(c.page.getByRole("alertdialog")).toBeVisible();
+      await c.shot("delete-question");
+      await keepIt(c.page);
       await open(
         c.page,
         `${DASH}/patients/${D.patients.karim._id}/medical-histories`,
-        "Appointments",
+        "Root canal treatment",
       );
-      await visible(c.page, "Root canal treatment");
       await c.shot("one-row");
       await open(
         c.page,
         `${DASH}/patients/${D.patients.nour._id}/medical-histories`,
-        "Appointments",
+        "No appointments for this patient yet.",
       );
-      await visible(c.page, "No appointments for this patient yet.");
       await c.shot("empty");
     }),
     asDashboard("patient-appointments", "doctor", async (c) => {
@@ -560,7 +707,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
     asDashboard("appointment-form", "doctor", async (c) => {
       const patient = D.patients.leila;
       const base = `${DASH}/patients/${patient._id}/medical-histories/${patient.medicalHistoryId}/appointments`;
-      await open(c.page, `${base}/add`, "New appointment");
+      await open(c.page, `${base}/add`, "Save appointment");
       await c.shot("add");
       await c.page.getByRole("button", { name: "Save appointment" }).click();
       await visible(c.page, "Add at least one medical procedure");
@@ -587,28 +734,30 @@ export const buildScreens = (seed: Seed): Screen[] => {
     }),
     // ---- acts
     asDashboard("acts", "doctor", async (c) => {
-      await open(c.page, `${DASH}/acts`, "Add act");
-      await visible(c.page, "Root canal treatment");
+      await open(c.page, `${DASH}/acts`, "Root canal treatment");
       await c.shot("list");
       await c.page.getByRole("switch", { name: "Show archived" }).check();
-      await visible(c.page, "Fluoride varnish");
+      await visible(c.page, "Fluoride varnish (old price list)");
       await c.shot("archived-shown");
+      await c.page
+        .getByRole("button", { name: /Restore/ })
+        .first()
+        .click();
+      await expect(c.page.getByRole("alertdialog")).toBeVisible();
+      await c.shot("restore-question");
+      await keepIt(c.page);
     }),
     asDashboard("acts", "newDoctor", async (c) => {
       await open(c.page, `${DASH}/acts`, "No acts yet.");
       await c.shot("empty");
     }),
     asDashboard("act-form", "doctor", async (c) => {
-      await open(c.page, `${DASH}/acts/add`, "Procedure name");
+      await open(c.page, `${DASH}/acts/add`, "Save act");
       await c.shot("add");
       await c.page.getByRole("button", { name: "Save act" }).click();
       await visible(c.page, "Duration is required");
       await c.shot("add-errors");
-      await open(
-        c.page,
-        `${DASH}/acts/edit/${D.acts.filling._id}`,
-        "Procedure name",
-      );
+      await open(c.page, `${DASH}/acts/edit/${D.acts.filling._id}`, "Save act");
       await expect(
         c.page.getByRole("textbox", { name: "Procedure name" }),
       ).toHaveValue("Filling");
@@ -616,8 +765,7 @@ export const buildScreens = (seed: Seed): Screen[] => {
     }),
     // ---- online bookings
     asDashboard("online-bookings", "doctor", async (c) => {
-      await open(c.page, `${DASH}/online-bookings`, "Online bookings");
-      await visible(c.page, "Omar Zouari");
+      await open(c.page, `${DASH}/online-bookings`, "Omar Zouari");
       await c.shot("list");
       await c.page
         .getByRole("button", { name: "Link Salma Dridi to a patient" })
@@ -630,11 +778,6 @@ export const buildScreens = (seed: Seed): Screen[] => {
       ).toBeVisible();
       await c.shot("link-dialog-with-match");
       await c.page.keyboard.press("Escape");
-      if (await dialog.isVisible().catch(() => false))
-        await dialog
-          .getByRole("button", { name: /close|cancel/i })
-          .first()
-          .click();
       await expect(dialog).toBeHidden();
       await c.page
         .getByRole("button", { name: "Link Omar Zouari to a patient" })
@@ -658,19 +801,18 @@ export const buildScreens = (seed: Seed): Screen[] => {
       );
       await expect(actionableBlock(c.page, "Nadia")).toBeVisible();
       await c.shot("week");
-      await c.page.getByRole("switch", { name: "Show cancelled" }).check();
+      await c.page
+        .getByRole("switch", { name: "Show cancelled" })
+        .filter({ visible: true })
+        .first()
+        .check();
       await c.page.waitForTimeout(400);
       await c.shot("week-with-cancelled");
       await open(
         c.page,
         `${DASH}/calendar?view=week&date=${closed}`,
-        "Calendar",
+        /^Closed/,
       );
-      await expect(
-        c.page.getByRole("group", {
-          name: new RegExp(`${dayName(closed)}, closed`),
-        }),
-      ).toBeVisible();
       await c.shot("week-with-closed-day");
       await open(
         c.page,
@@ -685,36 +827,38 @@ export const buildScreens = (seed: Seed): Screen[] => {
       ).toBeVisible();
       await c.shot("details-dialog");
       await c.page.keyboard.press("Escape");
+      await expect(c.page.getByRole("dialog")).toHaveCount(0);
+      // The day's last free time: a half-hour slot on desktop, the afternoon's
+      // whole free stretch (from 15:00) in the phone's agenda.
       await c.page
-        .getByRole("dialog")
-        .waitFor({ state: "hidden" })
-        .catch(() => undefined);
-      if (
-        await c.page
-          .getByRole("dialog")
-          .isVisible()
-          .catch(() => false)
-      )
-        await c.page.getByRole("button", { name: "Close" }).first().click();
-      const column = c.page.getByRole("group", { name: dayName(calendar) });
-      // The grid starts an hour before the working hours (08:00 here); 16:00 is 480 minutes down.
-      await column.click({ position: { x: 20, y: 480 * 1.6 + 1 } });
+        .getByRole("button", {
+          name: new RegExp(
+            `^New appointment, ${dayName(calendar)}.* at 1[56]:[03]0`,
+          ),
+        })
+        .filter({ visible: true })
+        .last()
+        .click();
       const picker = c.page.getByRole("dialog", { name: "New appointment" });
       await expect(picker).toBeVisible();
+      await c.shot("new-appointment-dialog");
       await picker.getByRole("searchbox").fill("Leila");
       await picker.getByRole("button", { name: "Search", exact: true }).click();
       await expect(
         picker.getByRole("button", { name: "Choose Leila Trabelsi" }),
       ).toBeVisible();
       await c.shot("patient-picker-dialog");
+      await picker.getByRole("searchbox").fill("Nobody Byname");
+      await picker.getByRole("button", { name: "Search", exact: true }).click();
+      await expect(picker.getByText("No patient found.")).toBeVisible();
+      await c.shot("patient-picker-no-match");
     }),
     asDashboard("calendar", "newDoctor", async (c) => {
       await open(
         c.page,
         `${DASH}/calendar?view=week&date=${calendar}`,
-        "Calendar",
+        /no working hours/,
       );
-      await visible(c.page, /no working hours/);
       await c.shot("empty-week");
     }),
     // ---- practice, profile, hours, settings
@@ -741,13 +885,18 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("new");
     }),
     asDashboard("working-hours", "doctor", async (c) => {
-      await open(c.page, `${DASH}/working-hours`, "Weekly hours");
-      await visible(c.page, "Closed days");
+      await open(c.page, `${DASH}/working-hours`, "Training day");
       await c.shot("default");
+      await c.page
+        .getByRole("button", { name: /^Remove the closed period / })
+        .first()
+        .click();
+      await expect(c.page.getByRole("alertdialog")).toBeVisible();
+      await c.shot("remove-closed-day-question");
+      await keepIt(c.page);
     }),
     asDashboard("working-hours", "newDoctor", async (c) => {
-      await open(c.page, `${DASH}/working-hours`, "Weekly hours");
-      await c.page.waitForTimeout(600);
+      await open(c.page, `${DASH}/working-hours`, "No closed days.");
       await c.shot("empty");
     }),
     asDashboard("booking-settings", "doctor", async (c) => {
@@ -758,17 +907,11 @@ export const buildScreens = (seed: Seed): Screen[] => {
       );
       await c.shot("default");
       await c.page.getByRole("button", { name: "Save settings" }).click();
-      await expect(
-        c.page
-          .getByRole("alert")
-          .or(c.page.getByRole("status"))
-          .filter({ hasText: /./ })
-          .first(),
-      ).toBeVisible();
+      await visible(c.page, "Booking settings saved");
       await c.shot("success-toast", { toast: true });
     }),
     asDashboard("act-form", "doctor", async (c) => {
-      await open(c.page, `${DASH}/acts/add`, "Procedure name");
+      await open(c.page, `${DASH}/acts/add`, "Save act");
       await c.page
         .getByRole("textbox", { name: "Procedure name" })
         .fill("Filling");
@@ -782,22 +925,20 @@ export const buildScreens = (seed: Seed): Screen[] => {
         .getByRole("spinbutton", { name: "Duration (minutes)" })
         .fill("30");
       await c.page.getByRole("button", { name: "Save act" }).click();
-      await expect(
-        c.page
-          .getByRole("alert")
-          .or(c.page.getByRole("status"))
-          .filter({ hasText: /./ })
-          .first(),
-      ).toBeVisible();
-      await c.shot("error-toast", { toast: true });
+      await visible(
+        c.page,
+        "An act with this name already exists. Choose another name.",
+      );
+      await c.shot("name-taken");
     }),
     // ---- administrator
     asDashboard("applications", "admin", async (c) => {
-      await open(c.page, `${DASH}/applications`, "Applications");
-      await visible(c.page, seed.pending.practiceName);
+      await open(c.page, `${DASH}/applications`, seed.pending.practiceName);
       await c.shot("pending");
       await c.page
         .getByRole("combobox", { name: "Status" })
+        .filter({ visible: true })
+        .first()
         .selectOption({ label: "All" });
       await visible(c.page, seed.rejected.practiceName);
       await c.shot("all-statuses");
@@ -815,17 +956,23 @@ export const buildScreens = (seed: Seed): Screen[] => {
         c.page.getByRole("alertdialog", { name: "Approve this application?" }),
       ).toBeVisible();
       await c.shot("approve-question");
-      await c.page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: "Cancel" })
-        .click();
-      await expect(c.page.getByRole("alertdialog")).toHaveCount(0);
+      await keepIt(c.page);
+      await c.page.getByRole("button", { name: "Reject" }).click();
+      const reject = c.page.getByRole("dialog", {
+        name: "Reject this application?",
+      });
+      await expect(reject).toBeVisible();
+      await c.shot("reject-dialog");
+      await reject.getByRole("button", { name: "Reject" }).click();
+      await c.page.waitForTimeout(400);
+      await c.shot("reject-dialog-errors");
+      await reject.getByRole("button", { name: "Cancel" }).click();
+      await expect(reject).toHaveCount(0);
       await open(
         c.page,
         `${DASH}/applications/${seed.rejected.applicationId}`,
-        seed.rejected.practiceName,
+        seed.rejected.reason,
       );
-      await visible(c.page, seed.rejected.reason);
       await c.shot("rejected");
       await open(
         c.page,
@@ -835,9 +982,15 @@ export const buildScreens = (seed: Seed): Screen[] => {
       await c.shot("approved");
     }),
     asDashboard("practices", "admin", async (c) => {
-      await open(c.page, `${DASH}/practices`, "All practices");
-      await visible(c.page, D.practiceName);
+      await open(c.page, `${DASH}/practices`, D.practiceName);
       await c.shot("list");
+      await c.page
+        .getByRole("button", { name: `Suspend ${seed.newDoctor.practiceName}` })
+        .first()
+        .click();
+      await expect(c.page.getByRole("alertdialog")).toBeVisible();
+      await c.shot("suspend-question");
+      await keepIt(c.page);
     }),
   ];
 };

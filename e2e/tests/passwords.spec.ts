@@ -37,7 +37,7 @@ test("a legacy SHA-256 digest signs in with the typed password and is replaced b
 
   await signInThroughDashboard(page, account.email, account.password);
   await expect(page.getByRole("heading", { name: "Waiting for access" })).toBeVisible();
-  await expect(page.getByTestId("awaiting-access-email")).toHaveText(account.email);
+  await expect(page.getByRole("main").getByText(account.email, { exact: true })).toBeVisible();
 
   const upgraded = await stored();
   expect(upgraded).toMatch(/^scrypt-typed\$N=16384,r=8,p=5\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);

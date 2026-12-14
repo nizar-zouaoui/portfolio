@@ -248,8 +248,6 @@ interface IMultiSelect<
     "setValueAs" | "disabled" | "valueAsNumber" | "valueAsDate"
   >;
   defaultValue?: PathValue<TFieldValues, TName>;
-  /** @deprecated The multi-select has one size. */
-  size?: "sm" | "md" | "lg";
   help?: React.ReactNode;
   optional?: boolean;
   disabled?: boolean;

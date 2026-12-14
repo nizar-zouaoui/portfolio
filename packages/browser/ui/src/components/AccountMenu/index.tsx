@@ -20,7 +20,9 @@ export type AccountTriggerProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElem
 
 /**
  * The account pill (`dn-account-trigger`): a 34px avatar, the name (and the
- * role line in the dashboard), a chevron. A disclosure button.
+ * role line in the dashboard), a chevron. A disclosure button. With a role
+ * line, its name is "{name}, {role}" ("Amira Ben Salah, Dentist"): read from
+ * the two lines alone, the name and the role would run together.
  */
 export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTriggerProps>(
   ({ name = "Account", roleName, open = false, className, type = "button", ...rest }, ref) => (
@@ -30,6 +32,7 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
       className={cx("dn-account-trigger", open && "is-open", className)}
       aria-haspopup="true"
       aria-expanded={open}
+      aria-label={typeof roleName === "string" && roleName !== "" ? `${name}, ${roleName}` : undefined}
       {...rest}
     >
       <Avatar name={name} size="sm" />

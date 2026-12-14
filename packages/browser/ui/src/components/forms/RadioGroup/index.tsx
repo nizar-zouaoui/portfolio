@@ -182,8 +182,6 @@ export interface IRadioGroup<TFieldValues extends FieldValues> {
   layout?: RadioLayout;
   /** A help line under the choices, replaced by the error. */
   help?: React.ReactNode;
-  /** @deprecated Use `layout`. */
-  direction?: "horizontal" | "vertical";
   disabled?: boolean;
   className?: string;
 }
@@ -198,7 +196,6 @@ const RadioGroup = <TFieldValues extends FieldValues>({
   defaultValue,
   layout,
   help,
-  direction = "vertical",
   disabled,
   className,
 }: IRadioGroup<TFieldValues>) => {
@@ -222,7 +219,7 @@ const RadioGroup = <TFieldValues extends FieldValues>({
           onChange={field.onChange}
           onBlur={field.onBlur}
           inputRef={field.ref}
-          layout={layout ?? direction}
+          layout={layout}
           required={Boolean(rules?.required)}
           disabled={disabled}
           help={help}

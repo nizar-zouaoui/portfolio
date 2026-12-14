@@ -30,6 +30,10 @@ const toggle = (className?: string) => (
   <IconButton label="Collapse the menu" icon="sidebar" className={className} title={undefined} />
 );
 
+/** Why the account trigger differs from the preview wherever it has a role line. */
+const TRIGGER_NAME =
+  "The account trigger is named \"{name}, {role}\" (aria-label) so the name and the role line are read apart; the preview has no such attribute.";
+
 export const gallery: Gallery = {
   root: ["dn-top-bar", "dn-icon-button"],
   items: [
@@ -46,6 +50,21 @@ export const gallery: Gallery = {
     desktop(true),
   ],
   exceptions: [
+    {
+      index: 0,
+      reason: TRIGGER_NAME,
+      allow: ["header.dn-top-bar > div.dn-top-bar__end[0] > div.dn-account-anchor[0] > button.dn-account-trigger[0]: attribute aria-label="],
+    },
+    {
+      index: 1,
+      reason: TRIGGER_NAME,
+      allow: ["header.dn-top-bar > div.dn-top-bar__end[0] > div.dn-account-anchor[0] > button.dn-account-trigger[0]: attribute aria-label="],
+    },
+    {
+      index: 7,
+      reason: TRIGGER_NAME,
+      allow: ["header.dn-top-bar > div.dn-top-bar__end[0] > div.dn-account-anchor[0] > button.dn-account-trigger[0]: attribute aria-label="],
+    },
     {
       index: 6,
       reason:

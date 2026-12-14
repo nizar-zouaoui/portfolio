@@ -2,12 +2,12 @@
 
 ## Title & Description
 
-Shared React UI library for the clinic frontends: form controls, data tables, button/loader, icons and a dark-mode provider/hook.
+The Dentini design system's shared React components (the `dn-` markup of `docs/design/previews`), its stylesheet (`src/styles`), the icon set and the theme provider/hook.
 
 ## Capabilities & Exports
 
-- The entry point is `index.tsx`: `APP_NAME` / `APP_DESCRIPTION` (from `src/brand.ts`), `Button`, `ControlledDataTable`, `UncontrolledDataTable`, `Input`, `MultiSelect`, `RadioInput`, `Select`, `Loader`, `DarkModeProvider`, `DarkMode`, `useDarkMode` and the `IBasicForm` type.
-- Some modules are imported by deep path instead, for example `@nizar-repo/ui/src/components/Icons`.
+- The entry point is `index.tsx`: `APP_NAME` / `APP_DESCRIPTION` (from `src/brand.ts`), every component (`Button`, `Input`, `RadioGroup`, `ControlledDataTable`, `NavBar`, `DashboardShell` and the rest), `Icon`, `DarkModeProvider`, `useDarkMode`, the status words and the `IBasicForm` type.
+- The stylesheet is imported by path: `@nizar-repo/ui/src/styles/index.css` (see `docs/design/stylesheet.md`, section 13).
 
 ## Tech Stack
 

@@ -18,6 +18,11 @@ describe("UserMenu", () => {
     );
   const trigger = () => screen.getByRole("button", { name: /^Amira Ben Salah/ });
 
+  it("names its trigger by the name and the role, apart", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Amira Ben Salah, Dentist" })).toHaveAttribute("aria-haspopup", "true");
+  });
+
   it("shows the name, the role and, open, the patient site, the theme and Sign out", async () => {
     setup();
     await userEvent.click(trigger());

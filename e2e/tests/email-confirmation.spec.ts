@@ -94,7 +94,7 @@ test("a new account receives the confirmation email, confirms in another browser
     await signUpThroughClient(page, account);
     await expect(page).toHaveURL("/confirm-email");
     await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
-    await expect(page.getByText(account.email)).toBeVisible();
+    await expect(page.getByRole("main").getByText(account.email)).toBeVisible();
     await page.goto("/appointments");
     await expect(page.getByRole("region", { name: "Confirm your email address" })).toBeVisible();
   });
@@ -240,7 +240,7 @@ test("changing the address through the profile, with the email round trip", asyn
     expect((await anonymous.post("/auth/auth/classic/login", { email: newEmail, password: account.password })).status()).toBe(200);
     expect((await anonymous.post("/auth/auth/classic/login", { email: account.email, password: account.password })).status()).toBe(401);
     await page.goto("/profile");
-    await expect(page.getByText(newEmail)).toBeVisible();
+    await expect(page.getByRole("main").getByText(newEmail)).toBeVisible();
     await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
   });
   await anonymous.dispose();

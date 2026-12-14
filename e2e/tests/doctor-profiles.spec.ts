@@ -59,9 +59,11 @@ test("a listed doctor is found by a visitor and disappears when the practice is 
 
     await page.getByRole("textbox", { name: "Display name" }).fill(displayName);
     await page.getByRole("textbox", { name: "Title" }).fill("Dr.");
-    await page.getByRole("button", { name: "+ Orthodontics" }).click();
+    await page.getByRole("group", { name: "Suggestions" }).getByRole("button", { name: "Orthodontics" }).click();
+    await expect(page.getByRole("button", { name: "Remove Orthodontics" })).toBeVisible();
     await page.getByLabel("Languages", { exact: true }).fill("French");
     await page.getByLabel("Languages", { exact: true }).press("Enter");
+    await expect(page.getByRole("button", { name: "Remove French" })).toBeVisible();
     await page.getByRole("textbox", { name: "Bio" }).fill("Gentle care for the whole family.");
     await page.getByRole("switch", { name: "Listed in the doctor search" }).check();
     await page.getByRole("button", { name: "Save profile" }).click();
@@ -78,7 +80,11 @@ test("a listed doctor is found by a visitor and disappears when the practice is 
       isListed: true,
       practiceId,
     });
-    await expect(page.getByRole("link", { name: new RegExp(`/doctors/${profile.slug}$`) })).toBeVisible();
+    await expect(page.getByText(new RegExp(`^Public web address: .*/doctors/${profile.slug}$`))).toBeVisible();
+    await expect(page.getByRole("link", { name: "See my public page" })).toHaveAttribute(
+      "href",
+      new RegExp(`/doctors/${profile.slug}$`)
+    );
     return profile.slug;
   });
 

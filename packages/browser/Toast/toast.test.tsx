@@ -285,7 +285,7 @@ describe("Toast props", () => {
 
   it("puts every toast in one stack pinned bottom right, the newest last", async () => {
     const user = setup({
-      left: { ...base, message: "L", position: "top-left" },
+      left: { ...base, message: "L" },
       right: { ...base, message: "R" },
     });
     await user.click(screen.getByRole("button", { name: "left" }));

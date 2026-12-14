@@ -45,7 +45,7 @@ const Message = () => {
  * signed-in visitor, and under the public paths.
  */
 const PageNotFound = () => (
-  <DarkModeProvider bare>
+  <DarkModeProvider>
     <SiteShell>
       <Message />
     </SiteShell>

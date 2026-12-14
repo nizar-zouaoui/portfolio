@@ -8,20 +8,13 @@
     if (meta) meta.setAttribute("content", color);
   }
 
-  // The design system switches every token on data-theme. The dark class is
-  // for the old components only (their dark: utilities). The colours are the
-  // --surface token of each theme (the bars): the meta tag needs a literal.
+  // The design system switches every token on data-theme. The colours are
+  // the --surface token of each theme (the bars): the meta tag needs a literal.
   function changeTheme(newTheme) {
     window.__theme = newTheme;
     var dark = newTheme !== "light";
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    if (dark) {
-      document.documentElement.classList.add("dark");
-      setThemeColor("#152527");
-    } else {
-      document.documentElement.classList.remove("dark");
-      setThemeColor("#ffffff");
-    }
+    setThemeColor(dark ? "#152527" : "#ffffff");
   }
 
   var prefersDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");

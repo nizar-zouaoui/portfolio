@@ -31,7 +31,7 @@ const PRACTICE_ID = "0000000000000000000000a1";
 
 const Page = ({ title = "Patients" }: { title?: string }) => (
   <>
-    <PageHeader title={title} description="All the patients" actions={<button>Page action</button>} />
+    <PageHeader title={title} count="All the patients" actions={<button>Page action</button>} />
     <p>page content</p>
     <Link to="/slow">Slow page</Link>
     <Link to="/broken">Broken page</Link>
@@ -43,6 +43,14 @@ const RecordPage = () => {
   usePageCrumb("Leila Trabelsi");
   return <Page title="Appointments" />;
 };
+
+/** A list that writes its query into the address (sorting, paging, a search). */
+const ListingPage = () => (
+  <>
+    <p>listing content</p>
+    <Link to="/listing?page=2">Next page</Link>
+  </>
+);
 
 /** A page that raises a toast. */
 const ToastPage = () => {
@@ -63,6 +71,12 @@ const pageRoutes: RouteObject[] = [
   { path: "/patients/:id/medical-histories/:mh/appointments/add", element: <RecordPage /> },
   { path: "/toast", element: <ToastPage /> },
   { path: "/slow", loader: () => new Promise(() => {}), element: <p>slow</p> },
+  {
+    path: "/listing",
+    // The first load answers at once; a new query never does, so the navigation stays "loading".
+    loader: ({ request }) => (new URL(request.url).searchParams.has("page") ? new Promise(() => {}) : null),
+    element: <ListingPage />,
+  },
   {
     path: "/broken",
     loader: () => {
@@ -453,6 +467,16 @@ describe("Layout: loading and failures inside the frame", () => {
     expect(await within(main).findByRole("status")).toHaveTextContent("Loading");
     expect(sidebar()).toBeInTheDocument();
     expect(screen.queryByText("page content")).not.toBeInTheDocument();
+  });
+
+  it("keeps the page while only its query changes: no Loader, nothing unmounted", async () => {
+    const user = userEvent.setup();
+    const { router } = renderLayout(dentist, "/listing");
+    expect(await screen.findByText("listing content")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Next page" }));
+    await waitFor(() => expect(router.state.navigation.state).toBe("loading"));
+    expect(screen.getByText("listing content")).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("shows RouteError in the frame when a page's data fails, and Try again loads it again", async () => {

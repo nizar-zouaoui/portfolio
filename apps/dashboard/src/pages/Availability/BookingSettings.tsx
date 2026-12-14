@@ -13,7 +13,7 @@ import {
   Notice,
   PageHeader,
   SelectField,
-  SwitchField,
+  Switch,
   TextField,
 } from "@nizar-repo/ui";
 import useAccess from "contexts/AuthContext/useAccess";
@@ -225,7 +225,7 @@ const BookingSettings = () => {
                 name="onlineBookingEnabled"
                 control={control}
                 render={({ field }) => (
-                  <SwitchField
+                  <Switch
                     id="online-booking"
                     label="Online booking"
                     help={`${ONLINE_BOOKING_EXPLANATION} ${ONLINE_BOOKING_WHERE}`}

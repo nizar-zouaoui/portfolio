@@ -6,14 +6,15 @@ import { Api, decodeToken } from "./support/api";
 import { newAccount } from "./support/data";
 import { expect, test } from "./support/fixtures";
 import {
+  barSignIn,
   expectClinicDashboard,
   expectNoDashboardEntry,
+  formAlert,
   logoutFromDashboard,
   openAccountMenu,
   signInThroughClient,
   signInThroughDashboard,
   signUpThroughClient,
-  toast,
 } from "./support/ui";
 import { databaseName, gatewayOrigin, runId } from "../src/config";
 import { toObjectId, withTestServer } from "../src/db";
@@ -59,7 +60,7 @@ test.describe("sign-up and access", () => {
       await signInThroughDashboard(other.page, account.email, account.password);
       await refreshed;
       await expect(other.page.getByRole("heading", { name: "Waiting for access" })).toBeVisible();
-      await expect(other.page.getByTestId("awaiting-access-email")).toHaveText(account.email);
+      await expect(other.page.getByRole("main").getByText(account.email, { exact: true })).toBeVisible();
       await expect(other.page.getByRole("link", { name: "Patients" })).toHaveCount(0);
       await expect(other.page.getByRole("link", { name: "Acts" })).toHaveCount(0);
     });
@@ -147,7 +148,9 @@ test.describe("sign-up and access", () => {
     await api.dispose();
 
     await signUpThroughClient(page, { ...newAccount("second"), email: existing.email });
-    await expect(toast(page, /already in use/)).toBeVisible();
+    // Under the field, with a way to sign in instead.
+    await expect(formAlert(page, "This email address already has an account.")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Email address" })).toHaveAttribute("aria-invalid", "true");
     await expect(page).toHaveURL("/sign-up");
   });
 });
@@ -162,17 +165,21 @@ test.describe("login failures", () => {
       consoleErrors.allow(/status of 401/);
       const signIn = app === "client" ? signInThroughClient : signInThroughDashboard;
 
+      // In the form's own line above the fields (no toast), in each app's words.
+      const words =
+        app === "client" ? "The email address or password is not correct." : "Invalid email or password";
+
       await signIn(page, doctor.email, "Not-The-Password-1!");
-      const wrongPassword = toast(page, "Invalid email or password");
+      const wrongPassword = formAlert(page, words);
       await expect(wrongPassword).toBeVisible();
       const firstMessage = await wrongPassword.innerText();
-      await wrongPassword.getByRole("button", { name: "Dismiss notification" }).click();
-      await expect(wrongPassword).toHaveCount(0);
 
       await signIn(page, newAccount("nobody").email, "Not-The-Password-1!");
-      const unknownEmail = toast(page, "Invalid email or password");
+      const unknownEmail = formAlert(page, words);
       await expect(unknownEmail).toBeVisible();
       expect(await unknownEmail.innerText()).toBe(firstMessage);
+      // Said once, in the form: no toast repeats it.
+      await expect(page.getByRole("alert").or(page.getByRole("status")).filter({ hasText: words })).toHaveCount(1);
       await expect(page).toHaveURL(/\/login$/);
     });
   }
@@ -192,20 +199,20 @@ test.describe("sessions shared by both apps", () => {
     await expectClinicDashboard(page);
 
     await logoutFromDashboard(page, doctor.username);
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(barSignIn(page)).toBeVisible();
     await expect(page.getByRole("link", { name: "Patients", exact: true })).toHaveCount(0);
 
     // The client no longer sees a session: its navbar offers Login, /login
     // renders, and a private dashboard URL goes back to the dashboard login.
     await page.goto("/");
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(barSignIn(page)).toBeVisible();
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_SESSION");
     expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_REFRESH");
     await page.goto("/dashboard/patients");
-    await expect(page).toHaveURL(/\/dashboard\/login$/);
+    await expect(page).toHaveURL(/\/dashboard\/login\?next=%2Fpatients$/);
   });
 
   test("logging out of the client ends the session in the dashboard too", async ({
@@ -220,7 +227,7 @@ test.describe("sessions shared by both apps", () => {
     await page.getByRole("button", { name: "Sign out" }).click();
 
     // The navbar changes at once and the session cookie is gone.
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(barSignIn(page)).toBeVisible();
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     expect((await page.context().cookies()).map((c) => c.name)).not.toContain("__Host-AUTH_SESSION");
@@ -228,9 +235,9 @@ test.describe("sessions shared by both apps", () => {
 
     // It stays signed out after a reload, and the dashboard asks to sign in.
     await page.reload();
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(barSignIn(page)).toBeVisible();
     await page.goto("/dashboard/patients");
-    await expect(page).toHaveURL(/\/dashboard\/login$/);
+    await expect(page).toHaveURL(/\/dashboard\/login\?next=%2Fpatients$/);
   });
 
   test("signing in on the dashboard signs the client in", async ({ page, doctor }) => {
@@ -266,11 +273,34 @@ test.describe("redirects", () => {
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   });
 
+  test("an unknown client path shows a signed-in visitor the not-found page, with ways on", async ({
+    page,
+    doctor,
+    signIn,
+    consoleErrors,
+  }) => {
+    // The page answers 404, which the browser logs.
+    consoleErrors.allow(/status of 404/);
+    await signIn(doctor.token);
+    const response = await page.goto("/no-such-page");
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveURL("/no-such-page");
+    await expect(page).toHaveTitle("Page not found - Dentini");
+    const message = page.getByRole("region", { name: "Page not found" });
+    await expect(message.getByRole("heading", { name: "Page not found", level: 1 })).toBeVisible();
+    // Inside the site's frame: the bar still knows the account.
+    await expect(barSignIn(page)).toHaveCount(0);
+    await expect(message.getByRole("link", { name: "Find a dentist" })).toHaveAttribute("href", "/doctors");
+    await message.getByRole("link", { name: "Go to the home page" }).click();
+    await expect(page).toHaveURL("/");
+  });
+
   test("a private dashboard URL sends a signed-out visitor to the dashboard login", async ({
     page,
   }) => {
     await page.goto("/dashboard/patients/add");
-    await expect(page).toHaveURL(/\/dashboard\/login$/);
+    // The path is kept, to come back to after signing in.
+    await expect(page).toHaveURL(/\/dashboard\/login\?next=%2Fpatients%2Fadd$/);
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
@@ -281,14 +311,14 @@ test.describe("redirects", () => {
   }) => {
     for (const path of ["/", "/about-us"]) {
       await page.goto(path);
-      await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login");
+      await expect(barSignIn(page)).toHaveAttribute("href", "/login");
     }
     await signIn(doctor.token);
     for (const path of ["/", "/about-us"]) {
       await page.goto(path);
       await openAccountMenu(page);
       await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
-      await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+      await expect(barSignIn(page)).toHaveCount(0);
     }
   });
 
@@ -315,7 +345,8 @@ test.describe("redirects", () => {
         "href",
         "/dashboard"
       );
-      await expect(other.page.getByRole("link", { name: "Go to the dashboard" })).toBeVisible();
+      await expect(other.page.getByRole("link", { name: "Open the dashboard" })).toBeVisible();
+      await expect(other.page.getByRole("contentinfo").getByRole("link", { name: "Go to the dashboard" })).toBeVisible();
     });
   });
 });

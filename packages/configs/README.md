@@ -4,7 +4,7 @@
 
 Shared tooling/configuration packages used across monorepo workspaces:
 
-- `config`: Tailwind CSS 4 theme, base styles and `unified-*` classes (CSS-first)
+- `config`: the shared Tailwind CSS 4 setup (CSS-first): the theme bound to the design tokens and the one breakpoint
 - `eslint-config`: ESLint 10 flat-config presets (`base`, `node`, `react`, `vite`, `next`)
 - `typescript-config`: reusable tsconfig presets
 - `vitest-config`: Vitest 5 presets (`node`, `browser`) for every workspace's tests

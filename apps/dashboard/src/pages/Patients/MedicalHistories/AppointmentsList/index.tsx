@@ -242,7 +242,6 @@ const AppointmentsList = () => {
               Open Online bookings
             </ButtonLink>
           }
-          stacked
         >
           {refusedDelete.message}
         </Notice>
@@ -254,7 +253,6 @@ const AppointmentsList = () => {
           aria-label="Archived patient"
           tone="warning"
           title="Archived patient"
-          stacked
           actions={
             can(WRITE_PATIENTS) && (
               <Button
@@ -279,7 +277,6 @@ const AppointmentsList = () => {
           role="status"
           tone="info"
           title="Linked to an online account"
-          stacked
           actions={
             can(WRITE_MEDICAL_HISTORIES) && (
               <Button

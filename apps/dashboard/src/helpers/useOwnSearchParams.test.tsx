@@ -9,6 +9,7 @@ const router = vi.hoisted(() => ({
   setSearchParams: vi.fn(),
 }));
 vi.mock("react-router", () => ({
+  createSearchParams: (init: Record<string, string>) => new URLSearchParams(init),
   useLocation: () => ({ pathname: router.pathname }),
   useSearchParams: () => [new URLSearchParams("page=3"), router.setSearchParams],
 }));
@@ -31,6 +32,12 @@ describe("useOwnSearchParams", () => {
     expect(searchParams.get("page")).toBe("3");
     setSearchParams(QUERY, { replace: true });
     expect(router.setSearchParams).toHaveBeenCalledExactlyOnceWith(QUERY, { replace: true });
+  });
+
+  it("drops a write that leaves the query as it is, so a list's effect does not navigate again and again", () => {
+    const { result } = renderHook(() => useOwnSearchParams());
+    result.current[1]({ page: "3" }, { replace: true });
+    expect(router.setSearchParams).not.toHaveBeenCalled();
   });
 
   it("drops a write once the list is rendered with another page's location", () => {

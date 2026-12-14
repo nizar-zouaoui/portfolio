@@ -26,16 +26,11 @@ describe("PageMessage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "This link did not work" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ask for a new link" })).toBeInTheDocument();
   });
-
-  it("keeps the old `action` prop", () => {
-    render(<PageMessage title="Page not found" action={<a href="/">Go home</a>} />);
-    expect(screen.getByRole("link", { name: "Go home" })).toBeInTheDocument();
-  });
 });
 
 describe("PageHeader", () => {
-  it("shows the title as the h1 and the count; `description` is the old name of `count`", () => {
-    render(<PageHeader title="Patients" description="11 patients" actions={<button type="button">Add patient</button>} />);
+  it("shows the title as the h1 and the count", () => {
+    render(<PageHeader title="Patients" count="11 patients" actions={<button type="button">Add patient</button>} />);
     expect(screen.getByRole("heading", { level: 1, name: "Patients" })).toBeInTheDocument();
     expect(screen.getByText("11 patients")).toHaveClass("dn-page-header__count");
   });

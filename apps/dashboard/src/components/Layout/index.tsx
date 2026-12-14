@@ -46,6 +46,12 @@ const Layout = ({ loading = false }: { loading?: boolean }) => {
   const waitingBookings = useWaitingBookings();
   const practice = usePracticeBlock();
   const [record, setRecord] = useState<string | undefined>(undefined);
+  // The Loader takes main's place only on the way to another page. A new
+  // query on the same page (sorting, paging, a search the list writes into
+  // the address) keeps the page mounted: replacing it would reset its state,
+  // and a page that writes its query on mount would load again and again.
+  const loadingAnotherPage =
+    navigation.state === "loading" && navigation.location.pathname !== pathname;
 
   const groups = useMemo(
     () => (hasClinicAccess ? sidebarGroupsFor(can, { pathname, waitingBookings }) : []),
@@ -68,7 +74,7 @@ const Layout = ({ loading = false }: { loading?: boolean }) => {
           }}
           notice={<ConfirmEmailNotice />}
           routeKey={pathname}
-          loading={loading || navigation.state === "loading"}
+          loading={loading || loadingAnotherPage}
         >
           <Outlet />
         </DashboardShell>

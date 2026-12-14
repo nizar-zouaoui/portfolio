@@ -5,31 +5,13 @@
  */
 
 /** The tone of a status badge (`dn-badge--<tone>`). */
-export type BadgeDesignTone =
+export type BadgeTone =
   | "info"
   | "success"
   | "warning"
   | "error"
   | "neutral"
   | "cancelled";
-
-/**
- * A badge tone: one of the design's, or an old colour name kept for the pages
- * that still pass one (blue info, green success, amber warning, red error,
- * grey neutral).
- */
-export type BadgeTone =
-  | BadgeDesignTone
-  /** @deprecated Use "info". */
-  | "blue"
-  /** @deprecated Use "success". */
-  | "green"
-  /** @deprecated Use "neutral". */
-  | "grey"
-  /** @deprecated Use "warning". */
-  | "amber"
-  /** @deprecated Use "error". */
-  | "red";
 
 export type AppointmentStatusValue =
   "BOOKED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
@@ -49,21 +31,13 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatusValue, string> =
 
 export const APPOINTMENT_STATUS_TONES: Record<
   AppointmentStatusValue,
-  BadgeDesignTone
+  BadgeTone
 > = {
   BOOKED: "info",
   COMPLETED: "success",
   CANCELLED: "cancelled",
   NO_SHOW: "warning",
 };
-
-/** The statuses in the order lists and legends show them. */
-export const APPOINTMENT_STATUS_ORDER: AppointmentStatusValue[] = [
-  "BOOKED",
-  "COMPLETED",
-  "NO_SHOW",
-  "CANCELLED",
-];
 
 export const appointmentStatusLabel = (status: string) =>
   APPOINTMENT_STATUS_LABELS[status as AppointmentStatusValue] ?? status;
@@ -88,7 +62,7 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatusValue, string> = {
   FREE: "Free",
 };
 
-export const PAYMENT_STATUS_TONES: Record<PaymentStatusValue, BadgeDesignTone> = {
+export const PAYMENT_STATUS_TONES: Record<PaymentStatusValue, BadgeTone> = {
   PAID: "success",
   PENDING: "warning",
   FREE: "neutral",
@@ -103,7 +77,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatusValue, string> =
 
 export const APPLICATION_STATUS_TONES: Record<
   ApplicationStatusValue,
-  BadgeDesignTone
+  BadgeTone
 > = {
   PENDING: "warning",
   APPROVED: "success",
@@ -115,7 +89,7 @@ export const PRACTICE_STATUS_LABELS: Record<PracticeStatusValue, string> = {
   SUSPENDED: "Suspended",
 };
 
-export const PRACTICE_STATUS_TONES: Record<PracticeStatusValue, BadgeDesignTone> = {
+export const PRACTICE_STATUS_TONES: Record<PracticeStatusValue, BadgeTone> = {
   ACTIVE: "success",
   SUSPENDED: "error",
 };

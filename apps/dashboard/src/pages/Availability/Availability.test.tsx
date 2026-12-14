@@ -20,11 +20,9 @@ import {
 import {
   apiRangeErrors,
   checkWeek,
-  dayTimes,
   nextRange,
   ONLINE_BOOKING_EXPLANATION,
   ONLINE_BOOKING_WHERE,
-  timeChoices,
   timeZoneGroups,
   toRules,
   toSettingsBody,
@@ -746,19 +744,6 @@ describe("navigation entries", () => {
 });
 
 describe("helpers", () => {
-  it("dayTimes counts from midnight, every 15 minutes by default", () => {
-    expect(dayTimes()).toHaveLength(96);
-    expect(dayTimes().at(-1)).toBe("23:45");
-    expect(dayTimes(60)).toHaveLength(24);
-  });
-
-  it("timeChoices adds a stored time off the step, in order, once", () => {
-    expect(timeChoices("09:00")).toEqual(dayTimes());
-    const choices = timeChoices("09:05");
-    expect(choices).toHaveLength(97);
-    expect(choices.slice(36, 39)).toEqual(["09:00", "09:05", "09:15"]);
-  });
-
   it("toWeekForm and toRules keep the week and where each range came from", () => {
     const week = toWeekForm([
       { weekday: 0, startTime: "10:00", endTime: "11:00" },

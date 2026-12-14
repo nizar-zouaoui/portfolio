@@ -23,8 +23,6 @@ interface ICheckbox<TFieldValues extends FieldValues> {
   >;
   control: Control<TFieldValues>;
   help?: React.ReactNode;
-  /** @deprecated Use `help`. */
-  helpText?: string;
   disabled?: boolean;
   /** The input's id; default `<name>-checkbox`. */
   id?: string;
@@ -38,7 +36,6 @@ const Checkbox = <TFieldValues extends FieldValues>({
   rules,
   control,
   help,
-  helpText,
   disabled,
   id,
   className,
@@ -57,7 +54,7 @@ const Checkbox = <TFieldValues extends FieldValues>({
         <CheckboxField
           id={id ?? `${name}-checkbox`}
           label={label}
-          help={help ?? helpText}
+          help={help}
           error={error ? (typeof error.message === "string" && error.message) || " " : undefined}
           disabled={disabled}
           className={className}
