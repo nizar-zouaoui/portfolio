@@ -267,6 +267,16 @@ This runs every workspace `start` script through Turbo. You can also run a singl
 
 The Nginx container proxies to `host.docker.internal`, so the Node processes run on the host and must be listening on `3001`, `3002`, `4001`, `4005`, `4006` and `4007` for full end-to-end behavior. The notifications API listens on `4008` and sends its mail to the development mail catcher (`http://127.0.0.1:8025`).
 
+### 6) Demo data (optional)
+
+```bash
+pnpm seed:demo
+```
+
+While `pnpm start` runs, this fills the development database with something to try every feature on: a busy practice (Dr. Amira Ben Salah in Tunis, with patients, acts, appointments of every status, online bookings and a closed day), a second practice that just started (Sfax), a waiting and a rejected dentist application, and patient accounts with bookings, one of them with an unconfirmed address. The accounts and their one shared password are written to `demo-accounts.local.md` (git-ignored, never committed).
+
+It goes through the APIs only (`scripts/seed-demo.mjs`): nothing is written to the database directly, addresses are confirmed with the link from the development mail catcher, and the administrator is the root account of the root `.env`. Running it again adds only what is missing. The dates are relative to the day it runs. A first run uses seven of the ten sign-ups the auth API allows per hour from one computer.
+
 ## Dependency safety
 
 pnpm is configured to make it hard for a malicious npm package to reach this repo. The settings live in `pnpm-workspace.yaml`, except the registry guard, which lives in `.npmrc`.
