@@ -9,6 +9,7 @@
     "typecheck": "turbo typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "init:env": "node ./scripts/init_env.js",
+    "seed:demo": "node --env-file-if-exists=.env scripts/seed-demo.mjs",
     "test": "turbo test",
     "test:unit": "turbo test:unit",
     "test:int": "turbo test:int",

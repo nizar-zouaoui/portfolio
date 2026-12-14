@@ -29,6 +29,7 @@ pnpm test:db:up     # start the disposable test database and test mail catcher, 
 pnpm test           # unit and integration tests
 pnpm test:db:down
 pnpm test:e2e       # end-to-end suite (see "Working in this repo")
+pnpm seed:demo      # demo data for a running development stack (root README, "Demo data")
 pnpm format         # prettier on *.ts, *.tsx, *.md
 ```
 
