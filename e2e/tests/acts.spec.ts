@@ -1,11 +1,11 @@
 /**
  * Acts (the catalog of procedures): list, create with validation, search
- * with special characters, edit, archive (with confirm) and restore, and the
- * API's duplicate-name error.
+ * with special characters, edit, archive and restore (each with confirm), and
+ * the API's duplicate-name error under its field.
  */
 import { uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { answerNextConfirm, rowWith, searchList, tableRows, toast } from "./support/ui";
+import { answerNextConfirm, firstCell, formAlert, rowWith, searchList, tableRows, toast } from "./support/ui";
 
 test.beforeEach(async ({ signIn, doctor }) => {
   await signIn(doctor.token);
@@ -77,7 +77,7 @@ test("search finds a name with an ampersand and shows it as typed", async ({ pag
   await openActs(page);
   await searchList(page, `& Polishing (${word}`);
   await expect(tableRows(page)).toHaveCount(1);
-  await expect(tableRows(page).first().getByRole("cell").first()).toContainText(name);
+  await expect(firstCell(tableRows(page).first())).toContainText(name);
   expect(await page.getByRole("table").innerText()).not.toContain("&amp;");
 });
 
@@ -136,14 +136,17 @@ test("archiving an act asks first, can be cancelled, and the act can be restored
   await page.getByRole("switch", { name: "Show archived" }).check();
   const archivedRow = rowWith(page, act.name);
   await expect(archivedRow).toContainText("Archived");
+  // Restoring asks first too.
+  const restored = answerNextConfirm(page, true);
   await archivedRow.getByRole("button", { name: "Restore" }).click();
+  expect(await restored).toContain(act.name);
   await expect(toast(page, "The act is restored")).toBeVisible();
   await expect(archivedRow).toHaveCount(0);
   await page.getByRole("switch", { name: "Show archived" }).uncheck();
   await expect(rowWith(page, act.name)).toBeVisible();
 });
 
-test("a duplicate act name shows the API's error in a toast", async ({ page, admin, consoleErrors }) => {
+test("a duplicate act name is refused under the name field", async ({ page, admin, consoleErrors }) => {
   consoleErrors.allow(/status of 400/);
   const name = `Whitening ${uniqueWord()}`;
   await admin.createAct({ name, description: DESCRIPTION, price: 200 });
@@ -158,10 +161,13 @@ test("a duplicate act name shows the API's error in a toast", async ({ page, adm
   const body = (await (await response).json()) as { message: string; fields: { path: string; msg: string }[] };
   expect((await response).status()).toBe(400);
 
-  // The toast shows the server's own message and the field it names.
-  const error = toast(page, body.message);
-  await expect(error).toBeVisible();
-  await expect(error).toContainText(body.fields[0].msg);
+  expect(body.fields.map((field) => field.path)).toContain("name");
+
+  // Said in plain words under the field the server named, not in a toast.
+  await expect(
+    formAlert(page, "An act with this name already exists. Choose another name.")
+  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Procedure name" })).toHaveAttribute("aria-invalid", "true");
   await expect(page).toHaveURL(/\/acts\/add$/);
   expect((await admin.findActs(name)).items).toHaveLength(1);
 });

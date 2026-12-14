@@ -7,6 +7,7 @@ import { tunisianPhone, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
 import {
   answerNextConfirm,
+  firstCell,
   firstColumn,
   rowWith,
   searchList,
@@ -17,6 +18,9 @@ import {
 test.beforeEach(async ({ signIn, doctor }) => {
   await signIn(doctor.token);
 });
+
+/** The list writes a number in groups: "20 123 456". */
+const phoneAsShown = (phone: string) => phone.replace(/^(\d{2})(\d{3})(\d{3})$/, "$1 $2 $3");
 
 const openPatients = async (page: import("@playwright/test").Page) => {
   await page.goto("/dashboard/patients");
@@ -65,7 +69,7 @@ test("creating a patient checks the fields and adds it to the list", async ({ pa
     await searchList(page, fullName);
     const row = rowWith(page, fullName);
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText(phone);
+    await expect(row).toContainText(phoneAsShown(phone));
     await expect(row).toContainText("amel@example.test");
     await expect(row).toContainText("4 May 1990");
     const stored = await admin.findPatient(fullName);
@@ -85,7 +89,7 @@ test("search finds a name with an apostrophe and shows it as typed", async ({ pa
   await searchList(page, `O'Neil-${word}`);
   await expect(tableRows(page)).toHaveCount(1);
   // Exactly as stored: no HTML entity such as &#x27; or &amp;#39;.
-  await expect(tableRows(page).first().getByRole("cell").first()).toContainText(fullName);
+  await expect(firstCell(tableRows(page).first())).toContainText(fullName);
   expect(await page.getByRole("table").innerText()).not.toMatch(/&(#x?27|#39|amp|apos);/);
 
   await test.step("a keyword with an ampersand is literal text, not an error", async () => {
@@ -145,18 +149,18 @@ test("the list pages through more than one page", async ({ page, admin }) => {
   await openPatients(page);
   await searchList(page, word);
   await expect(page.getByText("12 patients", { exact: true })).toBeVisible();
-  await expect(page.getByText("1 / 2")).toBeVisible();
+  await expect(page.getByText("Page 1 of 2")).toBeVisible();
   await expect(tableRows(page)).toHaveCount(10);
   await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
 
   await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByText("2 / 2")).toBeVisible();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
   await expect(tableRows(page)).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
   await expect(page).toHaveURL(/page=2/);
 
   await page.getByRole("button", { name: "Previous" }).click();
-  await expect(page.getByText("1 / 2")).toBeVisible();
+  await expect(page.getByText("Page 1 of 2")).toBeVisible();
   await expect(tableRows(page)).toHaveCount(10);
 });
 
@@ -189,7 +193,7 @@ test("editing a patient shows the stored values and saves the changes", async ({
   await openPatients(page);
   await searchList(page, word);
   const row = rowWith(page, newName);
-  await expect(row).toContainText(newPhone);
+  await expect(row).toContainText(phoneAsShown(newPhone));
   await expect(row).toContainText("15 Jul 1992");
   const stored = await admin.findPatient(newName);
   expect(stored).toMatchObject({ _id: patient._id, phoneNumber: newPhone, email: "salma@example.test" });

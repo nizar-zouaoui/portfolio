@@ -11,7 +11,7 @@
 import { Api } from "./support/api";
 import { newAccount } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { fillLoginForm, isLoginResponse, toast } from "./support/ui";
+import { fillLoginForm, formAlert, isLoginResponse } from "./support/ui";
 import { LOGIN_LIMIT_PER_EMAIL } from "../src/config";
 
 const LOGIN_PATH = "/api/v1/auth/auth/classic/login";
@@ -40,7 +40,7 @@ test("after 5 wrong passwords the next login is refused with Too many attempts, 
   await test.step(`${LOGIN_LIMIT_PER_EMAIL} wrong passwords are refused as wrong`, async () => {
     for (let i = 1; i <= LOGIN_LIMIT_PER_EMAIL; i++) {
       expect((await attempt(`Wrong-Password-${i}!`)).status(), `attempt ${i}`).toBe(401);
-      await expect(toast(page, "Invalid email or password").first()).toBeVisible();
+      await expect(formAlert(page, "The email address or password is not correct.")).toBeVisible();
     }
   });
 
@@ -49,7 +49,9 @@ test("after 5 wrong passwords the next login is refused with Too many attempts, 
     expect(response.status()).toBe(429);
     const { message } = (await response.json()) as { message: string };
     expect(message).toMatch(/^Too many attempts\. Try again in \d+ minutes?\.$/);
-    await expect(toast(page, message)).toBeVisible();
+    // In the form's line, in the patient site's words, with the server's wait.
+    const wait = /Try again in \d+ minutes?\./.exec(message)![0];
+    await expect(formAlert(page, `Too many sign-in attempts. ${wait}`)).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
@@ -58,7 +60,7 @@ test("after 5 wrong passwords the next login is refused with Too many attempts, 
     await page.goto("/dashboard/login");
     const response = await attempt(account.password);
     expect(response.status()).toBe(429);
-    await expect(toast(page, /Too many attempts/)).toBeVisible();
+    await expect(formAlert(page, /^Too many attempts\. Try again in \d+ minutes?\.$/)).toBeVisible();
     await expect(page).toHaveURL(/\/dashboard\/login$/);
   });
 

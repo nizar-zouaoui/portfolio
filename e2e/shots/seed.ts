@@ -312,6 +312,14 @@ export const seed = async (log: (message: string) => void): Promise<Seed> => {
   await add("ines-done", "ines", { offset: -2, time: "16:00", minutes: 30 }, {
     status: "COMPLETED", paymentStatus: "PENDING", price: 40, acts: [{ id: acts.checkup._id }],
   });
+  // Today's work for the dashboard's Home: one done this morning, one later today.
+  await add("sonia-today", "sonia", { offset: 0, time: "09:30", minutes: 30 }, {
+    status: "COMPLETED", paymentStatus: "PAID", price: 40, acts: [{ id: acts.checkup._id }],
+  });
+  await add("mehdi-today", "mehdi", { offset: 0, time: "16:30", minutes: 60 }, {
+    status: "BOOKED", paymentStatus: "PENDING", price: 70, notes: "Filling on 16.",
+    acts: [{ id: acts.filling._id, teeth: "16" }],
+  });
   // The record of the patient who also has an account: a past filling with a private note.
   await add("nadia-done", "nadia", { offset: -20, time: "12:00", minutes: 60 }, {
     status: "COMPLETED", paymentStatus: "PAID", price: 70, notes: "Private note: nervous, offer a break.",

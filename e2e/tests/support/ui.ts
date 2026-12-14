@@ -37,7 +37,7 @@ const fillAccountFields = async (page: Page, account: Account) => {
  */
 export const signUpThroughClient = async (page: Page, account: Account) => {
   await page.goto("/sign-up");
-  await page.getByRole("button", { name: "I am a patient" }).click();
+  await page.getByRole("button", { name: /I am a patient/ }).click();
   await fillAccountFields(page, account);
   await page.getByRole("button", { name: "Create account" }).click();
 };
@@ -61,7 +61,7 @@ export const signUpAsDentistThroughClient = async (
   practice: PracticeDetails,
 ) => {
   await page.goto("/sign-up");
-  await page.getByRole("button", { name: "I am a dentist" }).click();
+  await page.getByRole("button", { name: /I am a dentist/ }).click();
   await fillAccountFields(page, account);
   await page
     .getByRole("textbox", { name: "Practice name" })
@@ -102,6 +102,13 @@ export const signInThroughDashboard = async (
 
 // ----------------------------------------------------------- navigation ----
 
+/**
+ * The "Sign in" link of the bar a signed-out visitor sees (the patient
+ * site's navbar, the dashboard's top bar). The footer has one too.
+ */
+export const barSignIn = (page: Page) =>
+  page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true });
+
 /** The dashboard of an account with clinic access is showing. */
 export const expectClinicDashboard = async (page: Page) => {
   // The sidebar (and the home page) link to both clinic sections.
@@ -127,12 +134,8 @@ export const expectNoDashboardEntry = async (page: Page, path: string) => {
   await page.goto(path);
   await asked;
   await page.waitForLoadState("networkidle");
-  // Still signed in (no Login link), yet no way into the dashboard.
-  await expect(
-    page
-      .getByRole("navigation")
-      .getByRole("link", { name: "Sign in", exact: true }),
-  ).toHaveCount(0);
+  // Still signed in (no Sign in link), yet no way into the dashboard.
+  await expect(barSignIn(page)).toHaveCount(0);
   // The menu holds the account's links, so open it before looking for one.
   await openAccountMenu(page);
   await expect(
@@ -146,23 +149,32 @@ export const expectNoDashboardEntry = async (page: Page, path: string) => {
 /**
  * The patient site's account menu (every page, signed in): Find a dentist,
  * My appointments, Profile, My application and Dashboard when they apply,
- * then Sign out. Its button is named by the username, or "Account" until the
- * server has told the page the name, so it is found by its disclosure
- * attributes instead. Opens the menu when it is closed; the links it holds
- * are then reachable by role and name, and following one closes it again.
+ * then Sign out. Its button, in the bar's `navigation "Main"`, is named by
+ * the username, or "Account" until the server has told the page the name, so
+ * it is found as the bar's one menu button (`aria-haspopup`) instead. Opens
+ * the menu when it is closed; the links it holds are then reachable by role
+ * and name, and following one closes it again.
  */
 export const openAccountMenu = async (page: Page) => {
   const button = page
-    .getByRole("navigation")
-    .locator("button[aria-controls][aria-expanded]");
+    .getByRole("navigation", { name: "Main" })
+    .locator("button[aria-haspopup][aria-expanded]");
   if ((await button.getAttribute("aria-expanded")) !== "true")
     await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
 };
 
-/** The navbar's user menu: its button is named by the whole username. */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The dashboard top bar's user menu: its button is named by the username and,
+ * when the account has one, its role ("Amira Ben Salah, Dentist").
+ */
 export const openUserMenu = async (page: Page, username: string) => {
-  await page.getByRole("button", { name: username, exact: true }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: new RegExp(`^${escapeRegExp(username)}(, [A-Za-z]+)?$`) })
+    .click();
 };
 
 export const logoutFromDashboard = async (page: Page, username: string) => {
@@ -178,7 +190,8 @@ export const searchList = async (page: Page, keyword: string) => {
       response.request().method() === "GET" &&
       new URL(response.url()).searchParams.get("keyword") === keyword,
   );
-  await page.getByRole("searchbox", { name: "Search input" }).fill(keyword);
+  // Each list names its search after what it holds ("Search patients", "Search acts").
+  await page.getByRole("searchbox", { name: /^Search / }).fill(keyword);
   await responded;
 };
 
@@ -189,12 +202,15 @@ export const tableRows = (page: Page) =>
 export const rowWith = (page: Page, text: string) =>
   page.getByRole("row").filter({ hasText: text });
 
+/** A row's first cell: the row header (`th scope="row"`, the name) where the table has one. */
+export const firstCell = (row: Locator) => row.getByRole("rowheader").or(row.getByRole("cell")).first();
+
 /** The first cell's text of every body row (name, act or date column). */
 export const firstColumn = async (page: Page) => {
   const rows = tableRows(page);
   const texts: string[] = [];
   for (const row of await rows.all())
-    texts.push((await row.getByRole("cell").first().innerText()).trim());
+    texts.push((await firstCell(row).innerText()).trim());
   return texts;
 };
 
@@ -221,6 +237,13 @@ export const answerNextConfirm = async (page: Page, accept: boolean) => {
   return message.trim();
 };
 
+/**
+ * A message inside a form: the form's own line above the fields (a refused
+ * sign-in, sign-up or save) or a field's error, both `role="alert"`.
+ */
+export const formAlert = (page: Page, text: string | RegExp): Locator =>
+  page.getByRole("form").getByRole("alert").filter({ hasText: text });
+
 export const toast = (page: Page, text: string | RegExp): Locator =>
   page
     .getByRole("alert")
@@ -238,6 +261,41 @@ export const isLoginResponse = (response: {
 }) =>
   response.request().method() === "POST" &&
   new URL(response.url()).pathname === "/api/session";
+
+// -------------------------------------------------------------- booking ----
+
+/** "Thu 17 Dec": how the booking picker names a day (YYYY-MM-DD). */
+export const shortDay = (date: string) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).formatToParts(new Date(`${date}T12:00:00Z`));
+  const part = (type: string) => parts.find((entry) => entry.type === type)!.value;
+  return `${part("weekday")} ${part("day")} ${part("month")}`;
+};
+
+/** The "Book an appointment" card of a dentist's page. */
+export const bookingCard = (page: Page) => page.getByRole("region", { name: "Book an appointment" });
+
+/**
+ * The booking picker, days first: picks the reason, then the day among the
+ * days with a free time (its button pressed), and returns the group of that
+ * day's times, which shows only once the day is picked.
+ */
+export const openBookingDay = async (page: Page, reason: string, date: string) => {
+  const booking = bookingCard(page);
+  await booking.getByRole("group", { name: "Reason for the visit" }).getByRole("radio", { name: new RegExp(reason) }).check();
+  const day = booking
+    .getByRole("group", { name: "Days with a free time" })
+    .getByRole("button", { name: new RegExp(`^${shortDay(date)}, `) });
+  await day.click();
+  await expect(day).toHaveAttribute("aria-pressed", "true");
+  const times = booking.getByRole("group", { name: new RegExp(`^${shortDay(date)}`) });
+  await expect(times).toBeVisible();
+  return times;
+};
 
 /** A price as both apps write it: "40 DT", "40.500 DT" (the app's one currency). */
 export const dinars = (amount: number) =>

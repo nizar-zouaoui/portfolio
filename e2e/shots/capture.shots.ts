@@ -21,12 +21,19 @@ import {
   writeIndex,
 } from "./lib";
 import { buildScreens, Ctx, Ephemerals, UNREACHABLE, Who } from "./screens";
-import { makePatient, makeUnconfirmedPatient, Persona, seed as seedData } from "./seed";
+import {
+  makePatient,
+  makeUnconfirmedPatient,
+  Persona,
+  seed as seedData,
+} from "./seed";
 import { gatewayOrigin } from "../src/config";
 import { createSession } from "../tests/support/fixtures";
 
 const OUT = process.env.SHOTS_OUT;
-const ONLY = process.env.SHOTS_ONLY ? new RegExp(process.env.SHOTS_ONLY) : undefined;
+const ONLY = process.env.SHOTS_ONLY
+  ? new RegExp(process.env.SHOTS_ONLY)
+  : undefined;
 const log = (message: string) => console.log(`[shots] ${message}`);
 
 const WHO_ORDER: Who[] = [
@@ -46,14 +53,21 @@ const WHO_ORDER: Who[] = [
 
 test("photograph every screen", async ({ browser }) => {
   test.setTimeout(0);
-  if (!OUT) throw new Error("SHOTS_OUT is not set: run this through `pnpm shots [folder]`");
+  if (!OUT)
+    throw new Error(
+      "SHOTS_OUT is not set: run this through `pnpm shots [folder]`",
+    );
   ensureFolder(OUT);
   ensureFolder(path.join(OUT, "_failed"));
 
   log("seeding the data");
   const seed = await seedData(log);
-  const screens = buildScreens(seed).filter((screen) => !ONLY || ONLY.test(`${screen.app}-${screen.screen}`));
-  log(`${screens.length} screens, ${THEMES.length} themes, ${VIEWPORTS.length} widths`);
+  const screens = buildScreens(seed).filter(
+    (screen) => !ONLY || ONLY.test(`${screen.app}-${screen.screen}`),
+  );
+  log(
+    `${screens.length} screens, ${THEMES.length} themes, ${VIEWPORTS.length} widths`,
+  );
 
   const records: ShotRecord[] = [];
   const results: ScreenResult[] = [];
@@ -87,7 +101,9 @@ test("photograph every screen", async ({ browser }) => {
 
   let combo = 0;
   for (const theme of process.env.SHOTS_FAST ? THEMES.slice(0, 1) : THEMES) {
-    for (const viewport of process.env.SHOTS_FAST ? VIEWPORTS.slice(0, 1) : VIEWPORTS) {
+    for (const viewport of process.env.SHOTS_FAST
+      ? VIEWPORTS.slice(0, 1)
+      : VIEWPORTS) {
       const ephemerals = await makeEphemerals(combo++);
       log(`${theme} ${viewport.width}: ${screens.length} screens`);
       for (const who of WHO_ORDER) {
@@ -131,19 +147,28 @@ test("photograph every screen", async ({ browser }) => {
           };
           const page: Page = await context.newPage();
           const shot: Ctx["shot"] = async (state = "default", options = {}) => {
-            const file = fileName(screen.app as App, screen.screen, state, theme, viewport.width);
+            const file = fileName(
+              screen.app as App,
+              screen.screen,
+              state,
+              theme,
+              viewport.width,
+            );
             if (options.toast) await page.waitForTimeout(100);
             else await settle(page);
             // A modal dialog is fixed to the viewport: its picture is the viewport, where the dialog is (a panel inside the page is photographed with the page).
             // Otherwise from the top, so a sticky bar sits where it belongs.
-            const dialog = page.locator('[role="dialog"], [role="alertdialog"]').first();
+            const dialog = page
+              .locator('[role="dialog"], [role="alertdialog"]')
+              .first();
             const dialogOpen =
               options.viewport === true ||
               ((await dialog.count()) > 0 &&
                 (await dialog
                   .evaluate(
                     (element) =>
-                      element.closest(".fixed, .dialog-backdrop") !== null || getComputedStyle(element).position === "fixed",
+                      element.closest(".fixed, .dialog-backdrop") !== null ||
+                      getComputedStyle(element).position === "fixed",
                   )
                   .catch(() => false)));
             if (!dialogOpen) await page.evaluate(() => window.scrollTo(0, 0));
@@ -168,10 +193,21 @@ test("photograph every screen", async ({ browser }) => {
             await screen.run({ page, seed, me, ephemerals, shot });
           } catch (error) {
             result.status = "failed";
-            result.error = (error as Error).message.split("\n")[0].slice(0, 300);
+            // The first line and the start of Playwright's call log (which element, why it waited).
+            result.error = (error as Error).message
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .slice(0, 4)
+              .join(" / ")
+              .slice(0, 500);
             await page
               .screenshot({
-                path: path.join(OUT, "_failed", `${screen.app}-${screen.screen}--${theme}-${viewport.width}.png`),
+                path: path.join(
+                  OUT,
+                  "_failed",
+                  `${screen.app}-${screen.screen}--${theme}-${viewport.width}.png`,
+                ),
                 fullPage: true,
               })
               .catch(() => undefined);
@@ -190,18 +226,28 @@ test("photograph every screen", async ({ browser }) => {
 
   // ------------------------------------------------------------- the table
   const keys = [...new Set(results.map((r) => `${r.app} ${r.screen}`))];
-  console.log("\n" + pad("screen", 44) + pad("saved", 8) + pad("failed", 8) + "states");
+  console.log(
+    "\n" + pad("screen", 44) + pad("saved", 8) + pad("failed", 8) + "states",
+  );
   for (const key of keys) {
     const rows = results.filter((r) => `${r.app} ${r.screen}` === key);
     const saved = rows.filter((r) => r.status === "saved").length;
     const failed = rows.length - saved;
     const states = [...new Set(rows.flatMap((r) => r.states))];
-    console.log(pad(key, 44) + pad(saved, 8) + pad(failed, 8) + states.join(", "));
+    console.log(
+      pad(key, 44) + pad(saved, 8) + pad(failed, 8) + states.join(", "),
+    );
   }
   console.log(`\n${unique.size} pictures saved in ${OUT}`);
-  for (const gone of UNREACHABLE) console.log(`NOT REACHABLE: ${gone.app} ${gone.screen}: ${gone.reason}`);
+  for (const gone of UNREACHABLE)
+    console.log(`NOT REACHABLE: ${gone.app} ${gone.screen}: ${gone.reason}`);
   const failures = results.filter((r) => r.status === "failed");
   for (const failure of failures)
-    console.log(`FAILED: ${failure.app} ${failure.screen} (${failure.theme} ${failure.width}): ${failure.error}`);
-  if (failures.length > 0) throw new Error(`${failures.length} screen run(s) failed; see the list above`);
+    console.log(
+      `FAILED: ${failure.app} ${failure.screen} (${failure.theme} ${failure.width}): ${failure.error}`,
+    );
+  if (failures.length > 0)
+    throw new Error(
+      `${failures.length} screen run(s) failed; see the list above`,
+    );
 });

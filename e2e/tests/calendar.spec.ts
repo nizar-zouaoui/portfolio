@@ -8,9 +8,11 @@
  * Previous, Today and Next change the URL and survive a reload; a click on
  * a block opens its details, whose link leads to the right page (Online
  * bookings for the booking, the edit form for the practice's appointment);
- * a click on an empty time (11:00) picks the patient, opens the existing
+ * a free time's button (11:00) picks the patient, opens the existing
  * New appointment form with that start, and after saving the new
- * appointment is on the calendar.
+ * appointment is on the calendar. A free time with no patient found offers
+ * "Add patient", whose form keeps the start and leads on to the new
+ * patient's appointment form with it.
  *
  * Screenshots of the week and the day view are saved with the test's output
  * (calendar-week.png, calendar-day.png).
@@ -22,20 +24,30 @@ import { dinars } from "./support/ui";
 
 const TIME_ZONE = "Africa/Tunis";
 const DAY = 24 * 60 * 60 * 1000;
-/** The grid's height of one minute (CalendarGrid's PX_PER_MINUTE). */
-const PX_PER_MINUTE = 1.6;
 
 /** The local date in Tunis `offset` days from today, as YYYY-MM-DD. */
 const tunisDate = (offset: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date(Date.now() + offset * DAY));
 
-/** "Wednesday 2 December": how the calendar names a day. */
+/** "Wednesday 2 December": how the calendar names a day (its column and the day view's heading). */
 const dayName = (date: string) => {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "UTC",
     weekday: "long",
     day: "numeric",
     month: "long",
+  }).formatToParts(new Date(`${date}T12:00:00Z`));
+  const part = (type: string) => parts.find((entry) => entry.type === type)!.value;
+  return `${part("weekday")} ${part("day")} ${part("month")}`;
+};
+
+/** "Wed 2 Dec": the short form in a block's name. */
+const shortDayName = (date: string) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
   }).formatToParts(new Date(`${date}T12:00:00Z`));
   const part = (type: string) => parts.find((entry) => entry.type === type)!.value;
   return `${part("weekday")} ${part("day")} ${part("month")}`;
@@ -127,16 +139,17 @@ test("the calendar shows the practice's appointments by week and day, opens them
   );
 
   const practiceBlock = page.getByRole("button", {
-    name: `Appointment, ${dayName(date)} 09:00 to 09:30, ${recordName}, ${actName}, Booked`,
+    name: `${shortDayName(date)}, 09:00 to 09:30, ${recordName}, ${actName}, Booked`,
   });
   const onlineBlock = page.getByRole("button", {
-    name: `Appointment, ${dayName(date)} 10:00 to 10:30, ${bookerName}, ${actName}, Booked`,
+    name: `${shortDayName(date)}, 10:00 to 10:30, ${bookerName}, ${actName}, Booked, booked online`,
   });
 
   await test.step("the menu leads to the Calendar, which says its time zone", async () => {
     await signIn(token);
     await page.goto("/dashboard/");
-    await page.getByRole("link", { name: "Calendar", exact: true }).click();
+    // The sidebar's link (Home's quick actions have one too).
+    await page.getByRole("navigation", { name: "Dashboard" }).getByRole("link", { name: "Calendar", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard\/calendar$/);
     await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
     await expect(page.getByText(`Times in ${TIME_ZONE} (the practice's time zone)`)).toBeVisible();
@@ -156,7 +169,7 @@ test("the calendar shows the practice's appointments by week and day, opens them
   await test.step("the day view shows both, and survives a reload", async () => {
     await page.getByRole("button", { name: "Day", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`view=day&date=${date}`));
-    const heading = page.getByRole("heading", { name: `${dayName(date)} ${date.slice(0, 4)}` });
+    const heading = page.getByRole("heading", { name: dayName(date), exact: true });
     await expect(heading).toBeVisible();
     await expect(practiceBlock).toBeVisible();
     await expect(onlineBlock).toBeVisible();
@@ -169,17 +182,17 @@ test("the calendar shows the practice's appointments by week and day, opens them
     await page.screenshot({ path: test.info().outputPath("calendar-day.png"), fullPage: true });
   });
 
-  await test.step("Next, Previous and Today move the shown day", async () => {
-    await page.getByRole("button", { name: "Next", exact: true }).click();
+  await test.step("Next day, Previous day and Today move the shown day", async () => {
+    await page.getByRole("button", { name: "Next day", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`view=day&date=${shiftDate(date, 1)}`));
     await expect(onlineBlock).toHaveCount(0);
-    await page.getByRole("button", { name: "Previous", exact: true }).click();
+    await page.getByRole("button", { name: "Previous day", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`date=${date}`));
     await expect(onlineBlock).toBeVisible();
     await page.getByRole("button", { name: "Today", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`view=day&date=${tunisDate(0)}`));
     await page.reload();
-    await expect(page.getByRole("heading", { name: new RegExp(`^${dayName(tunisDate(0))} `) })).toBeVisible();
+    await expect(page.getByRole("heading", { name: dayName(tunisDate(0)), exact: true })).toBeVisible();
   });
 
   await test.step("an online booking opens its details, which lead to Online bookings", async () => {
@@ -206,15 +219,13 @@ test("the calendar shows the practice's appointments by week and day, opens them
     await expect(page.getByRole("heading", { name: "Edit appointment", exact: true })).toBeVisible();
   });
 
-  await test.step("a click on an empty time creates an appointment there for a chosen patient", async () => {
+  await test.step("a free time creates an appointment there for a chosen patient", async () => {
     await page.goto(`/dashboard/calendar?view=day&date=${date}`);
     await expect(onlineBlock).toBeVisible();
-    // Working 09:00 to 12:00: the grid runs from 08:00; 11:00 is 180 minutes down.
-    const column = page.getByRole("group", { name: dayName(date) });
-    await column.click({ position: { x: 20, y: 180 * PX_PER_MINUTE + 1 } });
+    await page.getByRole("button", { name: `New appointment, ${dayName(date)} at 11:00` }).click();
     const dialog = page.getByRole("dialog", { name: "New appointment" });
-    await expect(dialog.getByText(`${dayName(date)} at 11:00`)).toBeVisible();
-    await dialog.getByRole("searchbox").fill(recordName);
+    await expect(dialog.getByText(/ at 11:00 \(Africa\/Tunis\)\.$/)).toBeVisible();
+    await dialog.getByRole("searchbox", { name: "Search the practice's patients by name" }).fill(recordName);
     await dialog.getByRole("button", { name: "Search", exact: true }).click();
     await dialog.getByRole("button", { name: `Choose ${recordName}` }).click();
 
@@ -226,16 +237,37 @@ test("the calendar shows the practice's appointments by week and day, opens them
     await page.getByRole("textbox", { name: "Appointment notes" }).fill("Follow-up from the calendar.");
     await page.getByRole("radio", { name: "Pending" }).check();
     await page.getByRole("button", { name: "Add medical procedure" }).click();
-    await page.getByRole("combobox", { name: "Medical act 1" }).selectOption({ label: `${actName} - ${dinars(actPrice)}` });
+    await page.getByRole("combobox", { name: "Medical act 1" }).selectOption({ label: `${actName} · ${dinars(actPrice)}` });
     await page.getByRole("button", { name: "Save appointment" }).click();
 
     await expect(page).toHaveURL(new RegExp(`/dashboard/calendar\\?view=day&date=${date}`));
     await expect(
       page.getByRole("button", {
-        name: `Appointment, ${dayName(date)} 11:00 to 11:30, ${recordName}, ${actName}, Booked`,
+        name: `${shortDayName(date)}, 11:00 to 11:30, ${recordName}, ${actName}, Booked`,
       })
     ).toBeVisible();
     await expect(practiceBlock).toBeVisible();
     await expect(onlineBlock).toBeVisible();
+  });
+
+  await test.step("with no patient found, Add patient keeps the start for the new patient's appointment", async () => {
+    const newName = `Nadia ${uniqueWord()}`;
+    await page.getByRole("button", { name: `New appointment, ${dayName(date)} at 10:30` }).click();
+    const dialog = page.getByRole("dialog", { name: "New appointment" });
+    await dialog.getByRole("searchbox", { name: "Search the practice's patients by name" }).fill(newName);
+    await dialog.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(dialog.getByText("No patient found.")).toBeVisible();
+    await dialog.getByRole("link", { name: "Add patient" }).click();
+
+    await expect(page).toHaveURL(/\/dashboard\/patients\/add\?startsAt=/);
+    await expect(page.getByText(/^Opened from the calendar: .* at 10:30$/)).toBeVisible();
+    await page.getByRole("textbox", { name: "Full name" }).fill(newName);
+    await page.getByRole("textbox", { name: "Phone number" }).fill(tunisianPhone());
+    await page.getByRole("textbox", { name: "Birth date" }).fill("1991-09-09");
+    await page.getByRole("button", { name: "Save patient" }).click();
+
+    await expect(page).toHaveURL(/\/medical-histories\/[^/]+\/appointments\/add\?startsAt=/);
+    await expect(page.getByRole("heading", { name: "New appointment", exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Appointment start" })).toHaveValue(`${date}T10:30`);
   });
 });

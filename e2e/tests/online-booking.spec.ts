@@ -21,7 +21,7 @@
 import { Api, confirmEmailOfAddress, decodeToken } from "./support/api";
 import { newAccount, uniqueWord } from "./support/data";
 import { expect, test } from "./support/fixtures";
-import { openAccountMenu, passwordField } from "./support/ui";
+import { bookingCard, openAccountMenu, openBookingDay, passwordField } from "./support/ui";
 
 const TIME_ZONE = "Africa/Tunis";
 const DAY = 24 * 60 * 60 * 1000;
@@ -31,14 +31,6 @@ const tunisDate = (offset: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(
     new Date(Date.now() + offset * DAY),
   );
-
-/** "2 December": how the doctor page names that day (any weekday, any comma). */
-const dayAndMonth = (date: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "long",
-  }).format(new Date(`${date}T12:00:00Z`));
 
 test("a patient books a free time from the doctor's page, sees it, and cancels it", async ({
   page,
@@ -137,21 +129,22 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
     await expect(
       page.getByRole("heading", { name: `Dr. ${displayName}`, level: 1 }),
     ).toBeVisible();
-    const booking = page.getByRole("region", { name: "Book an appointment" });
-    await booking.getByLabel(new RegExp(actName)).check();
-    await expect(booking.getByText(/Africa\/Tunis \(GMT\+1\)/)).toBeVisible();
-    await booking
-      .getByRole("group", {
-        name: new RegExp(`Free times on .*${dayAndMonth(date)}`),
-      })
-      .getByRole("button", { name: "09:00" })
-      .click();
+    const booking = bookingCard(page);
+    await expect(
+      booking.getByText("Times are in the practice's time zone: Africa/Tunis."),
+    ).toBeVisible();
+    // Days first: a day's times show once the day is picked.
+    await expect(booking.getByText("Pick a day to see its free times.")).toBeVisible();
+    await expect(booking.getByRole("button", { name: "Continue to book" })).toBeDisabled();
+    const times = await openBookingDay(page, actName, date);
+    await expect(booking.getByText("Pick a time to continue.")).toBeVisible();
+    await times.getByRole("button", { name: "09:00" }).click();
     await expect(booking.getByText(/You picked/)).toContainText("09:00");
 
     await booking.getByRole("link", { name: "Create an account" }).click();
     await expect(page).toHaveURL(/\/sign-up\?next=%2Fbook/);
     const account = newAccount("booking-patient");
-    await page.getByRole("button", { name: "I am a patient" }).click();
+    await page.getByRole("button", { name: /I am a patient/ }).click();
     await page
       .getByRole("textbox", { name: "Username" })
       .fill(account.username);
@@ -205,7 +198,7 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
     // The menu's link: the confirmation on the page has one of the same name.
     await openAccountMenu(page);
     await page
-      .getByRole("navigation")
+      .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "My appointments" })
       .click();
     await expect(page).toHaveURL(/\/appointments$/);
@@ -215,7 +208,7 @@ test("a patient books a free time from the doctor's page, sees it, and cancels i
     await expect(card).toBeVisible();
     await expect(card.getByText(actName)).toBeVisible();
     await expect(card.getByText("Booked")).toBeVisible();
-    await expect(card.getByRole("link", { name: practicePhone })).toBeVisible();
+    await expect(card.getByText(/^You can cancel it online until /)).toBeVisible();
   });
 
   await test.step("the public slots no longer offer that time", async () => {
@@ -357,11 +350,7 @@ test("two acts of different lengths offer their own start times, back to back af
   /** The times the doctor's page offers for `actName` on `date`. */
   const timesOnThePage = async (actName: string) => {
     await page.goto(`/doctors/${slug}`);
-    const booking = page.getByRole("region", { name: "Book an appointment" });
-    await booking.getByLabel(new RegExp(actName)).check();
-    const day = booking.getByRole("group", {
-      name: new RegExp(`Free times on .*${dayAndMonth(date)}`),
-    });
+    const day = await openBookingDay(page, actName, date);
     await expect(day.getByRole("button").first()).toBeVisible();
     return day.getByRole("button").allTextContents();
   };

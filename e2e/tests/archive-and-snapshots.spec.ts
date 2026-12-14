@@ -43,7 +43,7 @@ test("an appointment keeps its act's name and price after the act is renamed, re
     await page.getByRole("textbox", { name: "Appointment start" }).fill("2030-06-04T09:00");
     await page.getByRole("textbox", { name: "Appointment notes" }).fill("Inlay on 46, impression taken.");
     await page.getByRole("button", { name: "Add medical procedure" }).click();
-    await page.getByRole("combobox", { name: "Medical act 1" }).selectOption({ label: `${act.name} - 210 DT` });
+    await page.getByRole("combobox", { name: "Medical act 1" }).selectOption({ label: `${act.name} · 210 DT` });
     // The form requires a payment status.
     await page.getByRole("radio", { name: "Pending" }).check();
     await page.getByRole("button", { name: "Save appointment" }).click();
@@ -96,14 +96,16 @@ test("an appointment keeps its act's name and price after the act is renamed, re
     await tableRows(page).first().getByRole("link", { name: "Edit" }).click();
     await expect(page.getByRole("heading", { name: "Edit appointment", exact: true })).toBeVisible();
     const select = page.getByRole("combobox", { name: "Medical act 1" });
-    await expect(select.locator("option:checked")).toHaveText(`${act.name} - 210 DT (archived)`);
+    await expect(select.getByRole("option", { selected: true })).toHaveText(`${act.name} · 210 DT (archived)`);
   });
 
   await test.step("restored, the act is back in the list and in the selection", async () => {
     await openActs(page);
     await page.getByRole("switch", { name: "Show archived" }).check();
     await searchList(page, word);
+    const restored = answerNextConfirm(page, true);
     await rowWith(page, newName).getByRole("button", { name: "Restore" }).click();
+    expect(await restored).toContain(newName);
     await expect(toast(page, "The act is restored")).toBeVisible();
     await page.getByRole("switch", { name: "Show archived" }).uncheck();
     await expect(rowWith(page, newName)).toBeVisible();
@@ -112,7 +114,7 @@ test("an appointment keeps its act's name and price after the act is renamed, re
     await page.getByRole("link", { name: "New appointment" }).click();
     await page.getByRole("button", { name: "Add medical procedure" }).click();
     await expect(
-      page.getByRole("combobox", { name: "Medical act 1" }).getByRole("option", { name: `${newName} - 260 DT` })
+      page.getByRole("combobox", { name: "Medical act 1" }).getByRole("option", { name: `${newName} · 260 DT` })
     ).toHaveCount(1);
     // The existing appointment is unchanged by the restore too.
     const { items } = await admin.appointments(patient.medicalHistoryId);

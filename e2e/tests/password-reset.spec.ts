@@ -23,7 +23,7 @@ import { Api } from "./support/api";
 import { newAccount } from "./support/data";
 import { expect, test } from "./support/fixtures";
 import { messagesTo, resetPasswordPath, waitForMessage } from "./support/mail";
-import { signInThroughClient } from "./support/ui";
+import { barSignIn, signInThroughClient } from "./support/ui";
 
 const RESET_SUBJECT = /Reset your Dentini password/;
 const FORGOT_MESSAGE = "If an account uses this address, a link to reset its password is on its way.";
@@ -113,11 +113,11 @@ test("forgot password: the email, a new password, every other browser signed out
   await test.step("the old password is refused, the new one signs in", async () => {
     const old = await anonymous.post("/auth/auth/classic/login", { email: account.email, password: account.password });
     expect(old.status()).toBe(401);
-    await page.locator("section").getByRole("link", { name: "Sign in" }).click();
+    await page.getByRole("status").getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
     await signInThroughClient(page, account.email, newPassword);
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+    await expect(barSignIn(page)).toHaveCount(0);
   });
 
   await test.step("the other browser's session ended: its refresh token is refused at once", async () => {
@@ -136,6 +136,7 @@ test("forgot password: the email, a new password, every other browser signed out
     const again = await newContext();
     const answer = await resetThroughLink(again.page, linkPath, `Again-${newPassword}`);
     expect(answer.status()).toBe(400);
+    await expect(again.page.getByRole("heading", { name: "This link did not work" })).toBeVisible();
     await expect(again.page.getByText(/This link does not work any more/)).toBeVisible();
     await expect(again.page.getByRole("link", { name: "Ask for a new link" })).toHaveAttribute("href", "/forgot-password");
     const stillNew = await anonymous.post("/auth/auth/classic/login", { email: account.email, password: newPassword });

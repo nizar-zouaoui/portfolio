@@ -115,7 +115,9 @@ test("a dentist applies, is approved and works in its own new practice", async (
   await test.step("the client's navbar links to the application page", async () => {
     await page.goto("/");
     await openAccountMenu(page);
-    await expect(page.getByRole("link", { name: "My application" })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My application" })
+    ).toBeVisible();
   });
 
   await test.step("the administrator approves it in the dashboard", async () => {
@@ -227,8 +229,12 @@ test("a second dentist is rejected and sees the reason on the application page",
     const { context: adminContext, page: adminPage } = await newContext();
     await signIn(adminToken, adminContext);
     await openApplication(adminPage, practiceName);
-    await adminPage.getByRole("textbox", { name: "Reason for rejection" }).fill(reason);
+    // Reject opens a dialog that asks for the reason.
     await adminPage.getByRole("button", { name: "Reject" }).click();
+    const dialog = adminPage.getByRole("dialog", { name: "Reject this application?" });
+    await dialog.getByRole("textbox", { name: "Reason for rejection" }).fill(reason);
+    await dialog.getByRole("button", { name: "Reject" }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(toast(adminPage, "Application rejected")).toBeVisible();
     await expect(adminPage.getByText(reason)).toBeVisible();
   });
